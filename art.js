@@ -82,7 +82,13 @@ const PALETTES = {
   // spade, which is already the hardest symbol on the board to keep visible,
   // and it has to stay legible here as much as anywhere, because any palette
   // can be worn with any set.
-  cardroom: { name: 'Card Room',     felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' }
+  cardroom: { name: 'Card Room',     felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' },
+  // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
+  // palette wants, for the reason Card Room is wine and not black: a near-black
+  // room swallows the Classic Casino spade, and any palette can be worn with
+  // any set. Teal also separates from a black spade by HUE, where charcoal
+  // separates only by lightness -- which is the failure this avoids.
+  candle:   { name: 'Candlelight',   felt: '#07211f', felt2: '#041513', table: '#143a3c', table2: '#0b2527', gold: '#c9a44c', ink: '#eef3f1', dim: '#92a8a4' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -98,7 +104,13 @@ const SYMBOLSETS = {
   desert:  { name: 'Desert Sunset',  paint: {},
              names: ['Cactus', 'Sunset', 'Badge', 'Skull', 'Horseshoes', 'Arrowhead'] },
   casino:  { name: 'Classic Casino', paint: {},
-             names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] }
+             names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] },
+  // Index order IS the pay ladder -- 6, 15, 15, 60, 70, 95 -- so the set is
+  // ordered by material: skin, paper, wood, silver, gold, money. Money on top,
+  // in a casino. Index 0 also carries the two-of-a-kind rule, which here reads
+  // "two hands".
+  tarot:   { name: 'The Reading',    paint: {},
+             names: ['Hand', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -556,11 +568,200 @@ CP[5] = (g, u) => {                      // a casino chip, from directly above
   g.beginPath(); g.arc(0, 0, R - u * .009, 0, 7); g.stroke();
 };
 
+/* ---------- The Reading: the tarot set ----------
+   Ordered by material so the pay ladder reads as one, and built for a 44px
+   cell on a phone: six silhouettes that differ before any colour is read --
+   hand, rectangle, X, cross, cup, circle. That spread is the whole point of
+   the set, and it is a better one than the fruit machine manages with three
+   roundish symbols. */
+const TP = SYMBOLSETS.tarot.paint;
+
+TP[0] = (g, u) => {                      // the reader's hand -- plainest, pays least
+  // Fingers are stubs on purpose. Five slim fingers at this size comb into one
+  // pink blob, so they are short, fat and generously gapped, which still reads
+  // as a hand because the SHAPE of a palm with things on top is unmistakable.
+  const gr = g.createLinearGradient(0, -u * .34, 0, u * .40);
+  gr.addColorStop(0, '#f8b6bf'); gr.addColorStop(1, '#d46f80');
+  g.fillStyle = gr;
+  g.strokeStyle = 'rgba(92,30,44,.55)'; g.lineWidth = u * .022;
+  for (const [fx, ft] of [[-.20, -.30], [-.067, -.355], [.067, -.345], [.20, -.285]]) {
+    g.beginPath();
+    g.moveTo(fx * u - u * .056, u * .02);
+    g.lineTo(fx * u - u * .056, ft * u);
+    g.quadraticCurveTo(fx * u, ft * u - u * .075, fx * u + u * .056, ft * u);
+    g.lineTo(fx * u + u * .056, u * .02);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.save();                              // the thumb, out to one side
+  g.translate(-u * .25, u * .10); g.rotate(-.75);
+  g.beginPath();
+  g.moveTo(-u * .055, 0); g.lineTo(-u * .055, -u * .16);
+  g.quadraticCurveTo(0, -u * .235, u * .055, -u * .16);
+  g.lineTo(u * .055, 0); g.closePath(); g.fill(); g.stroke();
+  g.restore();
+  g.beginPath();                         // the palm
+  g.moveTo(-u * .265, -u * .04);
+  g.lineTo(u * .265, -u * .04);
+  g.quadraticCurveTo(u * .30, u * .26, 0, u * .39);
+  g.quadraticCurveTo(-u * .30, u * .26, -u * .265, -u * .04);
+  g.closePath(); g.fill(); g.stroke();
+  // An eye in the palm: she wanted the occult read, and a dark mark on pink is
+  // the one detail here with enough contrast to survive being this small.
+  g.fillStyle = '#3a1020';
+  g.beginPath(); g.ellipse(0, u * .14, u * .105, u * .068, 0, 0, 7); g.fill();
+  g.fillStyle = '#f8dde2';
+  g.beginPath(); g.arc(0, u * .14, u * .030, 0, 7); g.fill();
+};
+
+TP[1] = (g, u) => {                      // a card, face down
+  // The only rectangle in the set, so it needs no help being told apart; the
+  // slight tilt is only to stop it reading as a UI panel rather than an object.
+  g.save(); g.rotate(-.12);
+  const W = u * .27, H = u * .39, R = u * .055;
+  const gr = g.createLinearGradient(-W, -H, W, H);
+  gr.addColorStop(0, '#f7dd8b'); gr.addColorStop(1, '#d9ad3c');
+  g.fillStyle = gr;
+  g.strokeStyle = '#6d4a12'; g.lineWidth = u * .030;
+  g.beginPath();
+  g.moveTo(-W + R, -H); g.lineTo(W - R, -H); g.quadraticCurveTo(W, -H, W, -H + R);
+  g.lineTo(W, H - R); g.quadraticCurveTo(W, H, W - R, H);
+  g.lineTo(-W + R, H); g.quadraticCurveTo(-W, H, -W, H - R);
+  g.lineTo(-W, -H + R); g.quadraticCurveTo(-W, -H, -W + R, -H);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(109,74,18,.75)'; g.lineWidth = u * .020;
+  g.beginPath();                         // an inset border, as a card back has
+  g.rect(-W + u * .062, -H + u * .062, (W - u * .062) * 2, (H - u * .062) * 2);
+  g.stroke();
+  g.fillStyle = 'rgba(109,74,18,.8)';    // one diamond, centred
+  g.beginPath();
+  g.moveTo(0, -u * .115); g.lineTo(u * .082, 0); g.lineTo(0, u * .115); g.lineTo(-u * .082, 0);
+  g.closePath(); g.fill();
+  g.restore();
+};
+
+TP[2] = (g, u) => {                      // two wands, crossed
+  // Thick and knobbly. Thin wands and a thin sword both collapse into "two
+  // sticks" at this size; the sword answered that with a broad blade, and these
+  // answer it by being stout and visibly wooden.
+  const limb = (rot) => {
+    g.save(); g.rotate(rot);
+    // Pale wood, not walnut. The first pass was dark brown through and through
+    // and the sweep failed it on every palette -- peak contrast was fine but
+    // only 19 to 94 pixels cleared 3:1, against a floor of 120, because none of
+    // the symbol carried a value the dark tables do not have. Fresh-cut budding
+    // staves are light anyway, which is what tarot wands are meant to be.
+    const gr = g.createLinearGradient(-u * .06, 0, u * .06, 0);
+    gr.addColorStop(0, '#f0d6a8'); gr.addColorStop(.45, '#c9995c'); gr.addColorStop(1, '#8a5a2e');
+    g.fillStyle = gr;
+    g.strokeStyle = '#3f260f'; g.lineWidth = u * .024;
+    g.beginPath();                       // a slightly tapered shaft
+    g.moveTo(-u * .052, -u * .34); g.lineTo(u * .052, -u * .34);
+    g.lineTo(u * .064, u * .34); g.lineTo(-u * .064, u * .34);
+    g.closePath(); g.fill(); g.stroke();
+    for (const ky of [-.34, .34]) {      // knobs at both ends
+      g.beginPath(); g.arc(0, ky * u, u * .082, 0, 7); g.fill(); g.stroke();
+    }
+    g.strokeStyle = 'rgba(63,38,15,.5)'; g.lineWidth = u * .014;
+    g.beginPath();                       // one line of grain
+    g.moveTo(-u * .012, -u * .20); g.lineTo(u * .006, u * .20); g.stroke();
+    g.restore();
+  };
+  limb(.62); limb(-.62);
+};
+
+TP[3] = (g, u) => {                      // the sword -- broad blade, real crossguard
+  const gr = g.createLinearGradient(-u * .11, 0, u * .11, 0);
+  gr.addColorStop(0, '#f2f6fa'); gr.addColorStop(.42, '#c4ced9'); gr.addColorStop(1, '#79848f');
+  g.fillStyle = gr;
+  g.strokeStyle = '#3d454e'; g.lineWidth = u * .024;
+  g.beginPath();                         // blade, point up, with a real width to it
+  g.moveTo(0, -u * .44);
+  g.lineTo(u * .105, -u * .30);
+  g.lineTo(u * .105, u * .05);
+  g.lineTo(-u * .105, u * .05);
+  g.lineTo(-u * .105, -u * .30);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = u * .020;
+  g.beginPath();                         // fuller, down the middle
+  g.moveTo(0, -u * .27); g.lineTo(0, u * .00); g.stroke();
+  const bg = g.createLinearGradient(0, u * .05, 0, u * .14);
+  bg.addColorStop(0, '#d9a94e'); bg.addColorStop(1, '#8d6522');
+  g.fillStyle = bg;
+  g.strokeStyle = '#4a330f'; g.lineWidth = u * .022;
+  g.beginPath();                         // the crossguard: what makes it a sword
+  g.moveTo(-u * .30, u * .055); g.lineTo(u * .30, u * .055);
+  g.quadraticCurveTo(u * .33, u * .105, u * .28, u * .145);
+  g.lineTo(-u * .28, u * .145);
+  g.quadraticCurveTo(-u * .33, u * .105, -u * .30, u * .055);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // grip
+  g.rect(-u * .052, u * .145, u * .104, u * .20); g.fill(); g.stroke();
+  g.beginPath();                         // pommel
+  g.arc(0, u * .375, u * .075, 0, 7); g.fill(); g.stroke();
+};
+
+TP[4] = (g, u) => {                      // the goblet
+  // Brighter and yellower than the palette's brass accent on purpose, so a gold
+  // cup does not dissolve into gold UI sitting next to it.
+  const gr = g.createLinearGradient(-u * .22, -u * .30, u * .22, u * .10);
+  gr.addColorStop(0, '#ffeaa6'); gr.addColorStop(.5, '#edc75a'); gr.addColorStop(1, '#b8871f');
+  g.fillStyle = gr;
+  g.strokeStyle = '#5c400c'; g.lineWidth = u * .026;
+  g.beginPath();                         // bowl
+  g.moveTo(-u * .28, -u * .30);
+  g.lineTo(u * .28, -u * .30);
+  g.quadraticCurveTo(u * .25, u * .09, 0, u * .14);
+  g.quadraticCurveTo(-u * .25, u * .09, -u * .28, -u * .30);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // stem
+  g.rect(-u * .045, u * .14, u * .09, u * .14); g.fill(); g.stroke();
+  g.beginPath();                         // foot
+  g.moveTo(-u * .19, u * .40);
+  g.lineTo(u * .19, u * .40);
+  g.quadraticCurveTo(u * .10, u * .28, 0, u * .28);
+  g.quadraticCurveTo(-u * .10, u * .28, -u * .19, u * .40);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.beginPath(); g.ellipse(-u * .13, -u * .16, u * .045, u * .10, .18, 0, 7); g.fill();
+};
+
+TP[5] = (g, u) => {                      // the pentacle: black coin, red device, copper rim
+  // The spade problem again, and the same answer: no dark FILL clears 3:1 on
+  // any of the five playfields -- black reaches 1.39, red 1.83 -- so the rim is
+  // what makes the coin findable, measured at 3.72 worst against every table.
+  // True copper was ruled out at 2.91 against Desert Sunset: copper on brown.
+  const R = u * .40;
+  const gr = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R);
+  gr.addColorStop(0, '#3c424a'); gr.addColorStop(1, '#101317');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+  g.strokeStyle = '#c8884a'; g.lineWidth = u * .055;          // the rim does the work
+  g.beginPath(); g.arc(0, 0, R - u * .028, 0, 7); g.stroke();
+  g.strokeStyle = 'rgba(255, 214, 160, .5)'; g.lineWidth = u * .016;
+  g.beginPath(); g.arc(0, 0, R - u * .060, 0, 7); g.stroke();  // a highlight inside the rim
+  // The pentacle stops well short of the rim. Brassy copper sits only 1.46 from
+  // the red in VALUE, so the two separate by hue -- which a colour-blind player
+  // does not get. The ring of black between them is what stops a red star
+  // mushing into a red ring, so the gap is structural, not decorative.
+  const pr = R * .56, pts = [];
+  for (let k = 0; k < 5; k++) {
+    const t = -Math.PI / 2 + k * Math.PI * 2 / 5;
+    pts.push([Math.cos(t) * pr, Math.sin(t) * pr]);
+  }
+  g.strokeStyle = '#e03a3a';
+  g.lineWidth = u * .050;                 // thick: at 4.24 against black a hairline would not carry
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (const i of [2, 4, 1, 3, 0]) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath(); g.stroke();
+};
+
+
 // A palette is five colour values; a symbol set is six painters. The prices
 // follow that, so the cheap half is what you collect first.
 const THEME_PRICE = {
-  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2 },
-  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5 }
+  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2, candle: 2 },
+  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5, tarot: 5 }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'auto',

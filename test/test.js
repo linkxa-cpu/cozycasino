@@ -44,6 +44,7 @@ const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
 ;global.__g = { detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
+  PALETTES, THEME_PRICE,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
   levelUp, offerLevelEnd, barStripes, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, rouBetsFor, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
@@ -194,6 +195,28 @@ for (const key of Object.keys(G.SYMBOLSETS)) {
   t(`set ${key.padEnd(8)} names  0..${S-1}`, (set.names || []).filter(Boolean).length, S);
   t(`set ${key.padEnd(8)} has no index ${S}`, set.paint[S] === undefined, true);
 }
+
+// A set or palette added without a price silently costs nothing, and one added
+// without a display name shows as blank in the picker. Both are easy to miss
+// because the pickers build themselves from these tables.
+for (const key of Object.keys(G.SYMBOLSETS)) {
+  t(`set ${key.padEnd(8)} is named and priced`,
+    typeof G.SYMBOLSETS[key].name === 'string' && G.SYMBOLSETS[key].name.length > 0 &&
+    typeof G.THEME_PRICE.symbols[key] === 'number', true);
+}
+for (const key of Object.keys(G.PALETTES)) {
+  const p = G.PALETTES[key];
+  const slots = ['felt', 'felt2', 'table', 'table2', 'gold', 'ink', 'dim'];
+  t(`palette ${key.padEnd(8)} is complete`,
+    slots.every(k => /^#[0-9a-f]{6}$/i.test(p[k] || '')), true);
+  t(`palette ${key.padEnd(8)} is named and priced`,
+    typeof p.name === 'string' && p.name.length > 0 &&
+    typeof G.THEME_PRICE.palette[key] === 'number', true);
+}
+// exactly one of each is free, or the shop has nothing to sell or nothing to start from
+t('exactly one free palette', Object.values(G.THEME_PRICE.palette).filter(v => v === 0).length, 1);
+t('exactly one free symbol set', Object.values(G.THEME_PRICE.symbols).filter(v => v === 0).length, 1);
+t('sets and palettes stay even', Object.keys(G.SYMBOLSETS).length, Object.keys(G.PALETTES).length);
 
 console.log('\n-- the target climbs, and so does the multiplier --');
 t('level 1 target', G.levelReqFor(1), 1000);
