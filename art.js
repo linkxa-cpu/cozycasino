@@ -1016,7 +1016,55 @@ function drawSymbol(g, s, cx, cy, u) {
   g.restore();
 }
 
+
+/* ---------- the special ladder, in each set's materials ----------
+   Materials only, deliberately. A BAR stays a bar and a 7 stays a 7 because
+   the player this is built for plays slots: that iconography is shared
+   vocabulary with every machine she has ever used, and spending it to gain
+   thematic tidiness would make the ladder harder to read, not easier.
+
+   So what changes is what the pieces are MADE of. What never changes is the
+   grammar the ladder is read by -- the count (one, two, three stripes) and the
+   temperature (inert, armed, gold), including the fuse ring, the breathing and
+   the bomb's spark. Those say what a piece DOES, and they stay identical in
+   every set so that knowing one machine means knowing all of them. */
+const SPECIALMAT = {
+  // the fruit machine, and the baseline every other set is a variation on
+  classic: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#1b1b22', plateRim: 'rgba(232,191,90,.55)',
+             stripe: '#f2e7c6', stripeInk: '#1b1b22',
+             disc: ['#fff3cf', '#d19d26'], discRim: 'rgba(255,255,255,.6)', numeral: '#c21f37',
+             bomb: ['#5a6069', '#272b31', '#0e1013'], collar: '#3a4047', fuse: '#c9a06a' },
+  // polished silver and moonstone
+  dreamy:  { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#191634', plateRim: 'rgba(203,188,232,.6)',
+             stripe: '#e8e2fb', stripeInk: '#2a2250',
+             disc: ['#fdfbff', '#b9a9e6'], discRim: 'rgba(255,255,255,.7)', numeral: '#4a3a8f',
+             bomb: ['#6b6a8c', '#2c2a4a', '#121026'], collar: '#413e63', fuse: '#b9a9e6' },
+  // bone, weathered wood and a turquoise numeral: a wanted poster, so serif
+  desert:  { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#2b1712', plateRim: 'rgba(255,179,107,.6)',
+             stripe: '#f2e3c8', stripeInk: '#4a2a16',
+             disc: ['#fff0d6', '#d98b3c'], discRim: 'rgba(255,224,180,.7)', numeral: '#146b6b',
+             bomb: ['#6e5a4a', '#33231a', '#140d08'], collar: '#4a3425', fuse: '#d9a05a' },
+  // lacquer and brass, and the red off a playing card
+  casino:  { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#14141b', plateRim: 'rgba(240,207,114,.6)',
+             stripe: '#faf7f0', stripeInk: '#14141b',
+             disc: ['#fff6d8', '#e0b43a'], discRim: 'rgba(255,255,255,.75)', numeral: '#b81832',
+             bomb: ['#5e636c', '#23262c', '#0b0d10'], collar: '#383c44', fuse: '#d8b267' },
+  // dark walnut, gold leaf and parchment, with the numeral in ink red; serif,
+  // because a sans 7 on a parchment stripe reads as a road sign
+  tarot:   { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#241607', plateRim: 'rgba(201,164,76,.8)',
+             stripe: '#efe0bd', stripeInk: '#3a2408',
+             disc: ['#f7e9c4', '#c08b2e'], discRim: 'rgba(255,236,190,.7)', numeral: '#8c1420',
+             bomb: ['#5f5349', '#2a211a', '#100b07'], collar: '#3d3127', fuse: '#c9a44c' }
+};
+const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
+
 function drawSpecial(g, kind, cx, cy, u) {
+  const M = smat();
   g.save(); g.translate(cx, cy);
   // Three readings, so a glance tells you what a piece will do:
   //   armed  (Double, Triple) -- hot, quick, with a ring going off like a fuse
@@ -1057,16 +1105,16 @@ function drawSpecial(g, kind, cx, cy, u) {
     // is this, so it has to stay distinct from every symbol in every set: the
     // fuse is what keeps it apart from a chip or a full moon.
     const body = g.createRadialGradient(-u * .12, -u * .16, u * .03, 0, u * .02, u * .40);
-    body.addColorStop(0, '#5a6069'); body.addColorStop(.55, '#272b31'); body.addColorStop(1, '#0e1013');
+    body.addColorStop(0, M.bomb[0]); body.addColorStop(.55, M.bomb[1]); body.addColorStop(1, M.bomb[2]);
     g.fillStyle = body;
     g.beginPath(); g.arc(0, u * .05, u * .34, 0, 7); g.fill();
     g.strokeStyle = 'rgba(255,170,62,.45)'; g.lineWidth = u * .03;
     g.beginPath(); g.arc(0, u * .05, u * .34, 0, 7); g.stroke();
     g.fillStyle = 'rgba(255,255,255,.26)';          // catchlight
     g.beginPath(); g.ellipse(-u * .13, -u * .09, u * .085, u * .055, -.6, 0, 7); g.fill();
-    g.fillStyle = '#3a4047';                        // the collar the fuse sits in
+    g.fillStyle = M.collar;                         // the collar the fuse sits in
     roundRect(g, -u * .10, -u * .34, u * .20, u * .13, u * .03); g.fill();
-    g.strokeStyle = '#c9a06a'; g.lineWidth = u * .05; g.lineCap = 'round';
+    g.strokeStyle = M.fuse; g.lineWidth = u * .05; g.lineCap = 'round';
     g.beginPath();
     g.moveTo(0, -u * .32);
     g.quadraticCurveTo(u * .20, -u * .44, u * .16, -u * .56);
@@ -1080,27 +1128,27 @@ function drawSpecial(g, kind, cx, cy, u) {
     g.beginPath(); g.arc(u * .16, -u * .58, u * .15, 0, 7); g.fill();
   } else if (kind === 'seven' || kind === 'triple7') {
     const grd = g.createRadialGradient(0, -u * .1, u * .05, 0, 0, u * .45);
-    grd.addColorStop(0, '#fff3cf'); grd.addColorStop(1, '#d19d26');
+    grd.addColorStop(0, M.disc[0]); grd.addColorStop(1, M.disc[1]);
     g.fillStyle = grd;
     g.beginPath(); g.arc(0, 0, u * .42, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = u * .04;
+    g.strokeStyle = M.discRim; g.lineWidth = u * .04;
     g.beginPath(); g.arc(0, 0, u * .42, 0, 7); g.stroke();
-    g.fillStyle = '#c21f37';
-    g.font = '700 ' + (kind === 'seven' ? u * .56 : u * .3) + 'px ui-sans-serif,system-ui,sans-serif';
+    g.fillStyle = M.numeral;
+    g.font = '700 ' + (kind === 'seven' ? u * .56 : u * .3) + 'px ' + M.font;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(kind === 'seven' ? '7' : '777', 0, u * .02);
   } else {
     const n = kind === 'bar1' ? 1 : kind === 'bar2' ? 2 : 3;
-    g.fillStyle = '#1b1b22';
+    g.fillStyle = M.plate;
     roundRect(g, -u * .42, -u * .34, u * .84, u * .68, u * .1); g.fill();
-    g.strokeStyle = 'rgba(232,191,90,.55)'; g.lineWidth = u * .035;
+    g.strokeStyle = M.plateRim; g.lineWidth = u * .035;
     roundRect(g, -u * .42, -u * .34, u * .84, u * .68, u * .1); g.stroke();
     const h = u * .62 / n;
     for (let k = 0; k < n; k++) {
-      g.fillStyle = '#f2e7c6';
+      g.fillStyle = M.stripe;
       roundRect(g, -u * .34, -u * .31 + k * h + h * .13, u * .68, h * .74, u * .035); g.fill();
-      g.fillStyle = '#1b1b22';
-      g.font = '700 ' + Math.min(h * .62, u * .19) + 'px ui-sans-serif,system-ui,sans-serif';
+      g.fillStyle = M.stripeInk;
+      g.font = '700 ' + Math.min(h * .62, u * .19) + 'px ' + M.font;
       g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText('BAR', 0, -u * .31 + k * h + h * .5);
     }

@@ -44,7 +44,7 @@ const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
 ;global.__g = { detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
-  PALETTES, THEME_PRICE,
+  PALETTES, THEME_PRICE, SPECIALMAT,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
   levelUp, offerLevelEnd, barStripes, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, rouBetsFor, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
@@ -217,6 +217,26 @@ for (const key of Object.keys(G.PALETTES)) {
 t('exactly one free palette', Object.values(G.THEME_PRICE.palette).filter(v => v === 0).length, 1);
 t('exactly one free symbol set', Object.values(G.THEME_PRICE.symbols).filter(v => v === 0).length, 1);
 t('sets and palettes stay even', Object.keys(G.SYMBOLSETS).length, Object.keys(G.PALETTES).length);
+
+// The special ladder is themed by MATERIAL only: a missing entry silently
+// falls back to the fruit machine's, so a new set would ship with the wrong
+// BAR and nothing would say so.
+for (const key of Object.keys(G.SYMBOLSETS)) {
+  const m = G.SPECIALMAT[key];
+  t(`specials ${key.padEnd(8)} have materials`, !!m, true);
+  if (!m) continue;
+  const flat = ['plate', 'plateRim', 'stripe', 'stripeInk', 'discRim', 'numeral', 'collar', 'fuse'];
+  t(`specials ${key.padEnd(8)} are complete  `,
+    flat.every(k => typeof m[k] === 'string' && m[k].length > 0) &&
+    Array.isArray(m.disc) && m.disc.length === 2 &&
+    Array.isArray(m.bomb) && m.bomb.length === 3 &&
+    typeof m.font === 'string' && m.font.length > 0, true);
+}
+// No web fonts: the page has no network dependency and should keep it that way.
+t('specials use only built-in font stacks',
+  Object.values(G.SPECIALMAT).every(m => /^(ui-sans-serif|ui-serif|ui-monospace)\b/.test(m.font)), true);
+t('no @font-face or font CDN in the page',
+  !/@font-face|fonts\.googleapis|fonts\.gstatic/i.test(require('fs').readFileSync('index.html', 'utf8')), true);
 
 console.log('\n-- the target climbs, and so does the multiplier --');
 t('level 1 target', G.levelReqFor(1), 1000);
