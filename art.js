@@ -661,6 +661,22 @@ TP[2] = (g, u) => {                      // two wands, crossed
     for (const ky of [-.34, .34]) {      // knobs at both ends
       g.beginPath(); g.arc(0, ky * u, u * .082, 0, 7); g.fill(); g.stroke();
     }
+    // A lit tip at each end. Contrast first -- a bright point is the one thing
+    // that separates from every playfield, whatever hue it is -- and it happens
+    // to read as a wand rather than a stick, which is what these are meant to
+    // be. Alpha is low because drawSymbol calls each painter TWICE, once to lay
+    // the dark halo and once clean, so anything translucent compounds: .45 here
+    // lands near .70 on screen.
+    for (const ky of [-.34, .34]) {
+      const gg = g.createRadialGradient(0, ky * u, 0, 0, ky * u, u * .185);
+      gg.addColorStop(0, 'rgba(255,244,214,.45)');
+      gg.addColorStop(.38, 'rgba(255,205,118,.26)');
+      gg.addColorStop(1, 'rgba(255,186,84,0)');
+      g.fillStyle = gg;
+      g.beginPath(); g.arc(0, ky * u, u * .185, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,250,235,.75)';          // the hot core
+      g.beginPath(); g.arc(0, ky * u, u * .040, 0, 7); g.fill();
+    }
     g.strokeStyle = 'rgba(63,38,15,.5)'; g.lineWidth = u * .014;
     g.beginPath();                       // one line of grain
     g.moveTo(-u * .012, -u * .20); g.lineTo(u * .006, u * .20); g.stroke();
