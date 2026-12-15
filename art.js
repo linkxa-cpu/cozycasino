@@ -618,21 +618,29 @@ TP[1] = (g, u) => {                      // a card, face down
   // slight tilt is only to stop it reading as a UI panel rather than an object.
   g.save(); g.rotate(-.12);
   const W = u * .27, H = u * .39, R = u * .055;
+  // Green, not gold. The set ran yellow -- Card and Cups were both gold family,
+  // and though rectangle and goblet separate by silhouette, the colour did
+  // nothing to help. The gold border and pip stay: they are what say "card
+  // back" rather than "green rectangle".
+  //
+  // A LIGHT green, because the binding palette is Desert Sunset rather than
+  // Candlelight as the teal would suggest: a deep emerald #2e8b57 fails there
+  // at 2.60, green on warm brown. These measure 6.84 and 3.74 at worst.
   const gr = g.createLinearGradient(-W, -H, W, H);
-  gr.addColorStop(0, '#f7dd8b'); gr.addColorStop(1, '#d9ad3c');
+  gr.addColorStop(0, '#8fdcb0'); gr.addColorStop(1, '#45a877');
   g.fillStyle = gr;
-  g.strokeStyle = '#6d4a12'; g.lineWidth = u * .030;
+  g.strokeStyle = '#1d5238'; g.lineWidth = u * .030;
   g.beginPath();
   g.moveTo(-W + R, -H); g.lineTo(W - R, -H); g.quadraticCurveTo(W, -H, W, -H + R);
   g.lineTo(W, H - R); g.quadraticCurveTo(W, H, W - R, H);
   g.lineTo(-W + R, H); g.quadraticCurveTo(-W, H, -W, H - R);
   g.lineTo(-W, -H + R); g.quadraticCurveTo(-W, -H, -W + R, -H);
   g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(109,74,18,.75)'; g.lineWidth = u * .020;
+  g.strokeStyle = 'rgba(201,164,76,.9)'; g.lineWidth = u * .020;
   g.beginPath();                         // an inset border, as a card back has
   g.rect(-W + u * .062, -H + u * .062, (W - u * .062) * 2, (H - u * .062) * 2);
   g.stroke();
-  g.fillStyle = 'rgba(109,74,18,.8)';    // one diamond, centred
+  g.fillStyle = 'rgba(201,164,76,.95)';  // one diamond, centred
   g.beginPath();
   g.moveTo(0, -u * .115); g.lineTo(u * .082, 0); g.lineTo(0, u * .115); g.lineTo(-u * .082, 0);
   g.closePath(); g.fill();
