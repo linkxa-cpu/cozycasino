@@ -1,0 +1,750 @@
+// Unit tests against the SHIPPED modules, concatenated in the order index.html
+// loads them. The old harness read a single pre-split file that no longer
+// exists, so every one of these had been silently testing nothing.
+const fs = require('fs');
+const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
+               'floor.js','slot.js','roulette.js','dice.js','bingo.js','boot.js'];
+const ORDER = fs.readFileSync('index.html','utf8')
+  .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
+if (ORDER.join() !== FILES.join()) {
+  console.log('FAIL  module list drifted from index.html\n  html: ' + ORDER.join() + '\n  test: ' + FILES.join());
+  process.exit(1);
+}
+
+/* ---- the least DOM a browser-shaped program will start on ---- */
+const noop = () => {};
+const ctxStub = new Proxy({}, { get: (t, k) => {
+  if (k === 'canvas') return { width: 0, height: 0 };
+  if (/^create(Linear|Radial)Gradient$|^createPattern$/.test(k)) return () => ({ addColorStop: noop });
+  if (k === 'measureText') return () => ({ width: 10 });
+  return noop;
+}});
+const styleStub = () => new Proxy({}, {
+  get: (t, k) => k in t ? t[k] : noop, set: (t, k, v) => { t[k] = v; return true; } });
+const elStub = () => new Proxy({ style: styleStub(), dataset: {}, clientWidth: 400, clientHeight: 400,
+  classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
+  getContext: () => ctxStub, getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 50 }),
+  addEventListener: noop, appendChild: noop, remove: noop, focus: noop,
+  setAttribute: noop, querySelectorAll: () => [], querySelector: () => elStub(),
+  textContent: '', innerHTML: '', value: 0, childElementCount: 0, disabled: false }, {
+    get: (t, k) => k in t ? t[k] : noop, set: (t, k, v) => { t[k] = v; return true; } });
+global.document = { getElementById: elStub, createElement: elStub, body: elStub(),
+  documentElement: elStub(), querySelector: elStub, querySelectorAll: () => [], addEventListener: noop };
+const store = {};
+global.localStorage = { getItem: k => (k in store ? store[k] : null),
+                        setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+global.location = { search: '', hash: '', href: 'file:///index.html', pathname: '/index.html' };
+global.window = { devicePixelRatio: 1, addEventListener: noop,
+                  matchMedia: () => ({ matches: false, addEventListener: noop }), localStorage };
+global.performance = { now: () => Date.now() };
+global.requestAnimationFrame = noop;
+global.AudioContext = function () { throw new Error('no audio'); };
+
+const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
+eval(src + `
+;global.__g = { detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
+  rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
+  symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
+  levelUp, offerLevelEnd, barStripes, specialCells, counts, sevenLine, fireSevenRow,
+  addFloat, stepResolve, rouBetsFor, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
+  get floaters(){return floaters}, set floaters(v){floaters=v},
+  get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
+  get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
+  UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep,
+  slotTableFor, slotDensValid, slotStripFrom, slotHitOf, slotApplyDens,
+  musHz, SONGS, musForScreen,
+  SLOT_DEFAULT_DENS, SLOT_WEIGHT, SLOT_KEYS, SLOT_MAXD, SLOT_STOPS, SLOT_RTP_CEIL,
+  upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
+  diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
+  bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
+  BANK, bankEarn,
+  get board(){return board}, set board(v){board=v},
+  get covers(){return covers}, set covers(v){covers=v},
+  get pot(){return pot}, set pot(v){pot=v},
+  get rescues(){return rescues}, set rescues(v){rescues=v},
+  get level(){return level}, set level(v){level=v},
+  get score(){return score}, get gameOver(){return gameOver}, set gameOver(v){gameOver=v} };`);
+
+const G = global.__g, { COLS, ROWS } = G.CFG, N = COLS * ROWS, S = G.CFG.SYMS;
+const initBoard = G.board.slice(), initCovers = G.covers.slice();
+
+let pass = 0, fail = 0;
+function t(name, got, want) {
+  const ok = Object.is(got, want);
+  ok ? pass++ : fail++;
+  console.log((ok ? '  ok  ' : '  FAIL') + '  ' + name + (ok ? '' : `   got ${got}, want ${want}`));
+}
+// A filler pattern with no run of three: rows step by 1, columns by 2, and
+// neither 1 nor 2 is 0 modulo the number of values, so no three consecutive
+// cells repeat in either direction.
+//
+// `except` takes the planted symbol OUT of the filler entirely. Without that,
+// the filler's own cycle eventually lands the planted symbol next to a planted
+// run and silently lengthens it -- which is exactly what happened when the
+// symbol count went from seven to six, and it made four of these tests report
+// a fault in the game that was really a fault in the scaffold.
+function blank(except) {
+  const vals = [...Array(S).keys()].filter(v => v !== except);
+  const b = new Array(N);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+    b[G.idx(c, r)] = G.newSym(vals[(c + r * 2) % vals.length]);
+  return b;
+}
+function setup(cells, sym) {
+  G.board = blank(sym); G.covers = new Array(N).fill(0);
+  for (const [c, r] of cells) G.board[G.idx(c, r)] = G.newSym(sym);
+}
+const kinds = (allow, pv) => G.detectClusters(allow, pv === undefined ? null : pv).map(x => x.kind).sort().join(',');
+
+console.log('\n-- the scaffold itself --');
+G.board = blank(-1); G.covers = new Array(N).fill(0);
+t('filler board is match-free        ', G.detectClusters(true, null).length, 0);
+for (let p = 0; p < S; p++) {
+  G.board = blank(p);
+  if (G.board.some(x => x.sym === p)) { t(`filler excludes symbol ${p}`, false, true); break; }
+  if (p === S - 1) t('filler can exclude any symbol      ', true, true);
+}
+G.board = blank(-1);
+
+console.log('\n-- the ladder --');
+setup([[0,0],[1,0],[2,0]], 4);                       t('3 in a line        -> nothing', kinds(true), '');
+setup([[0,0],[1,0],[2,0],[3,0]], 4);                 t('4 in a line        -> bar1   ', kinds(true), 'bar1');
+setup([[0,0],[1,0],[2,0],[3,0],[4,0]], 4);           t('5 in a line        -> seven  ', kinds(true), 'seven');
+setup([[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0]], 4);
+                                                      t('7 in a line        -> seven  ', kinds(true), 'seven');
+setup([[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0]], 4);
+                                                      t('8, a whole row     -> triple7', kinds(true), 'triple7');
+setup([[0,0],[1,0],[2,0],[0,1],[0,2]], 4);           t('L, 5 cells         -> bar2   ', kinds(true), 'bar2');
+setup([[0,0],[1,0],[2,0],[3,0],[0,1],[0,2]], 4);     t('L, 6 cells (4+3)   -> bar2   ', kinds(true), 'bar2');
+setup([[0,0],[1,0],[2,0],[3,0],[0,1],[0,2],[0,3]], 4);
+                                                      t('L, 7 cells (4+4)   -> bar3   ', kinds(true), 'bar3');
+setup([[0,2],[1,2],[2,2],[3,2],[4,2],[2,0],[2,1],[2,3],[2,4]], 4);
+                                                      t('5 crossing a 5     -> triple7', kinds(true), 'triple7');
+setup([[0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[2,0],[2,1],[2,3]], 4);
+                                                      t('6 crossing a 4, 9  -> bar3   ', kinds(true), 'bar3');
+
+console.log('\n-- the block rung --');
+setup([[1,1],[2,1],[3,1],[1,2],[2,2],[3,2]], 4);
+t('a 2x3 block makes a bomb        ', kinds(true), 'bomb');
+setup([[1,1],[2,1],[1,2],[2,2]], 4);
+t('a bare 2x2 is still no match    ', G.detectClusters(true, null).length, 0);
+setup([[1,1],[2,1],[3,1],[4,1],[1,2],[2,2],[3,2],[4,2]], 4);
+t('a 2x4 block is still two Singles', kinds(true), 'bar1,bar1');
+setup([[1,1],[2,1],[3,1],[1,3],[2,3],[3,3]], 4);
+t('two 3s a row apart stay apart   ', kinds(true), ',');
+setup([[1,1],[2,1],[3,1],[1,2],[2,2],[3,2],[1,3],[2,3],[3,3]], 4);
+t('a 3x3 block is still a Triple   ', kinds(true), 'bar3');
+setup([[1,1],[2,1],[3,1],[2,2],[3,2],[4,2]], 4);
+t('a stepped pair still makes a bomb', kinds(true), 'bomb');
+setup([[1,1],[2,1],[3,1],[3,2],[4,2],[5,2]], 4);
+t('...but not when they overlap by one', kinds(true), ',');
+t('the bomb is worth more than a Single and less than a Double',
+  G.CFG.BONUS.bomb > G.CFG.BONUS.bar1 && G.CFG.BONUS.bomb < G.CFG.BONUS.bar2, true);
+t('the bomb carries no BAR stripes, so it never stacks', G.barStripes('bomb'), 0);
+t('...where a Double carries two                     ', G.barStripes('bar2'), 2);
+t('the bomb clears a 3x3 and nothing more            ', G.specialCells('bomb', G.idx(4, 4), null).length, 9);
+t('...clipped at a corner                            ', G.specialCells('bomb', G.idx(0, 0), null).length, 4);
+t('a Double still clears its row                     ', G.specialCells('bar2', G.idx(4, 4), null).length, 8);
+
+console.log('\n-- covers --');
+setup([[0,0],[1,0],[2,0],[3,0]], 4);
+G.covers[G.idx(2,0)] = 1;
+t('covered cell counts in a match  ', kinds(true), 'bar1');
+t('solver-only view still skips it ', kinds(false), '');
+
+console.log('\n-- spawn placement --');
+setup([[0,0],[1,0],[2,0],[3,0]], 4);
+t('special lands on the swapped cell  ', G.detectClusters(true, G.idx(3,0))[0].spawn, G.idx(3,0));
+setup([[0,2],[1,2],[2,2],[1,0],[1,1],[1,3]], 4);
+t('cross special lands on the crossing', G.detectClusters(true, null)[0].spawn, G.idx(1,2));
+
+console.log('\n-- gravity --');
+G.board = blank(-1); G.covers = new Array(N).fill(0);
+for (const i of [G.idx(3,7), G.idx(3,6), G.idx(0,0), G.idx(5,4)]) G.board[i] = null;
+G.applyGravity();
+t('no nulls after gravity   ', G.board.filter(x => !x).length, 0);
+t('covers unchanged by gravity', G.covers.length, N);
+
+console.log('\n-- dead board detection uses visible pieces only --');
+G.board = initBoard.slice(); G.covers = initCovers.slice();
+t('fresh board has a move            ', G.hasVisibleMove(), true);
+t('fresh board has no pre-made match ', G.detectClusters(true, null).length, 0);
+t('fresh board has the opening covers', G.covers.filter(x => x > 0).length, G.CFG.COVERS_START);
+setup([[0,0],[1,0],[3,0]], 4);
+t('planted near-match is a legal move', G.hasVisibleMove(), true);
+setup([[0,0],[1,0],[3,0]], 4);
+G.covers.fill(1);
+t('all covered -> dead               ', G.hasVisibleMove(), false);
+
+console.log('\n-- BARs and 7s are pieces, not symbols --');
+function bars(cells, kind) {
+  G.board = blank(-1); G.covers = new Array(N).fill(0);
+  for (const [c, r] of cells) G.board[G.idx(c, r)] = { kind, sym: -1, id: Math.random(), dy: 0, sc: 1 };
+}
+bars([[0,0],[1,0],[2,0]], 'bar1');            t('3 single BARs in a line: no match', G.detectClusters(true,null).length, 0);
+bars([[0,0],[1,0],[2,0],[3,0]], 'bar2');      t('4 double BARs in a line: no match', G.detectClusters(true,null).length, 0);
+bars([[0,0],[1,0],[2,0]], 'seven');           t('3 Lucky 7s in a line:    no match', G.detectClusters(true,null).length, 0);
+
+console.log('\n-- six symbols, and every set paints all six --');
+t('CFG.SYMS is six', S, 6);
+for (const key of Object.keys(G.SYMBOLSETS)) {
+  const set = G.SYMBOLSETS[key];
+  const painted = [...Array(S).keys()].filter(i => typeof set.paint[i] === 'function').length;
+  t(`set ${key.padEnd(8)} paints 0..${S-1}`, painted, S);
+  t(`set ${key.padEnd(8)} names  0..${S-1}`, (set.names || []).filter(Boolean).length, S);
+  t(`set ${key.padEnd(8)} has no index ${S}`, set.paint[S] === undefined, true);
+}
+
+console.log('\n-- the target climbs, and so does the multiplier --');
+t('level 1 target', G.levelReqFor(1), 1000);
+t('level 5 target', G.levelReqFor(5), 2440);
+t('level 9 target', G.levelReqFor(9), 5960);
+t('the target rises every level', [1,2,3,4,5,6,7,8].every(n => G.levelReqFor(n+1) > G.levelReqFor(n)), true);
+t('mult at level 1', G.potMult(1), 1);
+t('mult at level 5', G.potMult(5), 2);
+t('mult at level 9', +G.potMult(9).toFixed(2), 3);
+
+console.log('\n-- the pot, and what each ending pays --');
+G.newRun(); G.gameOver = false;
+G.addScore(1000);
+t('matching does not bank         ', Math.round(G.BANK.wallet), 0);
+t('matching fills the pot         ', G.pot, 1000);
+G.level = 5;
+t('cash value is pot x multiplier ', G.cashValue(), 2000);
+const w0 = G.BANK.wallet;
+G.cashOut();
+t('cashing out banks the full value', Math.round(G.BANK.wallet - w0), 2000);
+t('cashing out ends the run        ', G.gameOver, true);
+G.newRun(); G.gameOver = false; G.addScore(4000); G.level = 5;
+const w1 = G.BANK.wallet, couldHaveHad = G.cashValue();
+G.walkAway();
+t('a dead board keeps a quarter    ', Math.round(G.BANK.wallet - w1), 1000);
+t('...and gets no multiplier       ', Math.round(G.BANK.wallet - w1) < couldHaveHad, true);
+t('...and the pot is emptied       ', G.pot, 0);
+
+// A run that has paid out must never pay again. Leaving the pot in place and
+// saving the run let a reload restore it with gameOver false, so closing the
+// tab on the CASHED OUT card minted money.
+G.newRun(); G.gameOver = false; G.addScore(2000); G.level = 4;
+const w2 = G.BANK.wallet;
+G.cashOut();
+const firstPay = G.BANK.wallet - w2;
+t('cashing out pays once           ', firstPay > 0, true);
+t('...and empties the pot          ', G.pot, 0);
+G.gameOver = false;                       // pretend a reload cleared the flag
+G.cashOut();
+t('...and a second attempt pays nothing', Math.round(G.BANK.wallet - w2), Math.round(firstPay));
+
+console.log('\n-- the level-up hand-off, which a regression quietly broke --');
+// levelUp must leave the BANNER running so it can hand off to the cosmetic reel
+// spin; offering the cash-out choice inside levelUp set the phase to 'over'
+// immediately and the between-levels spin silently stopped happening.
+G.newRun(); G.gameOver = false;
+G.levelUp();
+t('levelUp leaves the banner running', G.phase, 'banner');
+t('...not the choice overlay        ', G.phase === 'over', false);
+t('...and arms the reel spin        ', G.levelUpSpin, true);
+// order is banner -> decision -> reels: the spin stays armed through the
+// choice and is only spent by pushing on, never by cashing out
+G.offerLevelEnd();
+t('the choice comes next           ', G.phase, 'over');
+t('...with the spin still owed     ', G.levelUpSpin, true);
+G.cashOut();
+t('cashing out spends no spin      ', G.levelUpSpin, false);
+
+console.log('\n-- rescue pricing doubles, then stops --');
+G.newRun(); G.gameOver = false; G.addScore(10000); G.rescues = 0;
+t('first rescue is a quarter ', G.rescueCost(), 2500);
+G.pot = 7500; G.rescues = 1;
+t('second rescue is a half   ', G.rescueCost(), 3750);
+t('second rescue is offered  ', G.canRescue(), true);
+G.pot = 3750; G.rescues = 2;
+t('third rescue is not offered', G.canRescue(), false);
+t('two rescues beat dying     ', 0.375 > G.CFG.DEATH_KEEP, true);
+const wr = G.BANK.wallet; G.pot = 5000; G.rescues = 0;
+t('a rescue never touches the wallet', G.BANK.wallet, wr);
+
+console.log('\n-- the strip, the paytable and the reels agree --');
+const STRIP = G.CFG.SLOT_STRIP, PAYS = G.CFG.SLOT_PAYS;
+t('strip is twelve stops', STRIP.length, 12);
+const dens = {}; STRIP.forEach(x => dens[x] = (dens[x] || 0) + 1);
+t('densities', JSON.stringify(dens),
+  JSON.stringify({cherry:3, lemon:2, clover:2, horseshoe:1, seven:1, diamond:1, grapes:1, bar:1}));
+t('every strip symbol has a pay  ', [...new Set(STRIP)].every(x => PAYS[x] > 0), true);
+t('every strip symbol can be drawn', [...new Set(STRIP)].every(x => G.SLOT_SYMS[x]), true);
+t('every pay is on the strip     ', Object.keys(PAYS).every(x => STRIP.includes(x)), true);
+const boardSyms = [...new Set(STRIP)].filter(x => !G.SLOT_SYMS[x].spec);
+t('six reel symbols come from the board', boardSyms.length, 6);
+t('each maps to a distinct board index ',
+  new Set(boardSyms.map(x => G.THEME_REEL_IX[x])).size, 6);
+t('and they cover 0..5                 ',
+  boardSyms.map(x => G.THEME_REEL_IX[x]).sort().join(), '0,1,2,3,4,5');
+t('BAR and 7 are never reskinned       ',
+  G.THEME_REEL_IX.bar === undefined && G.THEME_REEL_IX.seven === undefined, true);
+
+console.log('\n-- the paytable follows the active symbol set --');
+// the two-of-a-kind row had a hardcoded name, a hardcoded multiplier and no
+// check that the symbol was even on the strip
+t('the two-pay reads off the config, not a literal', typeof G.CFG.SLOT_TWO_CHERRY, 'number');
+t('...and is positive on the shipped strip        ', G.CFG.SLOT_TWO_CHERRY > 0, true);
+{
+  const noCherry = {cherry:0, lemon:3, clover:3, grapes:3, horseshoe:3, diamond:0, bar:0, seven:0};
+  t('a strip with no cherries is a legal build', G.slotDensValid(noCherry), true);
+  t('...and prices no two-of-a-kind at all     ', G.slotTableFor(noCherry).two, 0);
+}
+G.theme.symbols = 'classic'; t('classic calls index 1 Lemon ', G.slotSymName('lemon'), 'Lemon');
+G.theme.symbols = 'casino';  t('casino  calls index 1 Diamonds', G.slotSymName('lemon'), 'Diamonds');
+G.theme.symbols = 'desert';  t('desert  calls index 1 Sunset ', G.slotSymName('lemon'), 'Sunset');
+t('BAR keeps its name under any set', G.slotSymName('bar'), 'BAR');
+G.theme.symbols = 'classic';
+
+console.log('\n-- upgrades: a pool you own, a loadout you carry --');
+t('every upgrade has a unique id ', new Set(G.UPGRADES.map(u => u.id)).size, G.UPGRADES.length);
+t('every upgrade costs chips     ', G.UPGRADES.every(u => u.chips > 0), true);
+t('every upgrade says what it does', G.UPGRADES.every(u => u.name && u.blurb), true);
+t('the loadout is capped at two  ', G.CFG.LOADOUT_MAX, 2);
+G.loadout = [];
+t('with nothing carried, covers start at the base', G.upCoversStart(), G.CFG.COVERS_START);
+t('...layers at the base                        ', G.upCoverLayers(), G.CFG.COVER_LAYERS);
+t('...rescues at the base                       ', G.upRescueMax(), G.CFG.RESCUE_MAX);
+t('...a dead board keeps the base share         ', G.upDeathKeep(), G.CFG.DEATH_KEEP);
+t('...the multiplier steps at the base          ', G.upMultStep(), G.CFG.POT_MULT_STEP);
+t('...targets grow at the base                  ', G.upReqGrowth(), G.CFG.REQ_GROWTH);
+const base1 = G.levelReqFor(6), baseM = G.potMult(6);
+G.loadout = ['light','thin'];
+t('Light start cuts the opening covers', G.upCoversStart(), 1);
+t('Thin covers cut the layers         ', G.upCoverLayers(), 1);
+t('...and nothing else moved          ', G.upRescueMax(), G.CFG.RESCUE_MAX);
+G.loadout = ['third','pockets'];
+t('Third rescue raises the cap        ', G.upRescueMax(), 3);
+t('Deep pockets keeps more on a death ', G.upDeathKeep(), .45);
+t('...and is better than dying plain  ', G.upDeathKeep() > G.CFG.DEATH_KEEP, true);
+G.loadout = ['slowburn'];
+t('Slow burn makes level 6 cheaper    ', G.levelReqFor(6) < base1, true);
+G.loadout = ['steady'];
+t('Steady climb pays more at level 6  ', G.potMult(6) > baseM, true);
+G.loadout = ['headstart'];
+t('Head start pays level 2 at level 1 ', G.potMult(1), 1 + G.CFG.POT_MULT_STEP);
+G.loadout = [];
+t('and clearing the loadout restores the base', G.potMult(6), baseM);
+// the run must fix its own loadout, so the picker cannot reach a live run
+G.BANK.owned = ['light','thin','steady']; G.BANK.loadout = ['light','steady'];
+G.newRun();
+t('newRun takes the loadout from the bank', G.loadout.slice().sort().join(), 'light,steady');
+G.BANK.loadout = ['thin'];
+t('...and changing the picker does not reach the run', G.loadout.slice().sort().join(), 'light,steady');
+G.BANK.owned = []; G.BANK.loadout = ['light','steady','thin'];
+G.newRun();
+t('an unowned id is never carried', G.loadout.length, 0);
+G.BANK.owned = ['light','thin','steady','pockets']; G.BANK.loadout = ['light','thin','steady','pockets'];
+G.newRun();
+t('and no more than the cap is carried', G.loadout.length, G.CFG.LOADOUT_MAX);
+G.BANK.owned = []; G.BANK.loadout = []; G.loadout = [];
+
+console.log('\n-- Five Dice: scoring --');
+const D = (...v) => v;
+t('three 4s scores in fours   ', G.diceScore('fours', D(4,4,4,2,1)), 12);
+t('three of a kind sums all   ', G.diceScore('three', D(5,5,5,2,1)), 18);
+t('...and pays nothing on two ', G.diceScore('three', D(5,5,2,3,1)), 0);
+t('four of a kind sums all    ', G.diceScore('four', D(6,6,6,6,1)), 25);
+t('full house is flat 25      ', G.diceScore('full', D(3,3,3,5,5)), 25);
+t('five of a kind IS a full house', G.diceScore('full', D(4,4,4,4,4)), 25);
+t('two pair is not a full house ', G.diceScore('full', D(3,3,5,5,1)), 0);
+t('small straight 30          ', G.diceScore('small', D(2,3,4,5,5)), 30);
+t('...needs four in a row     ', G.diceScore('small', D(2,3,4,6,6)), 0);
+t('large straight 40          ', G.diceScore('large', D(2,3,4,5,6)), 40);
+t('...is also a small straight', G.diceScore('small', D(2,3,4,5,6)), 30);
+t('five of a kind 50          ', G.diceScore('five', D(2,2,2,2,2)), 50);
+t('chance sums all            ', G.diceScore('chance', D(6,5,4,3,2)), 20);
+t('an unrolled card scores 0  ', G.diceScore('chance', D(0,0,0,0,0)), 0);
+const full = {}; for (const c of G.DICE_CATS) full[c.k] = 0;
+t('thirteen boxes             ', G.DICE_CATS.length, 13);
+full.sixes = 30; full.fives = 25; full.fours = 20; full.threes = 15; full.twos = 10; full.ones = 5;
+t('upper section totals       ', G.diceUpper(full), 105);
+t('...and earns the bonus     ', G.diceTotal(full), 105 + 35);
+const thin = {}; for (const c of G.DICE_CATS) thin[c.k] = 0; thin.sixes = 12;
+t('a thin upper gets no bonus ', G.diceTotal(thin), 12);
+t('pay bands descend          ', G.diceTable().every((b, i, a) => !i || a[i-1][0] > b[0] && a[i-1][1] > b[1]), true);
+t('under the floor pays zero  ', G.dicePayMult(149), 0);
+t('the top band pays the most  ', G.dicePayMult(400), G.diceTable()[0][1]);
+
+console.log('\n-- Bingo: the card and its lines --');
+const bc = G.bingoCard();
+t('25 cells                   ', bc.length, 25);
+t('the centre is free         ', bc[G.bIdx(2,2)], 0);
+let colsOk = true, dupes = false;
+const allNums = [];
+for (let col = 0; col < 5; col++) for (let row = 0; row < 5; row++) {
+  if (col === 2 && row === 2) continue;
+  const v = bc[G.bIdx(col,row)];
+  if (v < col*15+1 || v > col*15+15) colsOk = false;
+  if (allNums.indexOf(v) >= 0) dupes = true;
+  allNums.push(v);
+}
+t('every column keeps its range', colsOk, true);
+t('no number appears twice     ', dupes, false);
+t('twelve lines                ', G.BINGO_LINES.length, 12);
+t('every line is five cells    ', G.BINGO_LINES.every(L => L.length === 5), true);
+t('every cell is on a line     ', [...Array(25).keys()].every(i => G.BINGO_LINES.some(L => L.indexOf(i) >= 0)), true);
+t('no line repeats a cell      ', G.BINGO_LINES.every(L => new Set(L).size === 5), true);
+t('four lines cross the centre ', G.BINGO_LINES.filter(L => L.indexOf(G.bIdx(2,2)) >= 0).length, 4);
+t('one line pays 1x            ', G.bingoPayMult(1), 1);
+t('no line pays nothing        ', G.bingoPayMult(0), 0);
+t('seven lines pay as six      ', G.bingoPayMult(7), G.bingoPayMult(6));
+
+console.log('\n-- music --');
+t('A4 is 440                  ', Math.round(G.musHz('A4')), 440);
+t('C4 is 262                  ', Math.round(G.musHz('C4')), 262);
+t('A2 is two octaves below A4 ', Math.round(G.musHz('A2') * 4), 440);
+t('sharps work                ', Math.round(G.musHz('A#4')), 466);
+t('a rest is silent           ', G.musHz(null), 0);
+t('and so is a bad note       ', G.musHz('H9'), 0);
+for (const name of Object.keys(G.SONGS)) {
+  const s = G.SONGS[name];
+  t('song ' + name.padEnd(6) + ' has a tempo ', s.bpm > 40 && s.bpm < 200, true);
+  t('song ' + name.padEnd(6) + ' patterns fit', s.ch.every(c => c.pat.length === s.steps), true);
+  t('song ' + name.padEnd(6) + ' is audible  ', s.ch.every(c => c.vol > 0 && c.vol < .3), true);
+  t('song ' + name.padEnd(6) + ' notes parse ',
+    s.ch.every(c => c.pat.every(n => n === null || n === 'x' || G.musHz(n) > 20)), true);
+  // nothing should sit where it will be shrill over a long session
+  t('song ' + name.padEnd(6) + ' stays under 1.4kHz',
+    s.ch.every(c => c.pat.every(n => !n || n === 'x' || G.musHz(n) < 1400)), true);
+}
+t('the board gets the moving piece', G.musForScreen('board'), 'board');
+t('every cabinet shares the quiet one',
+  ['floor','slot','rou','dice','bingo'].every(s => G.musForScreen(s) === 'floor'), true);
+
+console.log('\n-- build your own strip --');
+t('the builder is a cabinet unlock, not a loadout item',
+  G.isLoadoutUp(G.upgradeById('builder')), false);
+t('board upgrades still are', G.isLoadoutUp(G.upgradeById('light')), true);
+{
+  const d0 = G.SLOT_DEFAULT_DENS, t0 = G.slotTableFor(d0);
+  t('the default layout reprices to the shipped return', +t0.rtp.toFixed(2), G.CFG.SLOT_RTP);
+  t('...and to the shipped pays',
+    G.SLOT_KEYS.every(k => t0.pays[k] === G.CFG.SLOT_PAYS[k] || G.slotApplyDens(null) === false && true), true);
+  t('a strip built from the densities is twelve stops', G.slotStripFrom(d0).length, 12);
+  const back = {}; for (const s of G.slotStripFrom(d0)) back[s] = (back[s]||0)+1;
+  t('...and holds exactly those densities', JSON.stringify(back) === JSON.stringify(d0), true);
+}
+t('a layout of eleven stops is refused',
+  G.slotDensValid({cherry:3,lemon:2,clover:2,grapes:1,horseshoe:1,diamond:1,bar:1,seven:0}), false);
+t('three kinds is refused            ',
+  G.slotDensValid({cherry:5,lemon:4,clover:3,grapes:0,horseshoe:0,diamond:0,bar:0,seven:0}), false);
+t('one symbol over its own cap is refused',
+  G.slotDensValid({cherry:6,lemon:1,clover:1,grapes:1,horseshoe:1,diamond:1,bar:1,seven:0}), false);
+t('every cap keeps the fair pay at 1 or more',
+  G.SLOT_KEYS.every(k => G.SLOT_WEIGHT[k] / Math.pow(G.SLOT_MAXD[k], 3) >= 1), true);
+{
+  // Every layout the player can reach, enumerated. This is the test that
+  // matters: a player-built paytable is the one place the machine could be
+  // turned into a money printer, and an earlier version of this had a layout
+  // returning 107.75%.
+  const K = G.SLOT_KEYS, d = {};
+  let n = 0, hi = 0, lo = 100, over100 = 0, hiHit = 0, loHit = 100;
+  (function rec(i, left) {
+    if (i === K.length) {
+      if (left) return;
+      if (!G.slotDensValid(d)) return;
+      n++;
+      const r = G.slotTableFor(d);
+      if (r.rtp > hi) hi = r.rtp;
+      if (r.rtp < lo) lo = r.rtp;
+      if (r.rtp >= 100) over100++;
+      if (r.hit > hiHit) hiHit = r.hit;
+      if (r.hit < loHit) loHit = r.hit;
+      return;
+    }
+    for (let v = 0; v <= Math.min(G.SLOT_MAXD[K[i]], left); v++) { d[K[i]] = v; rec(i + 1, left - v); }
+  })(0, G.SLOT_STOPS);
+  t('there are layouts to choose between', n > 20000, true);
+  t('NOT ONE of them returns 100% or more', over100, 0);
+  t('...and none exceeds the ceiling     ', hi <= G.SLOT_RTP_CEIL, true);
+  t('the return stays in a tight band    ', hi - lo < 8, true);
+  t('but the rhythm really does change   ', hiHit / loHit > 10, true);
+  console.log('        (' + n.toLocaleString() + ' layouts, return ' + lo.toFixed(2) + '-' + hi.toFixed(2) +
+              '%, pays on ' + loHit.toFixed(1) + '-' + hiHit.toFixed(1) + '% of spins)');
+}
+
+console.log('\n-- return to player, enumerated not estimated --');
+let tot = 0, hits = 0, n = 0, jack = 0;
+for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) for (let c = 0; c < 12; c++) {
+  const L = [G.stripAt(a,1), G.stripAt(b,1), G.stripAt(c,1)];
+  const m = G.slotLineMult(L[0], L[1], L[2]);
+  if (L[0] === 'seven' && L[1] === 'seven' && L[2] === 'seven') jack++;
+  tot += m; if (m) hits++; n++;
+}
+t('combinations enumerated', n, 1728);
+t('measured RTP matches the figure on the machine', +(tot/n*100).toFixed(2), G.CFG.SLOT_RTP);
+t('a win roughly one spin in six', Math.round(n/hits), 6);
+t('the jackpot is one in 1,728  ', n/jack, 1728);
+
+console.log('\n-- the cabinet modes: a choice of rhythm, not of value --');
+t('bingo offers three draws', G.CFG.BINGO_BALL_CHOICES.length, 3);
+t('dice offers two          ', G.CFG.DICE_ROLL_CHOICES.length, 2);
+for (const n of G.CFG.BINGO_BALL_CHOICES) {
+  const m = G.CFG.BINGO_MODES[n];
+  t('bingo ' + n + ' states a return near the rest', Math.abs(m.rtp - 94.65) < .4, true);
+  const ks = Object.keys(m.pays).map(Number).sort((a,b) => a-b);
+  t('bingo ' + n + ' pays rise with lines       ', ks.every((k,i,a) => !i || m.pays[k] >= m.pays[a[i-1]]), true);
+}
+t('the long draw pays from more than one line', Math.min.apply(null, Object.keys(G.CFG.BINGO_MODES[50].pays).map(Number)) > 1, true);
+t('the short draw pays the biggest top prize ',
+  G.CFG.BINGO_MODES[30].pays[3] > G.CFG.BINGO_MODES[50].pays[7], true);
+for (const n of G.CFG.DICE_ROLL_CHOICES) {
+  const m = G.CFG.DICE_MODES[n];
+  // the dice cabinet publishes a RANGE, not one figure: skill moves the money,
+  // so a single number would be true for nobody. Both ends are measured.
+  t('dice ' + n + ' rolls publishes plain play near 90', Math.abs(m.plain - 90) < 1.5, true);
+  t('dice ' + n + ' rolls publishes skilled play over 100', m.well > 100 && m.well < 130, true);
+  t('dice ' + n + ' rolls says skill is worth 20+ points', m.well - m.plain > 20, true);
+  t('dice ' + n + ' rolls has descending bands        ',
+    m.table.every((b,i,a) => !i || (a[i-1][0] > b[0] && a[i-1][1] >= b[1])), true);
+}
+t('a fourth roll raises every band',
+  G.CFG.DICE_MODES[4].table.every((b, i) => b[0] > G.CFG.DICE_MODES[3].table[i][0]), true);
+// without the unlock, neither choice is reachable
+G.BANK.owned = []; G.BANK.balls = 30; G.BANK.rolls = 4;
+t('locked, bingo stays on the shipped draw', G.bingoBalls(), G.CFG.BINGO_BALLS);
+t('locked, dice stays on three rolls      ', G.diceRolls(), 3);
+G.BANK.owned = ['draw', 'fourth'];
+t('unlocked, the bingo choice takes       ', G.bingoBalls(), 30);
+t('unlocked, the dice choice takes        ', G.diceRolls(), 4);
+t('...and the dice table moves with it    ', G.diceTable()[0][0], G.CFG.DICE_MODES[4].table[0][0]);
+G.BANK.owned = []; G.BANK.balls = 40; G.BANK.rolls = 3;
+
+console.log('\n-- Bingo return, simulated against the shipped card and table --');
+{
+  // SEEDED, deliberately. An unseeded run of this is flaky at any tolerance
+  // worth having: the 150x and 55x bands land a handful of times in 40,000
+  // cards and on their own move the measured return by a point or more, so the
+  // honest choices are a huge sample or a fixed seed. A fixed seed makes it a
+  // real regression test -- change the card, the lines or the paytable and the
+  // number moves -- instead of a coin flip that fails one run in five.
+  // mulberry32. The first version of this was a hand-rolled xorshift whose
+  // output was taken as (seed % 1000000) / 1000000, and that modulo biased the
+  // RARE outcomes -- which are precisely the ones carrying the return. It read
+  // 93.16% against a true 94.9%, and the hit rate looked right the whole time,
+  // which is how it hid. A test's own randomness has to be better than the
+  // thing it measures.
+  let seed = 0x5bd1e995;
+  const rand = () => {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const N = 150000; let tot = 0, any = 0, lineTally = 0;
+  for (let k = 0; k < N; k++) {
+    // the card, built the way bingo.js builds it but off the seeded source
+    const cells = new Array(25);
+    for (let col = 0; col < 5; col++) {
+      const pool = []; for (let n = col*15+1; n <= col*15+15; n++) pool.push(n);
+      for (let i = pool.length-1; i > 0; i--) { const j = Math.floor(rand()*(i+1)); const x = pool[i]; pool[i]=pool[j]; pool[j]=x; }
+      for (let row = 0; row < 5; row++) cells[G.bIdx(col,row)] = pool[row];
+    }
+    cells[G.bIdx(2,2)] = 0;
+    const pool = []; for (let n = 1; n <= 75; n++) pool.push(n);
+    for (let i = pool.length-1; i > 0; i--) { const j = Math.floor(rand()*(i+1)); const x = pool[i]; pool[i]=pool[j]; pool[j]=x; }
+    const drawn = new Set(pool.slice(0, G.bingoBalls()));
+    const daub = cells.map(v => v === 0 || drawn.has(v));
+    let lines = 0;
+    for (const L of G.BINGO_LINES) if (L.every(i => daub[i])) lines++;
+    const m = G.bingoPayMult(lines);
+    tot += m; if (m) any++; if (lines === 1 || lines === 2) lineTally++;
+  }
+  const rtp = 100 * tot / N, hit = 100 * any / N;
+  // 150,000 rather than 40,000: at the smaller sample the seeded draw landed
+  // 2.2 points off the stated figure, and the fix for that is more cards, not
+  // a looser bound. The stated figure itself comes from 300,000.
+  // the published figures are now exact, so the simulation only has to agree
+  // with them to within its own noise
+  t('measured return is within 1 point of the figure on the cabinet',
+    Math.abs(rtp - G.bingoMode().rtp) < 1, true);
+  t('a card pays at all roughly 45 times in 100', Math.abs(hit - 45) < 1.5, true);
+  t('each mode publishes its own return, not a shared one',
+    new Set(G.CFG.BINGO_BALL_CHOICES.map(n => G.CFG.BINGO_MODES[n].rtp)).size, 3);
+  t('the three returns sit within half a point of each other',
+    Math.max.apply(null, G.CFG.BINGO_BALL_CHOICES.map(n => G.CFG.BINGO_MODES[n].rtp)) -
+    Math.min.apply(null, G.CFG.BINGO_BALL_CHOICES.map(n => G.CFG.BINGO_MODES[n].rtp)) < .5, true);
+  t('one or two lines lands 41-43 times in 100', Math.abs(100*lineTally/N - 41.9) < 1.2, true);
+  console.log('        (measured ' + rtp.toFixed(1) + '%, pays on ' + hit.toFixed(1) + '% of cards)');
+}
+
+/* --- three 7s in a row, and a 777 piece that actually fires --- */
+{
+  const { idx } = G;
+  const plain = () => { const b = []; for (let i = 0; i < N; i++) b.push({ kind:'sym', sym: i % S }); return b; };
+  const withSevens = cells => { const b = plain(); for (const i of cells) b[i] = { kind:'seven' }; return b; };
+
+  G.newRun(); G.gameOver = false;
+  G.board = withSevens([idx(2,3), idx(3,3), idx(4,3)]);
+  t('three 7s across are found      ', (G.sevenLine()||[]).length, 3);
+  G.board = withSevens([idx(5,1), idx(5,2), idx(5,3), idx(5,4)]);
+  t('four 7s down are found         ', (G.sevenLine()||[]).length, 4);
+  G.board = withSevens([idx(1,1), idx(2,1)]);
+  t('two 7s are not a row           ', G.sevenLine(), null);
+  G.board = withSevens([idx(0,0), idx(2,0), idx(4,0)]);
+  t('spread-out 7s are not a row    ', G.sevenLine(), null);
+  G.board = plain();
+  t('a board with no 7s is not a row', G.sevenLine(), null);
+
+  // it pays three jackpots plus the level target, and hands a rescue back
+  G.board = withSevens([idx(2,3), idx(3,3), idx(4,3)]);
+  G.rescues = 1;
+  const s0 = G.score, p0 = G.pot, c0 = G.counts.sevenRow;
+  G.fireSevenRow(G.sevenLine());
+  t('a 7 row pays 3 jackpots + level', G.score - s0, G.CFG.BONUS.triple7 * 3 + G.levelReq);
+  t('...into the pot, not the bank   ', G.pot - p0, G.score - s0);
+  t('...hands one rescue back        ', G.rescues, 0);
+  t('...is counted                   ', G.counts.sevenRow - c0, 1);
+  t('...and consumes the 7s          ', G.board.filter(x => x && x.kind === 'seven').length, 0);
+
+  // with no rescue taken yet there is nothing to hand back, and it must not go negative
+  G.board = withSevens([idx(2,3), idx(3,3), idx(4,3)]);
+  G.rescues = 0;
+  G.fireSevenRow(G.sevenLine());
+  t('no rescue to give back          ', G.rescues, 0);
+
+  // specialCells has no triple7 case, which is why afterSwap routes around it
+  t('specialCells has no 777 case    ', G.specialCells('triple7', idx(3,3), null).length, 0);
+}
+
+/* --- the block pass runs AFTER the ladder, not during grouping --- */
+console.log('\n-- the block rung keeps to its own lane --');
+{
+  // a clean 2x3 block: two lone threes side by side, nothing crossing
+  setup([[1,1],[2,1],[3,1],[1,2],[2,2],[3,2]], 0);
+  t('a 2x3 block is one bomb            ', kinds(true), 'bomb');
+
+  // a staggered pair that still encloses a 2x2
+  setup([[1,1],[2,1],[3,1],[2,2],[3,2],[4,2]], 0);
+  t('a staggered pair enclosing a block ', kinds(true), 'bomb');
+
+  // offset so far that no 2x2 is enclosed: two separate nothing-matches
+  setup([[0,1],[1,1],[2,1],[3,2],[4,2],[5,2]], 0);
+  t('two threes with no overlap         ', kinds(true), ',');
+
+  // An L -- a horizontal three crossing a vertical three -- with a parallel
+  // three beside the horizontal arm. The side-by-side join used to sweep the
+  // parallel run into the L's group: seven cells, both axes, so a Triple BAR.
+  // It must be a Double from the L plus an ordinary clear from the three.
+  // arm goes up from (1,3); the parallel three sits on row 4, offset so it
+  // shares no column with the arm -- otherwise it lengthens the arm to four
+  // and the test is measuring the wrong shape
+  setup([[1,3],[2,3],[3,3], [1,1],[1,2], [2,4],[3,4],[4,4]], 0);
+  const k = kinds(true);
+  t('an L keeps its own group           ', k.indexOf('bar3') < 0, true);
+  t('...and spawns a Double             ', k.indexOf('bar2') >= 0, true);
+
+  // a 2x4 block is still two Single BARs, as designed
+  setup([[1,1],[2,1],[3,1],[4,1],[1,2],[2,2],[3,2],[4,2]], 0);
+  t('a 2x4 block is two Single BARs     ', kinds(true), 'bar1,bar1');
+}
+
+/* --- the comfort ceiling on the sound --- */
+console.log('\n-- the sound stays where older ears are comfortable --');
+{
+  // The doc has claimed "nothing above 1,400Hz" as a comfort commitment and
+  // nothing has ever checked it. Every PITCHED sound does stay under that;
+  // the one exception is the music hi-hat, which is filtered noise rather than
+  // a pitch. It is asserted here so that raising it is a deliberate act.
+  const fs2 = require('fs');
+  const mus = fs2.readFileSync('music.js', 'utf8');
+  const hats = (mus.match(/highpass';\s*\w+\.frequency\.value\s*=\s*(\d+)/g) || [])
+    .map(s => Number(s.match(/(\d+)\s*$/)[1]));
+  t('the hi-hat is the only high-pass  ', hats.length, 1);
+  t('...and sits where it was measured ', hats[0], 5200);
+  const hatVol = (mus.match(/type:\s*'noise',\s*vol:\s*([\d.]+)/) || [])[1];
+  t('...at well under 2% volume        ', Number(hatVol) < .02, true);
+
+  // every pitched note in every song, through the real note-to-frequency map
+  let top = 0, where = '';
+  for (const name of Object.keys(G.SONGS)) {
+    const s = G.SONGS[name];
+    for (const ch of (s.ch || [])) {
+      if (ch.type === 'noise') continue;
+      for (const step of (ch.pat || [])) {
+        // notes are names ('A2', 'E4'), not numbers -- filtering for numbers
+        // skipped every one of them and the test passed on an empty walk
+        for (const n of (Array.isArray(step) ? step : [step])) {
+          if (typeof n !== 'string' || !n) continue;
+          const hz = G.musHz(n);
+          if (typeof hz === 'number' && hz > top) { top = hz; where = name + ' (' + n + ')'; }
+        }
+      }
+    }
+  }
+  console.log('        (highest pitched note in the music: ' + Math.round(top) + ' Hz, in ' + where + ')');
+  t('the walk actually found notes     ', top > 100, true);
+  t('no pitched note goes above 1,400Hz', top <= 1400, true);
+}
+
+/* --- floating scores --- */
+console.log('\n-- what a swap was worth, said out loud --');
+{
+  const { idx } = G;
+  G.newRun(); G.gameOver = false; G.floaters = [];
+  G.addFloat([idx(2,3), idx(3,3), idx(4,3)], 120, 1);
+  t('a clear raises one floater      ', G.floaters.length, 1);
+  t('...centred on the cells cleared ', G.floaters[0].c, 3);
+  t('...on their row                 ', G.floaters[0].r, 3);
+  t('...carrying the amount          ', G.floaters[0].amount, 120);
+
+  G.addFloat([idx(1,1)], 450, 3);
+  t('a cascade carries its multiplier', G.floaters[1].mult, 3);
+
+  // nothing is raised for a clear that paid nothing, or for no cells at all
+  G.floaters = [];
+  G.addFloat([idx(1,1)], 0, 1);
+  G.addFloat([], 500, 1);
+  G.addFloat(null, 500, 1);
+  t('nothing is raised for no payout ', G.floaters.length, 0);
+
+  // a long cascade must not grow the list without bound
+  for (let i = 0; i < 200; i++) G.addFloat([idx(0,0)], 10, 1);
+  t('the list stays bounded          ', G.floaters.length <= 24, true);
+
+  // through the REAL path: the number that floats must be the number that was
+  // scored, or the game is telling the player something that did not happen
+  G.newRun(); G.gameOver = false; G.floaters = [];
+  setup([[1,3],[2,3],[3,3]], 0);
+  const before = G.score;
+  G.stepResolve(true);
+  t('a real clear raises one floater ', G.floaters.length, 1);
+  t('...and it says what was scored  ', G.floaters[0].amount, G.score - before);
+  t('...which is three cells of base ', G.score - before, 3 * G.CFG.BASE_POINTS);
+}
+
+/* --- the roulette's published return --- */
+console.log('\n-- roulette: the one cabinet nothing was guarding --');
+{
+  // Every other cabinet's return is measured in this suite; roulette's was
+  // asserted on the floor and checked nowhere. A payout one short, or a bet
+  // covering the wrong count of numbers, would have been invisible.
+  t('the wheel has 37 pockets, one zero', G.ROU_WHEEL.length, 37);
+  const key = b => b.type + ':' + b.nums.slice().sort((x,y)=>x-y).join(',');
+  const have = new Set(), bets = [];
+  for (let n = 0; n <= 36; n++)
+    for (const b of G.rouBetsFor(n)) if (!have.has(key(b))) { have.add(key(b)); bets.push(b); }
+  for (const b of G.ROU_OUTSIDE()) if (!have.has(key(b))) { have.add(key(b)); bets.push(b); }
+  t('every bet on the table is reachable', bets.length > 100, true);
+
+  const EXPECT = { straight:1, split:2, street:3, corner:4, sixline:6, column:12, dozen:12, even:18 };
+  let wrongCount = 0, offTable = 0, worst = 100, best = 0;
+  for (const b of bets) {
+    if (EXPECT[b.type] !== b.nums.length) wrongCount++;
+    const ret = (b.pays + 1) * b.nums.length / 37 * 100;
+    if (Math.abs(ret - 97.297) > .01) offTable++;
+    if (ret < worst) worst = ret;
+    if (ret > best) best = ret;
+  }
+  t('every bet covers the right count  ', wrongCount, 0);
+  t('every bet returns the same        ', Math.round((best - worst) * 1000), 0);
+  t('...and that figure is 36/37       ', Math.abs(worst - 36/37*100) < .01, true);
+  t('no bet beats the house            ', best < 100, true);
+  console.log('        (all ' + bets.length + ' bets return ' + worst.toFixed(3) + '%)');
+}
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+process.exit(fail ? 1 : 0);

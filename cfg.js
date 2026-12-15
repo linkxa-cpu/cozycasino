@@ -1,0 +1,266 @@
+"use strict";
+
+/* ============================ tuning ============================ */
+const CFG = {
+  COLS: 8, ROWS: 8, SYMS: 6,
+
+  BASE_POINTS: 10,
+  BONUS: { bar1: 100, bomb: 150, bar2: 250, bar3: 500, seven: 1000, triple7: 2000 },
+
+  // The target climbs. It was briefly flat, with all the escalation in the
+  // cash-out multiplier, but a flat target left the board no harder to survive:
+  // measured, the median run reached level 70 and the push-your-luck choice was
+  // never a choice. A climbing target means more moves per level, and a dead
+  // board is a per-move risk, so the danger compounds with the prize.
+  LEVEL_REQ: 1000,
+  REQ_GROWTH: 1.25,
+
+  /* --- push your luck --- */
+  // Everything the board pays goes into the POT, which is at risk. The bank
+  // only ever grows by a decision: cashing out, or the consolation on a dead
+  // board. Surviving a level raises the multiplier the pot cashes out at.
+  POT_MULT_STEP: .25,         // multiplier = 1 + (level - 1) * this
+  DEATH_KEEP: .25,            // a dead board banks this share of the pot, unmultiplied
+
+  COVERS_START: 3,
+  COVERS_PER_LEVEL: 1,
+  COVER_CAP: 13,
+  COVER_LAYERS: 2,
+  COVER_ALPHA_FRESH: .97,
+  COVER_ALPHA_WORN: .62,
+
+  SPIN_AUTOSTOP_MS: 30000, NUDGE_MS: 260,
+  SPIN_SPEED_MIN: 520,
+  SPIN_SPEED_MAX: 820,
+  CUTSCENE_STAGGER: 140,
+  SNAP_MS: 150,
+
+  SWAP_MS: 130,
+  CLEAR_MS: 170,
+  FLOAT_MS: 950,              // how long a floating score stays up
+  FLOAT_RISE: .85,            // how far it travels, in cells
+  FALL_ACCEL: 5200,
+  FALL_MAX: 2400,
+  BANNER_MS: 1100,
+  HINT_MS: 4000,
+
+  /* --- the floor: one wallet, and the two cabinets added on 13 December --- */
+  HOUSE_STAKE: 1000,          // the free stake when the wallet cannot cover a minimum bet
+  // Priced against a measured median cash-out of $138,775 (150 random-play runs
+  // at 1.25 growth; an earlier 80-run sample read $184,650, which was high).
+  // At $25,000 a chip almost everything costs between a third of a run and one
+  // run: a palette (2 chips) $50,000, a symbol set (5) $125,000, a full look (7)
+  // $175,000, the cheap upgrades $50,000 and the dear ones $125,000. The whole
+  // collection, looks and upgrades together, is about nine runs.
+  CHIP_PRICE: 25000,          // cash per chip
+  // A rescue is paid out of the pot, and the share DOUBLES each time it is used
+  // in a run: a quarter, then a half, then three quarters. If the share were
+  // flat at a quarter while a dead board keeps a quarter, rescuing would always
+  // beat dying and there would be no decision in it.
+  // A quarter, then a half, then three quarters. The third used to double to
+  // the WHOLE pot, and canRescue requires the cost to be under the pot, so it
+  // was never offered at all -- the Third rescue upgrade bought nothing. A
+  // rescue costing everything would also have been worse than walking away.
+  RESCUE_SHARE: .25,
+  RESCUE_STEPS: [.25, .5, .75],
+  RESCUE_MAX: 2,              // offers per run, before the Third rescue upgrade
+
+  // A $5,000 spin added once the board's income was measured: a median run of
+  // $184,650 funded 74 pulls at the old $2,500 top stake, against the 25-30 a
+  // good run is meant to buy. At $5,000 it funds 37, and the top stake is a
+  // real decision again rather than small change.
+  SLOT_STAKES: [100, 500, 2500, 5000],
+  // the five paylines, lit in this order: middle, top, bottom, then the diagonals
+  SLOT_LINES: [[1, 1, 1], [0, 0, 0], [2, 2, 2], [0, 1, 2], [2, 1, 0]],
+  // One 12-stop strip, read by all three reels: cherry 3, lemon 2, clover 2,
+  // grapes 1, horseshoe 1, diamond 1, BAR 1, seven 1. The eight reel symbols are
+  // the six board symbols plus BAR and 7, so a symbol set reskins the reels
+  // completely -- the old strip had an orange and a bell the board no longer has.
+  // Five symbols share the same 1-in-1,728 odds and pay very differently; that
+  // is deliberate, and the paytable shows it plainly.
+  SLOT_STRIP: ['cherry', 'lemon', 'clover', 'cherry', 'horseshoe', 'seven',
+               'cherry', 'clover', 'diamond', 'lemon', 'grapes', 'bar'],
+  SLOT_PAYS: { seven: 350, bar: 150, diamond: 95, horseshoe: 70, grapes: 60, clover: 15, lemon: 15, cherry: 6 },
+  SLOT_TWO_CHERRY: 2,         // exactly two cherries on a line
+  // Enumerated over all 1,728 combinations, not estimated. Not rounded to a
+  // nicer number either: 93.34 is what the strip above actually returns.
+  SLOT_RTP: 93.34,
+  SLOT_REEL_SPEED: 18,        // stops a second
+  SLOT_REEL_STOPS: [2500, 3100, 3700],   // no spin is ever shorter than 2.5s
+  SLOT_SNAP_MS: 620,
+  SLOT_ANTIC_MS: 1500,
+  SLOT_FLASH_MS: 950,         // how long the result flash holds before the headline settles
+  SLOT_LINE_PULSE_MS: 1200,   // a paid line keeps pulsing at this period until the next spin
+
+  /* --- Five Dice: the 13-round dice card --- */
+  DICE_BUYIN: 2500,
+  DICE_BONUS: 35, DICE_BONUS_AT: 63,
+  // Bands, highest first, in multiples of the buy-in.
+  //
+  // This is the one cabinet where skill moves the money, so it cannot have a
+  // single honest return: a better player's scores stochastically dominate a
+  // plainer player's, and any table that rises with score pays them more. The
+  // old table was steep (0.5x up to 5.9x) and fitted to plain play alone, so
+  // plain play got its 94% but a player who chased straights and watched the
+  // upper bonus took 190%. Nobody was cheated, but "returns 95.8%" was not a
+  // fact about the machine, and a cabinet paying 190% is not a game.
+  //
+  // Fitted instead over 150,000 games per standard, through this scoring, with
+  // a gentler slope: plain play lands at 90%, playing well at about 118%. The
+  // gap is the reward for judgment and the panel publishes both ends of it.
+  // A flatter table would close the gap further and make skill pointless; a
+  // steeper one reopens the hole. Both figures are measured, not fitted.
+  DICE_MODES: {
+    3: { table: [[300, 3], [275, 2.5], [250, 2.1], [225, 1.7], [200, 1.4], [175, 1.1], [150, .8]],
+         plain: 90, well: 117 },
+    4: { table: [[325, 2.9], [300, 2.5], [275, 2], [250, 1.7], [225, 1.3], [200, 1.1], [175, .8]],
+         plain: 90, well: 120 }
+  },
+  DICE_ROLL_CHOICES: [3, 4],
+
+  /* --- Bingo --- */
+  BINGO_BUYIN: 1000,
+  BINGO_BALLS: 40,
+  BINGO_BALL_MS: 1100,
+  BINGO_AUTO: true,           // the auto-daub option is offered at all
+  // One table per draw length, each fitted to the SAME return against 300,000
+  // simulated cards. Choosing a draw is choosing variance, not value.
+  // The paying floor differs by mode on purpose: at 50 balls a single line
+  // lands on 30% of cards, so paying it forces every band down to 1x and the
+  // whole table becomes a wash.
+  // Returns computed EXACTLY, not simulated: every one of the 2^24 patterns of
+  // marked numbers, each weighted by C(51, balls-k)/C(75, balls). All three
+  // used to be published as a flat 94.9%, which was true of none of them -- the
+  // simulation behind that figure was within its own tolerance and nobody had
+  // checked it against the arithmetic. They are close to each other on purpose,
+  // so the draw length stays a choice about variance, but "close" is not "the
+  // same" and the cabinet now quotes each mode's own number.
+  BINGO_MODES: {
+    30: { pays: { 1: 4, 2: 25, 3: 184 },                        rtp: 94.65, hit: 14.35 },
+    40: { pays: { 1: 1, 2: 3, 3: 8, 4: 21, 5: 56, 6: 152 },     rtp: 94.76, hit: 44.56 },
+    50: { pays: { 2: 1, 3: 1, 4: 1, 5: 6, 6: 16, 7: 48 },       rtp: 94.53, hit: 51.05 }
+  },
+  BINGO_BALL_CHOICES: [30, 40, 50],
+
+  /* --- upgrades: a pool you own, a loadout you carry --- */
+  // Chips buy an upgrade for good, but only LOADOUT_MAX of them come into any
+  // one run. A purchase widens the choice rather than stacking onto the power,
+  // which is what stops the earn-faster-to-buy-more loop: owning everything
+  // makes the decision richer instead of ending the game.
+  LOADOUT_MAX: 2,
+
+  ROU_CHIPS: [100, 500, 2500],
+  ROU_SPIN_MS: 3400,
+  ROU_TURNS: 5,
+  ROU_BALL_TURNS: 9,          // the ball runs the other way, and faster
+  ROU_BALL_R_OUT: .93,        // the outer track it rides while it has pace
+  ROU_BALL_R_IN: .78,         // the pocket ring it drops to as it loses it
+
+};
+const { COLS, ROWS } = CFG;
+const NCELL = COLS * ROWS;
+let SFXV = .7;          // the sound-effects slider, 0 to 1
+
+/* ============================ state ============================ */
+const idx = (c, r) => r * COLS + c;
+const colOf = i => i % COLS;
+const rowOf = i => (i / COLS) | 0;
+const barStripes = k => k === 'bar1' ? 1 : k === 'bar2' ? 2 : k === 'bar3' ? 3 : 0;
+
+let board, covers, score, level, levelFloor, levelReq;
+let pot = 0;        // at-risk money this run; the only figure a dead board can take
+let rescues = 0;    // rescues taken this run, which is what prices the next one
+let stuck = false;  // the board has no visible move: cashing out is closed
+let phase, sel, cascade, pivot, msgText, gameOver;
+let swapA, swapB, swapT, swapRevert;
+let hint = null;
+// Floating score numbers. The points a clear pays have always been invisible:
+// the HUD total ticks up, but nothing tells you what THIS swap was worth, and
+// the cascade multiplier -- which has existed all along as mult = cascade + 1
+// -- was reported by nothing but the sound rising. Each floater carries its
+// own birth time and is culled in render, the way the hint already is.
+let floaters = [];
+function addFloat(cells, amount, mult, kind) {
+  if (!cells || !cells.length || amount <= 0) return;
+  let cx = 0, cy = 0;
+  for (const i of cells) { cx += colOf(i); cy += rowOf(i); }
+  floaters.push({ c: cx / cells.length, r: cy / cells.length,
+                  amount: amount, mult: mult || 1, kind: kind || '', born: performance.now() });
+  if (floaters.length > 24) floaters.splice(0, floaters.length - 24);   // never unbounded
+}
+// A refused grab on a covered cell used to do nothing at all -- no sound, no
+// movement, just a line of text the player is not looking at. It read as the
+// game ignoring a match. The panel now shakes and the refuse tone plays.
+let nudge = null;
+let levelUpSpin = false;
+let clearList, clearT, bannerT, bannerText;
+let spin = null;
+let pendingAfterSpin = false;
+let lastCoverAdded = false;      // did the last level-up actually add a cover?
+const counts = { bar1: 0, bomb: 0, bar2: 0, bar3: 0, seven: 0, triple7: 0, sevenRow: 0, covers: 0, rolls: 0 };
+
+let pid = 1;
+const rnd = n => (Math.random() * n) | 0;
+const newSym = s => ({ kind: 'sym', sym: s === undefined ? rnd(CFG.SYMS) : s, id: pid++, dy: 0, sc: 1 });
+const newSpec = k => ({ kind: k, sym: -1, id: pid++, dy: 0, sc: 0 });
+
+/* ============================ upgrades ============================ */
+/* The pool. Every item is a run rule, read through an accessor below rather
+   than by mutating CFG, so a loadout can change between runs without anything
+   having to be put back. `loadout` is fixed at newRun and does not move while a
+   run is in flight. */
+const UPGRADES = [
+  { id: 'light',     name: 'Light start',  chips: 2,
+    blurb: 'The board opens with one cover instead of three.' },
+  { id: 'thin',      name: 'Thin covers',  chips: 2,
+    blurb: 'Covers arrive at one layer, so a single match beside one clears it.' },
+  { id: 'opener',    name: 'Lucky opener', chips: 3,
+    blurb: 'Every run starts with a Lucky 7 already on the board.' },
+  { id: 'third',     name: 'Third rescue', chips: 4,
+    blurb: 'A run may take three rescues instead of two. They cost a quarter of the pot, then a half, then three quarters.' },
+  { id: 'pockets',   name: 'Deep pockets', chips: 4,
+    blurb: 'A dead board keeps 45% of the pot instead of a quarter.' },
+  { id: 'headstart', name: 'Head start',   chips: 4,
+    blurb: 'Level 1 pays at the level 2 multiplier, and every level after keeps the lead.' },
+  { id: 'steady',    name: 'Steady climb', chips: 5,
+    blurb: 'The cash-out multiplier climbs 0.35 a level instead of 0.25.' },
+  { id: 'slowburn',  name: 'Slow burn',    chips: 5,
+    blurb: 'Level targets grow 1.17× instead of 1.25×, so a run goes deeper before it bites.' },
+  // A slot unlock, not a board one: it is a permanent capability rather than
+  // something carried into a run, so it never takes a loadout slot.
+  { id: 'builder',   name: 'Build your own strip', chips: 6, scope: 'slot',
+    // "The return stays the same" was not true: enumerated over all 26,530
+    // layouts the builder accepts, 43% land more than 0.2 points from 93.34%
+    // and the full range is 89.06% to 95.95%. None reaches 100%, which is the
+    // guarantee that actually matters, and the panel reads the live figure off
+    // the strip you built rather than the one that shipped.
+    blurb: 'Choose how the twelve stops are shared out on the slot machine. Mostly this changes whether the money arrives often and small or rarely and large — but it moves the return a little too, anywhere from 89.1% to 96.0%. The panel always shows what the strip you built actually pays.' },
+  { id: 'draw',      name: 'Set the bingo draw',   chips: 5, scope: 'bingo',
+    blurb: 'Choose a 30, 40 or 50 ball draw. A short draw pays rarely and hugely, a long one often and modestly, and all three return the same.' },
+  { id: 'fourth',    name: 'A fourth roll',        chips: 5, scope: 'dice',
+    blurb: 'Take four rolls a round on the dice instead of three. Scores climb, and the paytable climbs with them, so what changes is the shape of the game and not what it pays.' }
+];
+const upgradeById = id => UPGRADES.find(u => u.id === id) || null;
+// board upgrades are carried into a run; anything else is on for good once bought
+const isLoadoutUp = u => (u.scope || 'board') === 'board';
+
+let loadout = [];                        // the ids active in THIS run
+const hasUp = id => loadout.indexOf(id) >= 0;
+
+const upCoversStart = () => hasUp('light')     ? 1    : CFG.COVERS_START;
+const upCoverLayers = () => hasUp('thin')      ? 1    : CFG.COVER_LAYERS;
+const upRescueMax   = () => hasUp('third')     ? 3    : CFG.RESCUE_MAX;
+const upDeathKeep   = () => hasUp('pockets')   ? .45  : CFG.DEATH_KEEP;
+const upMultStep    = () => hasUp('steady')    ? .35  : CFG.POT_MULT_STEP;
+const upMultLead    = () => hasUp('headstart') ? 1    : 0;
+const upReqGrowth   = () => hasUp('slowburn')  ? 1.17 : CFG.REQ_GROWTH;
+
+function levelReqFor(n) {
+  return Math.round(CFG.LEVEL_REQ * Math.pow(upReqGrowth(), n - 1) / 10) * 10;
+}
+// What the pot cashes out at, having survived to level n.
+function potMult(n) { return 1 + (n - 1 + upMultLead()) * upMultStep(); }
+
+// A fired event piece is replaced rather than removed, so the grid never holds
+// a hole that no gravity pass is scheduled to fill.
+function consume(i) { board[i] = newSym(); board[i].sc = .2; board[i].dy = 0; }

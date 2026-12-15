@@ -1,0 +1,253 @@
+"use strict";
+
+/* ============================ hud ============================ */
+function syncHud() {
+  const prog = Math.max(0, score - levelFloor);
+  document.getElementById('lvl').textContent = 'LEVEL ' + level;
+  // One dollar figure on the board, and it is the one at risk. The level target
+  // is a bar, deliberately a different KIND of thing, so the two can never be
+  // read as the same number doing two jobs.
+  document.getElementById('score').textContent = '$' + pot.toLocaleString();
+  document.getElementById('mk').innerHTML = '&times; <b>' + potMult(level).toFixed(2) + '</b>';
+  document.getElementById('prog').textContent = '$' + Math.min(prog, levelReq).toLocaleString() + ' / $' + levelReq.toLocaleString() + ' to clear';
+  document.getElementById('cov').textContent = 'cash out $' + cashValue().toLocaleString() +
+    ' · covers ' + coverCount() + '/' + CFG.COVER_CAP;
+  document.getElementById('fill').style.width = Math.min(100, prog / levelReq * 100) + '%';
+  const cs = document.getElementById('cashb');
+  // closed on a dead board: the consolation is the only way out there
+  if (cs) cs.disabled = !(pot > 0 && !gameOver && !stuck);
+  const d = document.getElementById('dbg');
+  if (d.classList.contains('on')) {
+    document.getElementById('counts').innerHTML =
+      'created &mdash; single BAR <code>' + counts.bar1 + '</code> &middot; bomb <code>' + counts.bomb +
+      '</code> &middot; double BAR <code>' + counts.bar2 +
+      '</code> &middot; triple BAR <code>' + counts.bar3 + '</code> &middot; Lucky 7 <code>' + counts.seven +
+      '</code> &middot; 777 <code>' + counts.triple7 + '</code><br>reels spun <code>' + counts.rolls +
+      '</code> &middot; covers placed <code>' + counts.covers + '</code> &middot; cleared <code>' +
+      (counts.covers - coverCount()) + '</code>';
+  }
+}
+
+/* ============================ the floor: bank, screens, cabinets ============================ */
+/* Everything below is new as of 13 December: a shared wallet that banks between
+   sessions, a mode-select floor, the symbol count as a real setting, a three-reel
+   slot machine and a single-zero roulette wheel. The match board's own rules are
+   untouched; it only now pays into the same bank as everything else. */
+
+// v3: the symbol count left the save (it is fixed at six now) and the run gained
+// a pot. Old saves are not migrated -- they would restore a seven-symbol board
+// and a banking model that no longer exists -- so the key moves and they are
+// simply ignored.
+const SAVE_KEY = 'slotmatch.save.v3';
+const RUN_KEY  = 'slotmatch.run.v3';
+
+const BANK = {
+  earned: 0,          // never decreases: every dollar any cabinet has ever paid out
+  wallet: 0,          // earned minus spent
+  chips: 0,           // the upgrade currency, bought with cash
+  sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
+  stake: 500, lines: 5, rchip: 500,
+  bauto: false,       // auto-daub in bingo, off by default
+  dens: null,         // a player-built slot strip, or null for the shipped one
+  balls: 40,          // bingo draw length, once that unlock is bought
+  rolls: 3,           // dice rolls a round, once that unlock is bought
+  owned: [],          // upgrade ids bought for good
+  loadout: []         // the ones carried into the next run, up to LOADOUT_MAX
+};
+
+/* localStorage throws in some embeddings and comes back empty in others, so every
+   read and write is wrapped and every value is re-validated on the way in. */
+function bankLoad() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    const num = (v, d) => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : d;
+    const pick = (v, list, d) => list.indexOf(v) >= 0 ? v : d;
+    BANK.earned = num(o.earned, 0);
+    BANK.wallet = num(o.wallet, 0);
+    BANK.chips  = num(o.chips, 0);
+    BANK.sfx    = Math.min(100, num(o.sfx, 70));
+    BANK.mus    = Math.min(100, num(o.mus, 35));
+    BANK.muted  = !!o.muted;
+    BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 500);
+    BANK.lines  = (o.lines >= 1 && o.lines <= CFG.SLOT_LINES.length) ? (o.lines | 0) : 5;
+    BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 500);
+    BANK.bauto  = !!o.bauto;
+    BANK.dens   = (o.dens && typeof o.dens === 'object') ? o.dens : null;
+    BANK.balls  = pick(o.balls, CFG.BINGO_BALL_CHOICES, 40);
+    BANK.rolls  = pick(o.rolls, CFG.DICE_ROLL_CHOICES, 3);
+    const ids = UPGRADES.map(u => u.id);
+    BANK.owned   = Array.isArray(o.owned) ? o.owned.filter(x => ids.indexOf(x) >= 0) : [];
+    BANK.loadout = Array.isArray(o.loadout)
+      ? o.loadout.filter(x => BANK.owned.indexOf(x) >= 0).slice(0, CFG.LOADOUT_MAX) : [];
+  } catch (e) { /* no storage, or junk in it: start fresh */ }
+}
+function bankSave() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(BANK)); } catch (e) { /* ignore */ }
+}
+function bankEarn(n) {
+  if (!(n > 0)) return;
+  BANK.earned += n; BANK.wallet += n;
+  syncBar(); bankSave();
+}
+function bankSpend(n) {
+  if (!(n > 0)) return true;
+  if (BANK.wallet < n) return false;
+  BANK.wallet -= n;
+  syncBar(); bankSave();
+  return true;
+}
+
+/* Never let the player go broke and wait. No timer, no prompt, no condition:
+   if the wallet cannot cover the smallest bet on the floor, the house tops it up. */
+function houseStake(minBet) {
+  if (BANK.wallet >= minBet) return false;
+  // Top UP to what this cabinet needs. It used to ASSIGN the house stake, so
+  // walking into Five Dice with $2,000 cut the wallet to $1,000 and still left
+  // the card unaffordable, and it credited the full stake to `earned`
+  // whatever it actually handed over, breaking wallet = earned - spent.
+  const given = Math.max(CFG.HOUSE_STAKE, minBet) - BANK.wallet;
+  BANK.wallet += given;
+  BANK.earned += given;
+  syncBar(); bankSave();
+  const h = document.getElementById('houseline');
+  h.textContent = 'The house has staked you $' + Math.round(given).toLocaleString() +
+    '. Nothing to claim and nothing to wait for — the money is already in the wallet.';
+  h.classList.add('on');
+  return true;
+}
+
+function syncBar() {
+  document.getElementById('tbWallet').textContent = '$' + Math.round(BANK.wallet).toLocaleString();
+  document.getElementById('tbChips').textContent = Math.round(BANK.chips).toLocaleString();
+  const fn = document.getElementById('floorNote');
+  if (fn) fn.textContent = 'Earned across every session: $' + Math.round(BANK.earned).toLocaleString() + '.';
+  const cn = document.getElementById('chipnote');
+  if (cn) cn.textContent = 'A chip costs $' + CFG.CHIP_PRICE.toLocaleString() +
+    ' and sells back for the same $' + CFG.CHIP_PRICE.toLocaleString() +
+    ', so moving cash into chips never costs you anything. Everything in the shop ' +
+    'below is bought with them, and nothing is lost by holding them.';
+  // the floor quotes the machine as it stands, not as it shipped: a built
+  // strip changes the number and the card must not go on claiming the old one
+  const sc2 = document.getElementById('slotCab');
+  if (sc2 && typeof CFG.SLOT_RTP_NOW === 'number') {
+    sc2.textContent = 'Three reels, $' + CFG.SLOT_STAKES[0].toLocaleString() + ' to $' +
+      CFG.SLOT_STAKES[CFG.SLOT_STAKES.length - 1].toLocaleString() + ' a spin. Returns ' +
+      CFG.SLOT_RTP_NOW.toFixed(2) + '% over time' + (BANK.dens ? ', on the strip you built.' : '.');
+  }
+  buildShop();
+  const bc = document.getElementById('buychip'), sc = document.getElementById('sellchip');
+  if (bc) {
+    bc.textContent = 'Buy a chip \u2014 $' + CFG.CHIP_PRICE.toLocaleString();
+    bc.disabled = BANK.wallet < CFG.CHIP_PRICE;
+    sc.textContent = 'Sell a chip \u2014 +$' + CFG.CHIP_PRICE.toLocaleString();
+    sc.disabled = BANK.chips < 1;
+  }
+}
+
+/* ---------- the upgrade shop ---------- */
+/* Two separate things in one panel, which is the whole design: buying an
+   upgrade is permanent and widens the pool, carrying one is a choice made
+   fresh before each run and is capped. Owning everything therefore makes the
+   decision richer rather than ending the game. */
+function buildShop() {
+  const list = document.getElementById('shoplist');
+  if (!list) return;
+  // looks and upgrades share a currency, so buying either has to re-price the
+  // other; the picker rebuilds itself from scratch, so just nudge it
+  if (typeof buildThemePickerRefresh === 'function' && document.getElementById('themePick'))
+    buildThemePickerRefresh();
+  const carried = BANK.loadout.length;
+  document.getElementById('shopnote').textContent =
+    'Everything here is bought with chips. Board upgrades are carried ' + CFG.LOADOUT_MAX +
+    ' at a time into a run — ' + carried + ' picked' + (carried ? '' : ' yet') +
+    '; owning more widens the choice rather than stacking, and changes apply to your next run. ' +
+    'Cabinet unlocks are simply on once bought.';
+  list.innerHTML = '';
+  for (const u of UPGRADES) {
+    const own = BANK.owned.indexOf(u.id) >= 0;
+    const on  = isLoadoutUp(u) ? BANK.loadout.indexOf(u.id) >= 0 : own;
+    const row = document.createElement('div');
+    row.className = 'up' + (on ? ' carried' : '') + (own ? '' : ' locked');
+    const t = document.createElement('div');
+    t.className = 'ut';
+    t.innerHTML = '<div class="un"></div><div class="ub"></div>';
+    t.querySelector('.un').textContent = u.name;
+    t.querySelector('.ub').textContent = u.blurb;
+    const b = document.createElement('button');
+    if (!own) {
+      b.textContent = u.chips + (u.chips === 1 ? ' chip' : ' chips');
+      b.disabled = BANK.chips < u.chips;
+      b.setAttribute('aria-label', 'Buy ' + u.name + ' for ' + u.chips + ' chips');
+      b.addEventListener('click', () => {
+        if (BANK.chips < u.chips) return;
+        BANK.chips -= u.chips; BANK.owned.push(u.id);
+        if (isLoadoutUp(u) && BANK.loadout.length < CFG.LOADOUT_MAX) BANK.loadout.push(u.id);
+        SFX.coins(2); bankSave(); syncBar(); buildShop();
+        if (typeof slotBuildStrip === 'function') slotBuildStrip();
+        if (typeof bingoBuildDraw === 'function') bingoBuildDraw();
+        if (typeof diceBuildRolls === 'function') diceBuildRolls();
+      });
+    } else if (!isLoadoutUp(u)) {
+      b.textContent = 'Unlocked';
+      b.disabled = true;
+      b.setAttribute('aria-label', u.name + ', unlocked');
+    } else {
+      b.textContent = on ? 'Carrying' : 'Carry';
+      b.setAttribute('aria-pressed', String(on));
+      b.disabled = !on && BANK.loadout.length >= CFG.LOADOUT_MAX;
+      b.addEventListener('click', () => {
+        const at = BANK.loadout.indexOf(u.id);
+        if (at >= 0) BANK.loadout.splice(at, 1);
+        else if (BANK.loadout.length < CFG.LOADOUT_MAX) BANK.loadout.push(u.id);
+        else return;
+        SFX.swap(); bankSave(); buildShop();
+      });
+    }
+    row.appendChild(t); row.appendChild(b);
+    list.appendChild(row);
+  }
+}
+
+/* ---------- screens ---------- */
+const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
+                  dice: 'diceScreen', bingo: 'bingoScreen' };
+let screenNow = 'floor';
+function showScreen(n) {
+  screenNow = n;
+  for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', k === n);
+  musicSync();                                 // the board and the floor have different pieces
+  document.getElementById('houseline').classList.remove('on');
+  document.getElementById('toFloor').style.visibility = (n === 'floor') ? 'hidden' : 'visible';
+  if (n === 'board') { layout(); bgCache = null; }
+  if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl(); slotBuildStrip(); }
+  if (n === 'rou')  { rouLayout();  houseStake(CFG.ROU_CHIPS[0]);   rouSyncCtl(); }
+  if (n === 'dice') { houseStake(CFG.DICE_BUYIN);  diceBuildPaytable(); diceBuildRolls(); diceRender(); }
+  if (n === 'bingo'){ houseStake(CFG.BINGO_BUYIN); bingoBuildPaytable(); bingoBuildDraw(); bingoRender(); bingoSyncCtl(); }
+  syncBar();
+}
+
+/* ---------- audio settings: free, always, never an upgrade ---------- */
+function audioSync() {
+  SFXV = BANK.muted ? 0 : BANK.sfx / 100;
+  muted = BANK.muted;
+  document.getElementById('sfxVol').value = BANK.sfx;
+  document.getElementById('musVol').value = BANK.mus;
+  document.getElementById('sfxN').textContent = BANK.sfx;
+  document.getElementById('musN').textContent = BANK.mus;
+  document.getElementById('muteb').textContent = BANK.muted ? 'Unmute' : 'Mute everything';
+  document.getElementById('mute').textContent = 'Sound: ' + (BANK.muted ? 'off' : 'on');
+  musicSync();
+  bankSave();
+}
+// The drone is gone: three detuned oscillators standing in for a soundtrack.
+// music.js sequences actual pieces now, and this only has to keep the volume
+// and the current screen in step with it.
+function musicSync() {
+  if (!actx) return;
+  const want = musForScreen(screenNow);
+  if (!BANK.muted && BANK.mus > 0) musPlay(want);
+  else musSync();
+}

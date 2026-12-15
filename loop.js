@@ -1,0 +1,91 @@
+"use strict";
+
+/* ============================ loop ============================ */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(50, now - last); last = now;
+
+  // pieces popping in grow in every phase, so none is left tiny
+  for (let i = 0; i < NCELL; i++) {
+    const p = board[i];
+    if (p && p.sc !== undefined && p.sc < 1) p.sc = Math.min(1, p.sc + dt / 140);
+  }
+
+  if (phase === 'swap') {
+    swapT += dt;
+    const lim = swapRevert ? CFG.SWAP_MS * 2 : CFG.SWAP_MS;
+    if (swapT >= lim) {
+      if (swapRevert) { setPhase('idle'); say('No match there.'); }
+      else afterSwap();
+    }
+  } else if (phase === 'clear') {
+    clearT += dt;
+    if (clearT >= CFG.CLEAR_MS) {
+      for (const e of clearList) board[e.i] = null;
+      clearList = [];
+      applyGravity();
+    }
+  } else if (phase === 'fall') {
+    let moving = false;
+    for (let i = 0; i < NCELL; i++) {
+      const p = board[i];
+      if (!p) continue;
+      if (p.dy < 0) {
+        p.vy = Math.min(CFG.FALL_MAX / CELL, (p.vy || 2) + CFG.FALL_ACCEL / CELL * dt / 1000);
+        p.dy = Math.min(0, p.dy + p.vy * dt / 1000);
+        if (p.dy === 0) p.vy = 0;
+        moving = true;
+      }
+    }
+    if (!moving) {
+      // autoStack re-runs gravity itself; never return here, or the frame loop
+      // below is skipped and the game freezes
+      if (!autoStack()) { cascade++; stepResolve(false); }
+    }
+  } else if (phase === 'banner') {
+    bannerT += dt;
+    if (bannerT >= CFG.BANNER_MS) {
+      cascade = 0;
+      // The decision comes BEFORE the reels: the spin is the reward for
+      // choosing to push on, and a player who cashes out is not made to sit
+      // through a spin they have no stake in. levelUpSpin stays armed so the
+      // push-on handler knows a spin is owed.
+      if (levelUpSpin) offerLevelEnd();
+      else endChain();
+    }
+  } else if (phase === 'spin') {
+    let anySpin = false, anySnap = false;
+    const elapsed = performance.now() - spin.started;
+    for (let c = 0; c < COLS; c++) {
+      const rc = spin.cols[c];
+      if (rc.spinning) {
+        const due = spin.cosmetic ? performance.now() >= rc.autoAt : elapsed >= CFG.SPIN_AUTOSTOP_MS;
+        if (due) stopReel(c);
+        else { rc.off += rc.speed * (spin.slowLast && spin.lastOne === c ? .45 : 1) / CELL * dt / 1000; anySpin = true; }
+      }
+      if (rc.snapping) {
+        rc.snapT += dt;
+        const t = Math.min(1, rc.snapT / CFG.SNAP_MS);
+        const e = 1 - Math.pow(1 - t, 3);
+        rc.off = rc.snapFrom + (rc.snapTo - rc.snapFrom) * e;
+        if (t >= 1) finishReel(c); else anySnap = true;
+      }
+    }
+    // the last reel still turning slows and lifts in pitch: the oldest trick
+    // a slot machine has, and the one that makes a stop feel like an event
+    const still = [];
+    for (let c = 0; c < COLS; c++) if (spin.cols[c].spinning) still.push(c);
+    if (still.length === 1 && !spin.slowLast) { spin.slowLast = true; spin.lastOne = still[0]; SFX.lastReel(); }
+    spin.tickT = (spin.tickT || 0) + dt;
+    if (anySpin && spin.tickT > 85) { spin.tickT = 0; SFX.tick(); }
+    if (!anySpin && !anySnap) spinDone();
+  }
+
+  slotStep(dt);
+  rouStep(dt);
+  bingoStep(dt);
+  if (screenNow === 'board') render();
+  else if (screenNow === 'slot') slotRender();
+  else if (screenNow === 'rou') rouRender();
+  requestAnimationFrame(frame);
+}

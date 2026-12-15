@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- maximum-scale=1 and user-scalable=no used to be here. On a game built for a
+     phone, for a player who may well want the board bigger, blocking pinch zoom
+     is the one accessibility failure you cannot work around from the outside. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cozy Casino</title>
+<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of five cabinets sharing one wallet, built as a gentle alternative to the social casino apps. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game and bingo. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a quarter of it. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
+<style>
+:root{--felt:#0c2a1e;--felt2:#071b13;--gold:#e8bf5a;--ink:#f2efe6;--dim:#8fa69a;--panel:rgba(0,0,0,.34)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,var(--felt) 0%,var(--felt2) 100%);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;overflow-y:auto}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid rgba(232,191,90,.35);border-radius:8px;padding:5px 10px;cursor:pointer}
+button:active{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+/* ---------- floor chrome: the bar and the screens ---------- */
+#topbar{width:100%;max-width:620px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid rgba(232,191,90,.22);border-radius:10px;padding:7px 8px}
+#topbar .pill{display:flex;flex-direction:column;line-height:1.1;padding-right:9px;border-right:1px solid rgba(255,255,255,.12)}
+#topbar .lab{font-size:18px;letter-spacing:.04em;color:var(--dim)}
+#topbar .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold);letter-spacing:-.02em}
+#topbar .val.chips{color:#9fd8ff}
+#topbar .sp{flex:1}
+.tbtn{min-height:44px;min-width:44px;font-size:18px;padding:8px 11px}
+.screen{display:none;flex:1;min-height:0;width:100%;flex-direction:column;align-items:center;gap:8px}
+.screen.on{display:flex}
+#houseline{display:none;width:100%;max-width:620px;font-size:18px;line-height:1.4;color:var(--ink);
+  background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
+#houseline.on{display:block}
+
+/* ---------- audio panel ---------- */
+#audio{display:none;width:100%;max-width:620px;background:var(--panel);border:1px solid rgba(232,191,90,.22);
+  border-radius:10px;padding:10px 12px;font-size:18px}
+#audio.on{display:block}
+#audio label{display:flex;align-items:center;gap:10px;margin:8px 0}
+#audio label span{min-width:124px}
+#audio input[type=range]{flex:1;height:44px}
+#audio p{margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.45}
+
+/* ---------- the floor ---------- */
+#floorScreen{justify-content:flex-start;gap:12px;padding:4px 0 12px;overflow-y:auto}
+#floorScreen>*{flex:0 0 auto}
+#floorScreen h1{margin:0;font-size:26px;letter-spacing:.1em;color:var(--gold);font-weight:700}
+#floorScreen .sub{margin:0;font-size:18px;color:var(--dim);text-align:center;max-width:460px;line-height:1.45}
+.cab{width:100%;max-width:460px;min-height:92px;display:flex;flex-direction:column;align-items:flex-start;
+  gap:3px;text-align:left;padding:14px 16px;border-radius:12px;font-size:18px}
+.cab b{font-size:22px;color:var(--gold);letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+/* Flat monochrome marks in currentColor, so they take the palette with
+   everything else and never need a second asset per theme. Each one is a
+   distinct silhouette, which is the whole job: the floor should scan without
+   reading. Buttons with a mark on them, not an illustrated room. */
+.cab b svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;
+  stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.cab b svg .f{fill:currentColor;stroke:none}
+.cab i{font-style:normal;font-size:18px;color:var(--dim);line-height:1.4}
+.cab .free{color:#8ee6a6;font-size:18px;font-weight:700;letter-spacing:.06em}
+
+/* ---------- board settings ---------- */
+
+/* ---------- slot machine ---------- */
+#slotScreen{justify-content:flex-start;gap:8px;overflow-y:auto;padding-bottom:12px}
+#slotScreen>*,#rouScreen>*{flex:0 0 auto}
+#slotcv{display:block;border-radius:12px;background:#0a1f16;
+  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
+#slotres{width:100%;max-width:620px;min-height:74px;flex:none;border-radius:10px;padding:9px 12px;
+  background:var(--panel);border:1px solid rgba(255,255,255,.1)}
+#slotres.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
+#slotres.loss{background:rgba(0,0,0,.34);border-color:rgba(255,255,255,.12)}
+#slotnet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#slotnet.up{color:#8ee6a6}#slotnet.down{color:#e8d7a8}
+/* The result flash. Three states and three colours, and the colour is the
+   whole message: red for the stake leaving, plain ink for coins that came
+   back on a spin that still lost, green only for an actual profit. A loss
+   that returned something is never flashed green. */
+#slotnet.flash{animation:slotflash .5s ease-out}
+#slotnet.fred{color:#ff8a86}
+#slotnet.fneutral{color:var(--ink)}
+#slotnet.fgreen{color:#8ee6a6}
+@keyframes slotflash{
+  0%{transform:scale(.82);opacity:.35}
+  45%{transform:scale(1.10);opacity:1}
+  100%{transform:scale(1);opacity:1}}
+#slotnet{transform-origin:left center;display:inline-block}
+@media (prefers-reduced-motion:reduce){#slotnet.flash{animation:none}}
+#slotdet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
+.ctl{width:100%;max-width:620px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:18px}
+.ctl .lab{font-size:18px;letter-spacing:.04em;color:var(--dim);min-width:84px}
+.ctl button{min-height:48px;min-width:56px;font-size:18px;font-weight:700}
+.ctl button[aria-pressed=true]{background:rgba(232,191,90,.26);border-color:var(--gold)}
+#spinbtn,#rouspin{width:100%;max-width:620px;min-height:68px;font-size:26px;font-weight:700;letter-spacing:.08em;
+  background:linear-gradient(180deg,rgba(232,191,90,.3),rgba(184,134,43,.28));border-color:var(--gold)}
+#spinbtn:disabled,#rouspin:disabled{opacity:.45;cursor:default}
+.info{width:100%;max-width:620px;font-size:18px;color:var(--ink);background:var(--panel);
+  border-radius:10px;padding:10px 12px;line-height:1.5}
+.info h3{margin:0 0 6px;font-size:19px;color:var(--gold);letter-spacing:.06em}
+.info p{margin:6px 0;color:var(--dim);font-size:18px}
+.info table{width:100%;border-collapse:collapse;font-size:18px}
+.info td{padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
+.info td.m{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
+.info canvas{display:block}
+
+/* ---------- roulette ---------- */
+#rouScreen{justify-content:flex-start;gap:8px;overflow-y:auto;padding-bottom:12px}
+#roucv{display:block;border-radius:12px;background:#0a1f16;
+  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
+#roures{width:100%;max-width:620px;min-height:74px;flex:none;border-radius:10px;padding:9px 12px;
+  background:var(--panel);border:1px solid rgba(255,255,255,.1)}
+#roures.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
+#rounet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#rounet.up{color:#8ee6a6}#rounet.down{color:#e8d7a8}
+#roudet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
+/* ---- Five Dice ---- */
+#diceres{width:100%;max-width:620px;min-height:74px;flex:none;border-radius:10px;padding:9px 12px;
+  background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12)}
+#dicenet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#dicenet.up{color:#8ee6a6}#dicenet.down{color:#e8d7a8}
+#dicedet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
+#dicerow{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.die{padding:0;aspect-ratio:1;min-height:60px;background:none;border:none;border-radius:12px}
+.die:disabled{opacity:.55}
+.die svg{display:block;width:100%;height:100%}
+#diceroll{width:100%;max-width:620px;min-height:62px;font-size:22px;font-weight:700;letter-spacing:.04em}
+#dicesheet{width:100%;max-width:620px;background:var(--panel);border-radius:10px;padding:6px 10px}
+#dicesheet table{width:100%;border-collapse:collapse;font-size:18px}
+#dicesheet td{padding:7px 5px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
+#dicesheet td small{display:block;font-size:18px;color:var(--dim);font-weight:400}
+#dicesheet td.m{text-align:right;font-variant-numeric:tabular-nums;font-size:20px;min-width:74px}
+#dicesheet tr.open{cursor:pointer}
+#dicesheet tr.open td{background:rgba(232,191,90,.07)}
+#dicesheet tr.open:hover td,#dicesheet tr.open:focus td{background:rgba(232,191,90,.2);outline:none}
+#dicesheet tr.open:focus{outline:2px solid var(--gold);outline-offset:-2px}
+#dicesheet tr.done td{color:var(--dim)}
+#dicesheet tr.done td.m b{color:var(--ink)}
+#dicesheet .prev{color:var(--gold);font-weight:700}
+#dicesheet tr.sub td{background:rgba(255,255,255,.04);font-size:18px}
+#dicesheet tr.tot td{font-size:21px;font-weight:700;border-bottom:none}
+#dicesheet tr.tot td.m b{color:var(--gold);font-size:25px}
+/* ---- Bingo ---- */
+#bingores{width:100%;max-width:620px;min-height:74px;flex:none;border-radius:10px;padding:9px 12px;
+  background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12)}
+#bingonet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#bingonet.up{color:#8ee6a6}#bingonet.down{color:#e8d7a8}
+#bingodet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
+#bingohead{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#bingoball{font-size:40px;font-weight:700;color:var(--gold);letter-spacing:.04em;
+  font-variant-numeric:tabular-nums;min-width:140px}
+#bingocount{font-size:18px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+#bingogrid{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+#bingogrid .bh{text-align:center;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:.08em;padding:2px 0}
+.bc{min-height:58px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;
+  border-radius:9px;padding:2px}
+.bc.ready{border-color:var(--gold);background:rgba(232,191,90,.20);animation:bready 1.1s ease-in-out infinite}
+@keyframes bready{0%,100%{box-shadow:0 0 0 0 rgba(232,191,90,0)}50%{box-shadow:0 0 0 4px rgba(232,191,90,.3)}}
+.bc.on{background:#8e2437;border-color:rgba(255,255,255,.45);color:#fff;animation:none}
+.bc.free{font-size:18px;letter-spacing:.04em}
+.bc:disabled{opacity:1}
+#bingocalled{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.7;
+  font-variant-numeric:tabular-nums;word-spacing:.2em}
+@media (prefers-reduced-motion:reduce){.bc.ready{animation:none}}
+#numgrid{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(13,1fr);gap:3px}
+#numgrid button{min-height:46px;padding:2px;font-size:18px;font-weight:700;border-radius:7px}
+#numgrid button.red{background:#8e2437;border-color:rgba(255,255,255,.3)}
+#numgrid button.blk{background:#1a1f22;border-color:rgba(255,255,255,.3)}
+#numgrid button.grn{background:#176b3a;border-color:rgba(255,255,255,.3);grid-row:span 3}
+/* Thirteen columns is the roulette table's own shape, and it holds on a wide
+   screen. On a phone it made every number 30px across -- measured, not guessed
+   -- which is under the 44px a finger wants. The grid is only a number PICKER
+   (the bet itself is chosen in the panel that opens), so its shape carries no
+   meaning and can reflow. */
+@media (max-width:560px){
+  #numgrid{grid-template-columns:repeat(4,1fr)}
+  #numgrid button{min-height:52px;font-size:20px}
+  #numgrid button.grn{grid-row:auto;grid-column:span 4}
+}
+#betpanel{display:none;width:100%;max-width:620px;background:rgba(0,0,0,.5);
+  border:1px solid rgba(232,191,90,.4);border-radius:10px;padding:10px 12px;font-size:18px}
+#betpanel.on{display:block}
+#betpanel h3{margin:0 0 6px;font-size:19px;color:var(--gold)}
+#betpanel button{display:block;width:100%;text-align:left;min-height:50px;margin:5px 0;font-size:18px;line-height:1.3}
+#betpanel .odds{color:var(--dim);font-size:18px}
+/* ---- build your own strip ---- */
+#striplist{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+.sr{display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:8px;
+  background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.09)}
+.sr.off{opacity:.45}
+.sr canvas{width:34px;height:34px;flex:none}
+.sr .sn{flex:1;min-width:0;font-size:18px;font-weight:700}
+.sr .sp{font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.sr .sd{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;min-width:26px;text-align:center}
+.sr button{min-height:44px;min-width:44px;font-size:22px;font-weight:700;padding:0}
+#stripsum{margin-top:8px;font-size:18px;line-height:1.5;color:var(--dim)}
+#stripsum b{color:var(--ink)}
+#stripsum .bad{color:#e8d7a8}
+/* ---- the shop ---- */
+#shopbox h4.sh{margin:14px 0 2px;font-size:18px;letter-spacing:.09em;color:var(--gold);
+  font-weight:700;border-top:1px solid rgba(232,191,90,.20);padding-top:10px}
+#shopbox h4.sh:first-of-type{border-top:none;padding-top:2px;margin-top:8px}
+#shoplist{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.up{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;
+  background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.10);text-align:left}
+.up.carried{border-color:var(--gold);background:rgba(232,191,90,.13)}
+.up .ut{flex:1;min-width:0}
+.up .un{font-size:18px;font-weight:700;color:var(--ink)}
+.up.locked .un{color:var(--dim)}
+.up .ub{font-size:18px;color:var(--dim);line-height:1.35;margin-top:1px}
+.up button{min-height:46px;min-width:104px;font-size:18px;font-weight:700;white-space:nowrap}
+.up button[aria-pressed=true]{background:rgba(232,191,90,.26);border-color:var(--gold)}
+#outside{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#outside button{min-height:62px;font-size:18px;font-weight:700;line-height:1.25;padding:6px 2px}
+#outside button small{display:block;font-weight:400;font-size:18px;color:var(--dim);letter-spacing:-.01em}
+#slip{width:100%;max-width:620px;font-size:18px;background:var(--panel);border-radius:10px;padding:9px 11px}
+#slip .b{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;
+  border-bottom:1px solid rgba(255,255,255,.07)}
+#slip .b button{min-height:46px;min-width:46px;font-size:18px}
+#slip .tot{font-size:22px;font-weight:700;padding-top:6px}
+#hist{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.5}
+#hist b{color:var(--ink);font-variant-numeric:tabular-nums}
+</style>
+
+<div id="topbar">
+  <span class="pill"><span class="lab">WALLET</span><span class="val" id="tbWallet">$0</span></span>
+  <span class="pill"><span class="lab">CHIPS</span><span class="val chips" id="tbChips">0</span></span>
+  <span class="sp"></span>
+  <button class="tbtn" id="toFloor">Floor</button>
+  <button class="tbtn" id="audiot">Sound</button>
+</div>
+<div id="houseline"></div>
+<div id="audio">
+  <label><span>Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="5"><b id="sfxN">70</b></label>
+  <label><span>Music</span><input type="range" id="musVol" min="0" max="100" step="5"><b id="musN">0</b></label>
+  <button class="tbtn" id="muteb">Mute everything</button>
+  <p>Both sliders are independent, and everything here is free and always available.</p>
+</div>
+
+<div id="floorScreen" class="screen">
+  <h1>THE FLOOR</h1>
+  <p class="sub">Five cabinets, one wallet. Nothing here costs real money, and nothing ever will.</p>
+  <button class="cab" data-go="board"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.2"/><rect x="13" y="13" width="8.5" height="8.5" rx="2.2"/><path d="M15.5 6.2h4.2M17.6 4.1l2.1 2.1-2.1 2.1"/><path d="M8.5 17.8H4.3M6.4 19.9l-2.1-2.1 2.1-2.1"/></svg>MATCH BOARD</b><span class="free">ALWAYS FREE</span><i>Swap and match. Slow, steady, and the only thing you never pay to play.</i></button>
+  <button class="cab" data-go="slot"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="15" rx="2.4"/><path d="M7.2 9v6M12.8 9v6"/><path d="M17.5 8.5h1.9a1.6 1.6 0 0 1 1.6 1.6v3.4"/><circle class="f" cx="21" cy="15" r="2"/></svg>SLOT MACHINE</b><i id="slotCab">Three reels, $100 to $5,000 a spin.</i></button>
+  <button class="cab" data-go="rou"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.2v6.2M12 14.6v6.2M3.2 12h6.2M14.6 12h6.2"/><circle class="f" cx="17.4" cy="6.6" r="1.9"/></svg>ROULETTE</b><i>Single zero, 37 pockets. Every bet returns 97.3% over time.</i></button>
+  <button class="cab" data-go="dice"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="12.5" height="12.5" rx="2.6"/><rect x="11" y="2.5" width="11" height="11" rx="2.4"/><circle class="f" cx="6" cy="13" r="1.5"/><circle class="f" cx="10.5" cy="17.5" r="1.5"/><circle class="f" cx="16.5" cy="8" r="1.5"/></svg>FIVE DICE</b><i>Thirteen rounds, three rolls each. $2,500 a card. The one game here where judgment pays: about 90% played plainly, over 100% played well.</i></button>
+  <button class="cab" data-go="bingo"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 8.6h18"/><circle class="f" cx="7.4" cy="12.4" r="2.1"/><circle class="f" cx="12" cy="16.6" r="2.1"/><circle class="f" cx="16.6" cy="12.4" r="2.1"/></svg>BINGO</b><i>One card, forty balls, no clock. $1,000 a card, returns 94.76% over time.</i></button>
+  <div class="info" id="chipbox">
+    <h3>CHIPS</h3>
+    <p id="chipnote"></p>
+    <div class="ctl" style="justify-content:center">
+      <button class="tbtn" id="buychip">Buy a chip</button>
+      <button class="tbtn" id="sellchip">Sell a chip</button>
+    </div>
+  </div>
+  <div class="info" id="shopbox">
+    <h3>THE SHOP</h3>
+    <p id="shopnote"></p>
+    <h4 class="sh">LOOKS</h4>
+    <div id="lookhost"></div>
+    <h4 class="sh">UPGRADES</h4>
+    <div id="shoplist"></div>
+  </div>
+  <p class="sub" id="floorNote"></p>
+</div>
+
+<div id="slotScreen" class="screen">
+  <canvas id="slotcv"></canvas>
+  <div id="slotres"><div id="slotnet">Place a stake and spin.</div><div id="slotdet">Stake is per spin. The lines you light split it between them.</div></div>
+  <button id="spinbtn">SPIN</button>
+  <div class="ctl"><span class="lab">STAKE</span>
+    <button data-stake="100">$100</button><button data-stake="500">$500</button><button data-stake="2500">$2,500</button><button data-stake="5000">$5,000</button></div>
+  <div class="ctl"><span class="lab">LINES</span>
+    <button data-lines="1">1</button><button data-lines="2">2</button><button data-lines="3">3</button><button data-lines="4">4</button><button data-lines="5">5</button></div>
+  <div class="info" id="stripbox" style="display:none">
+    <h3>BUILD YOUR OWN STRIP</h3>
+    <p id="stripnote"></p>
+    <div id="striplist"></div>
+    <div id="stripsum"></div>
+    <div class="ctl" style="margin-top:8px">
+      <button class="tbtn" id="stripapply">Put it on the machine</button>
+      <button class="tbtn" id="stripreset">Back to the standard strip</button>
+    </div>
+  </div>
+  <div class="info">
+    <h3>WHAT THIS MACHINE PAYS</h3>
+    <table id="paytable"></table>
+    <p id="slotrtp"></p>
+    <p>Your stake is per spin, not per line. The lines you light divide that one stake between them, so one line is swingy and five is smoother &mdash; they cost the same and return the same over time.</p>
+    <p id="stripdesc"></p>
+  </div>
+</div>
+
+<div id="rouScreen" class="screen">
+  <canvas id="roucv"></canvas>
+  <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Tap a number for the bets that cover it, or use the outside bets below.</div></div>
+  <button id="rouspin">SPIN THE WHEEL</button>
+  <div class="ctl"><span class="lab">CHIP</span>
+    <button data-rbet="100">$100</button><button data-rbet="500">$500</button><button data-rbet="2500">$2,500</button></div>
+  <div id="slip"></div>
+  <div id="betpanel"></div>
+  <div id="numgrid"></div>
+  <div id="outside"></div>
+  <div id="hist"></div>
+  <div class="info">
+    <h3>WHAT THE WHEEL PAYS</h3>
+    <table id="routable"></table>
+    <p>Every bet on the wheel carries the same 2.70% house edge, so the bet type changes the shape of the ride, not the odds.</p>
+    <p>Single zero, 37 pockets, each equally likely. The zero is green and belongs to no colour, column or dozen &mdash; that one pocket is the whole edge.</p>
+  </div>
+</div>
+
+<div id="diceScreen" class="screen">
+  <div id="diceres"><div id="dicenet">Five dice, thirteen rounds.</div><div id="dicedet">Buy a card to start.</div></div>
+  <div id="dicerow"></div>
+  <button id="diceroll" disabled>ROLL</button>
+  <div class="ctl"><button class="tbtn" id="dicenew">New card</button></div>
+  <div id="dicesheet"><table id="dicecard"></table></div>
+  <div class="info" id="rollbox" style="display:none">
+    <h3>ROLLS A ROUND</h3>
+    <div class="ctl" id="rollrow"></div>
+    <p id="rollnote"></p>
+  </div>
+  <div class="info">
+    <h3>WHAT THIS CARD PAYS</h3>
+    <table id="dicepay"></table>
+    <p id="dicertp"></p>
+    <p>Roll, hold any dice you want to keep, roll again &mdash; three rolls a round, or four once you have bought the fourth. Then spend the result on one of the thirteen boxes, and that box is closed for the rest of the card. Nothing forces you to score well: a bad roll has to go somewhere, and choosing where is most of the game.</p>
+  </div>
+</div>
+
+<div id="bingoScreen" class="screen">
+  <div id="bingores"><div id="bingonet">One card, forty balls.</div><div id="bingodet">Buy a card to start.</div></div>
+  <div id="bingohead"><span id="bingoball">&mdash;</span><span id="bingocount"></span></div>
+  <div id="bingogrid"></div>
+  <div class="ctl"><button class="tbtn" id="bingonew">New card</button><button class="tbtn" id="bingopause" style="display:none">Pause the draw</button><button class="tbtn" id="bingoauto">Auto-daub: off</button></div>
+  <div id="bingocalled"></div>
+  <div class="info" id="drawbox" style="display:none">
+    <h3>THE DRAW</h3>
+    <div class="ctl" id="drawrow"></div>
+    <p id="drawnote"></p>
+  </div>
+  <div class="info">
+    <h3>WHAT THIS CARD PAYS</h3>
+    <table id="bingopay"></table>
+    <p id="bingortp"></p>
+    <p>A called number stays daubable for the whole game, so a slow tap never costs you a line &mdash; and whatever you miss is daubed for you when the last ball drops. You can pause the draw at any point, nothing refills on a timer, and there is nothing to buy to make it go faster.</p>
+  </div>
+</div>
+
+<div id="boardScreen" class="screen">
+
+<style>
+#hud{width:100%;max-width:560px;display:flex;flex-direction:column;gap:5px}
+#row1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#lvl{font-weight:700;letter-spacing:.14em;font-size:18px;color:var(--gold)}
+#score{font-variant-numeric:tabular-nums;font-size:30px;font-weight:700;line-height:1}
+#mk{font-size:18px;color:var(--dim);letter-spacing:.06em}
+#mk b{color:var(--gold);font-size:20px}
+#bar{height:7px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#b8862b,var(--gold));transition:width .25s ease}
+#sub{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;font-size:18px;color:var(--dim);font-variant-numeric:tabular-nums}
+</style>
+<div id="hud">
+  <div id="row1">
+    <span id="lvl">LEVEL 1</span>
+    <span id="score">$0</span>
+    <span id="mk">&times; <b>1.00</b></span>
+  </div>
+  <div id="bar"><div id="fill"></div></div>
+  <div id="sub"><span id="prog">$0 / $1,000 to clear</span><span id="cov">cash out $0</span></div>
+</div>
+
+<style>
+#wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
+canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.18);touch-action:none}
+#over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,12,9,.84);border-radius:12px;text-align:center;padding:18px}
+#over.on{display:flex}
+#over button{min-height:52px;font-size:18px;padding:10px 16px}
+#over div{max-width:440px}
+#over h2{margin:0 0 6px;color:var(--gold);font-size:26px;letter-spacing:.06em}
+#over p{margin:0 0 14px;color:var(--ink);font-size:18px;line-height:1.5}
+/* On the shortest phone this is built for -- 390x700 -- the level-end and
+   dead-board cards ran 15 to 30px taller than the overlay, so the card
+   scrolled and a decision button could sit below the fold unseen. The text
+   stays at the 18px floor; the space around it gives way instead, and the
+   overlay scrolls as a last resort rather than clipping. */
+@media (max-height:740px){
+  /* The overlay is absolute inside the board area, which on a 700px phone is
+     only ~267px tall -- less than the decision card needs, so it scrolled
+     inside a box smaller than the card. On a short screen it takes the whole
+     viewport instead, which is where the room actually is. */
+  #over{position:fixed;padding:10px;overflow-y:auto}
+  #over>div{margin:auto 0}
+  #over h2{font-size:22px;margin-bottom:4px}
+  #over p{margin-bottom:9px;line-height:1.4}
+  #over button{min-height:48px;padding:8px 14px}
+}
+</style>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="over"><div>
+    <h2 id="ovt">NO MOVES LEFT</h2>
+    <p id="ovp"></p>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button id="pushon" style="display:none"></button><button id="rescue" style="display:none"></button><button id="cashout" style="display:none"></button><button id="walk" style="display:none">Walk away</button><button id="again" style="display:none">New run</button><button id="tofloor" style="display:none">Back to the floor</button>
+    </div>
+  </div></div>
+</div>
+
+<style>
+#msg{min-height:24px;font-size:18px;line-height:1.35;color:var(--gold);text-align:center;letter-spacing:.01em;max-width:620px}
+[hidden]{display:none!important}   /* author display rules outrank the UA's hidden */
+#tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:18px}
+#tools button{padding:10px 16px;font-size:18px;min-height:48px;min-width:48px}
+/* a development panel, shown only with ?debug: exempt from the 18px floor */
+#dbg{display:none;width:100%;max-width:560px;font-size:11px;color:var(--dim);background:var(--panel);border-radius:8px;padding:7px 9px;line-height:1.7}
+#dbg.on{display:block}
+#dbg code{color:var(--ink)}
+</style>
+<div id="msg">Match three or more. Four in a line makes a BAR; a two-by-three block makes a bomb.</div>
+<div id="tools">
+  <button id="hintb">Hint</button>
+  <button id="cashb">Cash out</button>
+  <button id="mute">Sound: on</button>
+  <button id="dbgt" hidden>Debug</button>
+</div>
+<div id="dbg">
+  <div id="counts"></div>
+  <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap">
+    <button data-spawn="seven">Spawn Lucky 7</button>
+    <button data-spawn="triple7">Spawn 777</button>
+    <button data-spawn="cover">Add cover</button>
+  </div>
+  <div style="margin-top:6px;opacity:.8;line-height:1.5">
+    Six symbols, fixed. It was briefly a 5/6/7 setting; the slot strip and the
+    board now share one set of symbols, and two numbers that have to agree are
+    better as one number.
+  </div>
+</div>
+
+
+
+</div><!-- /boardScreen -->
+
+</div>
+<script src="cfg.js"></script>
+<script src="board.js"></script>
+<script src="audio.js"></script>
+<script src="music.js"></script>
+<script src="art.js"></script>
+<script src="loop.js"></script>
+<script src="input.js"></script>
+<script src="floor.js"></script>
+<script src="slot.js"></script>
+<script src="roulette.js"></script>
+<script src="dice.js"></script>
+<script src="bingo.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

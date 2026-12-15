@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# build artefacts from the measurement scripts
+test/bingoexact
+*.png

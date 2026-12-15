@@ -1,0 +1,203 @@
+"use strict";
+
+/* ============================ the run, saved as you play ============================ */
+/* The bank is written on every change. The board run is written whenever it comes
+   to rest, so closing the tab mid-run loses nothing. */
+function runSnap() {
+  if (!board || !covers) return;
+  try {
+    localStorage.setItem(RUN_KEY, JSON.stringify({
+      b: board.map(p => p ? (p.kind === 'sym' ? p.sym : p.kind) : -1),
+      c: covers, score: score, level: level, levelFloor: levelFloor,
+      pot: pot, rescues: rescues,
+      // The run carries its own loadout. Left out, a reload silently played on
+      // with none of the upgrades the run was started under, changing both the
+      // level target and what the pot was worth.
+      load: loadout.slice(),
+      // and whether it has already been paid out
+      done: !!gameOver
+    }));
+  } catch (e) { /* ignore */ }
+}
+function runRestore() {
+  try {
+    const raw = localStorage.getItem(RUN_KEY);
+    if (!raw) return false;
+    const o = JSON.parse(raw);
+    if (!o || !Array.isArray(o.b) || o.b.length !== NCELL) return false;
+    // A run that has already paid out is NOT restored. Without this the pot
+    // came back with gameOver false and could be cashed out again and again:
+    // closing the tab on the CASHED OUT card was enough to mint money.
+    if (o.done) { try { localStorage.removeItem(RUN_KEY); } catch (e) {} return false; }
+    // The symbol count is fixed at six and is no longer carried in the save.
+    // Clamping is kept anyway: a hand-edited or future save must degrade, never
+    // put an index on the board that no painter answers to.
+    board = o.b.map(v => {
+      if (typeof v === 'number') return v < 0 ? newSym() : newSym(Math.min(v, CFG.SYMS - 1));
+      return newSpec(v);
+    });
+    board.forEach(p => { p.sc = 1; p.dy = 0; });
+    covers = (Array.isArray(o.c) && o.c.length === NCELL) ? o.c.map(v => v | 0) : new Array(NCELL).fill(0);
+    score = o.score | 0; level = Math.max(1, o.level | 0);
+    levelFloor = o.levelFloor | 0;
+    pot = Math.max(0, o.pot | 0);
+    // the loadout has to be back BEFORE anything reads a rule through it:
+    // levelReqFor and potMult both do
+    loadout = (Array.isArray(o.load) ? o.load : [])
+      .filter(id => (BANK.owned || []).indexOf(id) >= 0)
+      .slice(0, CFG.LOADOUT_MAX);
+    rescues = Math.min(upRescueMax(), Math.max(0, o.rescues | 0));
+    levelReq = levelReqFor(level);
+    cascade = 0; sel = null; pivot = null; spin = null; gameOver = false;
+    clearList = []; swapA = swapB = null; hint = null; levelUpSpin = false; stuck = false;
+    for (const k in counts) counts[k] = 0;
+    document.getElementById('over').classList.remove('on');
+    setPhase('idle');
+    say('Picked your run back up at level ' + level + '.');
+    syncHud();
+    if (!hasVisibleMove()) offerRescue();
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ============================ wiring ============================ */
+function wireFloor() {
+  document.querySelectorAll('[data-go]').forEach(b =>
+    b.addEventListener('click', () => { initAudio(); showScreen(b.dataset.go); }));
+  document.getElementById('toFloor').addEventListener('click', () => showScreen('floor'));
+  document.getElementById('buychip').addEventListener('click', () => {
+    if (!bankSpend(CFG.CHIP_PRICE)) return;
+    BANK.chips++; SFX.coins(1); syncBar(); bankSave();
+  });
+  document.getElementById('sellchip').addEventListener('click', () => {
+    if (BANK.chips < 1) return;
+    BANK.chips--; BANK.wallet += CFG.CHIP_PRICE;   // the same price back, never a spread
+    SFX.coins(0); syncBar(); bankSave();
+  });
+  document.getElementById('audiot').addEventListener('click', () =>
+    document.getElementById('audio').classList.toggle('on'));
+  document.getElementById('sfxVol').addEventListener('input', e => {
+    BANK.sfx = +e.target.value; BANK.muted = false; audioSync(); SFX.tick();
+  });
+  document.getElementById('musVol').addEventListener('input', e => {
+    BANK.mus = +e.target.value; initAudio(); audioSync();
+  });
+  document.getElementById('muteb').addEventListener('click', () => {
+    BANK.muted = !BANK.muted; audioSync();
+  });
+
+  document.querySelectorAll('[data-stake]').forEach(b => b.addEventListener('click', () => {
+    if (slot) return;
+    BANK.stake = +b.dataset.stake; bankSave(); slotSyncCtl(); SFX.swap();
+  }));
+  document.querySelectorAll('[data-lines]').forEach(b => b.addEventListener('click', () => {
+    if (slot) return;
+    BANK.lines = +b.dataset.lines; bankSave(); slotSyncCtl(); SFX.swap();
+  }));
+  document.getElementById('spinbtn').addEventListener('click', slotSpinStart);
+  document.getElementById('stripapply').addEventListener('click', slotStripApply);
+  document.getElementById('stripreset').addEventListener('click', slotStripReset);
+
+  document.querySelectorAll('[data-rbet]').forEach(b => b.addEventListener('click', () => {
+    BANK.rchip = +b.dataset.rbet; bankSave(); rouSyncCtl(); SFX.swap();
+  }));
+  document.getElementById('rouspin').addEventListener('click', rouSpinStart);
+
+  document.getElementById('diceroll').addEventListener('click', diceRoll);
+  document.getElementById('dicenew').addEventListener('click', diceNew);
+  document.getElementById('bingonew').addEventListener('click', bingoNew);
+  document.getElementById('bingopause').addEventListener('click', () => {
+    if (!bingo || bingo.over) return;
+    bingo.running = !bingo.running; bingo.t = 0; SFX.swap(); bingoRender();
+  });
+  document.getElementById('bingoauto').addEventListener('click', () => {
+    BANK.bauto = !BANK.bauto; bankSave(); SFX.swap();
+    if (BANK.bauto && bingo && !bingo.over) for (const n of bingo.drawn) bingoDaubNumber(n);
+    bingoSyncCtl(); bingoRender();
+  });
+
+  window.addEventListener('resize', () => {
+    if (screenNow === 'slot') slotLayout();
+    if (screenNow === 'rou') rouLayout();
+  });
+
+  slotBuildPaytable();
+  slotBuildStrip();
+  rouBuildGrid();
+  diceBuildPaytable();
+  diceBuildRolls();
+  diceRender();
+  bingoBuildPaytable();
+  bingoBuildDraw();
+  bingoRender();
+  bingoSyncCtl();
+  slotSyncCtl();
+  rouSyncCtl();
+  audioSync();
+  syncBar();
+}
+
+/* ==================== the cabinets, saved as you play ==================== */
+/* A bought card is money already spent. Closing the tab or dropping the
+   connection used to destroy it: dice and bingo cards vanished mid-play and
+   the stake went with them, and a spin in flight paid nothing. Refunding on
+   reload would have been simpler, but it would also have made a reload a free
+   abandon -- play twelve rounds, reload if it is going badly, get the stake
+   back -- so the card is persisted instead and comes back where it was.
+
+   A spin is the exception: its stops are already decided when the button is
+   pressed, and nothing about that is shown to the player while the reels are
+   turning, so an interrupted spin is settled on restore rather than replayed.
+   The player paid for an outcome and gets that outcome. */
+const CAB_KEY = SAVE_KEY + '.cab';
+
+function cabSave() {
+  try {
+    const live = !!(dice || bingo || slot);
+    if (!live) { localStorage.removeItem(CAB_KEY); return; }
+    localStorage.setItem(CAB_KEY, JSON.stringify({
+      dice: dice, bingo: bingo,
+      // the animation state is not worth keeping; the result is
+      slot: slot ? { stake: slot.stake, lines: slot.lines, stops: slot.stops } : null
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+function cabRestore() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(CAB_KEY) || 'null'); } catch (e) { return; }
+  if (!o) return;
+  if (o.dice && Array.isArray(o.dice.vals) && o.dice.vals.length === 5) {
+    dice = o.dice;
+    if (!dice.table) dice.table = diceTable();
+    if (typeof dice.per !== 'number') dice.per = dice.rolls;
+    diceBuildPaytable(); diceRender();
+  }
+  if (o.bingo && Array.isArray(o.bingo.cells) && o.bingo.cells.length === 25) {
+    bingo = o.bingo;
+    bingo.running = false;                  // it comes back paused, never mid-draw
+    bingoRender();
+  }
+  // an interrupted spin: pay what it already landed on
+  if (o.slot && Array.isArray(o.slot.stops) && o.slot.stops.length === 3) {
+    const r = slotEval(o.slot.stops, o.slot.lines, o.slot.stake);
+    if (r.win > 0) bankEarn(r.win);
+    slotSay('A spin was in the air when you left. It landed on ' +
+      (r.win > 0 ? '$' + r.win.toLocaleString() + ', paid in.' : 'nothing.'));
+  }
+  try { localStorage.removeItem(CAB_KEY); } catch (e) {}
+  cabSave();
+}
+
+/* ============================ go ============================ */
+bankLoad();
+slotApplyDens(BANK.dens);   // a built strip is on before anything prices against it
+layout();
+if (!runRestore()) newRun();
+cabRestore();
+wireFloor();
+themeTheReels();
+buildThemePicker();
+buildMotionToggle();
+showScreen('floor');
+requestAnimationFrame(frame);

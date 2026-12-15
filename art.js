@@ -1,0 +1,1106 @@
+"use strict";
+
+/* ============================ rendering ============================ */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let CELL = 44, PAD = 6, dpr = 1, boardPx = 0;
+let bgCache = null;
+
+// Symbol order, by index, and every set paints all six:
+//   0 cherries    1 lemon       2 clover    3 grapes      4 horseshoe  5 diamond
+//   0 crescent    1 full moon   2 stars     3 star        4 comet      5 planet
+//   0 cactus      1 setting sun 2 badge     3 cow skull   4 two shoes  5 arrowhead
+//   0 hearts      1 diamonds    2 clubs     3 spades      4 bell       5 chip
+// Six, fixed. The count was briefly a player setting; a five-reel machine wants
+// fewer symbols than a board does, and one number both can live with beats two
+// that drift apart.
+
+function layout() {
+  const wrap = document.getElementById('wrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  boardPx = Math.max(200, Math.floor(Math.min(w, h)) - 4);
+  CELL = Math.floor((boardPx - PAD * 2) / COLS);
+  boardPx = CELL * COLS + PAD * 2;
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = boardPx * dpr; cv.height = boardPx * dpr;
+  cv.style.width = boardPx + 'px'; cv.style.height = boardPx + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bgCache = null;
+}
+
+function buildBg() {
+  const off = document.createElement('canvas');
+  off.width = boardPx * dpr; off.height = boardPx * dpr;
+  const g = off.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const grd = g.createLinearGradient(0, 0, 0, boardPx);
+  const p = pal();
+  grd.addColorStop(0, p.table); grd.addColorStop(1, p.table2);
+  g.fillStyle = grd; g.fillRect(0, 0, boardPx, boardPx);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = PAD + c * CELL, y = PAD + r * CELL;
+    g.fillStyle = (c + r) % 2 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.09)';
+    g.fillRect(x, y, CELL, CELL);
+  }
+  g.save(); g.globalAlpha = .10; g.strokeStyle = p.gold; g.lineWidth = 1;
+  for (let k = 1; k < COLS; k++) {
+    g.beginPath(); g.moveTo(PAD + k * CELL, PAD); g.lineTo(PAD + k * CELL, PAD + ROWS * CELL); g.stroke();
+  }
+  g.restore();
+  bgCache = off;
+}
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+
+/* ============================ themes ============================ */
+// Palettes and symbol sets are collected separately and mix freely, so five of
+// each would give twenty-five looks from ten items. A palette is five colour
+// values; a symbol set is seven small painters. Very different price tags,
+// which is why they are not welded together.
+//
+// Two rules keep every combination safe. Symbols are drawn over a soft dark
+// shadow, always, so no pairing of pale symbols and a pale ground can go
+// illegible -- safe by construction rather than checked by eye. And BAR and 7
+// are never reskinned: they are the specials ladder, not decoration, and a
+// player should not have to relearn what a Double looks like to change skin.
+const PALETTES = {
+  // felt/felt2 are the ROOM -- the page behind everything. table/table2 are the
+  // playfield and the cabinet housings, deliberately a step apart from the room:
+  // the board reads as a table because it contrasts with the floor it sits on,
+  // and if both took the same colour the playfield would dissolve into it.
+  classic:  { name: 'Casino Green',  felt: '#0c2a1e', felt2: '#071b13', table: '#123a2a', table2: '#0a2419', gold: '#e8bf5a', ink: '#f2efe6', dim: '#8fa69a' },
+  midnight: { name: 'Dreamy Nights', felt: '#1d1b4b', felt2: '#0c0a22', table: '#2b2769', table2: '#15123a', gold: '#cbbce8', ink: '#f1eefa', dim: '#9b95bd' },
+  sunset:   { name: 'Desert Sunset', felt: '#3b201a', felt2: '#1d0e0b', table: '#56332b', table2: '#2c1711', gold: '#ffb36b', ink: '#fdf0e4', dim: '#c69b85' },
+  // The card room the Classic Casino suits belong in. Wine rather than the
+  // near-black a card room really is: black felt would have swallowed the
+  // spade, which is already the hardest symbol on the board to keep visible,
+  // and it has to stay legible here as much as anywhere, because any palette
+  // can be worn with any set.
+  cardroom: { name: 'Card Room',     felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' }
+};
+
+// Every set is a plain table of six painters, the default included. It used to
+// be a null meaning "fall through to a built-in if/else chain", which made the
+// default the one set that could not be reasoned about like the others.
+// `names` is what the slot paytable calls each index. Without it the table read
+// "Cherry x 3" beside a drawn heart as soon as a set was on.
+const SYMBOLSETS = {
+  classic: { name: 'Fruit Machine',  paint: {},
+             names: ['Cherry', 'Lemon', 'Clover', 'Grapes', 'Horseshoe', 'Diamond'] },
+  dreamy:  { name: 'Dreamy Nights',  paint: {},
+             names: ['Crescent', 'Moon', 'Constellation', 'Star', 'Comet', 'Planet'] },
+  desert:  { name: 'Desert Sunset',  paint: {},
+             names: ['Cactus', 'Sunset', 'Badge', 'Skull', 'Horseshoes', 'Arrowhead'] },
+  casino:  { name: 'Classic Casino', paint: {},
+             names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] }
+};
+// The name of board symbol s under the active set.
+function symName(s) {
+  const set = SYMBOLSETS[theme.symbols] || SYMBOLSETS.classic;
+  return (set.names && set.names[s]) || SYMBOLSETS.classic.names[s] || '?';
+}
+
+/* ---------- Fruit Machine: the default set ---------- */
+const FP = SYMBOLSETS.classic.paint;
+FP[0] = (g, u) => {                      // cherries
+  g.strokeStyle = '#2f7d3f'; g.lineWidth = u * .07; g.beginPath();
+  g.moveTo(-u * .22, u * .12); g.quadraticCurveTo(u * .05, -u * .42, u * .24, -u * .3);
+  g.moveTo(u * .22, u * .16); g.quadraticCurveTo(u * .1, -u * .3, u * .24, -u * .3); g.stroke();
+  for (const [bx, by, br] of [[-.24, .26, .2], [.22, .30, .17]]) {
+    const gr = g.createRadialGradient((bx - .06) * u, (by - .07) * u, u * .02, bx * u, by * u, br * u * 1.15);
+    gr.addColorStop(0, '#ff8a92'); gr.addColorStop(.5, '#ec4257'); gr.addColorStop(1, '#a81e33');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(bx * u, by * u, br * u, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.arc(-u * .30, u * .19, u * .062, 0, 7); g.fill();
+};
+FP[1] = (g, u) => {                      // lemon, replacing the orange
+  // Tilted, and pointed at both ends: a round citrus at this size was a second
+  // orange circle next to the cherries, and the board needs silhouettes.
+  g.save(); g.rotate(-.38);
+  const gr = g.createLinearGradient(-u * .3, -u * .2, u * .3, u * .2);
+  gr.addColorStop(0, '#fff3a8'); gr.addColorStop(1, '#e8b518');
+  g.fillStyle = gr;
+  g.beginPath(); g.ellipse(0, 0, u * .36, u * .22, 0, 0, 7); g.fill();
+  // the two nubs, which are most of what says lemon rather than fruit
+  g.beginPath(); g.ellipse(-u * .37, 0, u * .055, u * .035, 0, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(u * .37, 0, u * .055, u * .035, 0, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.42)';
+  g.beginPath(); g.ellipse(-u * .10, -u * .08, u * .12, u * .05, -.2, 0, 7); g.fill();
+  g.restore();
+};
+FP[2] = (g, u) => {                      // four-leaf clover
+  g.strokeStyle = '#2a6b36'; g.lineWidth = u * .055;
+  g.beginPath(); g.moveTo(0, u * .1); g.quadraticCurveTo(u * .08, u * .3, -u * .02, u * .42); g.stroke();
+  g.fillStyle = '#3faf52';
+  for (const a of [Math.PI * .25, Math.PI * .75, Math.PI * 1.25, Math.PI * 1.75]) {
+    g.beginPath(); g.arc(Math.cos(a) * u * .2, Math.sin(a) * u * .2 - u * .06, u * .185, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  g.beginPath(); g.arc(-u * .2, -u * .26, u * .06, 0, 7); g.fill();
+};
+FP[3] = (g, u) => {                      // grapes
+  // Six flat discs and a stick was the least detailed symbol on the board by
+  // some way -- every other one carries a gradient, so this one read as a hole.
+  g.strokeStyle = '#2f7d3f'; g.lineWidth = u * .055;
+  g.beginPath(); g.moveTo(0, -u * .08); g.lineTo(u * .02, -u * .34); g.stroke();
+  g.fillStyle = '#3f9a4e';                 // a leaf, to break the stem's bare line
+  g.beginPath();
+  g.moveTo(u * .03, -u * .30);
+  g.quadraticCurveTo(u * .26, -u * .40, u * .30, -u * .20);
+  g.quadraticCurveTo(u * .16, -u * .13, u * .03, -u * .30);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(20,70,30,.5)'; g.lineWidth = u * .018;
+  g.beginPath(); g.moveTo(u * .05, -u * .28); g.lineTo(u * .27, -u * .22); g.stroke();
+  for (const [bx, by] of [[-.20,.02],[.20,.02],[0,.02],[-.10,.20],[.10,.20],[0,.37]]) {
+    const gr = g.createRadialGradient((bx - .04) * u, (by - .05) * u, u * .012, bx * u, by * u, u * .14);
+    gr.addColorStop(0, '#c08ae0'); gr.addColorStop(.55, '#9a5bc4'); gr.addColorStop(1, '#5f2f85');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(bx * u, by * u, u * .125, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.40)';   // two catchlights, not six: it is one bunch
+  g.beginPath(); g.arc(-u * .235, -u * .025, u * .042, 0, 7); g.fill();
+  g.beginPath(); g.arc(-u * .135, u * .155, u * .034, 0, 7); g.fill();
+};
+FP[4] = (g, u) => {                      // horseshoe: arch over the top, legs down
+  g.strokeStyle = '#c9d2d6'; g.lineWidth = u * .13;
+  g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
+  g.beginPath();
+  g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .23);
+  g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .23);
+  g.stroke();
+  g.fillStyle = 'rgba(42,52,58,.6)';
+  for (const p of [[-u * .27, u * .13], [u * .27, u * .13], [-u * .2, -u * .22], [u * .2, -u * .22]]) {
+    g.beginPath(); g.arc(p[0], p[1], u * .027, 0, 7); g.fill();
+  }
+};
+FP[5] = (g, u) => {                      // diamond, brilliant cut
+  const TY = -u * .30, GY = -u * .07, PY = u * .40;   // table, girdle, point
+  const TX = u * .17, GX = u * .38, IX = u * .20;     // half-widths
+  const grd = g.createLinearGradient(0, TY, 0, PY);
+  grd.addColorStop(0, '#8ad6ff'); grd.addColorStop(.45, '#52a9e6'); grd.addColorStop(1, '#2574b4');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(-TX, TY); g.lineTo(TX, TY); g.lineTo(GX, GY); g.lineTo(0, PY); g.lineTo(-GX, GY);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = u * .028; g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(-GX, GY); g.lineTo(GX, GY);
+  g.moveTo(-TX, TY); g.lineTo(-IX, GY);
+  g.moveTo(TX, TY); g.lineTo(IX, GY);
+  g.moveTo(-IX, GY); g.lineTo(0, PY);
+  g.moveTo(IX, GY); g.lineTo(0, PY);
+  g.stroke();
+};
+
+/* ---------- Dreamy Nights ---------- */
+// The cloud is gone: six slots, and a soft blob was the one shape here that did
+// not hold its own in greyscale next to the full moon.
+const DP = SYMBOLSETS.dreamy.paint;
+// The set started as one pale value across the board and read as a wash, so the
+// three roundest shapes carry a hue each: blue, grey, yellow.
+DP[0] = (g, u) => {                      // crescent
+  // The dark limb is filled, so the silhouette is a full disc with a lit edge
+  // rather than a floating sliver. It is a second round shape on the board, but
+  // the mass is what makes it read as a moon at board size.
+  const R = .32, r = .30, d = .15;
+  g.fillStyle = '#0d0f1a';
+  g.beginPath(); g.arc(0, 0, u * R, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(150,170,215,.55)';   // a rim, or the black disc vanishes into the felt
+  g.lineWidth = u * .022;
+  g.beginPath(); g.arc(0, 0, u * R, 0, 7); g.stroke();
+  // Solve where the two circles actually meet so the arcs share their endpoints.
+  // Handing both circles the same pair of angles left each tip closed by a short
+  // straight line -- those slivers were the wisps.
+  const x = (d * d - r * r + R * R) / (2 * d), y = Math.sqrt(R * R - x * x);
+  const aOut = Math.atan2(y, x), aIn = Math.atan2(y, x - d);
+  const gr = g.createLinearGradient(-u * .3, -u * .3, u * .2, u * .3);
+  gr.addColorStop(0, '#e2efff'); gr.addColorStop(1, '#7aa7e6');
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(0, 0, u * R, aOut, Math.PI * 2 - aOut, false);
+  g.arc(u * d, 0, u * r, -aIn, aIn, true);
+  g.closePath(); g.fill();
+};
+DP[1] = (g, u) => {                      // full moon
+  const gr = g.createRadialGradient(-u * .1, -u * .12, u * .04, 0, 0, u * .36);
+  gr.addColorStop(0, '#edeef0'); gr.addColorStop(1, '#949aa3');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, u * .33, 0, 7); g.fill();
+  g.fillStyle = 'rgba(72,78,90,.34)';
+  for (const p of [[-.1, -.09, .07], [.12, .05, .055], [-.04, .16, .045]]) {
+    g.beginPath(); g.arc(p[0] * u, p[1] * u, p[2] * u, 0, 7); g.fill();
+  }
+};
+DP[2] = (g, u) => {                      // constellation
+  // an S, near enough a dollar sign: the one symbol whose shape carried no
+  // meaning, so give it one
+  const pts = [[.19, -.29], [-.13, -.21], [.07, -.01], [.20, .17], [-.15, .29]];
+  g.strokeStyle = 'rgba(190,200,245,.6)'; g.lineWidth = u * .030;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(pts[0][0] * u, pts[0][1] * u);
+  for (let k = 1; k < pts.length; k++) {
+    const a0 = pts[k - 1], a1 = pts[k];
+    g.quadraticCurveTo(((a0[0] + a1[0]) / 2 + (k % 2 ? -.07 : .07)) * u,
+                       ((a0[1] + a1[1]) / 2) * u, a1[0] * u, a1[1] * u);
+  }
+  g.stroke();
+  g.fillStyle = '#eaf0ff';
+  pts.forEach((p, k) => {
+    g.beginPath(); g.arc(p[0] * u, p[1] * u, u * (k === 2 ? .075 : .055), 0, 7); g.fill();
+  });
+};
+DP[3] = (g, u) => {                      // star
+  const gr = g.createRadialGradient(0, -u * .05, u * .03, 0, 0, u * .36);
+  gr.addColorStop(0, '#fff8d4'); gr.addColorStop(1, '#efbe34');
+  g.fillStyle = gr;
+  g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? .155 : .37) * u;
+    k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fill();
+};
+DP[4] = (g, u) => {                      // comet
+  // Molten: the tail is laid in two cooling layers and the head runs white-hot
+  // at its core out to a deep red edge, instead of one flat orange wash.
+  g.fillStyle = 'rgba(176,54,16,.38)';     // outer tail, cooled
+  g.beginPath();
+  g.moveTo(-u * .01, -u * .23); g.lineTo(-u * .44, u * .34); g.lineTo(u * .19, u * .09);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,146,42,.55)';    // inner tail, still hot
+  g.beginPath();
+  g.moveTo(u * .01, -u * .16); g.lineTo(-u * .31, u * .25); g.lineTo(u * .17, u * .05);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,226,150,.75)';   // the core streak
+  g.beginPath();
+  g.moveTo(u * .04, -u * .10); g.lineTo(-u * .16, u * .14); g.lineTo(u * .14, u * .02);
+  g.closePath(); g.fill();
+  for (const [sx, sy, sr] of [[-.30, .20, .035], [-.20, .27, .026], [-.37, .27, .022]]) {
+    g.fillStyle = 'rgba(255,170,70,.75)';  // molten scraps shedding off the tail
+    g.beginPath(); g.arc(sx * u, sy * u, sr * u, 0, 7); g.fill();
+  }
+  const gr = g.createRadialGradient(u * .07, -u * .14, u * .01, u * .12, -u * .08, u * .23);
+  gr.addColorStop(0, '#fffdf2'); gr.addColorStop(.30, '#ffe07a');
+  gr.addColorStop(.62, '#f5831f'); gr.addColorStop(1, '#a62810');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(u * .12, -u * .1, u * .20, 0, 7); g.fill();
+};
+DP[5] = (g, u) => {                      // ringed planet, deeper purple
+  const gr = g.createRadialGradient(-u * .08, -u * .1, u * .03, 0, 0, u * .3);
+  gr.addColorStop(0, '#a883e4'); gr.addColorStop(1, '#3f2378');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, u * .25, 0, 7); g.fill();
+  g.strokeStyle = '#ddd0ff'; g.lineWidth = u * .055;
+  g.save(); g.rotate(-.42);
+  g.beginPath(); g.ellipse(0, 0, u * .43, u * .14, 0, 0, 7); g.stroke();
+  g.restore();
+};
+
+/* ---------- Desert Sunset ---------- */
+// The wagon wheel is gone, and the single horseshoe became a pair, so index 4
+// is not the same silhouette as the Fruit Machine's horseshoe at index 4.
+const SP = SYMBOLSETS.desert.paint;
+SP[0] = (g, u) => {                      // saguaro cactus
+  g.strokeStyle = '#62ab5c'; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = u * .20;
+  g.beginPath(); g.moveTo(0, u * .38); g.lineTo(0, -u * .28); g.stroke();
+  g.lineWidth = u * .13;
+  g.beginPath(); g.moveTo(-u * .02, u * .10);
+  g.quadraticCurveTo(-u * .26, u * .10, -u * .26, -u * .10); g.stroke();
+  g.beginPath(); g.moveTo(u * .02, 0);
+  g.quadraticCurveTo(u * .26, 0, u * .26, -u * .22); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = u * .03;
+  g.beginPath(); g.moveTo(-u * .05, u * .28); g.lineTo(-u * .05, -u * .22); g.stroke();
+};
+SP[1] = (g, u) => {                      // setting sun
+  g.strokeStyle = '#ffd98a'; g.lineWidth = u * .030; g.lineCap = 'round';
+  for (let k = 0; k < 7; k++) {            // short ticks, not long spokes
+    const a = Math.PI + k * Math.PI / 6;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * u * .33, Math.sin(a) * u * .33 + u * .10);
+    g.lineTo(Math.cos(a) * u * .385, Math.sin(a) * u * .385 + u * .10); g.stroke();
+  }
+  const gr = g.createLinearGradient(0, -u * .22, 0, u * .12);
+  gr.addColorStop(0, '#ffd36b'); gr.addColorStop(1, '#e8552b');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, u * .10, u * .28, Math.PI, 0); g.closePath(); g.fill();
+  g.strokeStyle = '#c9763f'; g.lineWidth = u * .055;
+  g.beginPath(); g.moveTo(-u * .42, u * .12); g.lineTo(u * .42, u * .12); g.stroke();
+};
+SP[2] = (g, u) => {                      // sheriff badge
+  const gr = g.createRadialGradient(-u * .08, -u * .1, u * .03, 0, 0, u * .38);
+  gr.addColorStop(0, '#ffe9a6'); gr.addColorStop(1, '#c9962e');
+  g.fillStyle = gr; g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? .17 : .38) * u;
+    k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fill();
+  g.fillStyle = '#a87a21';
+  for (let k = 0; k < 5; k++) {
+    const a = -Math.PI / 2 + k * 2 * Math.PI / 5;
+    g.beginPath(); g.arc(Math.cos(a) * u * .33, Math.sin(a) * u * .33, u * .045, 0, 7); g.fill();
+  }
+  g.strokeStyle = '#8e671a'; g.lineWidth = u * .03;
+  g.beginPath(); g.arc(0, 0, u * .13, 0, 7); g.stroke();
+};
+SP[3] = (g, u) => {                      // cow skull
+  g.strokeStyle = '#ece3cf'; g.lineWidth = u * .075; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-u * .15, -u * .13);
+  g.quadraticCurveTo(-u * .40, -u * .17, -u * .44, -u * .33); g.stroke();
+  g.beginPath(); g.moveTo(u * .15, -u * .13);
+  g.quadraticCurveTo(u * .40, -u * .17, u * .44, -u * .33); g.stroke();
+  g.fillStyle = '#ece3cf';
+  g.beginPath();
+  g.moveTo(-u * .18, -u * .12);
+  g.quadraticCurveTo(0, -u * .26, u * .18, -u * .12);
+  g.quadraticCurveTo(u * .15, u * .04, u * .08, u * .10);
+  g.quadraticCurveTo(u * .08, u * .34, 0, u * .38);
+  g.quadraticCurveTo(-u * .08, u * .34, -u * .08, u * .10);
+  g.quadraticCurveTo(-u * .15, u * .04, -u * .18, -u * .12);
+  g.closePath(); g.fill();
+  g.fillStyle = '#6a5f4a';
+  g.save(); g.translate(-u * .095, -u * .045); g.rotate(-.3);
+  g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
+  g.save(); g.translate(u * .095, -u * .045); g.rotate(.3);
+  g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
+  g.beginPath(); g.ellipse(0, u * .20, u * .028, u * .045, 0, 0, 7); g.fill();
+};
+SP[4] = (g, u) => {                      // two horseshoes, rusted iron
+  // Set far enough apart that they do not touch, so both are drawn exactly
+  // alike. An earlier version overlapped them and laid a dark outline under the
+  // front one to open a gap -- which made the pair mismatched, one shoe ringed
+  // in black and the other not.
+  const shoe = (dx, dy, rot) => {
+    g.save(); g.translate(u * dx, u * dy); g.rotate(rot); g.scale(.50, .50);
+    g.lineCap = 'butt';
+    g.strokeStyle = '#c08d5e'; g.lineWidth = u * .21;   // lifted: #9c6a44 measured 2.4:1 on sunset
+    g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
+    g.beginPath();
+    g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .28);
+    g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .28); g.stroke();
+    g.fillStyle = 'rgba(52,32,18,.7)';
+    for (const p of [[-.27,.17],[.27,.17],[-.20,-.25],[.20,-.25]]) {
+      g.beginPath(); g.arc(p[0] * u, p[1] * u, u * .048, 0, 7); g.fill();
+    }
+    g.restore();
+  };
+  shoe(-.21, -.17, -.30);
+  shoe(.21, .16, .30);
+};
+SP[5] = (g, u) => {                      // arrowhead
+  const gr = g.createLinearGradient(0, -u * .36, 0, u * .34);
+  gr.addColorStop(0, '#6fd2c4'); gr.addColorStop(1, '#2d7f87');
+  g.fillStyle = gr; g.beginPath();
+  g.moveTo(0, -u * .38); g.lineTo(u * .26, u * .22); g.lineTo(u * .09, u * .14);
+  g.lineTo(0, u * .34); g.lineTo(-u * .09, u * .14); g.lineTo(-u * .26, u * .22);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = u * .025;
+  g.beginPath(); g.moveTo(0, -u * .30); g.lineTo(0, u * .16); g.stroke();
+};
+
+/* ---------- Classic Casino ---------- */
+// The card suits, plus the bell the Fruit Machine gave up and a chip.
+// Black suits are drawn pale, not black: a true black pip disappears into every
+// one of the palettes, all three of which are dark. So the pairing is warm red
+// against cool silver, which also keeps the set readable in greyscale.
+const CP = SYMBOLSETS.casino.paint;
+// The four-colour deck: hearts red, diamonds blue, clubs green, spades black.
+// Black is the hard one -- a true #000 spade vanishes on all three palettes,
+// every one of which is dark -- so it is a charcoal lifting towards the top
+// with a pale rim, which reads black without disappearing into the felt.
+const SUIT = {
+  heart:   ['#ff7d7d', '#c01f32'],
+  diamond: ['#6fb4ff', '#1b55b8'],
+  club:    ['#63d47c', '#18833a'],
+  spade:   ['#49525c', '#0d1115']
+};
+CP[0] = (g, u) => {                      // hearts
+  const gr = g.createLinearGradient(0, -u * .30, 0, u * .38);
+  gr.addColorStop(0, SUIT.heart[0]); gr.addColorStop(1, SUIT.heart[1]);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(0, u * .38);
+  g.bezierCurveTo(-u * .52, u * .04, -u * .40, -u * .36, -u * .18, -u * .36);
+  g.bezierCurveTo(-u * .07, -u * .36, 0, -u * .27, 0, -u * .15);
+  g.bezierCurveTo(0, -u * .27, u * .07, -u * .36, u * .18, -u * .36);
+  g.bezierCurveTo(u * .40, -u * .36, u * .52, u * .04, 0, u * .38);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.28)';
+  g.beginPath(); g.ellipse(-u * .19, -u * .16, u * .09, u * .055, -.5, 0, 7); g.fill();
+};
+CP[1] = (g, u) => {                      // diamonds -- the flat card pip
+  // Deliberately flat and hard-edged: the Fruit Machine's index 5 is a faceted
+  // brilliant cut, and these two must never be mistaken for each other.
+  const gr = g.createLinearGradient(0, -u * .40, 0, u * .40);
+  gr.addColorStop(0, SUIT.diamond[0]); gr.addColorStop(1, SUIT.diamond[1]);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(0, -u * .41); g.lineTo(u * .29, 0); g.lineTo(0, u * .41); g.lineTo(-u * .29, 0);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.24)';
+  g.beginPath();
+  g.moveTo(0, -u * .29); g.lineTo(u * .12, -u * .06); g.lineTo(0, u * .04); g.lineTo(-u * .12, -u * .06);
+  g.closePath(); g.fill();
+};
+CP[2] = (g, u) => {                      // clubs
+  // The three lobes OVERLAP and the trunk starts inside them. Set just apart,
+  // as they were, the shape came out with a hole through the middle and read as
+  // three balloons rather than a club.
+  const gr = g.createRadialGradient(-u * .09, -u * .16, u * .03, 0, 0, u * .42);
+  gr.addColorStop(0, SUIT.club[0]); gr.addColorStop(1, SUIT.club[1]);
+  g.fillStyle = gr;
+  const R = u * .19;
+  g.beginPath();                          // trunk first, flaring to a foot
+  g.moveTo(-u * .07, -u * .02);
+  g.bezierCurveTo(-u * .07, u * .22, -u * .15, u * .34, -u * .23, u * .42);
+  g.lineTo(u * .23, u * .42);
+  g.bezierCurveTo(u * .15, u * .34, u * .07, u * .22, u * .07, -u * .02);
+  g.closePath(); g.fill();
+  for (const [cx, cy] of [[0, -.19], [-.185, .09], [.185, .09]]) {
+    g.beginPath(); g.arc(cx * u, cy * u, R, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  g.beginPath(); g.ellipse(-u * .05, -u * .26, u * .075, u * .045, -.4, 0, 7); g.fill();
+};
+CP[3] = (g, u) => {                      // spades
+  const gr = g.createLinearGradient(0, -u * .40, 0, u * .24);
+  gr.addColorStop(0, SUIT.spade[0]); gr.addColorStop(1, SUIT.spade[1]);
+  g.fillStyle = gr;
+  g.strokeStyle = 'rgba(212,222,234,.6)'; g.lineWidth = u * .024;   // keeps black off a dark felt
+  g.beginPath();                          // trunk, short and flared as on a card
+  g.moveTo(-u * .055, u * .02);
+  g.bezierCurveTo(-u * .055, u * .22, -u * .11, u * .32, -u * .18, u * .39);
+  g.lineTo(u * .18, u * .39);
+  g.bezierCurveTo(u * .11, u * .32, u * .055, u * .22, u * .055, u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                          // the blade: a heart turned over
+  // The shoulders bulge out early, or it reads as a leaf. But measured against
+  // the rest of the set the first version came out 168px wide to the others'
+  // 120-126, and wider than it was tall, which no card spade is: the outer
+  // edge is pulled in to about .38u so it sits with its neighbours.
+  g.moveTo(0, -u * .42);
+  g.bezierCurveTo(u * .18, -u * .26, u * .38, -u * .05, u * .38, u * .12);
+  g.bezierCurveTo(u * .38, u * .30, u * .24, u * .34, u * .14, u * .24);
+  g.bezierCurveTo(u * .08, u * .18, u * .035, u * .11, 0, u * .06);
+  g.bezierCurveTo(-u * .035, u * .11, -u * .08, u * .18, -u * .14, u * .24);
+  g.bezierCurveTo(-u * .24, u * .34, -u * .38, u * .30, -u * .38, u * .12);
+  g.bezierCurveTo(-u * .38, -u * .05, -u * .18, -u * .26, 0, -u * .42);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.16)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .09, u * .07, u * .11, .5, 0, 7); g.fill();
+};
+CP[4] = (g, u) => {                      // bell
+  // Flat gold with one ellipse of shine was the old fruit-machine bell; in this
+  // set it sits beside four modelled suits and looked unfinished.
+  const body = g.createLinearGradient(-u * .30, -u * .34, u * .30, u * .22);
+  body.addColorStop(0, '#ffe9a8'); body.addColorStop(.45, '#e8bf5a'); body.addColorStop(1, '#a87c23');
+  g.fillStyle = body;
+  g.beginPath();
+  g.moveTo(-u * .34, u * .18);
+  g.quadraticCurveTo(-u * .30, -u * .34, 0, -u * .36);
+  g.quadraticCurveTo(u * .30, -u * .34, u * .34, u * .18);
+  g.closePath(); g.fill();
+  g.fillStyle = '#8f6616';                 // a seam down the shoulder, so it reads as a solid
+  g.beginPath();
+  g.moveTo(u * .20, -u * .20); g.quadraticCurveTo(u * .29, 0, u * .30, u * .17);
+  g.lineTo(u * .22, u * .17); g.quadraticCurveTo(u * .21, 0, u * .14, -u * .17);
+  g.closePath(); g.fill();
+  const lip = g.createLinearGradient(0, u * .17, 0, u * .28);      // the rim, its own band
+  lip.addColorStop(0, '#ffdf95'); lip.addColorStop(1, '#8f6616');
+  g.fillStyle = lip;
+  roundRect(g, -u * .39, u * .17, u * .78, u * .105, u * .045); g.fill();
+  g.fillStyle = '#c99a32';
+  g.beginPath(); g.arc(0, u * .34, u * .095, 0, 7); g.fill();      // clapper
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.beginPath(); g.ellipse(-u * .14, -u * .09, u * .055, u * .145, .10, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  g.beginPath(); g.ellipse(-u * .02, -u * .25, u * .085, u * .035, .10, 0, 7); g.fill();
+};
+CP[5] = (g, u) => {                      // a casino chip, from directly above
+  // Round and flat on. The stacked, foreshortened version read as a tin can:
+  // the thing that says "chip" is the ring of edge nicks, and a circle shows
+  // all six of them where an ellipse hid half of each.
+  const R = u * .37, PURPLE = '#7b43c9', CREAM = '#f3ece0';
+  const face = g.createRadialGradient(-u * .10, -u * .12, u * .03, 0, 0, R);
+  face.addColorStop(0, '#a071e8'); face.addColorStop(.7, PURPLE); face.addColorStop(1, '#4a2088');
+  g.fillStyle = face;
+  g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+  g.fillStyle = CREAM;                     // six nicks cut into the rim
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3 + Math.PI / 12;
+    g.save(); g.rotate(a);
+    g.beginPath();
+    g.moveTo(-R * .17, -R); g.lineTo(R * .17, -R);
+    g.lineTo(R * .13, -R * .76); g.lineTo(-R * .13, -R * .76);
+    g.closePath(); g.fill();
+    g.restore();
+  }
+  g.strokeStyle = CREAM; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, R * .60, 0, 7); g.stroke();
+  const mid = g.createRadialGradient(-u * .04, -u * .05, u * .01, 0, 0, R * .40);
+  mid.addColorStop(0, '#f6f1e6'); mid.addColorStop(1, '#cdc3b0');
+  g.fillStyle = mid;
+  g.beginPath(); g.arc(0, 0, R * .40, 0, 7); g.fill();
+  g.fillStyle = PURPLE;
+  g.beginPath(); g.arc(0, 0, R * .19, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(40,16,74,.55)'; g.lineWidth = u * .018;
+  g.beginPath(); g.arc(0, 0, R - u * .009, 0, 7); g.stroke();
+};
+
+// A palette is five colour values; a symbol set is six painters. The prices
+// follow that, so the cheap half is what you collect first.
+const THEME_PRICE = {
+  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2 },
+  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5 }
+};
+const theme = {
+  palette: 'classic', symbols: 'classic', motion: 'auto',
+  owned: { palette: ['classic'], symbols: ['classic'] }
+};
+// Reduced motion should REDUCE motion, not freeze a game about spinning things.
+// A wheel that sits still reads as broken, not as considerate. So the calm path
+// still turns, just fewer times and without the ball spiralling, and the player
+// can override the system setting either way.
+const calmMotion = () => theme.motion === 'calm' || (theme.motion === 'auto' && REDUCED);
+const owns = (key, id) => theme.owned[key].indexOf(id) >= 0;
+
+// Everything painted on canvas asks for its colours here, so a palette reaches
+// the playfield and not just the page chrome.
+const pal = () => PALETTES[theme.palette] || PALETTES.classic;
+
+function applyPalette() {
+  const p = pal();
+  const r = document.documentElement.style;
+  r.setProperty('--felt', p.felt); r.setProperty('--felt2', p.felt2);
+  r.setProperty('--gold', p.gold); r.setProperty('--ink', p.ink);
+  r.setProperty('--dim', p.dim);
+  // the board background is built once into an offscreen image and reused every
+  // frame, so without this it keeps serving the old colour after a theme change
+  bgCache = null;
+}
+
+// Kept under its own key rather than in BANK, so what you own survives
+// whatever the bank's own format does later.
+function saveTheme() {
+  try { localStorage.setItem('slotmatch.theme', JSON.stringify(theme)); } catch (e) {}
+}
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem('slotmatch.theme');
+    if (!raw) return;
+    const t = JSON.parse(raw);
+    for (const key of ['palette', 'symbols']) {
+      const have = key === 'palette' ? PALETTES : SYMBOLSETS;
+      if (t && Array.isArray(t.owned && t.owned[key])) {
+        for (const id of t.owned[key]) if (have[id] && !owns(key, id)) theme.owned[key].push(id);
+      }
+      if (t && have[t[key]] && owns(key, t[key])) theme[key] = t[key];
+    }
+    if (t && ['auto', 'full', 'calm'].indexOf(t.motion) >= 0) theme.motion = t.motion;
+  } catch (e) {}
+}
+
+// Buying is the only chip sink in the game, so it is also the only reason the
+// cash a cabinet pays out matters beyond the next spin.
+function buyTheme(key, id) {
+  const price = THEME_PRICE[key][id] || 0;
+  if (owns(key, id)) return true;
+  if (!bankSpendChips(price)) return false;
+  theme.owned[key].push(id);
+  saveTheme();
+  SFX.made('bar2');
+  return true;
+}
+function bankSpendChips(n) {
+  if (!n) return true;
+  if (BANK.chips < n) return false;
+  BANK.chips -= n; bankSave(); syncBar();
+  return true;
+}
+
+// The picker is built from script so it needs no markup of its own, and it is
+// deferred so the floor screen exists by the time it looks for it.
+// Sits with the sound sliders, because it is the same kind of setting: how the
+// game presents itself, free, and never something to earn.
+function buildMotionToggle() {
+  const host = document.getElementById('audio');
+  if (!host || document.getElementById('motionRow')) return;
+  // One wrapper holds the row AND its note. They used to be appended as two
+  // siblings and only the row was removed on rebuild, so a note stacked up
+  // every time the setting was touched.
+  const wrap = document.createElement('div');
+  wrap.id = 'motionRow';
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0';
+  const lab = document.createElement('span');
+  lab.textContent = 'Motion';
+  lab.style.cssText = 'min-width:124px';
+  row.appendChild(lab);
+  const opts = { auto: 'Match my system', full: 'Full', calm: 'Calm' };
+  for (const id of Object.keys(opts)) {
+    const on = theme.motion === id;
+    const b = document.createElement('button');
+    b.textContent = opts[id];
+    b.style.cssText = 'min-height:44px;font-size:18px;padding:8px 11px;' +
+      (on ? 'border-color:var(--gold);background:rgba(232,191,90,.18);font-weight:700'
+          : 'opacity:.8');
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => {
+      theme.motion = id; saveTheme();
+      const old = document.getElementById('motionRow');
+      if (old) old.remove();
+      buildMotionToggle();
+    };
+    row.appendChild(b);
+  }
+  const note = document.createElement('p');
+  note.textContent = 'Calm still spins the reels and the wheel, just slower and with less travel.';
+  note.style.cssText = 'margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
+  wrap.appendChild(row);
+  wrap.appendChild(note);
+  host.appendChild(wrap);
+}
+
+// Looks live INSIDE the shop, not in a panel of their own. They are bought with
+// the same chips as everything else, and two separate places to spend one
+// currency was a division with nothing behind it.
+function buildThemePicker() {
+  const host = document.getElementById('lookhost');
+  if (!host || document.getElementById('themePick')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'themePick';
+  wrap.style.cssText = 'font-size:18px';
+  const row = (label, table, key) => {
+    const line = document.createElement('div');
+    line.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0';
+    const lab = document.createElement('span');
+    lab.textContent = label;
+    lab.style.cssText = 'min-width:84px;color:var(--dim)';
+    line.appendChild(lab);
+    for (const id of Object.keys(table)) {
+      const have = owns(key, id);
+      const price = THEME_PRICE[key][id] || 0;
+      const b = document.createElement('button');
+      b.style.cssText = 'min-height:44px;font-size:18px;padding:8px 11px';
+      if (have) {
+        const on = theme[key] === id;
+        b.textContent = table[id].name;
+        if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18);font-weight:700';
+        b.setAttribute('aria-pressed', String(on));
+        b.onclick = () => {
+          theme[key] = id; applyPalette(); saveTheme();
+          // the paytable's little canvases are drawn once, so redraw them
+          if (typeof slotBuildPaytable === 'function') slotBuildPaytable();
+          buildThemePickerRefresh();
+        };
+      } else {
+        const afford = BANK.chips >= price;
+        b.textContent = table[id].name + ' · ' + price + (price === 1 ? ' chip' : ' chips');
+        b.style.opacity = afford ? '.85' : '.45';
+        b.setAttribute('aria-label', table[id].name + ', locked, costs ' + price + ' chips');
+        b.onclick = () => {
+          // buying equips it straight away: nobody buys a look to not wear it
+          if (buyTheme(key, id)) { theme[key] = id; applyPalette(); saveTheme(); syncBar(); }
+          else say2('Not enough chips — buy chips with cash on the bar above.');
+          buildThemePickerRefresh();
+        };
+      }
+      line.appendChild(b);
+    }
+    return line;
+  };
+  const say2 = msg => {
+    const n = document.getElementById('themeMsg');
+    if (n) n.textContent = msg;
+  };
+  wrap.appendChild(row('Palette', PALETTES, 'palette'));
+  wrap.appendChild(row('Symbols', SYMBOLSETS, 'symbols'));
+  const note = document.createElement('p');
+  note.textContent = 'Mix any palette with any symbol set. Nothing here changes how a single ' +
+    'game plays — it only changes what it looks like, on every cabinet at once.';
+  note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
+  wrap.appendChild(note);
+  const msg = document.createElement('p');
+  msg.id = 'themeMsg';
+  msg.style.cssText = 'margin:5px 0 0;font-size:18px;color:#ffd18a;line-height:1.4;min-height:1px';
+  wrap.appendChild(msg);
+  host.appendChild(wrap);
+}
+function buildThemePickerRefresh() {
+  const old = document.getElementById('themePick');
+  if (old) old.remove();
+  buildThemePicker();
+}
+
+// The reels draw through their own function keyed by symbol name, so without
+// this a theme reskinned the board and left the slot machine as fruit. Every one
+// of the six board symbols is now on the strip, so a set reskins the machine
+// completely; BAR and 7 are never reskinned, being the specials ladder.
+const THEME_REEL_IX = { cherry: 0, lemon: 1, clover: 2, grapes: 3, horseshoe: 4, diamond: 5 };
+function themeTheReels() {
+  if (typeof drawSlotSym !== 'function' || drawSlotSym.__themed) return;
+  const base = drawSlotSym;
+  const wrapped = function (g, name, cx, cy, u) {
+    const set = SYMBOLSETS[theme.symbols];
+    const ix = THEME_REEL_IX[name];
+    const paint = set && set.paint && ix !== undefined && set.paint[ix];
+    if (!paint) return base(g, name, cx, cy, u);
+    g.save(); g.translate(cx, cy);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = u * .05;
+    paint(g, u);
+    g.shadowColor = 'transparent'; g.shadowBlur = 0;
+    paint(g, u);
+    g.restore();
+  };
+  wrapped.__themed = true;
+  drawSlotSym = wrapped;
+}
+
+loadTheme();
+applyPalette();
+// The picker and the reel wrapper are built from boot.js, not from a timer
+// here. A setTimeout(0) in this file can fire in the gap between one script
+// tag and the next, before floor.js has defined BANK -- which made the picker
+// appear or not appear at random. Boot runs last, so it is deterministic.
+
+function drawSymbol(g, s, cx, cy, u) {
+  // A tight dark halo is what keeps a symbol legible on any palette. It is laid
+  // in one pass and the art is then drawn again over it with the shadow off:
+  // drawn in a single pass, every fill inside a symbol casts its own shadow on
+  // the one before it and the piece comes out seamed.
+  const set = SYMBOLSETS[theme.symbols] || SYMBOLSETS.classic;
+  const paint = (set.paint && set.paint[s]) || SYMBOLSETS.classic.paint[s];
+  if (!paint) return;                    // never throw over a bad index
+  g.save(); g.translate(cx, cy);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.shadowColor = 'rgba(0,0,0,.8)';
+  g.shadowBlur = u * .05;
+  paint(g, u);
+  g.shadowColor = 'transparent'; g.shadowBlur = 0;
+  paint(g, u);
+  g.restore();
+}
+
+function drawSpecial(g, kind, cx, cy, u) {
+  g.save(); g.translate(cx, cy);
+  // Three readings, so a glance tells you what a piece will do:
+  //   armed  (Double, Triple) -- hot, quick, with a ring going off like a fuse
+  //   gold   (Lucky 7, 777)   -- the event pieces, calm and valuable
+  //   inert  (Single)         -- cool and faint, a part rather than a charge
+  const armed = kind === 'bar2' || kind === 'bar3' || kind === 'bomb';
+  const inert = kind === 'bar1';
+  const period = armed ? 820 : 1600;
+  const t = (performance.now() % period) / period;
+  const pulse = .5 + .5 * Math.sin(t * Math.PI * 2);
+
+  const ring = g.createRadialGradient(0, 0, u * .24, 0, 0, u * .54);
+  if (armed) {
+    ring.addColorStop(0, 'rgba(255,146,46,' + (.34 + pulse * .40).toFixed(3) + ')');
+    ring.addColorStop(1, 'rgba(255,110,30,0)');
+  } else if (inert) {
+    ring.addColorStop(0, 'rgba(198,214,230,' + (.13 + pulse * .11).toFixed(3) + ')');
+    ring.addColorStop(1, 'rgba(190,210,230,0)');
+  } else {
+    ring.addColorStop(0, 'rgba(255,220,140,' + (.3 + pulse * .3).toFixed(3) + ')');
+    ring.addColorStop(1, 'rgba(255,200,90,0)');
+  }
+  g.fillStyle = ring;
+  g.beginPath(); g.arc(0, 0, u * .54, 0, 7); g.fill();
+
+  if (armed) {
+    // a ring travelling outward and fading, read as a lit fuse
+    g.strokeStyle = 'rgba(255,170,62,' + (.55 * (1 - t)).toFixed(3) + ')';
+    g.lineWidth = u * (.055 * (1 - t) + .012);
+    g.beginPath(); g.arc(0, 0, u * (.34 + t * .20), 0, 7); g.stroke();
+    // and the piece itself breathes, so it reads even without colour
+    const sc = 1 + .045 * pulse;
+    g.scale(sc, sc);
+  }
+  if (kind === 'bomb') {
+    // Round and dark against a ladder of rectangles, with a fuse that burns on
+    // the same clock as the armed ring. BAR and 7 are never reskinned and nor
+    // is this, so it has to stay distinct from every symbol in every set: the
+    // fuse is what keeps it apart from a chip or a full moon.
+    const body = g.createRadialGradient(-u * .12, -u * .16, u * .03, 0, u * .02, u * .40);
+    body.addColorStop(0, '#5a6069'); body.addColorStop(.55, '#272b31'); body.addColorStop(1, '#0e1013');
+    g.fillStyle = body;
+    g.beginPath(); g.arc(0, u * .05, u * .34, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,170,62,.45)'; g.lineWidth = u * .03;
+    g.beginPath(); g.arc(0, u * .05, u * .34, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.26)';          // catchlight
+    g.beginPath(); g.ellipse(-u * .13, -u * .09, u * .085, u * .055, -.6, 0, 7); g.fill();
+    g.fillStyle = '#3a4047';                        // the collar the fuse sits in
+    roundRect(g, -u * .10, -u * .34, u * .20, u * .13, u * .03); g.fill();
+    g.strokeStyle = '#c9a06a'; g.lineWidth = u * .05; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, -u * .32);
+    g.quadraticCurveTo(u * .20, -u * .44, u * .16, -u * .56);
+    g.stroke();
+    const spark = .55 + .45 * pulse;                // burning on the armed clock
+    const sg = g.createRadialGradient(u * .16, -u * .58, u * .01, u * .16, -u * .58, u * .15);
+    sg.addColorStop(0, 'rgba(255,252,232,' + spark.toFixed(2) + ')');
+    sg.addColorStop(.4, 'rgba(255,186,60,' + (spark * .85).toFixed(2) + ')');
+    sg.addColorStop(1, 'rgba(255,120,20,0)');
+    g.fillStyle = sg;
+    g.beginPath(); g.arc(u * .16, -u * .58, u * .15, 0, 7); g.fill();
+  } else if (kind === 'seven' || kind === 'triple7') {
+    const grd = g.createRadialGradient(0, -u * .1, u * .05, 0, 0, u * .45);
+    grd.addColorStop(0, '#fff3cf'); grd.addColorStop(1, '#d19d26');
+    g.fillStyle = grd;
+    g.beginPath(); g.arc(0, 0, u * .42, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = u * .04;
+    g.beginPath(); g.arc(0, 0, u * .42, 0, 7); g.stroke();
+    g.fillStyle = '#c21f37';
+    g.font = '700 ' + (kind === 'seven' ? u * .56 : u * .3) + 'px ui-sans-serif,system-ui,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(kind === 'seven' ? '7' : '777', 0, u * .02);
+  } else {
+    const n = kind === 'bar1' ? 1 : kind === 'bar2' ? 2 : 3;
+    g.fillStyle = '#1b1b22';
+    roundRect(g, -u * .42, -u * .34, u * .84, u * .68, u * .1); g.fill();
+    g.strokeStyle = 'rgba(232,191,90,.55)'; g.lineWidth = u * .035;
+    roundRect(g, -u * .42, -u * .34, u * .84, u * .68, u * .1); g.stroke();
+    const h = u * .62 / n;
+    for (let k = 0; k < n; k++) {
+      g.fillStyle = '#f2e7c6';
+      roundRect(g, -u * .34, -u * .31 + k * h + h * .13, u * .68, h * .74, u * .035); g.fill();
+      g.fillStyle = '#1b1b22';
+      g.font = '700 ' + Math.min(h * .62, u * .19) + 'px ui-sans-serif,system-ui,sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('BAR', 0, -u * .31 + k * h + h * .5);
+    }
+  }
+  g.restore();
+}
+
+function drawCover(g, x, y, layers, lifted) {
+  const u = CELL;
+  const worn = layers < CFG.COVER_LAYERS; // at least one scratch has landed
+  g.save();
+  if (lifted) g.globalAlpha = .22;   // the hint is showing a match that runs under here
+  // Frosted glass, not foil: the piece underneath shows through, obscured. A
+  // fresh panel is nearly solid; scratching a layer off clears it further, so
+  // the scratch buys information as well as progress.
+  const a = worn ? CFG.COVER_ALPHA_WORN : CFG.COVER_ALPHA_FRESH;
+  const grd = g.createLinearGradient(x, y, x + u, y + u);
+  if (worn) {
+    grd.addColorStop(0, 'rgba(171,180,187,' + a + ')');
+    grd.addColorStop(.45, 'rgba(124,134,143,' + a + ')');
+    grd.addColorStop(1, 'rgba(96,105,113,' + a + ')');
+  } else {
+    grd.addColorStop(0, 'rgba(185,192,198,' + a + ')');
+    grd.addColorStop(.45, 'rgba(142,151,158,' + a + ')');
+    grd.addColorStop(1, 'rgba(111,120,126,' + a + ')');
+  }
+  g.fillStyle = grd;
+  g.fillRect(x, y, u, u);
+  g.save();
+  g.beginPath(); g.rect(x, y, u, u); g.clip();
+  g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = 1.5;
+  for (let k = -u; k < u * 2; k += 7) {
+    g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k + u, y + u); g.stroke();
+  }
+  if (worn) { // gouges where the first scratch took the foil off
+    g.strokeStyle = 'rgba(18,26,22,.5)'; g.lineWidth = u * .085; g.lineCap = 'round';
+    for (const s of [[.14, .34, .82, .54], [.08, .66, .58, .82], [.36, .1, .9, .26]]) {
+      g.beginPath();
+      g.moveTo(x + u * s[0], y + u * s[1]);
+      g.quadraticCurveTo(x + u * (s[0] + s[2]) / 2, y + u * (s[1] + s[3]) / 2 - u * .07, x + u * s[2], y + u * s[3]);
+      g.stroke();
+    }
+  }
+  g.restore();
+  g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1;
+  g.strokeRect(x + .5, y + .5, u - 1, u - 1);
+  g.restore();
+}
+
+function drawPiece(g, p, x, y, sc) {
+  const u = CELL;
+  const cx = x + u / 2, cy = y + u / 2;
+  g.save();
+  if (sc !== 1) { g.translate(cx, cy); g.scale(sc, sc); g.translate(-cx, -cy); }
+  if (p.kind === 'sym') drawSymbol(g, p.sym, cx, cy, u);
+  else drawSpecial(g, p.kind, cx, cy, u);
+  g.restore();
+}
+
+// is this cover one the current hint has lifted?
+function hintLifts(i) {
+  return !!(hint && hint.reveal && hint.reveal.indexOf(i) >= 0 && phase === 'idle');
+}
+
+function render() {
+  if (!bgCache) buildBg();
+  ctx.clearRect(0, 0, boardPx, boardPx);
+  ctx.drawImage(bgCache, 0, 0, boardPx, boardPx);
+
+  const H = ROWS * CELL;
+
+  if (phase === 'spin' && spin) {
+    for (let c = 0; c < COLS; c++) {
+      const rc = spin.cols[c];
+      const x = PAD + c * CELL;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, PAD, CELL, H); ctx.clip();
+      const off = ((rc.off % ROWS) + ROWS) % ROWS;
+      for (let r = 0; r < ROWS; r++) {
+        const p = board[idx(c, r)];
+        if (!p) continue;
+        let y = PAD + ((r + off) % ROWS) * CELL;
+        drawPiece(ctx, p, x, y, 1);
+        if (y > PAD + H - CELL) drawPiece(ctx, p, x, y - H, 1);
+      }
+      ctx.restore();
+      if (rc.spinning) {
+        ctx.fillStyle = 'rgba(255,255,255,.05)';
+        ctx.fillRect(x, PAD, CELL, H);
+      }
+    }
+    // covers sit on the grid, not on the reel
+    for (let i = 0; i < NCELL; i++) if (covers[i] > 0) drawCover(ctx, PAD + colOf(i) * CELL + nudgeDX(i), PAD + rowOf(i) * CELL, covers[i], hintLifts(i));
+  } else {
+    for (let i = 0; i < NCELL; i++) {
+      const p = board[i];
+      if (!p) continue;
+      let x = PAD + colOf(i) * CELL, y = PAD + rowOf(i) * CELL;
+      if (phase === 'swap' && (i === swapA || i === swapB)) {
+        const o = i === swapA ? swapB : swapA;
+        const t = Math.min(1, swapT / CFG.SWAP_MS);
+        const e = swapRevert ? (t < .5 ? t * 2 : (1 - t) * 2) : t;
+        const ease = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+        x += (PAD + colOf(o) * CELL - x) * ease;
+        y += (PAD + rowOf(o) * CELL - y) * ease;
+      } else if (p.dy) {
+        y += p.dy * CELL;
+      }
+      drawPiece(ctx, p, x, y, p.sc === undefined ? 1 : p.sc);
+    }
+    if (phase === 'clear') {
+      const t = Math.min(1, clearT / CFG.CLEAR_MS);
+      for (const e of clearList) {
+        const x = PAD + colOf(e.i) * CELL, y = PAD + rowOf(e.i) * CELL;
+        ctx.globalAlpha = 1 - t;
+        drawPiece(ctx, e.p, x, y, 1 - t * .85);
+        ctx.globalAlpha = 1;
+      }
+    }
+    for (let i = 0; i < NCELL; i++) if (covers[i] > 0) drawCover(ctx, PAD + colOf(i) * CELL + nudgeDX(i), PAD + rowOf(i) * CELL, covers[i], hintLifts(i));
+  }
+
+  if (hint && phase === 'idle') {
+    const age = performance.now() - hint.t;
+    if (age > CFG.HINT_MS) hint = null;
+    else {
+      const a = .35 + .35 * Math.sin(age / 1000 * Math.PI * 2);
+      ctx.strokeStyle = 'rgba(126,230,255,' + a.toFixed(3) + ')';
+      ctx.lineWidth = 3;
+      for (const i of hint.pair) {
+        const x = PAD + colOf(i) * CELL, y = PAD + rowOf(i) * CELL;
+        roundRect(ctx, x + 2, y + 2, CELL - 4, CELL - 4, CELL * .14);
+        ctx.stroke();
+      }
+    }
+  }
+
+  /* Floating scores. Drawn last so nothing covers them. Two jobs: say what the
+     swap was worth, and -- the part that was missing entirely -- say when a
+     cascade multiplied it. The multiplier rides under the number in its own
+     colour so a chain reads at a glance instead of only being heard.
+
+     Calm does not remove them: the number IS the information, so the calm path
+     keeps it still and holds it a little longer rather than taking it away. */
+  // not during the level banner or the end card: those are moments of their
+  // own, and a score flying over them is clutter rather than information
+  if (floaters.length && phase !== 'banner' && phase !== 'over') {
+    const now = performance.now();
+    const calm = calmMotion();
+    const life = CFG.FLOAT_MS * (calm ? 1.25 : 1);
+    floaters = floaters.filter(f => now - f.born < life);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const f of floaters) {
+      const t = (now - f.born) / life;
+      // up fast, then hold, then fade: a number that fades from the first
+      // frame is unreadable on a phone at arm's length
+      const alpha = t < .12 ? t / .12 : t > .62 ? (1 - t) / .38 : 1;
+      const rise = calm ? 0 : CFG.FLOAT_RISE * (1 - Math.pow(1 - t, 3));
+      let x = PAD + (f.c + .5) * CELL;
+      const y = PAD + (f.r + .5) * CELL - rise * CELL;
+      // bigger numbers read bigger, within bounds
+      const big = f.kind || f.amount >= 600;
+      const size = Math.round(CELL * (big ? .50 : .38));
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+      const label = '+' + f.amount.toLocaleString();
+      ctx.font = '800 ' + size + 'px ui-sans-serif,system-ui,sans-serif';
+      // a wide number near an edge would hang off the board; keep it inside
+      const half = Math.max(ctx.measureText(label).width,
+                            f.kind ? f.kind.length * size * .36 : 0) / 2 + 4;
+      x = Math.max(PAD + half, Math.min(PAD + COLS * CELL - half, x));
+      // a dark stroke under the fill, so it holds up over any palette and over
+      // a light symbol as easily as a dark one
+      ctx.lineWidth = Math.max(3, size * .22);
+      ctx.strokeStyle = 'rgba(2,10,7,.85)';
+      ctx.lineJoin = 'round';
+      ctx.strokeText(label, x, y);
+      ctx.fillStyle = f.kind ? '#ffd98a' : (f.mult > 1 ? '#8ee6a6' : '#f2e4c0');
+      ctx.fillText(label, x, y);
+
+      if (f.mult > 1 || f.kind) {
+        const sub = f.kind ? f.kind : '\u00d7' + f.mult + ' chain';
+        const ss = Math.round(size * .62);
+        ctx.font = '800 ' + ss + 'px ui-sans-serif,system-ui,sans-serif';
+        ctx.lineWidth = Math.max(3, ss * .24);
+        ctx.strokeStyle = 'rgba(2,10,7,.85)';
+        ctx.strokeText(sub, x, y + size * .82);
+        ctx.fillStyle = f.kind ? '#ffd98a' : '#8ee6a6';
+        ctx.fillText(sub, x, y + size * .82);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineJoin = 'miter';
+  }
+
+  if (sel !== null && phase === 'idle') {
+    const x = PAD + colOf(sel) * CELL, y = PAD + rowOf(sel) * CELL;
+    ctx.strokeStyle = '#e8bf5a'; ctx.lineWidth = 3;
+    roundRect(ctx, x + 2, y + 2, CELL - 4, CELL - 4, CELL * .14); ctx.stroke();
+  }
+
+  if (phase === 'banner') {
+    const t = Math.min(1, bannerT / CFG.BANNER_MS);
+    const a = t < .2 ? t / .2 : t > .8 ? (1 - t) / .2 : 1;
+    ctx.fillStyle = 'rgba(4,14,10,' + (a * .72) + ')';
+    ctx.fillRect(0, 0, boardPx, boardPx);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#e8bf5a';
+    ctx.font = '700 ' + CELL * .72 + 'px ui-sans-serif,system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(bannerText, boardPx / 2, boardPx / 2 - CELL * .2);
+    ctx.font = '600 ' + CELL * .26 + 'px ui-sans-serif,system-ui,sans-serif';
+    ctx.fillStyle = '#f2efe6';
+    ctx.fillText('$' + score.toLocaleString() + ' banked', boardPx / 2, boardPx / 2 + CELL * .42);
+    ctx.globalAlpha = 1;
+  }
+
+  if (phase === 'spin' && spin && !spin.cosmetic) {
+    const left = Math.max(0, CFG.SPIN_AUTOSTOP_MS - (performance.now() - spin.started));
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.fillRect(0, boardPx - PAD - 22, boardPx, 22 + PAD);
+    ctx.fillStyle = '#e8bf5a';
+    ctx.font = '600 13px ui-sans-serif,system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('TAP EACH REEL TO STOP  ·  ' + (left / 1000).toFixed(1) + 's', boardPx / 2, boardPx - PAD - 11);
+  }
+}

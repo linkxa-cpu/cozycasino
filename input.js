@@ -1,0 +1,115 @@
+"use strict";
+
+/* ============================ input ============================ */
+function cellAt(ev) {
+  const r = cv.getBoundingClientRect();
+  const px = (ev.clientX - r.left) - PAD, py = (ev.clientY - r.top) - PAD;
+  const c = Math.floor(px / CELL), rr = Math.floor(py / CELL);
+  if (c < 0 || c >= COLS || rr < 0 || rr >= ROWS) return -1;
+  return idx(c, rr);
+}
+const adjacent = (a, b) => Math.abs(colOf(a) - colOf(b)) + Math.abs(rowOf(a) - rowOf(b)) === 1;
+
+let downCell = -1, downXY = null, dragged = false;
+
+cv.addEventListener('pointerdown', ev => {
+  initAudio();
+  ev.preventDefault();
+  const i = cellAt(ev);
+  if (i < 0) return;
+  if (phase === 'spin') { stopReel(colOf(i)); return; }
+  if (phase !== 'idle' || gameOver) return;
+  downCell = i; downXY = { x: ev.clientX, y: ev.clientY }; dragged = false;
+  if (covers[i] > 0) { sel = null; refuseCover(i); return; }
+  if (sel !== null && adjacent(sel, i)) { const a = sel; sel = null; tryMove(a, i); downCell = -1; return; }
+  sel = i;
+});
+
+cv.addEventListener('pointermove', ev => {
+  if (downCell < 0 || phase !== 'idle' || dragged) return;
+  const dx = ev.clientX - downXY.x, dy = ev.clientY - downXY.y;
+  if (Math.abs(dx) < CELL * .4 && Math.abs(dy) < CELL * .4) return;
+  const c = colOf(downCell) + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0);
+  const r = rowOf(downCell) + (Math.abs(dy) >= Math.abs(dx) ? Math.sign(dy) : 0);
+  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+  const j = idx(c, r);
+  if (covers[j] > 0) { refuseCover(j); dragged = true; downCell = -1; return; }
+  dragged = true;
+  const a = downCell; downCell = -1; sel = null;
+  tryMove(a, j);
+});
+
+cv.addEventListener('pointerup', () => { downCell = -1; });
+cv.addEventListener('pointercancel', () => { downCell = -1; });
+window.addEventListener('resize', () => { layout(); });
+
+document.getElementById('again').addEventListener('click', () => { initAudio(); newRun(); });
+document.getElementById('rescue').addEventListener('click', () => {
+  initAudio();
+  // Paid out of the pot. The wallet is not touched by a rescue at all, so a bad
+  // run can never reach money an earlier run already banked.
+  if (gameOver || !canRescue()) return;
+  const cost = rescueCost();
+  pot = Math.max(0, pot - cost);
+  rescues++;
+  closeOver();
+  syncHud();
+  beginSpin('Rescue spin — tap each reel to stop it.');
+});
+document.getElementById('cashout').addEventListener('click', () => { initAudio(); cashOut(); });
+document.getElementById('tofloor').addEventListener('click', () => {
+  initAudio(); closeOver(); newRun(); showScreen('floor');
+});
+document.getElementById('walk').addEventListener('click', () => { initAudio(); walkAway(); });
+document.getElementById('pushon').addEventListener('click', () => {
+  initAudio();
+  if (gameOver) return;
+  closeOver();
+  // the reels are owed to anyone who chose to carry on, and only to them
+  if (levelUpSpin) { levelUpSpin = false; beginSpin('', true); return; }
+  setPhase('idle');
+  syncHud();
+  if (!hasVisibleMove()) offerRescue();
+});
+// Stopping is never more than one tap away, at any point in a level. Making the
+// player wait for a level to end before they are allowed to keep their money is
+// the kind of small trap this game exists not to have.
+document.getElementById('cashb').addEventListener('click', () => {
+  initAudio();
+  if (gameOver || pot <= 0) return;
+  cashOut();
+});
+document.getElementById('hintb').addEventListener('click', () => {
+  initAudio();
+  if (phase !== 'idle' || gameOver) return;
+  const all = findMoves(true, true);
+  if (!all.length) { say('No move left from here.'); return; }
+  const pair = all[rnd(all.length)];
+  const reveal = coveredCellsInMatch(pair[0], pair[1]);
+  hint = { pair, reveal, t: performance.now() };
+  if (reveal.length) say('That match runs under a cover — lifted while the hint shows.');
+  SFX.tick();
+});
+document.getElementById('mute').addEventListener('click', () => {
+  BANK.muted = !BANK.muted; audioSync();
+});
+// The debug panel spawns Lucky 7s and 777s, and their pay goes into the pot
+// like any other score, so it was a money button sitting on the live board:
+// Spawn 777 was worth about $2,000 a tap, unlimited. Behind ?debug now.
+if (/[?&]debug\b/.test(location.search)) document.getElementById('dbgt').hidden = false;
+document.getElementById('dbgt').addEventListener('click', () => {
+  document.getElementById('dbg').classList.toggle('on'); syncHud();
+});
+document.querySelectorAll('[data-spawn]').forEach(b => b.addEventListener('click', () => {
+  if (phase !== 'idle') return;
+  const what = b.dataset.spawn;
+  if (what === 'cover') { addCovers(1); syncHud(); return; }
+  const free = [];
+  for (let i = 0; i < NCELL; i++) if (covers[i] === 0 && board[i] && board[i].kind === 'sym') free.push(i);
+  if (!free.length) return;
+  const at = free[rnd(free.length)];
+  board[at] = newSpec(what); board[at].sc = 1;
+  counts[what]++;
+  say('Debug: ' + (what === 'seven' ? 'Lucky 7' : '777') + ' placed. Swap it with a neighbour to fire it.');
+  syncHud();
+}));

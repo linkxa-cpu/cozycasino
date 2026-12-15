@@ -1,0 +1,76 @@
+# Cozy Casino
+
+A small casino floor you play in a browser. Five cabinets, one wallet, nothing
+to buy and nothing to wait for.
+
+It was built as a deliberate alternative to the free-to-play social casino
+apps — the ones that sell coins, run timers, and dress losses up as wins.
+
+## The rules it holds itself to
+
+- **Nothing costs real money.** There is no shop that takes a card, no coins to buy, no ads.
+- **Nothing runs on a timer.** You are never waiting, and nothing is sold to skip a wait.
+- **Every cabinet publishes the return it actually pays** — measured, not estimated. The numbers below are computed from the shipped code by the scripts in `test/`, and the test suite fails if the code and the published figure drift apart.
+- **No losses disguised as wins.** A spin that pays back less than it took does not flash green, play a win sound, or light up its paylines. The slot panel states plainly that at five lines something lands on 52% of spins while only 15% actually come out ahead.
+- **Stopping is always one tap away**, and the bank is never put at risk by a bad run.
+- **No accounts, no tracking, no data leaves your device.** Progress is kept in your browser's local storage.
+
+## What each cabinet returns
+
+| Cabinet | Returns | How it was measured |
+| --- | --- | --- |
+| Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
+| Three-reel slot | 93.34% | every one of the 1,728 reel combinations |
+| Roulette | 97.297% | all 154 bets, single zero |
+| Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
+| Five Dice | ~90% played plainly, ~117% played well | 150,000 games per standard |
+
+Five Dice is the one game here where judgment moves the money, so it has no
+single honest return and the cabinet publishes both ends of the range.
+
+## Running it
+
+It is a static page with no build step and no dependencies.
+
+```sh
+python3 -m http.server 8000     # then open http://localhost:8000
+```
+
+Opening `index.html` directly works too.
+
+## Running the checks
+
+From the repository root:
+
+```sh
+node test/test.js          # the unit suite
+node test/sim.js 150       # difficulty: level reached and cash taken, over 150 runs
+node test/rouexact.js      # every roulette bet's true return
+node test/striprange.js    # every strip the builder can make, and what each pays
+python3 tools/a11y.py      # contrast, tap targets and text size on every screen and palette
+python3 tools/clip.py      # any box whose content is taller than the box
+python3 tools/smoke.py     # does it load and play, on every palette
+```
+
+The Python tools need Playwright (`pip install playwright && playwright install chromium`).
+
+## Layout
+
+```
+index.html        the page; loads the modules below in order
+cfg.js            all tuning constants and shared state
+board.js          the match-3 engine: runs, clusters, cascades, the run loop
+art.js            canvas rendering, symbol sets, palettes
+audio.js music.js synthesised sound — the page carries no audio files
+slot.js roulette.js dice.js bingo.js    the cabinets
+floor.js          the floor, the wallet and the shop
+loop.js input.js boot.js                frame loop, input, startup and saves
+test/             the unit suite and the measurement scripts
+tools/            browser-driven audits (accessibility, layout, smoke)
+```
+
+## Status
+
+Playable and in active development. The match board, slot, roulette, Five Dice
+and bingo all work. Still to come: more symbol sets, more cabinets, and a
+shared daily bingo.

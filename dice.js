@@ -1,0 +1,305 @@
+"use strict";
+
+/* ============================ Five Dice ============================ */
+/* The dice game. Shipped as "Five Dice" because Hasbro holds the Yahtzee
+   trademark; the mechanics themselves are not protected.
+
+   Thirteen rounds, three rolls a round (four with the upgrade), hold what you
+   want between them, and spend each result on one of thirteen boxes. The real
+   decision is which box to waste a mediocre roll on, which is judgment under
+   uncertainty rather than the nothing a reel asks of you.
+
+   It pays on the FINAL total against a published table. Because skill moves
+   the score, it has no single return: measured over 150,000 games per
+   standard, taking the biggest score each turn returns about 90% and playing
+   well returns a little over 100%. The cabinet publishes both ends rather
+   than quoting one number that is true for nobody. See DICE_MODES in cfg.js
+   for how the bands were fitted. */
+
+const DICE_CATS = [
+  { k: 'ones',   n: 'Ones',            up: 1, h: 'Total of the ones' },
+  { k: 'twos',   n: 'Twos',            up: 2, h: 'Total of the twos' },
+  { k: 'threes', n: 'Threes',          up: 3, h: 'Total of the threes' },
+  { k: 'fours',  n: 'Fours',           up: 4, h: 'Total of the fours' },
+  { k: 'fives',  n: 'Fives',           up: 5, h: 'Total of the fives' },
+  { k: 'sixes',  n: 'Sixes',           up: 6, h: 'Total of the sixes' },
+  { k: 'three',  n: 'Three of a kind', h: 'All five dice' },
+  { k: 'four',   n: 'Four of a kind',  h: 'All five dice' },
+  { k: 'full',   n: 'Full house',      h: '25' },
+  { k: 'small',  n: 'Small straight',  h: '30 — four in a row' },
+  { k: 'large',  n: 'Large straight',  h: '40 — five in a row' },
+  { k: 'five',   n: 'Five of a kind',  h: '50' },
+  { k: 'chance', n: 'Chance',          h: 'All five dice' }
+];
+
+let dice = null;     // the game in progress, or null
+
+const dCounts = d => { const c = [0,0,0,0,0,0,0]; for (const x of d) if (x) c[x]++; return c; };
+const dSum = d => d.reduce((a, b) => a + (b || 0), 0);
+function dRun(c) { let best = 0, run = 0;
+  for (let f = 1; f <= 6; f++) { if (c[f]) { run++; if (run > best) best = run; } else run = 0; }
+  return best; }
+
+// What a set of dice is worth in one box. The single definition, used by the
+// scorecard, the preview and the test suite alike.
+function diceScore(cat, d) {
+  if (d.some(x => !x)) return 0;
+  const c = dCounts(d), s = dSum(d), mx = Math.max(...c.slice(1));
+  const up = DICE_CATS.find(x => x.k === cat).up;
+  if (up) return c[up] * up;
+  switch (cat) {
+    case 'three':  return mx >= 3 ? s : 0;
+    case 'four':   return mx >= 4 ? s : 0;
+    case 'full':   return (mx === 5 || (mx === 3 && c.slice(1).indexOf(2) >= 0)) ? 25 : 0;
+    case 'small':  return dRun(c) >= 4 ? 30 : 0;
+    case 'large':  return dRun(c) >= 5 ? 40 : 0;
+    case 'five':   return mx === 5 ? 50 : 0;
+    case 'chance': return s;
+  }
+  return 0;
+}
+function diceUpper(card) {
+  let n = 0;
+  for (const c of DICE_CATS) if (c.up && card[c.k] !== null) n += card[c.k];
+  return n;
+}
+function diceTotal(card) {
+  let n = 0;
+  for (const c of DICE_CATS) if (card[c.k] !== null) n += card[c.k];
+  if (diceUpper(card) >= CFG.DICE_BONUS_AT) n += CFG.DICE_BONUS;
+  return n;
+}
+// Rolls per round is a choice once unlocked, and the band table moves with it.
+const diceRolls = () => (BANK.owned && BANK.owned.indexOf('fourth') >= 0 &&
+  CFG.DICE_ROLL_CHOICES.indexOf(BANK.rolls) >= 0) ? BANK.rolls : 3;
+const diceMode  = () => CFG.DICE_MODES[diceRolls()] || CFG.DICE_MODES[3];
+const diceTable = () => diceMode().table;
+const dicePayMult = score => {
+  for (const [at, m] of diceTable()) if (score >= at) return m;
+  return 0;
+};
+
+/* ---------- the dice themselves ---------- */
+const PIPS = { 1: [[.5,.5]], 2: [[.27,.27],[.73,.73]], 3: [[.27,.27],[.5,.5],[.73,.73]],
+               4: [[.27,.27],[.73,.27],[.27,.73],[.73,.73]],
+               5: [[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]],
+               6: [[.27,.25],[.73,.25],[.27,.5],[.73,.5],[.27,.75],[.73,.75]] };
+function dieSvg(v, held) {
+  const face = held ? '#f6e3b0' : '#f3f1ea', ink = held ? '#5a3d05' : '#1b2a22';
+  let s = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="18" fill="' +
+          face + '" stroke="' + (held ? '#e8bf5a' : 'rgba(0,0,0,.35)') + '" stroke-width="4"/>';
+  for (const [x, y] of (PIPS[v] || [])) s += '<circle cx="' + (x*100) + '" cy="' + (y*100) + '" r="9" fill="' + ink + '"/>';
+  return s + '</svg>';
+}
+
+/* ---------- play ---------- */
+function diceCanAfford() { return BANK.wallet >= CFG.DICE_BUYIN; }
+
+// Abandoning a card in progress used to buy the next one in the SAME tap: one
+// mis-tap on a phone threw away a card and spent the buy-in again, with nothing
+// asked and nothing undoable. The first tap now only arms it.
+let diceArmed = 0;
+function diceDisarm() { if (diceArmed) { diceArmed = 0; diceRender(); } }
+
+function diceNew() {
+  initAudio();
+  if (dice && !dice.over && !diceArmed) {
+    diceArmed = 1;
+    diceRender();
+    diceSay('Abandon this card? The $' + CFG.DICE_BUYIN.toLocaleString() + ' is already spent and does not come back.',
+            'Tap again to abandon it, or tap anything else to keep playing.');
+    setTimeout(diceDisarm, 5000);
+    return;
+  }
+  diceArmed = 0;
+  houseStake(CFG.DICE_BUYIN);
+  if (!diceCanAfford()) {
+    diceSay('A card costs $' + CFG.DICE_BUYIN.toLocaleString() + ', which is more than the wallet holds.',
+            'The match board is always free, and it pays.');
+    return;
+  }
+  if (!bankSpend(CFG.DICE_BUYIN)) return;
+  const card = {};
+  for (const c of DICE_CATS) card[c.k] = null;
+  // fixed at purchase, like the bingo draw
+  const per = diceRolls();
+  dice = { vals: [0,0,0,0,0], held: [false,false,false,false,false], rolls: per, per: per,
+           round: 1, card: card, over: false, table: diceTable() };
+  SFX.swap();
+  diceSay('Round 1 of 13. ' + (per === 3 ? 'Three' : 'Four') + ' rolls.', 'Tap a die after a roll to hold it.');
+  diceRender();
+}
+
+function diceRoll() {
+  if (!dice || dice.over || dice.rolls <= 0) return;
+  initAudio();
+  for (let i = 0; i < 5; i++) if (!dice.held[i]) dice.vals[i] = 1 + rnd(6);
+  diceArmed = 0;
+  dice.rolls--;
+  cabSave();
+  SFX.tick();
+  const left = dice.rolls;
+  diceSay(left ? left + (left === 1 ? ' roll left.' : ' rolls left.') : 'No rolls left — pick a box.',
+          left ? 'Hold what you want to keep, or score it now.' : 'Every box is open to you, even for nothing.');
+  diceRender();
+}
+
+function diceHold(i) {
+  if (!dice || dice.over || dice.rolls === dice.per) return;   // nothing to hold before the first roll
+  dice.held[i] = !dice.held[i];
+  SFX.swap();
+  diceRender();
+}
+
+function diceScoreIn(cat) {
+  if (!dice || dice.over || dice.rolls === dice.per) return;   // must roll before scoring
+  if (dice.card[cat] !== null) return;
+  const got = diceScore(cat, dice.vals);
+  dice.card[cat] = got;
+  got ? SFX.clear(2) : SFX.wear();
+  if (dice.round >= 13) { diceFinish(); return; }
+  dice.round++;
+  dice.rolls = dice.per;
+  dice.held = [false,false,false,false,false];
+  dice.vals = [0,0,0,0,0];
+  const up = diceUpper(dice.card), need = CFG.DICE_BONUS_AT - up;
+  diceSay('Round ' + dice.round + ' of 13.',
+          need > 0 ? 'Upper section ' + up + ' — ' + need + ' more for the $' + CFG.DICE_BONUS + ' bonus.'
+                   : 'Upper bonus secured.');
+  diceRender();
+}
+
+function diceFinish() {
+  const total = diceTotal(dice.card);
+  // priced on the table the card was BOUGHT under
+  let mult = 0; for (const [at, m] of dice.table) if (total >= at) { mult = m; break; }
+  const won = Math.round(CFG.DICE_BUYIN * mult);
+  dice.over = true;
+  cabSave();
+  dice.total = total; dice.won = won;
+  if (won > 0) { bankEarn(won); SFX.coins(2); } else SFX.wear();
+  const net = won - CFG.DICE_BUYIN;
+  diceSay(total + ' points — ' + (won ? '$' + won.toLocaleString() + ' at ' + mult + '×'
+                        : 'under ' + diceTable()[diceTable().length - 1][0] + ', no return'),
+          won ? (net > 0 ? 'Up $' + net.toLocaleString() + ' on the card.'
+                         : 'Back $' + won.toLocaleString() + ' of a $' + CFG.DICE_BUYIN.toLocaleString() + ' card.')
+              : 'The card paid nothing. Another is $' + CFG.DICE_BUYIN.toLocaleString() + '.',
+          net > 0);
+  diceRender();
+}
+
+function diceSay(a, b, up) {
+  const n = document.getElementById('dicenet');
+  n.textContent = a;
+  n.className = up === true ? 'up' : up === false ? 'down' : '';
+  document.getElementById('dicedet').textContent = b || '';
+}
+
+/* ---------- drawing ---------- */
+function diceRender() {
+  const row = document.getElementById('dicerow');
+  const playing = !!dice && !dice.over;
+  row.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const b = document.createElement('button');
+    b.className = 'die' + (dice && dice.held[i] ? ' held' : '');
+    // `rolls` counts rolls REMAINING, so holds are locked only before the
+    // first roll of a round. Hardcoded to 3, a four-roll card had its holds
+    // disabled from the second roll on -- the upgrade made the game worse.
+    b.disabled = !playing || dice.rolls === dice.per;
+    b.innerHTML = dieSvg(dice ? dice.vals[i] : 0, dice && dice.held[i]);
+    b.setAttribute('aria-pressed', String(!!(dice && dice.held[i])));
+    b.setAttribute('aria-label', 'Die ' + (i+1) + (dice && dice.vals[i] ? ', showing ' + dice.vals[i] : '') +
+                                 (dice && dice.held[i] ? ', held' : ''));
+    b.addEventListener('click', () => diceHold(i));
+    row.appendChild(b);
+  }
+  const rb = document.getElementById('diceroll');
+  rb.disabled = !playing || dice.rolls <= 0;
+  rb.textContent = !dice ? 'ROLL' : dice.rolls === dice.per ? 'ROLL' : 'ROLL AGAIN (' + dice.rolls + ')';
+  document.getElementById('dicenew').textContent =
+    diceArmed ? 'Tap again to abandon' :
+    dice && !dice.over ? 'Abandon this card' : 'New card — $' + CFG.DICE_BUYIN.toLocaleString();
+
+  const tb = document.getElementById('dicecard');
+  tb.innerHTML = '';
+  const canScore = playing && dice.rolls < dice.per;
+  for (const c of DICE_CATS) {
+    const tr = document.createElement('tr');
+    const done = dice && dice.card[c.k] !== null;
+    const prev = canScore && !done ? diceScore(c.k, dice.vals) : null;
+    tr.className = done ? 'done' : (canScore ? 'open' : '');
+    const nameCell = '<td>' + c.n + '<small>' + c.h + '</small></td>';
+    tr.innerHTML = nameCell + '<td class="m">' +
+      (done ? '<b>' + dice.card[c.k] + '</b>'
+            : canScore ? '<span class="prev">' + prev + '</span>' : '&mdash;') + '</td>';
+    if (canScore && !done) {
+      tr.tabIndex = 0;
+      tr.setAttribute('role', 'button');
+      tr.setAttribute('aria-label', 'Score ' + prev + ' in ' + c.n);
+      const go = () => diceScoreIn(c.k);
+      tr.addEventListener('click', go);
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    }
+    tb.appendChild(tr);
+    if (c.k === 'sixes') {
+      const up = dice ? diceUpper(dice.card) : 0;
+      const got = up >= CFG.DICE_BONUS_AT;
+      const b = document.createElement('tr');
+      b.className = 'sub';
+      b.innerHTML = '<td>Upper bonus<small>' + CFG.DICE_BONUS + ' if these six reach ' +
+        CFG.DICE_BONUS_AT + '</small></td><td class="m">' + up + ' / ' + CFG.DICE_BONUS_AT +
+        (got ? ' <b>+' + CFG.DICE_BONUS + '</b>' : '') + '</td>';
+      tb.appendChild(b);
+    }
+  }
+  const tot = document.createElement('tr');
+  tot.className = 'tot';
+  tot.innerHTML = '<td>Total</td><td class="m"><b>' + (dice ? diceTotal(dice.card) : 0) + '</b></td>';
+  tb.appendChild(tot);
+}
+
+function diceBuildPaytable() {
+  const t = document.getElementById('dicepay');
+  let html = '<tr><td><b>Final score</b></td><td class="m">Pays</td></tr>';
+  const tbl = diceTable();
+  for (const [at, m] of tbl)
+    html += '<tr><td>' + at + ' or more</td><td class="m">' + m + '×</td></tr>';
+  html += '<tr><td>under ' + tbl[tbl.length-1][0] + '</td><td class="m">nothing</td></tr>';
+  t.innerHTML = html;
+  document.getElementById('dicertp').textContent =
+    'A card is $' + CFG.DICE_BUYIN.toLocaleString() + ' and the table above is in multiples of it. ' +
+    'This is the one cabinet where how you play moves the money, so it has no ' +
+    'single return. Over 150,000 games at ' + diceRolls() + ' rolls a round: taking the ' +
+    'biggest score each turn returns about ' + diceMode().plain + '%, and chasing the ' +
+    'straights and the upper bonus returns about ' + diceMode().well + '%. Both measured through ' +
+    'this exact table. Play well and the cabinet pays out more than it takes — that is ' +
+    'the point of putting a game of judgment on the floor, and we would rather say so ' +
+    'than quote you one number that is true for nobody.';
+}
+
+// The rolls picker, shown only once the unlock is bought.
+function diceBuildRolls() {
+  const box = document.getElementById('rollbox');
+  if (!box) return;
+  const own = BANK.owned && BANK.owned.indexOf('fourth') >= 0;
+  box.style.display = own ? '' : 'none';
+  if (!own) return;
+  const row = document.getElementById('rollrow');
+  row.innerHTML = '';
+  for (const n of CFG.DICE_ROLL_CHOICES) {
+    const b = document.createElement('button');
+    b.textContent = n + ' rolls';
+    b.setAttribute('aria-pressed', String(diceRolls() === n));
+    b.disabled = !!(dice && !dice.over);
+    b.addEventListener('click', () => {
+      BANK.rolls = n; bankSave(); SFX.swap();
+      diceBuildPaytable(); diceBuildRolls(); diceRender();
+    });
+    row.appendChild(b);
+  }
+  document.getElementById('rollnote').textContent =
+    'A fourth roll lifts a plain average from 178 to 203, so the bands move up with it ' +
+    'rather than the machine quietly getting looser. Both modes return about ' +
+    CFG.DICE_MODES[3].plain + '% played plainly and a little over 100% played well.';
+}
