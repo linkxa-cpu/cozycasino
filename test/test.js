@@ -3,7 +3,7 @@
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','boot.js'];
+               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -48,6 +48,7 @@ eval(src + `
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, rouBetsFor, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
+  scPickPrize, scLayout,
   get floaters(){return floaters}, set floaters(v){floaters=v},
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
@@ -797,6 +798,61 @@ console.log('\n-- roulette: the one cabinet nothing was guarding --');
   t('...and that figure is 36/37       ', Math.abs(worst - 36/37*100) < .01, true);
   t('no bet beats the house            ', best < 100, true);
   console.log('        (all ' + bets.length + ' bets return ' + worst.toFixed(3) + '%)');
+}
+
+/* --- the scratchers --- */
+console.log('\n-- the scratchers, and the trick they refuse --');
+{
+  for (const kind of ['card', 'tab']) {
+    const spec = G.CFG.SCRATCH[kind], S = G.CFG.SYMS;
+    const stated = spec.prizes.reduce((a, [m, p]) => a + m * p, 0);
+    t(`${spec.name.padEnd(12)} returns 94% exactly`, Math.abs(stated - .94) < .0005, true);
+    t(`${spec.name.padEnd(12)} prizes climb        `,
+      spec.prizes.every((p, i) => i === 0 || p[0] > spec.prizes[i-1][0]), true);
+    t(`${spec.name.padEnd(12)} rarer prizes pay more`,
+      spec.prizes.every((p, i) => i === 0 || p[1] < spec.prizes[i-1][1]), true);
+    t(`${spec.name.padEnd(12)} has a symbol per prize`, spec.prizes.length <= S, true);
+
+    // every layout must agree with the prize it was drawn for: a win shows
+    // exactly three of the winning symbol, a loss shows three of nothing
+    let bad = 0;
+    for (const [mult] of spec.prizes.concat([[0]])) {
+      for (let i = 0; i < 300; i++) {
+        const cells = G.scLayout(kind, mult);
+        if (cells.length !== spec.cells) { bad++; continue; }
+        const c = new Array(S).fill(0);
+        for (const x of cells) c[x]++;
+        const trip = c.filter(v => v >= 3).length;
+        if (mult === 0) { if (trip !== 0) bad++; }
+        else {
+          const sym = Math.min(S - 1, spec.prizes.findIndex(p => p[0] === mult));
+          if (trip !== 1 || c[sym] !== 3) bad++;
+        }
+      }
+    }
+    t(`${spec.name.padEnd(12)} layouts match their prize`, bad, 0);
+  }
+
+  // The one that matters. A losing card must show two of the top symbol as
+  // often as chance says and no more: seeding that pair is how real
+  // scratchcards manufacture the feeling of nearly winning.
+  const spec = G.CFG.SCRATCH.card, S = G.CFG.SYMS, top = spec.prizes.length - 1;
+  const rate = arr => { let n = 0; for (const c of arr) if (c[top] === 2) n++; return n / arr.length; };
+  const made = [], chance = [];
+  for (let i = 0; i < 6000; i++) {
+    const c = new Array(S).fill(0);
+    for (const x of G.scLayout('card', 0)) c[x]++;
+    made.push(c);
+  }
+  while (chance.length < 6000) {
+    const c = new Array(S).fill(0);
+    for (let k = 0; k < spec.cells; k++) c[Math.floor(Math.random() * S)]++;
+    if (c.every(v => v < 3)) chance.push(c);      // conditioned only on not winning
+  }
+  const gap = Math.abs(rate(made) - rate(chance));
+  console.log('        (losing cards with two of the top symbol: ' +
+    (rate(made) * 100).toFixed(1) + '% made, ' + (rate(chance) * 100).toFixed(1) + '% by chance)');
+  t('losing cards are not seeded with near misses', gap < .035, true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

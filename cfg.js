@@ -135,6 +135,31 @@ const CFG = {
   // checked it against the arithmetic. They are close to each other on purpose,
   // so the draw length stays a choice about variance, but "close" is not "the
   // same" and the cabinet now quotes each mode's own number.
+  /* ---- the scratchers cabinet ----
+     A scratchcard's result is printed before anybody scratches it, so this
+     works the same way: the outcome is drawn from the prize table first and
+     the panels are laid out to match. That makes the return arithmetic rather
+     than simulation -- the table IS the distribution -- and it is why the
+     cabinet can print its own odds.
+
+     Both cards return exactly 94%. The weight sits deliberately in the rare
+     prizes, because a cheap impulse card with a flat payout is just a slow way
+     to lose a small amount; the top prize is the reason to buy one. */
+  SCRATCH: {
+    card: {
+      name: 'Scratch card', price: 500, cells: 9, cols: 3,
+      // multiple of the price, and the chance of it
+      prizes: [[1, .18], [2, .11], [5, .04], [20, .009], [100, .0009], [1000, .00007]]
+    },
+    tab: {
+      name: 'Pull tab', price: 100, cells: 3, cols: 3,
+      prizes: [[1, .15], [3, .07], [10, .018], [50, .005], [250, .0006]]
+    }
+  },
+  // scratched past this much and the rest is uncovered: nobody should have to
+  // rub out every pixel to find out what they already know
+  SCRATCH_REVEAL_AT: .55,
+
   BINGO_MODES: {
     30: { pays: { 1: 4, 2: 25, 3: 184 },                        rtp: 94.65, hit: 14.35 },
     40: { pays: { 1: 1, 2: 3, 3: 8, 4: 21, 5: 56, 6: 152 },     rtp: 94.76, hit: 44.56 },

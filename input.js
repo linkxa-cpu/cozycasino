@@ -103,3 +103,36 @@ document.querySelectorAll('[data-spawn]').forEach(b => b.addEventListener('click
   say('Debug: ' + (what === 'seven' ? 'Lucky 7' : '777') + ' placed. Swap it with a neighbour to fire it.');
   syncHud();
 }));
+
+/* ---- the scratchers ---- */
+// Wrapped, not passed directly: input.js loads BEFORE scratch.js, so a bare
+// `scBuy` is resolved at load time and throws -- which also killed every
+// listener below it. Inside an arrow it is looked up when the click happens.
+document.getElementById('scnew').addEventListener('click', () => scBuy());
+document.getElementById('screveal').addEventListener('click', () => { initAudio(); scRevealAll(); });
+for (const b of document.querySelectorAll('#sckind button'))
+  b.addEventListener('click', () => { initAudio(); scSetKind(b.dataset.sckind); });
+{
+  // Rubbing the foil off. Pointer events cover finger, stylus and mouse in one
+  // path, and touch-action:none on the canvas stops the page scrolling out
+  // from under the drag -- without it a scratch on a phone just scrolls.
+  const f = document.getElementById('scfoil');
+  const at = e => {
+    const r = f.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  f.addEventListener('pointerdown', e => {
+    if (!scratch || scratch.done) return;
+    initAudio(); scDrawing = true;
+    f.setPointerCapture(e.pointerId);
+    scRub.apply(null, at(e));
+    e.preventDefault();
+  });
+  f.addEventListener('pointermove', e => {
+    if (!scDrawing) return;
+    scRub.apply(null, at(e));
+    e.preventDefault();
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+    f.addEventListener(ev, () => { scDrawing = false; });
+}

@@ -246,7 +246,7 @@ function buildShop() {
 
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
-                  dice: 'diceScreen', bingo: 'bingoScreen' };
+                  dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
   screenNow = n;
@@ -259,6 +259,8 @@ function showScreen(n) {
   if (n === 'rou')  { rouLayout();  houseStake(CFG.ROU_CHIPS[0]);   rouSyncCtl(); }
   if (n === 'dice') { houseStake(CFG.DICE_BUYIN);  diceBuildPaytable(); diceBuildRolls(); diceRender(); }
   if (n === 'bingo'){ houseStake(CFG.BINGO_BUYIN); bingoBuildPaytable(); bingoBuildDraw(); bingoRender(); bingoSyncCtl(); }
+  if (n === 'scratch'){ houseStake(CFG.SCRATCH[scType].price); scBuildPanel(); scRender();
+                        if (!scratch) scBuildFoil(); }
   syncBar();
 }
 

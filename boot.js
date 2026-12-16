@@ -49,7 +49,7 @@ function runRestore() {
     rescues = Math.min(upRescueMax(), Math.max(0, o.rescues | 0));
     levelReq = levelReqFor(level);
     cascade = 0; sel = null; pivot = null; spin = null; gameOver = false;
-    clearList = []; swapA = swapB = null; hint = null; levelUpSpin = false; stuck = false;
+    clearList = []; swapA = swapB = null; hint = null; stuck = false;
     for (const k in counts) counts[k] = 0;
     document.getElementById('over').classList.remove('on');
     setPhase('idle');
@@ -153,12 +153,13 @@ const CAB_KEY = SAVE_KEY + '.cab';
 
 function cabSave() {
   try {
-    const live = !!(dice || bingo || slot);
+    const live = !!(dice || bingo || slot || scratch);
     if (!live) { localStorage.removeItem(CAB_KEY); return; }
     localStorage.setItem(CAB_KEY, JSON.stringify({
       dice: dice, bingo: bingo,
       // the animation state is not worth keeping; the result is
-      slot: slot ? { stake: slot.stake, lines: slot.lines, stops: slot.stops } : null
+      slot: slot ? { stake: slot.stake, lines: slot.lines, stops: slot.stops } : null,
+      scratch: scratch, scType: scType
     }));
   } catch (e) { /* ignore */ }
 }
@@ -177,6 +178,14 @@ function cabRestore() {
     bingo = o.bingo;
     bingo.running = false;                  // it comes back paused, never mid-draw
     bingoRender();
+  }
+  if (o.scType && CFG.SCRATCH[o.scType]) scType = o.scType;
+  if (o.scratch && Array.isArray(o.scratch.cells)) {
+    scratch = o.scratch;
+    scBuildPanel(); scRender(); scBuildFoil();
+    // a card that was already finished comes back finished, foil and all off
+    if (scratch.done) { const f = document.getElementById('scfoil');
+                        if (f) f.getContext('2d').clearRect(0, 0, f.width, f.height); }
   }
   // an interrupted spin: pay what it already landed on
   if (o.slot && Array.isArray(o.slot.stops) && o.slot.stops.length === 3) {

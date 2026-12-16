@@ -26,13 +26,18 @@ SET = [('floor',"()=>showScreen('floor')"),
        ('slot', "()=>{showScreen('slot');}"),
        ('rou',  "()=>{showScreen('rou');}"),
        ('dice', "()=>{showScreen('dice');diceNew();diceRoll();}"),
-       ('bingo',"()=>{showScreen('bingo');bingoNew();for(let k=0;k<22;k++)bingoStep(CFG.BINGO_BALL_MS+1);bingoRender();}")]
+       ('bingo',"()=>{showScreen('bingo');bingoNew();for(let k=0;k<22;k++)bingoStep(CFG.BINGO_BALL_MS+1);bingoRender();}"),
+       ('scratch',"()=>{showScreen('scratch');scBuy();scRevealAll();}")]
 with sync_playwright() as p:
+    # a screen the game has but this list does not is a screen nobody measures
+    import json as _j
     b=p.chromium.launch()
     for w,h in [(390,844),(430,932)]:
         pg=b.new_page(viewport={'width':w,'height':h})
         pg.goto(U); pg.wait_for_timeout(800)
         pg.evaluate("()=>{BANK.wallet=900000;BANK.owned=['third','pockets','fourth','builder','draw'];syncBar();}")
+        missing = set(pg.evaluate('() => Object.keys(SCREENS)')) - {n for n,_ in SET}
+        if missing: print('  !! screens not covered by this check:', sorted(missing))
         print('=== %dx%d ===' % (w,h))
         any_bad = False
         for name, js in SET:

@@ -59,7 +59,10 @@ with sync_playwright() as p:
     pg.goto(U); pg.wait_for_timeout(900)
     pg.evaluate("() => { BANK.wallet = 400000; syncBar(); diceNew(); diceRoll(); bingoNew();"
                 " for (let k=0;k<20;k++) bingoStep(CFG.BINGO_BALL_MS+1); bingoRender(); diceRender(); }")
-    screens = ['floor','board','slot','rou','dice','bingo']
+    # derived, not listed: this is the third harness in this project found
+    # measuring a stale set of screens because a new one was added and the
+    # literal list was not
+    screens = pg.evaluate('() => Object.keys(SCREENS)')
     allfail_t, allfail_g, small = {}, {}, {}
     seen_t, seen_g = 0, 0
     for pal in ['classic','midnight','sunset','cardroom']:
