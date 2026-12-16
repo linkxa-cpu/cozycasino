@@ -145,6 +145,12 @@ const CFG = {
      Both cards return exactly 94%. The weight sits deliberately in the rare
      prizes, because a cheap impulse card with a flat payout is just a slow way
      to lose a small amount; the top prize is the reason to buy one. */
+  // Lucky Number: free, one a day, 1 in LUCKY_HIGH for a chip and either side
+  // for a little cash. Deliberately small -- against a board run that median
+  // cashes $138,775 this is not an economy lever, it is a ritual.
+  LUCKY_HIGH: 20,
+  LUCKY_NEAR: 2500,
+
   SCRATCH: {
     card: {
       name: 'Scratch card', price: 500, cells: 9, cols: 3,

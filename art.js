@@ -97,7 +97,12 @@ const PALETTES = {
   grey:     { name: 'Newsprint',     felt: '#16181a', felt2: '#0b0c0d', table: '#303438', table2: '#1d2023', gold: '#dfe4e8', ink: '#f6f8f9', dim: '#a3abb2' },
   // For the elements: sky, water and wet stone. Blue-grey rather than the
   // violet Dreamy Nights already owns.
-  storm:    { name: 'Storm',         felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' }
+  storm:    { name: 'Storm',         felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' },
+  // For the German/Swiss set: loden, the Bavarian hunting wool. Yellow-green
+  // and duller, which is what keeps it clear of Casino Green -- that one is a
+  // blue-green emerald, and the two read as different rooms rather than two
+  // goes at the same one.
+  loden:    { name: 'Loden',         felt: '#1b2014', felt2: '#0e1109', table: '#2f3a22', table2: '#1c2415', gold: '#c7a35a', ink: '#f2f4ea', dim: '#a3ab92' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -133,7 +138,14 @@ const SYMBOLSETS = {
   // 0.78px from the flame, the closest pair found anywhere in this project,
   // because both are teardrops. The wave lifts the set's floor to 2.71px.
   element: { name: 'Elements',       paint: {},
-             names: ['Wood', 'Water', 'Air', 'Earth', 'Metal', 'Fire'] }
+             names: ['Wood', 'Water', 'Air', 'Earth', 'Metal', 'Fire'] },
+  // The German and Swiss suits, which share a deck family: acorns, leaves,
+  // hearts and bells are German, shields and roses Swiss. Ordered by material
+  // the way tarot is -- foliage, a nut, a flower, the one red symbol, metal,
+  // heraldry. Measured before drawing: the six sit 2.05px apart at their
+  // closest (acorn against leaf), and both variants tried were worse.
+  german:  { name: 'Acorns & Bells', paint: {},
+             names: ['Leaves', 'Acorns', 'Roses', 'Hearts', 'Bells', 'Shields'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -909,8 +921,8 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 // A palette is five colour values; a symbol set is six painters. The prices
 // follow that, so the cheap half is what you collect first.
 const THEME_PRICE = {
-  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2, candle: 2, grey: 2, storm: 2 },
-  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5, tarot: 5, rainbow: 5, element: 5 }
+  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2, candle: 2, grey: 2, storm: 2, loden: 2 },
+  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5, tarot: 5, rainbow: 5, element: 5, german: 5 }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'auto',
@@ -1326,6 +1338,130 @@ EP[5] = (g, u) => {                      // fire -- a flame
   g.closePath(); g.fill();
 };
 
+
+/* ---------- Acorns & Bells: the German and Swiss suits ----------
+   Acorns, leaves, hearts and bells are German; shields and roses are Swiss.
+   The deck family is shared, so the set is a hybrid on purpose, and hearts is
+   what fills the sixth slot that left it one short.
+
+   Measured before drawing, which the plan said could not be done for this one:
+   the six sit 2.05px apart at their closest, acorn against leaf, and both
+   variants tried -- a flatter bell, a wider rosette -- came out worse. So the
+   acorn's cap and the leaf's vein are doing real work, not decoration.
+
+   Hearts is #f26d76 rather than a proper red: #e2434f measures 2.70 against
+   Desert Sunset, which decides every colour in this game. */
+const GP = SYMBOLSETS.german.paint;
+
+GP[0] = (g, u) => {                      // leaves -- the German Laub, pointed
+  const gr = g.createLinearGradient(-u * .25, -u * .35, u * .25, u * .35);
+  gr.addColorStop(0, '#8fd870'); gr.addColorStop(1, '#3f8f34');
+  g.fillStyle = gr; g.strokeStyle = '#1e4d1a'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(0, -u * .44);
+  g.bezierCurveTo(u * .40, -u * .14, u * .32, u * .30, 0, u * .40);
+  g.bezierCurveTo(-u * .32, u * .30, -u * .40, -u * .14, 0, -u * .44);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(20,62,16,.65)'; g.lineWidth = u * .024;
+  g.beginPath(); g.moveTo(0, -u * .36); g.lineTo(0, u * .44); g.stroke();
+  g.lineWidth = u * .014;
+  for (const t of [-.16, .02, .20]) {    // the vein, which is half of what
+    g.beginPath(); g.moveTo(0, t * u);   // separates it from the acorn
+    g.lineTo(u * .20, t * u - u * .11); g.stroke();
+    g.beginPath(); g.moveTo(0, t * u);
+    g.lineTo(-u * .20, t * u - u * .11); g.stroke();
+  }
+};
+
+GP[1] = (g, u) => {                      // acorns
+  const body = g.createLinearGradient(-u * .2, 0, u * .25, u * .3);
+  body.addColorStop(0, '#e0ad63'); body.addColorStop(1, '#9c6526');
+  g.fillStyle = body; g.strokeStyle = '#4e2f0c'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(-u * .30, -u * .14);
+  g.bezierCurveTo(-u * .34, u * .28, -u * .12, u * .46, 0, u * .46);
+  g.bezierCurveTo(u * .12, u * .46, u * .34, u * .28, u * .30, -u * .14);
+  g.closePath(); g.fill(); g.stroke();
+  const cap = g.createLinearGradient(0, -u * .46, 0, -u * .08);
+  cap.addColorStop(0, '#a87a3e'); cap.addColorStop(1, '#6b4414');
+  g.fillStyle = cap;
+  g.beginPath();                         // the cap, the other half of it
+  g.moveTo(-u * .38, -u * .12);
+  g.bezierCurveTo(-u * .40, -u * .50, u * .40, -u * .50, u * .38, -u * .12);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // the little stalk
+  g.moveTo(0, -u * .40); g.lineTo(0, -u * .50); g.stroke();
+  g.strokeStyle = 'rgba(78,47,12,.45)'; g.lineWidth = u * .013;
+  for (const x of [-.18, 0, .18]) {      // cap texture
+    g.beginPath(); g.moveTo(x * u, -u * .40); g.lineTo(x * u, -u * .14); g.stroke();
+  }
+};
+
+GP[2] = (g, u) => {                      // roses -- the Swiss Rosen
+  g.strokeStyle = '#8c2f52'; g.lineWidth = u * .024;
+  for (let k = 0; k < 6; k++) {
+    const t = -Math.PI / 2 + k * Math.PI / 3;
+    const px = Math.cos(t) * u * .23, py = Math.sin(t) * u * .23;
+    const pg2 = g.createRadialGradient(px, py - u * .05, u * .02, px, py, u * .21);
+    pg2.addColorStop(0, '#ffc2d8'); pg2.addColorStop(1, '#e8699a');
+    g.fillStyle = pg2;
+    g.beginPath(); g.arc(px, py, u * .205, 0, 7); g.fill(); g.stroke();
+  }
+  const c = g.createRadialGradient(-u * .04, -u * .05, u * .01, 0, 0, u * .17);
+  c.addColorStop(0, '#fff1c9'); c.addColorStop(1, '#e0a23a');
+  g.fillStyle = c;
+  g.beginPath(); g.arc(0, 0, u * .155, 0, 7); g.fill(); g.stroke();
+};
+
+GP[3] = (g, u) => {                      // hearts
+  const gr = g.createLinearGradient(-u * .2, -u * .3, u * .2, u * .35);
+  gr.addColorStop(0, '#ff9aa2'); gr.addColorStop(1, '#de3d4b');
+  g.fillStyle = gr; g.strokeStyle = '#7d1118'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(0, u * .42);
+  g.bezierCurveTo(-u * .52, u * .04, -u * .28, -u * .42, 0, -u * .14);
+  g.bezierCurveTo(u * .28, -u * .42, u * .52, u * .04, 0, u * .42);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.42)';
+  g.beginPath(); g.ellipse(-u * .16, -u * .13, u * .085, u * .05, -.5, 0, 7); g.fill();
+};
+
+GP[4] = (g, u) => {                      // bells -- the German Schellen
+  const gr = g.createLinearGradient(0, -u * .4, 0, u * .3);
+  gr.addColorStop(0, '#ffe79a'); gr.addColorStop(1, '#d1a115');
+  g.fillStyle = gr; g.strokeStyle = '#6d5008'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(-u * .40, u * .25);
+  g.bezierCurveTo(-u * .33, -u * .20, -u * .17, -u * .42, 0, -u * .42);
+  g.bezierCurveTo(u * .17, -u * .42, u * .33, -u * .20, u * .40, u * .25);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // the rim
+  g.ellipse(0, u * .25, u * .40, u * .095, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#8a6505';
+  g.beginPath(); g.arc(0, u * .37, u * .105, 0, 7); g.fill();   // clapper
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.beginPath(); g.ellipse(-u * .14, -u * .14, u * .055, u * .11, .25, 0, 7); g.fill();
+};
+
+GP[5] = (g, u) => {                      // shields -- the Swiss Schilten
+  const gr = g.createLinearGradient(-u * .3, -u * .4, u * .3, u * .4);
+  gr.addColorStop(0, '#9ccaf0'); gr.addColorStop(1, '#3c7fbe');
+  g.fillStyle = gr; g.strokeStyle = '#17395c'; g.lineWidth = u * .028;
+  g.beginPath();
+  g.moveTo(-u * .36, -u * .40);
+  g.lineTo(u * .36, -u * .40);
+  g.lineTo(u * .36, u * .02);
+  g.bezierCurveTo(u * .36, u * .32, u * .15, u * .42, 0, u * .46);
+  g.bezierCurveTo(-u * .15, u * .42, -u * .36, u * .32, -u * .36, u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.26)';
+  g.beginPath();                         // a heraldic band, so it is not a blank plate
+  g.moveTo(-u * .36, -u * .14); g.lineTo(u * .36, -u * .14);
+  g.lineTo(u * .36, u * .04); g.lineTo(-u * .36, u * .04); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.4)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .28, u * .075, u * .045, -.3, 0, 7); g.fill();
+};
+
 /* ---------- the special ladder, in each set's materials ----------
    Materials only, deliberately. A BAR stays a bar and a 7 stays a 7 because
    the player this is built for plays slots: that iconography is shared
@@ -1381,7 +1517,13 @@ const SPECIALMAT = {
              plate: '#19242c', plateRim: 'rgba(143,198,232,.65)',
              stripe: '#dce8f0', stripeInk: '#16222a',
              disc: ['#ffe2a8', '#e0761f'], discRim: 'rgba(255,214,150,.75)', numeral: '#27343d',
-             bomb: ['#6a7680', '#232d35', '#0c1216'], collar: '#37434d', fuse: '#e0a05a' }
+             bomb: ['#6a7680', '#232d35', '#0c1216'], collar: '#37434d', fuse: '#e0a05a' },
+  // woodcut: inked paper and dark timber, as the old decks were printed
+  german:  { font: 'ui-serif,Georgia,\"Times New Roman\",serif',
+             plate: '#20240f', plateRim: 'rgba(199,163,90,.7)',
+             stripe: '#f0ead2', stripeInk: '#2a2a10',
+             disc: ['#fbf2cd', '#c79a2e'], discRim: 'rgba(255,245,205,.7)', numeral: '#9c1f22',
+             bomb: ['#62604a', '#2b2a1c', '#111108'], collar: '#3e3c2a', fuse: '#c7a35a' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 

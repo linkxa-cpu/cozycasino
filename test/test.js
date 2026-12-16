@@ -3,7 +3,7 @@
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','boot.js'];
+               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -26,7 +26,7 @@ const elStub = () => new Proxy({ style: styleStub(), dataset: {}, clientWidth: 4
   getContext: () => ctxStub, getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 50 }),
   addEventListener: noop, appendChild: noop, remove: noop, focus: noop,
   setAttribute: noop, querySelectorAll: () => [], querySelector: () => elStub(),
-  textContent: '', innerHTML: '', value: 0, childElementCount: 0, disabled: false }, {
+  textContent: '', innerHTML: '', value: 0, childElementCount: 0, disabled: false, children: [] }, {
     get: (t, k) => k in t ? t[k] : noop, set: (t, k, v) => { t[k] = v; return true; } });
 global.document = { getElementById: elStub, createElement: elStub, body: elStub(),
   documentElement: elStub(), querySelector: elStub, querySelectorAll: () => [], addEventListener: noop };
@@ -60,6 +60,8 @@ eval(src + `
   diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
   bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
   BANK, bankEarn,
+  luckyDay, luckyDrawn, luckyLoad, luckyPlayed, luckyPick, LUCKY_KEY,
+  get lucky(){return lucky}, set lucky(v){lucky=v},
   get board(){return board}, set board(v){board=v},
   get covers(){return covers}, set covers(v){covers=v},
   get pot(){return pot}, set pot(v){pot=v},
@@ -854,6 +856,93 @@ console.log('\n-- the scratchers, and the trick they refuse --');
     (rate(made) * 100).toFixed(1) + '% made, ' + (rate(chance) * 100).toFixed(1) + '% by chance)');
   t('losing cards are not seeded with near misses', gap < .035, true);
 }
+
+/* ---------- Lucky Number: the free daily draw ---------- */
+{
+  const { luckyDay, luckyDrawn, luckyLoad, luckyPlayed, luckyPick, LUCKY_KEY, BANK, CFG } = G;
+  const store = {};
+  global.localStorage = {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: k => { delete store[k]; }
+  };
+  const day = luckyDay(new Date(2027, 2, 14));
+  t('the day key is the plain date', day, '2027-03-14');
+
+  // The whole social feature rests on this: two people on the same day must
+  // draw the same number, with no server involved.
+  t('the draw is the same every time for a day', luckyDrawn(day), luckyDrawn(day));
+  t('a different day draws independently',
+    luckyDrawn('2027-03-14') !== luckyDrawn('2027-03-15') ||
+    luckyDrawn('2027-03-14') !== luckyDrawn('2027-03-16'), true);
+
+  let lo = 99, hi = 0;
+  for (let i = 0; i < 4000; i++) {
+    const d = new Date(2027, 0, 1 + i), v = luckyDrawn(luckyDay(d));
+    if (v < lo) lo = v; if (v > hi) hi = v;
+  }
+  t('every draw is inside 1..LUCKY_HIGH', lo >= 1 && hi <= CFG.LUCKY_HIGH, true);
+  t('the draw uses the whole range', lo === 1 && hi === CFG.LUCKY_HIGH, true);
+
+  const today = luckyDay(), drawn = luckyDrawn(today);
+  const chips0 = BANK.chips, wallet0 = BANK.wallet;
+
+  luckyLoad();
+  t('nothing is played before the first pick', luckyPlayed(), false);
+  luckyPick(drawn);
+  t('an exact match pays a chip', BANK.chips, chips0 + 1);
+  t('and no cash with it', BANK.wallet, wallet0);
+  t('the day is now played', luckyPlayed(), true);
+
+  // The one that matters: a second go cannot be had by tapping again.
+  luckyPick(drawn);
+  t('a second pick the same day does nothing', BANK.chips, chips0 + 1);
+
+  // Nor by reloading, which is how the pot bug got through the first time.
+  G.lucky = null; luckyLoad();
+  t('the played day survives a reload', luckyPlayed(), true);
+  t('and the pick it restores is the one made', G.lucky.pick, drawn);
+
+  delete store[LUCKY_KEY()];
+  G.lucky = null; luckyLoad();
+  const near = drawn === CFG.LUCKY_HIGH ? drawn - 1 : drawn + 1;
+  luckyPick(near);
+  t('one either side pays the small cash', BANK.wallet, wallet0 + CFG.LUCKY_NEAR);
+  t('and no chip for a near miss', BANK.chips, chips0 + 1);
+
+  delete store[LUCKY_KEY()];
+  G.lucky = null; luckyLoad();
+  const far = ((drawn + 5) % CFG.LUCKY_HIGH) + 1;
+  const w = BANK.wallet, c = BANK.chips;
+  luckyPick(far);
+  t('a miss pays nothing at all', BANK.wallet === w && BANK.chips === c, true);
+
+  // No streak, by construction: the saved record holds one day and nothing
+  // that could accumulate across days. If this ever fails, something has
+  // started counting -- which is the exact thing this cabinet refuses to do.
+  const saved = JSON.parse(store[LUCKY_KEY()]);
+  t('what is saved is one day only', Object.keys(saved).sort().join(),
+    'chip,day,drawn,pick,won');
+  t('yesterday is simply gone', (() => {
+    store[LUCKY_KEY()] = JSON.stringify({ day: '2020-01-01', pick: 3, drawn: 3, won: 0, chip: true });
+    G.lucky = null; luckyLoad(); return luckyPlayed();
+  })(), false);
+
+  t('the draw cannot be bought', /LUCKY_PRICE|lucky.*price/i.test(
+    require('fs').readFileSync('cfg.js', 'utf8')), false);
+}
+
+
+// test.js carries its own copy of the stub so it can eval the game in this
+// scope. _stubs.js is the same stub for the other harnesses, and the two have
+// now drifted once -- a `children` list added here and not there. Catch it.
+{
+  const mine = fs.readFileSync('test.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
+  const theirs = fs.readFileSync('_stubs.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
+  t('the two copies of the DOM stub still match',
+    !!mine && !!theirs && mine[0] === theirs[0], true);
+}
+
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

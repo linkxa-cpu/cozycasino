@@ -3,7 +3,7 @@
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','boot.js'];
+               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -26,7 +26,7 @@ const elStub = () => new Proxy({ style: styleStub(), dataset: {}, clientWidth: 4
   getContext: () => ctxStub, getBoundingClientRect: () => ({ left: 0, top: 0, width: 50, height: 50 }),
   addEventListener: noop, appendChild: noop, remove: noop, focus: noop,
   setAttribute: noop, querySelectorAll: () => [], querySelector: () => elStub(),
-  textContent: '', innerHTML: '', value: 0, childElementCount: 0, disabled: false }, {
+  textContent: '', innerHTML: '', value: 0, childElementCount: 0, disabled: false, children: [] }, {
     get: (t, k) => k in t ? t[k] : noop, set: (t, k, v) => { t[k] = v; return true; } });
 global.document = { getElementById: elStub, createElement: elStub, body: elStub(),
   documentElement: elStub(), querySelector: elStub, querySelectorAll: () => [], addEventListener: noop };

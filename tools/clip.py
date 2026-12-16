@@ -27,7 +27,8 @@ SET = [('floor',"()=>showScreen('floor')"),
        ('rou',  "()=>{showScreen('rou');}"),
        ('dice', "()=>{showScreen('dice');diceNew();diceRoll();}"),
        ('bingo',"()=>{showScreen('bingo');bingoNew();for(let k=0;k<22;k++)bingoStep(CFG.BINGO_BALL_MS+1);bingoRender();}"),
-       ('scratch',"()=>{showScreen('scratch');scBuy();scRevealAll();}")]
+       ('scratch',"()=>{showScreen('scratch');scBuy();scRevealAll();}"),
+       ('lucky',"()=>{showScreen('lucky');luckyLoad();luckyBuildPanel();luckyRender();luckyPick(7);}")]
 with sync_playwright() as p:
     # a screen the game has but this list does not is a screen nobody measures
     import json as _j
