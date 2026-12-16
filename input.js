@@ -61,16 +61,6 @@ document.getElementById('tofloor').addEventListener('click', () => {
   initAudio(); closeOver(); newRun(); showScreen('floor');
 });
 document.getElementById('walk').addEventListener('click', () => { initAudio(); walkAway(); });
-document.getElementById('pushon').addEventListener('click', () => {
-  initAudio();
-  if (gameOver) return;
-  closeOver();
-  // the reels are owed to anyone who chose to carry on, and only to them
-  if (levelUpSpin) { levelUpSpin = false; beginSpin('', true); return; }
-  setPhase('idle');
-  syncHud();
-  if (!hasVisibleMove()) offerRescue();
-});
 // Stopping is never more than one tap away, at any point in a level. Making the
 // player wait for a level to end before they are allowed to keep their money is
 // the kind of small trap this game exists not to have.

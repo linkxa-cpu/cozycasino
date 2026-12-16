@@ -309,7 +309,7 @@ function newRun() {
   pot = 0; rescues = 0;
   cascade = 0; sel = null; pivot = null; spin = null; gameOver = false;
   floaters = [];
-  clearList = []; swapA = swapB = null; hint = null; levelUpSpin = false;
+  clearList = []; swapA = swapB = null; hint = null;
   for (const k in counts) counts[k] = 0;
   settleLegal(fillFresh);
   addCovers(upCoversStart());
@@ -711,7 +711,6 @@ function offerRescue() {
   document.getElementById('walk').style.display = '';
   document.getElementById('again').style.display = 'none';
   document.getElementById('tofloor').style.display = 'none';
-  document.getElementById('pushon').style.display = 'none';
   document.getElementById('over').classList.add('on');
   setPhase('over');
   syncHud();
@@ -732,7 +731,6 @@ function closeOver() {
 // something real.
 function cashOut() {
   if (gameOver) return;
-  levelUpSpin = false;          // no reels for a run that has ended
   const paid = cashValue();
   const held = pot;
   gameOver = true;
@@ -748,7 +746,6 @@ function cashOut() {
   document.getElementById('rescue').style.display = 'none';
   document.getElementById('cashout').style.display = 'none';
   document.getElementById('walk').style.display = 'none';
-  document.getElementById('pushon').style.display = 'none';
   document.getElementById('again').style.display = '';
   document.getElementById('tofloor').style.display = '';
   document.getElementById('over').classList.add('on');
@@ -761,7 +758,6 @@ function cashOut() {
 // to stop while you are ahead.
 function walkAway() {
   if (gameOver) return;
-  levelUpSpin = false;
   const kept = Math.round(pot * upDeathKeep());
   const held = pot;
   gameOver = true;
@@ -776,7 +772,6 @@ function walkAway() {
   document.getElementById('rescue').style.display = 'none';
   document.getElementById('cashout').style.display = 'none';
   document.getElementById('walk').style.display = 'none';
-  document.getElementById('pushon').style.display = 'none';
   document.getElementById('again').style.display = '';
   document.getElementById('tofloor').style.display = '';
   document.getElementById('over').classList.add('on');
@@ -789,21 +784,20 @@ function levelUp() {
   levelReq = levelReqFor(level);
   bannerText = 'LEVEL ' + level;
   bannerT = 0;
-  levelUpSpin = true;
   setPhase('banner');
   SFX.level();
   // covers go on BEFORE the legality check, or a new cover can land on the only
   // move the check just guaranteed and hand the player a dead board
   const added = addCovers(CFG.COVERS_PER_LEVEL);
-  lastCoverAdded = added;          // the level-end card says so only if it is true
   settleLegal(scramble);
   say('Level ' + level + '. The pot holds $' + pot.toLocaleString() + ' at ×' +
       potMult(level).toFixed(2) + '. Board reshuffled' +
       (added ? ', one more cover added.' : '; cover cap reached.'));
   syncHud();
   runSnap();
-  // The choice is NOT offered here: levelUp sets the banner going, the banner
-  // hands off to the cosmetic reel spin, and spinDone offers it once the reels
+  // No choice is offered here any more, and no reel spin either: the banner
+  // runs and play resumes. Spins still happen, but as something earned with a
+  // Lucky 7 on the board rather than a toll paid at every level.
   // have landed. Offering it here set the phase to 'over' immediately, the
   // banner never ticked, and the between-levels spin silently stopped
   // happening.
@@ -812,27 +806,6 @@ function levelUp() {
 // The decision, at the one moment it has information: the multiplier has just
 // gone up and the board has just got harder. Push on is one tap and is where
 // the eye lands; cashing out is right next to it, not buried.
-function offerLevelEnd() {
-  document.getElementById('ovt').textContent = 'LEVEL ' + level;
-  document.getElementById('ovp').textContent =
-    'The pot holds $' + pot.toLocaleString() + '. Banked now at ×' + potMult(level).toFixed(2) +
-    ' that is $' + cashValue().toLocaleString() + '. Push on and level ' + (level + 1) +
-    ' pays ×' + potMult(level + 1).toFixed(2) + ' — but a dead board keeps only ' +
-    Math.round(upDeathKeep() * 100) + '%' +
-    (lastCoverAdded ? ', and there is one more cover on the board than there was.'
-                    : ', though the board is already at its cover cap.');
-  document.getElementById('rescue').style.display = 'none';
-  document.getElementById('again').style.display = 'none';
-  document.getElementById('tofloor').style.display = 'none';
-  document.getElementById('walk').style.display = 'none';
-  const cb = document.getElementById('cashout');
-  cb.style.display = ''; cb.textContent = 'Cash out $' + cashValue().toLocaleString();
-  const pb = document.getElementById('pushon');
-  pb.style.display = ''; pb.textContent = 'Push on to level ' + (level + 1);
-  document.getElementById('over').classList.add('on');
-  setPhase('over');
-  pb.focus();
-}
 
 // Nothing banks as it is earned any more: it goes into the pot, which a dead
 // board mostly takes back. `score` is the run's cumulative total and is what

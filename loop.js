@@ -3,7 +3,10 @@
 /* ============================ loop ============================ */
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(50, now - last); last = now;
+  // clamped at BOTH ends: capped so a backgrounded tab does not fast-forward
+  // the board on its first frame back, and floored at 0 so a clock that
+  // steps backwards cannot run timers in reverse
+  const dt = Math.max(0, Math.min(50, now - last)); last = now;
 
   // pieces popping in grow in every phase, so none is left tiny
   for (let i = 0; i < NCELL; i++) {
@@ -46,12 +49,16 @@ function frame(now) {
     bannerT += dt;
     if (bannerT >= CFG.BANNER_MS) {
       cascade = 0;
-      // The decision comes BEFORE the reels: the spin is the reward for
-      // choosing to push on, and a player who cashes out is not made to sit
-      // through a spin they have no stake in. levelUpSpin stays armed so the
-      // push-on handler knows a spin is owed.
-      if (levelUpSpin) offerLevelEnd();
-      else endChain();
+      // Straight back to the board. There used to be a card here asking
+      // whether to bank or push on, and a reel spin behind it. Both stopped
+      // play at every level, and the game is one people fall into for an hour
+      // -- the interruption cost more than the ceremony was worth.
+      //
+      // The decision itself is not gone, it is CONTINUOUS: the cash-out button
+      // carries the live value and is one tap away at any moment, so a player
+      // can bank when the board turns rather than when the game next asks.
+      // That is a better push-your-luck loop, not a weaker one.
+      endChain();
     }
   } else if (phase === 'spin') {
     let anySpin = false, anySnap = false;

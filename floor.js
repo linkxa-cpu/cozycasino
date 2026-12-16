@@ -10,12 +10,20 @@ function syncHud() {
   document.getElementById('score').textContent = '$' + pot.toLocaleString();
   document.getElementById('mk').innerHTML = '&times; <b>' + potMult(level).toFixed(2) + '</b>';
   document.getElementById('prog').textContent = '$' + Math.min(prog, levelReq).toLocaleString() + ' / $' + levelReq.toLocaleString() + ' to clear';
-  document.getElementById('cov').textContent = 'cash out $' + cashValue().toLocaleString() +
-    ' · covers ' + coverCount() + '/' + CFG.COVER_CAP;
+  // the figure moved to the button, which is far harder to miss; this line
+  // would only be saying it twice
+  document.getElementById('cov').textContent =
+    'covers ' + coverCount() + '/' + CFG.COVER_CAP;
   document.getElementById('fill').style.width = Math.min(100, prog / levelReq * 100) + '%';
   const cs = document.getElementById('cashb');
   // closed on a dead board: the consolation is the only way out there
-  if (cs) cs.disabled = !(pot > 0 && !gameOver && !stuck);
+  if (cs) {
+    const live = pot > 0 && !gameOver && !stuck;
+    cs.disabled = !live;
+    // The figure on the button is what the level-end card used to spell out,
+    // except it is now true continuously instead of once a level.
+    cs.textContent = live ? 'Cash out $' + cashValue().toLocaleString() : 'Cash out';
+  }
   const d = document.getElementById('dbg');
   if (d.classList.contains('on')) {
     document.getElementById('counts').innerHTML =

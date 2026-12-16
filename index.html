@@ -406,7 +406,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
     <h2 id="ovt">NO MOVES LEFT</h2>
     <p id="ovp"></p>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button id="pushon" style="display:none"></button><button id="rescue" style="display:none"></button><button id="cashout" style="display:none"></button><button id="walk" style="display:none">Walk away</button><button id="again" style="display:none">New run</button><button id="tofloor" style="display:none">Back to the floor</button>
+      <button id="rescue" style="display:none"></button><button id="cashout" style="display:none"></button><button id="walk" style="display:none">Walk away</button><button id="again" style="display:none">New run</button><button id="tofloor" style="display:none">Back to the floor</button>
     </div>
   </div></div>
 </div>
@@ -414,6 +414,10 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <style>
 #msg{min-height:24px;font-size:18px;line-height:1.35;color:var(--gold);text-align:center;letter-spacing:.01em;max-width:620px}
 [hidden]{display:none!important}   /* author display rules outrank the UA's hidden */
+#cashb{width:100%;max-width:620px;min-height:56px;margin:0 0 8px;font-size:20px;font-weight:800;
+  letter-spacing:.3px;color:#17120a;background:linear-gradient(180deg,var(--gold),#b8912f);
+  border:1px solid rgba(255,255,255,.28);border-radius:14px}
+#cashb:disabled{background:none;color:var(--dim);border-color:rgba(255,255,255,.14);font-weight:700}
 #tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:18px}
 #tools button{padding:10px 16px;font-size:18px;min-height:48px;min-width:48px}
 /* a development panel, shown only with ?debug: exempt from the 18px floor */
@@ -422,9 +426,13 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #dbg code{color:var(--ink)}
 </style>
 <div id="msg">Match three or more. Four in a line makes a BAR; a two-by-three block makes a bomb.</div>
+<!-- Cash out is the most consequential thing on this screen and it used to sit
+     in a row of three identical buttons, between Hint and a sound toggle. It
+     is now the primary action, on its own line, carrying the live figure --
+     which also replaces what the level-end card used to tell the player. -->
+<button id="cashb">Cash out</button>
 <div id="tools">
   <button id="hintb">Hint</button>
-  <button id="cashb">Cash out</button>
   <button id="mute">Sound: on</button>
   <button id="dbgt" hidden>Debug</button>
 </div>

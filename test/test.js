@@ -46,7 +46,7 @@ eval(src + `
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
-  levelUp, offerLevelEnd, barStripes, specialCells, counts, sevenLine, fireSevenRow,
+  levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, rouBetsFor, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
   get floaters(){return floaters}, set floaters(v){floaters=v},
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
@@ -278,22 +278,32 @@ G.gameOver = false;                       // pretend a reload cleared the flag
 G.cashOut();
 t('...and a second attempt pays nothing', Math.round(G.BANK.wallet - w2), Math.round(firstPay));
 
-console.log('\n-- the level-up hand-off, which a regression quietly broke --');
-// levelUp must leave the BANNER running so it can hand off to the cosmetic reel
-// spin; offering the cash-out choice inside levelUp set the phase to 'over'
-// immediately and the between-levels spin silently stopped happening.
+console.log('\n-- levelling up does not stop play --');
+// There used to be a card here asking whether to bank or push on, and a reel
+// spin behind it. Both interrupted every level. The decision did not go away,
+// it became continuous: the cash-out button carries the live value and works
+// at any moment, so banking is a choice the player makes when the board turns
+// rather than when the game next asks.
 G.newRun(); G.gameOver = false;
 G.levelUp();
 t('levelUp leaves the banner running', G.phase, 'banner');
-t('...not the choice overlay        ', G.phase === 'over', false);
-t('...and arms the reel spin        ', G.levelUpSpin, true);
-// order is banner -> decision -> reels: the spin stays armed through the
-// choice and is only spent by pushing on, never by cashing out
-G.offerLevelEnd();
-t('the choice comes next           ', G.phase, 'over');
-t('...with the spin still owed     ', G.levelUpSpin, true);
+t('...and never the choice overlay  ', G.phase === 'over', false);
+t('...and the level actually went up', G.level, 2);
+// the banner must hand straight back to play, not into an overlay or a spin.
+// frame() caps dt at 50ms, so the banner is stepped rather than jumped.
+let clock = performance.now();
+for (let k = 0; k < 60 && G.phase === 'banner'; k++) { clock += 40; G.frame(clock); }
+t('the banner ends                  ', G.phase === 'banner', false);
+t('...not into the choice overlay   ', G.phase === 'over', false);
+t('...and not into a reel spin      ', G.phase === 'spin', false);
+
+// cashing out works mid-level, which is the whole point of removing the card
+G.newRun(); G.gameOver = false; G.addScore(4000); G.level = 3;
+const midWallet = G.BANK.wallet;
+t('the pot is live mid-level  ', G.cashValue() > 0, true);
 G.cashOut();
-t('cashing out spends no spin      ', G.levelUpSpin, false);
+t('cashing out mid-level pays ', G.BANK.wallet > midWallet, true);
+t('...and empties the pot     ', G.pot, 0);
 
 console.log('\n-- rescue pricing doubles, then stops --');
 G.newRun(); G.gameOver = false; G.addScore(10000); G.rescues = 0;

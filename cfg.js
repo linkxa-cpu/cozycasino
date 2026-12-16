@@ -192,11 +192,9 @@ function addFloat(cells, amount, mult, kind) {
 // movement, just a line of text the player is not looking at. It read as the
 // game ignoring a match. The panel now shakes and the refuse tone plays.
 let nudge = null;
-let levelUpSpin = false;
 let clearList, clearT, bannerT, bannerText;
 let spin = null;
 let pendingAfterSpin = false;
-let lastCoverAdded = false;      // did the last level-up actually add a cover?
 const counts = { bar1: 0, bomb: 0, bar2: 0, bar3: 0, seven: 0, triple7: 0, sevenRow: 0, covers: 0, rolls: 0 };
 
 let pid = 1;
