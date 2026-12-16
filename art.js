@@ -88,7 +88,16 @@ const PALETTES = {
   // room swallows the Classic Casino spade, and any palette can be worn with
   // any set. Teal also separates from a black spade by HUE, where charcoal
   // separates only by lightness -- which is the failure this avoids.
-  candle:   { name: 'Candlelight',   felt: '#07211f', felt2: '#041513', table: '#143a3c', table2: '#0b2527', gold: '#c9a44c', ink: '#eef3f1', dim: '#92a8a4' }
+  candle:   { name: 'Candlelight',   felt: '#07211f', felt2: '#041513', table: '#143a3c', table2: '#0b2527', gold: '#c9a44c', ink: '#eef3f1', dim: '#92a8a4' },
+  // For the rainbow set, which is such a mix of colour that a room with any
+  // hue of its own fights it. This is the hardest palette in the game to get
+  // right: every other one can separate a symbol from the table by hue, and
+  // this one has only lightness. The table is deliberately mid — dark enough
+  // that pale symbols read, light enough that the Classic Casino spade does.
+  grey:     { name: 'Newsprint',     felt: '#16181a', felt2: '#0b0c0d', table: '#303438', table2: '#1d2023', gold: '#dfe4e8', ink: '#f6f8f9', dim: '#a3abb2' },
+  // For the elements: sky, water and wet stone. Blue-grey rather than the
+  // violet Dreamy Nights already owns.
+  storm:    { name: 'Storm',         felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -110,7 +119,21 @@ const SYMBOLSETS = {
   // in a casino. Index 0 also carries the two-of-a-kind rule, which here reads
   // "two hands".
   tarot:   { name: 'The Reading',    paint: {},
-             names: ['Hand', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] }
+             names: ['Hand', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] },
+  // Six shapes carrying six colours. A set told apart by colour ALONE would be
+  // the one set here that fails a colour-blind player, and red and green sit
+  // next to each other in it -- so each hue gets a silhouette of its own and
+  // the colour is reinforcement, as it is everywhere else. The six were
+  // measured before any of them was drawn: the closest pair is circle against
+  // square at 1.74px, comfortably clear, and oval beat every alternative
+  // suggested for it.
+  rainbow: { name: 'Rainbow',        paint: {},
+             names: ['Circle', 'Square', 'Triangle', 'Diamond', 'Cross', 'Oval'] },
+  // Wood, water, air, earth, metal, fire. Water is a WAVE: a droplet measures
+  // 0.78px from the flame, the closest pair found anywhere in this project,
+  // because both are teardrops. The wave lifts the set's floor to 2.71px.
+  element: { name: 'Elements',       paint: {},
+             names: ['Wood', 'Water', 'Air', 'Earth', 'Metal', 'Fire'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -886,8 +909,8 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 // A palette is five colour values; a symbol set is six painters. The prices
 // follow that, so the cheap half is what you collect first.
 const THEME_PRICE = {
-  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2, candle: 2 },
-  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5, tarot: 5 }
+  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2, candle: 2, grey: 2, storm: 2 },
+  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5, tarot: 5, rainbow: 5, element: 5 }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'auto',
@@ -1119,6 +1142,190 @@ function drawSymbol(g, s, cx, cy, u) {
 }
 
 
+
+/* ---------- Rainbow: six shapes, six colours ----------
+   The shapes do the work and the colour is reinforcement, which is the house
+   rule every other set follows and the one this set's premise fights. Measured
+   before drawing: circle/square 1.74px apart at the size a cell really gets,
+   cross/diamond 1.85px, and circle/oval 4.23px -- the pair that intuition said
+   would be the problem turned out to be among the most distinct in the set.
+
+   The hues are the deepest that clear 3:1 against all seven playfields, which
+   Desert Sunset decides every time: a richer red than #f2626c fails there, and
+   a richer purple than #b47fd4 does too. */
+const RP = SYMBOLSETS.rainbow.paint;
+
+const rbShape = (g, u, col, dark, path) => {
+  const gr = g.createLinearGradient(-u * .4, -u * .4, u * .35, u * .4);
+  gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]);
+  g.fillStyle = gr;
+  g.strokeStyle = dark; g.lineWidth = u * .028;
+  g.beginPath(); path(); g.closePath(); g.fill(); g.stroke();
+};
+const rbGloss = (g, u, x, y, rx, ry, rot) => {
+  g.fillStyle = 'rgba(255,255,255,.38)';
+  g.beginPath(); g.ellipse(x * u, y * u, rx * u, ry * u, rot || 0, 0, 7); g.fill();
+};
+
+RP[0] = (g, u) => {                      // circle, red
+  rbShape(g, u, ['#ff8f97', '#e04a56'], '#7d1c25', () => g.arc(0, 0, u * .40, 0, 7));
+  rbGloss(g, u, -.13, -.15, .11, .065, -.5);
+};
+RP[1] = (g, u) => {                      // square, orange
+  const r = u * .355, k = u * .07;
+  rbShape(g, u, ['#ffb264', '#e2740f'], '#7a3c05', () => {
+    g.moveTo(-r + k, -r); g.lineTo(r - k, -r); g.quadraticCurveTo(r, -r, r, -r + k);
+    g.lineTo(r, r - k); g.quadraticCurveTo(r, r, r - k, r);
+    g.lineTo(-r + k, r); g.quadraticCurveTo(-r, r, -r, r - k);
+    g.lineTo(-r, -r + k); g.quadraticCurveTo(-r, -r, -r + k, -r);
+  });
+  rbGloss(g, u, -.14, -.19, .10, .055, -.2);
+};
+RP[2] = (g, u) => {                      // triangle, yellow
+  rbShape(g, u, ['#fff0a0', '#e8bd1c'], '#6f5505', () => {
+    g.moveTo(0, -u * .42); g.lineTo(u * .40, u * .31); g.lineTo(-u * .40, u * .31);
+  });
+  rbGloss(g, u, -.10, .09, .085, .05, -.1);
+};
+RP[3] = (g, u) => {                      // diamond, green
+  rbShape(g, u, ['#79e692', '#2f9c48'], '#13501f', () => {
+    g.moveTo(0, -u * .43); g.lineTo(u * .36, 0); g.lineTo(0, u * .43); g.lineTo(-u * .36, 0);
+  });
+  rbGloss(g, u, -.10, -.10, .07, .105, .7);
+};
+RP[4] = (g, u) => {                      // cross, blue
+  const arm = u * .145, out = u * .42;
+  rbShape(g, u, ['#8ccdf2', '#2f7eb8'], '#133c5c', () => {
+    g.moveTo(-arm, -out); g.lineTo(arm, -out); g.lineTo(arm, -arm); g.lineTo(out, -arm);
+    g.lineTo(out, arm); g.lineTo(arm, arm); g.lineTo(arm, out); g.lineTo(-arm, out);
+    g.lineTo(-arm, arm); g.lineTo(-out, arm); g.lineTo(-out, -arm); g.lineTo(-arm, -arm);
+  });
+  rbGloss(g, u, -.045, -.26, .045, .085, 0);
+};
+RP[5] = (g, u) => {                      // oval, purple -- flattened, which is
+  rbShape(g, u, ['#d7aae9', '#a362cc'], '#4d2a69', () => {   // what puts it 4.23px
+    g.ellipse(0, 0, u * .42, u * .265, 0, 0, 7);             // from the circle
+  });
+  rbGloss(g, u, -.14, -.09, .12, .05, -.15);
+};
+
+
+/* ---------- Elements: wood, water, air, earth, metal, fire ----------
+   The set that had a real design problem on paper: fire, water and air are all
+   amorphous, and earth, metal and wood all want to be a solid lump. Measured,
+   the worry was justified and worse than expected -- a flame and a droplet sit
+   0.78px apart at 44px, the closest pair found anywhere in this project,
+   because both are teardrops with a point on top.
+
+   So water is a WAVE. That single change takes the set's floor from 0.78px to
+   2.71px and every pair is then comfortable. A crystal for earth is out for
+   the same reason, 0.91px from the flame; a cube works. */
+const EP = SYMBOLSETS.element.paint;
+
+EP[0] = (g, u) => {                      // wood -- a leaf
+  const gr = g.createLinearGradient(-u * .3, -u * .3, u * .3, u * .3);
+  gr.addColorStop(0, '#8fe08a'); gr.addColorStop(1, '#2f8a3c');
+  g.fillStyle = gr; g.strokeStyle = '#174a1e'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(-u * .34, u * .30);
+  g.bezierCurveTo(-u * .26, -u * .40, u * .22, -u * .42, u * .36, -u * .24);
+  g.bezierCurveTo(u * .26, u * .40, -u * .22, u * .42, -u * .34, u * .30);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(16,60,22,.6)'; g.lineWidth = u * .022;
+  g.beginPath(); g.moveTo(-u * .30, u * .27); g.lineTo(u * .29, -u * .22); g.stroke();
+  g.lineWidth = u * .013;
+  for (const t of [.3, .5, .7]) {        // side veins
+    const x = -u * .30 + (u * .59) * t, y = u * .27 - (u * .49) * t;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - u * .02, y - u * .14); g.stroke();
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + u * .13, y + u * .05); g.stroke();
+  }
+};
+
+EP[1] = (g, u) => {                      // water -- a WAVE, never a droplet
+  const gr = g.createLinearGradient(0, -u * .3, 0, u * .4);
+  gr.addColorStop(0, '#9adcf5'); gr.addColorStop(1, '#2585c4');
+  g.fillStyle = gr; g.strokeStyle = '#0d4870'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(-u * .43, -u * .06);
+  g.bezierCurveTo(-u * .20, -u * .46, u * .20, u * .26, u * .43, -u * .10);
+  g.lineTo(u * .43, u * .20);
+  g.bezierCurveTo(u * .20, u * .56, -u * .20, -u * .16, -u * .43, u * .24);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.beginPath(); g.ellipse(-u * .16, -u * .09, u * .10, u * .042, -.5, 0, 7); g.fill();
+};
+
+EP[2] = (g, u) => {                      // air -- a curling gust
+  g.strokeStyle = '#eaf4fb'; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = u * .105;
+  g.beginPath();                         // the long sweep, curling at the end
+  g.moveTo(-u * .42, -u * .22);
+  g.bezierCurveTo(u * .10, -u * .34, u * .26, -u * .02, u * .06, u * .02);
+  g.bezierCurveTo(-u * .06, u * .04, -u * .06, -u * .10, u * .06, -u * .12);
+  g.stroke();
+  g.strokeStyle = '#b9d6ea'; g.lineWidth = u * .085;
+  g.beginPath();                         // a second, shorter stream
+  g.moveTo(-u * .34, u * .20);
+  g.bezierCurveTo(u * .08, u * .10, u * .30, u * .30, u * .12, u * .38);
+  g.bezierCurveTo(u * .02, u * .42, -u * .02, u * .30, u * .08, u * .28);
+  g.stroke();
+  g.lineCap = 'butt';
+};
+
+EP[3] = (g, u) => {                      // earth -- a cube, read from above
+  const top = g.createLinearGradient(0, -u * .42, 0, -u * .02);
+  top.addColorStop(0, '#c89a63'); top.addColorStop(1, '#a87a44');
+  g.strokeStyle = '#4a3014'; g.lineWidth = u * .026;
+  g.fillStyle = top;
+  g.beginPath();                         // top face
+  g.moveTo(0, -u * .42); g.lineTo(u * .40, -u * .20); g.lineTo(0, u * .02);
+  g.lineTo(-u * .40, -u * .20); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#8a5f33';
+  g.beginPath();                         // left face
+  g.moveTo(-u * .40, -u * .20); g.lineTo(0, u * .02); g.lineTo(0, u * .42);
+  g.lineTo(-u * .40, u * .20); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#6b4724';
+  g.beginPath();                         // right face
+  g.moveTo(u * .40, -u * .20); g.lineTo(u * .40, u * .20); g.lineTo(0, u * .42);
+  g.lineTo(0, u * .02); g.closePath(); g.fill(); g.stroke();
+};
+
+EP[4] = (g, u) => {                      // metal -- a poured ingot
+  const gr = g.createLinearGradient(-u * .3, -u * .2, u * .3, u * .3);
+  gr.addColorStop(0, '#f2f6fa'); gr.addColorStop(.45, '#c2ccd6'); gr.addColorStop(1, '#79848f');
+  g.fillStyle = gr; g.strokeStyle = '#333c45'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(-u * .25, -u * .26); g.lineTo(u * .25, -u * .26);
+  g.lineTo(u * .42, u * .26); g.lineTo(-u * .42, u * .26);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath();                         // the lit top edge
+  g.moveTo(-u * .22, -u * .22); g.lineTo(u * .22, -u * .22);
+  g.lineTo(u * .25, -u * .13); g.lineTo(-u * .25, -u * .13); g.closePath(); g.fill();
+};
+
+EP[5] = (g, u) => {                      // fire -- a flame
+  const gr = g.createLinearGradient(0, u * .42, 0, -u * .42);
+  gr.addColorStop(0, '#ffcf4a'); gr.addColorStop(.5, '#f3761f'); gr.addColorStop(1, '#d63a16');
+  g.fillStyle = gr; g.strokeStyle = '#7d2208'; g.lineWidth = u * .026;
+  g.beginPath();
+  // Wider than the first pass, which measured 68% of the set's average width.
+  // A flame is naturally tall and narrow, but at 44px that reads as a symbol
+  // that did not fill its cell -- the same complaint the clover drew.
+  g.moveTo(0, -u * .44);
+  g.bezierCurveTo(u * .42, -u * .10, u * .34, u * .24, 0, u * .42);
+  g.bezierCurveTo(-u * .34, u * .24, -u * .42, -u * .10, 0, -u * .44);
+  g.closePath(); g.fill(); g.stroke();
+  const in2 = g.createLinearGradient(0, u * .34, 0, -u * .06);
+  in2.addColorStop(0, '#fff0b8'); in2.addColorStop(1, '#ffb43a');
+  g.fillStyle = in2;
+  g.beginPath();                         // the hot core
+  g.moveTo(0, -u * .10);
+  g.bezierCurveTo(u * .20, u * .06, u * .16, u * .24, 0, u * .33);
+  g.bezierCurveTo(-u * .16, u * .24, -u * .20, u * .06, 0, -u * .10);
+  g.closePath(); g.fill();
+};
+
 /* ---------- the special ladder, in each set's materials ----------
    Materials only, deliberately. A BAR stays a bar and a 7 stays a 7 because
    the player this is built for plays slots: that iconography is shared
@@ -1161,7 +1368,20 @@ const SPECIALMAT = {
              plate: '#241607', plateRim: 'rgba(201,164,76,.8)',
              stripe: '#efe0bd', stripeInk: '#3a2408',
              disc: ['#f7e9c4', '#c08b2e'], discRim: 'rgba(255,236,190,.7)', numeral: '#8c1420',
-             bomb: ['#5f5349', '#2a211a', '#100b07'], collar: '#3d3127', fuse: '#c9a44c' }
+             bomb: ['#5f5349', '#2a211a', '#100b07'], collar: '#3d3127', fuse: '#c9a44c' },
+  // a printed ticket: white card, black ink, deliberately neutral so it does
+  // not take sides with any of the six hues it sits among
+  rainbow: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#1f2328', plateRim: 'rgba(240,244,248,.6)',
+             stripe: '#ffffff', stripeInk: '#1f2328',
+             disc: ['#ffffff', '#c6d0da'], discRim: 'rgba(255,255,255,.8)', numeral: '#e0434f',
+             bomb: ['#6a737c', '#2b3137', '#0e1114'], collar: '#3a4249', fuse: '#cfd8e0' },
+  // forged iron and ember, which is the set's own vocabulary
+  element: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#19242c', plateRim: 'rgba(143,198,232,.65)',
+             stripe: '#dce8f0', stripeInk: '#16222a',
+             disc: ['#ffe2a8', '#e0761f'], discRim: 'rgba(255,214,150,.75)', numeral: '#27343d',
+             bomb: ['#6a7680', '#232d35', '#0c1216'], collar: '#37434d', fuse: '#e0a05a' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 
