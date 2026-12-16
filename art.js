@@ -176,16 +176,20 @@ FP[2] = (g, u) => {                      // four-leaf clover
   // shaped with a notch at the outer edge and a vein down the middle, and at
   // 44px the notch is what stops the four reading as one blob.
   g.save(); g.rotate(-.12);
-  g.strokeStyle = '#2a6b36'; g.lineWidth = u * .052; g.lineCap = 'round';
-  g.beginPath();                         // a curved, tapering stem
-  g.moveTo(0, u * .08);
-  g.quadraticCurveTo(u * .10, u * .30, -u * .03, u * .44);
+  // Short stem, big leaves. The first detailed pass measured 92px wide against
+  // a set average of 118 -- the narrowest symbol in the fruit machine -- because
+  // the leaves shrank to make room for a stem nobody needs to see. The leaves
+  // are the symbol; the stem is punctuation.
+  g.strokeStyle = '#2a6b36'; g.lineWidth = u * .050; g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(0, u * .20);
+  g.quadraticCurveTo(u * .07, u * .33, -u * .02, u * .43);
   g.stroke();
   for (const ang of [Math.PI * .25, Math.PI * .75, Math.PI * 1.25, Math.PI * 1.75]) {
     g.save();
-    g.translate(Math.cos(ang) * u * .19, Math.sin(ang) * u * .19 - u * .05);
+    g.translate(Math.cos(ang) * u * .215, Math.sin(ang) * u * .215 - u * .085);
     g.rotate(ang + Math.PI / 2);
-    const R = u * .20;
+    const R = u * .265;
     const lg = g.createRadialGradient(0, -R * .35, R * .1, 0, 0, R);
     lg.addColorStop(0, '#6fd47f'); lg.addColorStop(1, '#2f9442');
     g.fillStyle = lg;
@@ -203,7 +207,7 @@ FP[2] = (g, u) => {                      // four-leaf clover
   // sits ON the upper-left leaf, not beyond it -- at -.21,-.27 it floated clear
   // of the leaves and read as a grey smudge on the felt
   g.fillStyle = 'rgba(255,255,255,.30)';
-  g.beginPath(); g.ellipse(-u * .155, -u * .195, u * .055, u * .035, -.5, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(-u * .185, -u * .245, u * .068, u * .042, -.5, 0, 7); g.fill();
   g.restore();
 };
 

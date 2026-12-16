@@ -308,6 +308,21 @@ function rouBuildGrid() {
     out.appendChild(el);
   });
 
+  // The return used to be stated only on the floor card, and the floor is a
+  // picker now -- so roulette was the one cabinet that published nothing about
+  // itself. Computed from the pay table rather than written down, so it cannot
+  // drift from what the wheel actually does.
+  const rt = document.getElementById('rourtp');
+  if (rt) {
+    const pays = [['Straight', 1, 35], ['Split', 2, 17], ['Street', 3, 11], ['Corner', 4, 8],
+      ['Six line', 6, 5], ['Column', 12, 2], ['Dozen', 12, 2], ['Even money', 18, 1]];
+    const rets = pays.map(p => (p[2] + 1) * p[1] / ROU_WHEEL.length * 100);
+    const lo = Math.min.apply(null, rets), hi = Math.max.apply(null, rets);
+    rt.textContent = 'Every bet on this wheel returns ' + lo.toFixed(2) + '% over time' +
+      (hi - lo > .01 ? ' to ' + hi.toFixed(2) + '%' : ', whichever you pick') +
+      ' \u2014 ' + ROU_WHEEL.length + ' pockets, one zero, each equally likely.';
+  }
+
   const t = document.getElementById('routable');
   const rows = [['Straight', 1, 35], ['Split', 2, 17], ['Street', 3, 11], ['Corner', 4, 8],
     ['Six line', 6, 5], ['Column', 12, 2], ['Dozen', 12, 2],

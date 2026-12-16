@@ -789,10 +789,17 @@ function levelUp() {
   // covers go on BEFORE the legality check, or a new cover can land on the only
   // move the check just guaranteed and hand the player a dead board
   const added = addCovers(CFG.COVERS_PER_LEVEL);
-  settleLegal(scramble);
+  // No reshuffle unless the board needs one. It used to scramble at every
+  // level, which threw away the position the player had been working and is
+  // exactly the kind of interruption the level-end card was removed for.
+  // Covers CAN land on the only remaining move, so legality is still checked
+  // -- it just intervenes when there is a problem rather than on principle.
+  const needsShuffle = !hasVisibleMove() || detectClusters(true, null).length > 0;
+  if (needsShuffle) settleLegal(scramble);
   say('Level ' + level + '. The pot holds $' + pot.toLocaleString() + ' at ×' +
-      potMult(level).toFixed(2) + '. Board reshuffled' +
-      (added ? ', one more cover added.' : '; cover cap reached.'));
+      potMult(level).toFixed(2) + '.' +
+      (added ? ' One more cover added.' : ' Cover cap reached.') +
+      (needsShuffle ? ' Board reshuffled — no moves were left.' : ''));
   syncHud();
   runSnap();
   // No choice is offered here any more, and no reel spin either: the banner

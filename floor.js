@@ -169,12 +169,37 @@ function buildShop() {
     buildThemePickerRefresh();
   const carried = BANK.loadout.length;
   document.getElementById('shopnote').textContent =
-    'Everything here is bought with chips. Board upgrades are carried ' + CFG.LOADOUT_MAX +
-    ' at a time into a run — ' + carried + ' picked' + (carried ? '' : ' yet') +
-    '; owning more widens the choice rather than stacking, and changes apply to your next run. ' +
-    'Cabinet unlocks are simply on once bought.';
+    'Everything here is bought with chips, and nothing here can be bought with money. ' +
+    'Board upgrades are a loadout: you carry ' + CFG.LOADOUT_MAX + ' at a time into a run — ' +
+    carried + ' picked' + (carried ? '' : ' yet') + ' — so owning more widens the choice rather ' +
+    'than stacking it, and changes apply to your next run. Cabinet upgrades are simply on once bought.';
   list.innerHTML = '';
-  for (const u of UPGRADES) {
+  // Grouped by what they affect. Ungrouped, eight board upgrades ran straight
+  // into three cabinet ones and nothing said which was which -- you could buy
+  // "A fourth roll" without knowing it had nothing to do with the board.
+  const GROUPS = [
+    ['board', 'THE MATCH BOARD'],
+    ['slot',  'THE SLOT MACHINE'],
+    ['dice',  'FIVE DICE'],
+    ['bingo', 'BINGO']
+  ];
+  const ordered = [];
+  for (const [scope, label] of GROUPS) {
+    const inGroup = UPGRADES.filter(u => (u.scope || 'board') === scope);
+    if (!inGroup.length) continue;
+    ordered.push({ head: label, n: inGroup.length });
+    for (const u of inGroup) ordered.push(u);
+  }
+  for (const u of ordered) {
+    if (u.head) {
+      const h = document.createElement('h4');
+      h.className = 'sh';
+      h.textContent = u.head + (u.head === 'THE MATCH BOARD'
+        ? ' \u2014 carry ' + CFG.LOADOUT_MAX + ' of ' + u.n + ' into a run'
+        : ' \u2014 on once bought');
+      list.appendChild(h);
+      continue;
+    }
     const own = BANK.owned.indexOf(u.id) >= 0;
     const on  = isLoadoutUp(u) ? BANK.loadout.indexOf(u.id) >= 0 : own;
     const row = document.createElement('div');
