@@ -136,28 +136,77 @@ FP[0] = (g, u) => {                      // cherries
 FP[1] = (g, u) => {                      // lemon, replacing the orange
   // Tilted, and pointed at both ends: a round citrus at this size was a second
   // orange circle next to the cherries, and the board needs silhouettes.
+  // Detailed since: a leaf, a dimpled rind and a deeper shoulder, because flat
+  // yellow with one highlight read as a pill.
   g.save(); g.rotate(-.38);
-  const gr = g.createLinearGradient(-u * .3, -u * .2, u * .3, u * .2);
-  gr.addColorStop(0, '#fff3a8'); gr.addColorStop(1, '#e8b518');
+  const gr = g.createLinearGradient(-u * .22, -u * .20, u * .22, u * .22);
+  gr.addColorStop(0, '#fffbc9'); gr.addColorStop(.52, '#f7d948'); gr.addColorStop(1, '#d9a310');
   g.fillStyle = gr;
-  g.beginPath(); g.ellipse(0, 0, u * .36, u * .22, 0, 0, 7); g.fill();
+  g.strokeStyle = '#a9790a'; g.lineWidth = u * .020;
+  g.beginPath(); g.ellipse(0, 0, u * .36, u * .22, 0, 0, 7); g.fill(); g.stroke();
   // the two nubs, which are most of what says lemon rather than fruit
-  g.beginPath(); g.ellipse(-u * .37, 0, u * .055, u * .035, 0, 0, 7); g.fill();
-  g.beginPath(); g.ellipse(u * .37, 0, u * .055, u * .035, 0, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.42)';
-  g.beginPath(); g.ellipse(-u * .10, -u * .08, u * .12, u * .05, -.2, 0, 7); g.fill();
+  g.fillStyle = '#f2cd3e';
+  for (const sx of [-1, 1]) {
+    g.beginPath(); g.ellipse(sx * u * .375, 0, u * .058, u * .038, 0, 0, 7); g.fill(); g.stroke();
+  }
+  g.fillStyle = 'rgba(169,121,10,.30)';   // rind dimples
+  for (const d of [[-.16, .06], [-.02, .10], [.13, .04], [.06, -.09], [-.09, -.06], [.20, -.05]]) {
+    g.beginPath(); g.arc(d[0] * u, d[1] * u, u * .017, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.50)';
+  g.beginPath(); g.ellipse(-u * .11, -u * .09, u * .13, u * .052, -.2, 0, 7); g.fill();
+  g.restore();
+  // a leaf, off the top shoulder: the one piece of non-yellow in the symbol
+  g.save(); g.translate(u * .17, -u * .20); g.rotate(-.62);
+  const lf = g.createLinearGradient(-u * .02, -u * .06, u * .14, u * .06);
+  lf.addColorStop(0, '#6cc46a'); lf.addColorStop(1, '#2f7d36');
+  g.fillStyle = lf; g.strokeStyle = '#255f2a'; g.lineWidth = u * .016;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(u * .11, -u * .10, u * .23, -u * .02);
+  g.quadraticCurveTo(u * .11, u * .07, 0, 0);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(25,70,30,.6)'; g.lineWidth = u * .013;
+  g.beginPath(); g.moveTo(u * .02, -u * .005); g.lineTo(u * .19, -u * .025); g.stroke();
   g.restore();
 };
+
 FP[2] = (g, u) => {                      // four-leaf clover
-  g.strokeStyle = '#2a6b36'; g.lineWidth = u * .055;
-  g.beginPath(); g.moveTo(0, u * .1); g.quadraticCurveTo(u * .08, u * .3, -u * .02, u * .42); g.stroke();
-  g.fillStyle = '#3faf52';
-  for (const a of [Math.PI * .25, Math.PI * .75, Math.PI * 1.25, Math.PI * 1.75]) {
-    g.beginPath(); g.arc(Math.cos(a) * u * .2, Math.sin(a) * u * .2 - u * .06, u * .185, 0, 7); g.fill();
+  // Four flat circles and a straight stem before. A clover leaf is heart
+  // shaped with a notch at the outer edge and a vein down the middle, and at
+  // 44px the notch is what stops the four reading as one blob.
+  g.save(); g.rotate(-.12);
+  g.strokeStyle = '#2a6b36'; g.lineWidth = u * .052; g.lineCap = 'round';
+  g.beginPath();                         // a curved, tapering stem
+  g.moveTo(0, u * .08);
+  g.quadraticCurveTo(u * .10, u * .30, -u * .03, u * .44);
+  g.stroke();
+  for (const ang of [Math.PI * .25, Math.PI * .75, Math.PI * 1.25, Math.PI * 1.75]) {
+    g.save();
+    g.translate(Math.cos(ang) * u * .19, Math.sin(ang) * u * .19 - u * .05);
+    g.rotate(ang + Math.PI / 2);
+    const R = u * .20;
+    const lg = g.createRadialGradient(0, -R * .35, R * .1, 0, 0, R);
+    lg.addColorStop(0, '#6fd47f'); lg.addColorStop(1, '#2f9442');
+    g.fillStyle = lg;
+    g.strokeStyle = '#1f6b2c'; g.lineWidth = u * .018;
+    g.beginPath();                       // heart: two lobes, notch out, point in
+    g.moveTo(0, R * .95);
+    g.bezierCurveTo(-R * 1.05, R * .25, -R * .78, -R * .72, 0, -R * .20);
+    g.bezierCurveTo(R * .78, -R * .72, R * 1.05, R * .25, 0, R * .95);
+    g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(22,80,36,.55)'; g.lineWidth = u * .016;
+    g.beginPath();                       // the vein
+    g.moveTo(0, R * .80); g.lineTo(0, -R * .12); g.stroke();
+    g.restore();
   }
-  g.fillStyle = 'rgba(255,255,255,.22)';
-  g.beginPath(); g.arc(-u * .2, -u * .26, u * .06, 0, 7); g.fill();
+  // sits ON the upper-left leaf, not beyond it -- at -.21,-.27 it floated clear
+  // of the leaves and read as a grey smudge on the felt
+  g.fillStyle = 'rgba(255,255,255,.30)';
+  g.beginPath(); g.ellipse(-u * .155, -u * .195, u * .055, u * .035, -.5, 0, 7); g.fill();
+  g.restore();
 };
+
 FP[3] = (g, u) => {                      // grapes
   // Six flat discs and a stick was the least detailed symbol on the board by
   // some way -- every other one carries a gradient, so this one read as a hole.
@@ -182,17 +231,37 @@ FP[3] = (g, u) => {                      // grapes
   g.beginPath(); g.arc(-u * .135, u * .155, u * .034, 0, 7); g.fill();
 };
 FP[4] = (g, u) => {                      // horseshoe: arch over the top, legs down
-  g.strokeStyle = '#c9d2d6'; g.lineWidth = u * .13;
-  g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
-  g.beginPath();
-  g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .23);
-  g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .23);
-  g.stroke();
-  g.fillStyle = 'rgba(42,52,58,.6)';
-  for (const p of [[-u * .27, u * .13], [u * .27, u * .13], [-u * .2, -u * .22], [u * .2, -u * .22]]) {
-    g.beginPath(); g.arc(p[0], p[1], u * .027, 0, 7); g.fill();
+  // Was a flat stroke of one grey with four dots on it. A shoe has a rounded
+  // outer edge, a flat inner one, countersunk nails and a bevel catching the
+  // light -- and at this size the bevel is what makes it metal rather than a
+  // grey staple.
+  const band = (w, col) => {
+    g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt';
+    g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
+    g.beginPath();
+    g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .23);
+    g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .23);
+    g.stroke();
+  };
+  band(u * .145, '#79858c');              // the dark underside
+  band(u * .115, '#cdd6da');              // the face
+  band(u * .048, '#eef3f5');              // the bevel catching the light
+  // heel caulks: the shoe is thicker where it meets the ground
+  g.fillStyle = '#9aa5ab'; g.strokeStyle = '#5d676d'; g.lineWidth = u * .014;
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(sx * u * .27, u * .235, u * .082, u * .048, 0, 0, 7);
+    g.fill(); g.stroke();
+  }
+  // countersunk nails: a dark hole with a lit lower lip, not a flat dot
+  for (const p of [[-u * .27, u * .13], [u * .27, u * .13], [-u * .205, -u * .215], [u * .205, -u * .215]]) {
+    g.fillStyle = 'rgba(32,41,47,.78)';
+    g.beginPath(); g.arc(p[0], p[1], u * .030, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.34)';
+    g.beginPath(); g.arc(p[0], p[1] + u * .012, u * .016, 0, 7); g.fill();
   }
 };
+
 FP[5] = (g, u) => {                      // diamond, brilliant cut
   const TY = -u * .30, GY = -u * .07, PY = u * .40;   // table, girdle, point
   const TX = u * .17, GX = u * .38, IX = u * .20;     // half-widths
@@ -334,7 +403,12 @@ SP[0] = (g, u) => {                      // saguaro cactus
   g.beginPath(); g.moveTo(-u * .05, u * .28); g.lineTo(-u * .05, -u * .22); g.stroke();
 };
 SP[1] = (g, u) => {                      // setting sun
-  g.strokeStyle = '#ffd98a'; g.lineWidth = u * .030; g.lineCap = 'round';
+  // Pink and purple, not gold and orange. The set was almost entirely warm --
+  // cactus aside, every symbol sat in the same tan-to-rust family -- and the
+  // sun was the worst of it, a warm disc on a warm table. The measured limit
+  // is that the purple end has to stay light: #8a5ab8 fails at 2.22 against
+  // Desert Sunset's own playfield, while #b47fd4 clears at 3.64.
+  g.strokeStyle = '#ffd9ec'; g.lineWidth = u * .030; g.lineCap = 'round';
   for (let k = 0; k < 7; k++) {            // short ticks, not long spokes
     const a = Math.PI + k * Math.PI / 6;
     g.beginPath();
@@ -342,9 +416,9 @@ SP[1] = (g, u) => {                      // setting sun
     g.lineTo(Math.cos(a) * u * .385, Math.sin(a) * u * .385 + u * .10); g.stroke();
   }
   const gr = g.createLinearGradient(0, -u * .22, 0, u * .12);
-  gr.addColorStop(0, '#ffd36b'); gr.addColorStop(1, '#e8552b');
+  gr.addColorStop(0, '#ffc9e3'); gr.addColorStop(.55, '#ef8fc6'); gr.addColorStop(1, '#b47fd4');
   g.fillStyle = gr; g.beginPath(); g.arc(0, u * .10, u * .28, Math.PI, 0); g.closePath(); g.fill();
-  g.strokeStyle = '#c9763f'; g.lineWidth = u * .055;
+  g.strokeStyle = '#9a7bb5'; g.lineWidth = u * .055;
   g.beginPath(); g.moveTo(-u * .42, u * .12); g.lineTo(u * .42, u * .12); g.stroke();
 };
 SP[2] = (g, u) => {                      // sheriff badge
@@ -386,27 +460,33 @@ SP[3] = (g, u) => {                      // cow skull
   g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
   g.beginPath(); g.ellipse(0, u * .20, u * .028, u * .045, 0, 0, 7); g.fill();
 };
-SP[4] = (g, u) => {                      // two horseshoes, rusted iron
-  // Set far enough apart that they do not touch, so both are drawn exactly
-  // alike. An earlier version overlapped them and laid a dark outline under the
-  // front one to open a gap -- which made the pair mismatched, one shoe ringed
-  // in black and the other not.
+SP[4] = (g, u) => {                      // two horseshoes, overlapping
+  // Overlapping was tried once and abandoned: the separation came from a dark
+  // outline laid under the FRONT shoe only, which left the pair mismatched,
+  // one ringed in black and the other not. The fix is to give both shoes the
+  // same dark edge, built into how each is drawn, so the front one occludes
+  // the back one and they still look like two of the same object.
   const shoe = (dx, dy, rot) => {
     g.save(); g.translate(u * dx, u * dy); g.rotate(rot); g.scale(.50, .50);
     g.lineCap = 'butt';
-    g.strokeStyle = '#c08d5e'; g.lineWidth = u * .21;   // lifted: #9c6a44 measured 2.4:1 on sunset
-    g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
-    g.beginPath();
-    g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .28);
-    g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .28); g.stroke();
-    g.fillStyle = 'rgba(52,32,18,.7)';
+    const band = (w, col) => {
+      g.strokeStyle = col; g.lineWidth = w;
+      g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
+      g.beginPath();
+      g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .28);
+      g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .28); g.stroke();
+    };
+    band(u * .27, '#4a2d18');            // the edge, on BOTH shoes
+    band(u * .21, '#c08d5e');            // rusted iron: #9c6a44 measured 2.4:1 on sunset
+    band(u * .085, '#dfb184');           // a bevel, so it reads as forged metal
+    g.fillStyle = 'rgba(46,28,15,.80)';
     for (const p of [[-.27,.17],[.27,.17],[-.20,-.25],[.20,-.25]]) {
       g.beginPath(); g.arc(p[0] * u, p[1] * u, u * .048, 0, 7); g.fill();
     }
     g.restore();
   };
-  shoe(-.21, -.17, -.30);
-  shoe(.21, .16, .30);
+  shoe(-.17, -.15, -.32);                // behind
+  shoe(.17, .13, .30);                   // in front, overlapping it
 };
 SP[5] = (g, u) => {                      // arrowhead
   const gr = g.createLinearGradient(0, -u * .36, 0, u * .34);
@@ -618,18 +698,19 @@ TP[1] = (g, u) => {                      // a card, face down
   // slight tilt is only to stop it reading as a UI panel rather than an object.
   g.save(); g.rotate(-.12);
   const W = u * .27, H = u * .39, R = u * .055;
-  // Green, not gold. The set ran yellow -- Card and Cups were both gold family,
-  // and though rectangle and goblet separate by silhouette, the colour did
-  // nothing to help. The gold border and pip stay: they are what say "card
-  // back" rather than "green rectangle".
+  // Blue, after green, after gold. The set ran yellow at first -- Card and Cups
+  // were both gold family -- and green fixed that but then sat next to the
+  // wands' new green glow. Blue is the only family nothing else in the set
+  // occupies. The gold border and pip stay either way: they are what say
+  // "card back" rather than "coloured rectangle".
   //
-  // A LIGHT green, because the binding palette is Desert Sunset rather than
-  // Candlelight as the teal would suggest: a deep emerald #2e8b57 fails there
-  // at 2.60, green on warm brown. These measure 6.84 and 3.74 at worst.
+  // LIGHT blue, because the binding palette is Desert Sunset rather than
+  // Candlelight as the teal would suggest: #3580bd fails there at 2.61 and
+  // slate blue at 2.29. These two measure 7.01 and 4.24 at worst.
   const gr = g.createLinearGradient(-W, -H, W, H);
-  gr.addColorStop(0, '#8fdcb0'); gr.addColorStop(1, '#45a877');
+  gr.addColorStop(0, '#a8d4f0'); gr.addColorStop(1, '#5aa8dc');
   g.fillStyle = gr;
-  g.strokeStyle = '#1d5238'; g.lineWidth = u * .030;
+  g.strokeStyle = '#1b4466'; g.lineWidth = u * .030;
   g.beginPath();
   g.moveTo(-W + R, -H); g.lineTo(W - R, -H); g.quadraticCurveTo(W, -H, W, -H + R);
   g.lineTo(W, H - R); g.quadraticCurveTo(W, H, W - R, H);
@@ -669,21 +750,25 @@ TP[2] = (g, u) => {                      // two wands, crossed
     for (const ky of [-.34, .34]) {      // knobs at both ends
       g.beginPath(); g.arc(0, ky * u, u * .082, 0, 7); g.fill(); g.stroke();
     }
-    // A lit tip at each end. Contrast first -- a bright point is the one thing
-    // that separates from every playfield, whatever hue it is -- and it happens
-    // to read as a wand rather than a stick, which is what these are meant to
-    // be. Alpha is low because drawSymbol calls each painter TWICE, once to lay
-    // the dark halo and once clean, so anything translucent compounds: .45 here
-    // lands near .70 on screen.
-    for (const ky of [-.34, .34]) {
-      const gg = g.createRadialGradient(0, ky * u, 0, 0, ky * u, u * .185);
-      gg.addColorStop(0, 'rgba(255,244,214,.45)');
-      gg.addColorStop(.38, 'rgba(255,205,118,.26)');
-      gg.addColorStop(1, 'rgba(255,186,84,0)');
+    // ONE lit tip, at the top end, not both. Four glowing points on one symbol
+    // was the busiest thing on the board and the wands only pay 15. Green
+    // rather than amber: the amber sat in the same family as the goblet and
+    // the gold leaf on the BARs, and green measures better anyway -- a strong
+    // #6fd98a still clears 6.29 against every playfield.
+    //
+    // Alpha stays low because drawSymbol calls each painter TWICE, once to lay
+    // the dark halo and once clean, so anything translucent compounds: .45
+    // here lands near .70 on screen.
+    {
+      const ky = -.34;
+      const gg = g.createRadialGradient(0, ky * u, 0, 0, ky * u, u * .20);
+      gg.addColorStop(0, 'rgba(216,255,224,.48)');
+      gg.addColorStop(.38, 'rgba(126,230,154,.30)');
+      gg.addColorStop(1, 'rgba(96,214,130,0)');
       g.fillStyle = gg;
-      g.beginPath(); g.arc(0, ky * u, u * .185, 0, 7); g.fill();
-      g.fillStyle = 'rgba(255,250,235,.75)';          // the hot core
-      g.beginPath(); g.arc(0, ky * u, u * .040, 0, 7); g.fill();
+      g.beginPath(); g.arc(0, ky * u, u * .20, 0, 7); g.fill();
+      g.fillStyle = 'rgba(238,255,242,.78)';          // the hot core
+      g.beginPath(); g.arc(0, ky * u, u * .042, 0, 7); g.fill();
     }
     g.strokeStyle = 'rgba(63,38,15,.5)'; g.lineWidth = u * .014;
     g.beginPath();                       // one line of grain
@@ -693,35 +778,48 @@ TP[2] = (g, u) => {                      // two wands, crossed
   limb(.62); limb(-.62);
 };
 
-TP[3] = (g, u) => {                      // the sword -- broad blade, real crossguard
-  const gr = g.createLinearGradient(-u * .11, 0, u * .11, 0);
-  gr.addColorStop(0, '#f2f6fa'); gr.addColorStop(.42, '#c4ced9'); gr.addColorStop(1, '#79848f');
-  g.fillStyle = gr;
+TP[3] = (g, u) => {                      // the sword -- point DOWN, all silver
+  // Point down, as a reversed sword in a reading. The crossguard moves to the
+  // top, which keeps the silhouette a cross rather than the wands' X, so the
+  // two still separate at a glance.
+  //
+  // All silver, no gold, which also takes one more warm object out of a set
+  // that kept drifting yellow. The hilt is a DARKER silver than the blade on
+  // purpose: with both the same, guard, grip and pommel dissolved into the
+  // blade and the whole thing read as one spike. The value break is what makes
+  // them separate parts.
+  const blade = g.createLinearGradient(-u * .11, 0, u * .11, 0);
+  blade.addColorStop(0, '#f2f6fa'); blade.addColorStop(.42, '#c4ced9'); blade.addColorStop(1, '#79848f');
+  g.fillStyle = blade;
   g.strokeStyle = '#3d454e'; g.lineWidth = u * .024;
-  g.beginPath();                         // blade, point up, with a real width to it
-  g.moveTo(0, -u * .44);
-  g.lineTo(u * .105, -u * .30);
-  g.lineTo(u * .105, u * .05);
-  g.lineTo(-u * .105, u * .05);
-  g.lineTo(-u * .105, -u * .30);
+  g.beginPath();                         // blade, tip at the bottom
+  g.moveTo(0, u * .44);
+  g.lineTo(u * .105, u * .30);
+  g.lineTo(u * .105, -u * .05);
+  g.lineTo(-u * .105, -u * .05);
+  g.lineTo(-u * .105, u * .30);
   g.closePath(); g.fill(); g.stroke();
   g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = u * .020;
   g.beginPath();                         // fuller, down the middle
-  g.moveTo(0, -u * .27); g.lineTo(0, u * .00); g.stroke();
-  const bg = g.createLinearGradient(0, u * .05, 0, u * .14);
-  bg.addColorStop(0, '#d9a94e'); bg.addColorStop(1, '#8d6522');
-  g.fillStyle = bg;
-  g.strokeStyle = '#4a330f'; g.lineWidth = u * .022;
-  g.beginPath();                         // the crossguard: what makes it a sword
-  g.moveTo(-u * .30, u * .055); g.lineTo(u * .30, u * .055);
-  g.quadraticCurveTo(u * .33, u * .105, u * .28, u * .145);
-  g.lineTo(-u * .28, u * .145);
-  g.quadraticCurveTo(-u * .33, u * .105, -u * .30, u * .055);
+  g.moveTo(0, u * .27); g.lineTo(0, u * .00); g.stroke();
+
+  // measurably darker than the blade, not just tinted: at #c3ccd6 the hilt
+  // sat 1.02:1 against the middle of the blade and only the outline kept them
+  // apart, which is too thin a thread for a 44px cell
+  const hilt = g.createLinearGradient(0, -u * .14, 0, -u * .05);
+  hilt.addColorStop(0, '#99a4b0'); hilt.addColorStop(1, '#4e5862');
+  g.fillStyle = hilt;
+  g.strokeStyle = '#272c33'; g.lineWidth = u * .026;
+  g.beginPath();                         // the crossguard, now above the blade
+  g.moveTo(-u * .30, -u * .055); g.lineTo(u * .30, -u * .055);
+  g.quadraticCurveTo(u * .33, -u * .105, u * .28, -u * .145);
+  g.lineTo(-u * .28, -u * .145);
+  g.quadraticCurveTo(-u * .33, -u * .105, -u * .30, -u * .055);
   g.closePath(); g.fill(); g.stroke();
   g.beginPath();                         // grip
-  g.rect(-u * .052, u * .145, u * .104, u * .20); g.fill(); g.stroke();
-  g.beginPath();                         // pommel
-  g.arc(0, u * .375, u * .075, 0, 7); g.fill(); g.stroke();
+  g.rect(-u * .052, -u * .345, u * .104, u * .20); g.fill(); g.stroke();
+  g.beginPath();                         // pommel, at the very top
+  g.arc(0, -u * .375, u * .075, 0, 7); g.fill(); g.stroke();
 };
 
 TP[4] = (g, u) => {                      // the goblet
