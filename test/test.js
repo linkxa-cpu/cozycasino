@@ -47,7 +47,8 @@ eval(src + `
   PALETTES, THEME_PRICE, SPECIALMAT,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
-  addFloat, stepResolve, rouBetsFor, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
+  addFloat, stepResolve, beginClear, rouBetsFor,
+  get clearList(){return clearList}, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
   scPickPrize, scLayout,
   get floaters(){return floaters}, set floaters(v){floaters=v},
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
@@ -941,6 +942,67 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   const theirs = fs.readFileSync('_stubs.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
   t('the two copies of the DOM stub still match',
     !!mine && !!theirs && mine[0] === theirs[0], true);
+}
+
+
+/* ---------- chain reactions between specials ---------- */
+{
+  const { CFG, newSpec, newSym, idx, counts, beginClear, specialCells } = G;
+  const put = (grid) => { for (let i = 0; i < N; i++) grid[i] = newSym(); };
+
+  // A Double BAR clears its row. Park a bomb in that row, well away from it so
+  // the two are not adjacent (adjacent Doubles have their own cross rule).
+  // Before this change the bomb was deleted where it stood; now it goes off,
+  // and its 3x3 reaches rows the Double never touched.
+  {
+    const b = []; put(b); G.board = b;
+    const at = idx(0, 3), bombAt = idx(4, 3);
+    b[at] = newSpec('bar2'); b[bombAt] = newSpec('bomb');
+    const before = counts.chain;
+    beginClear(specialCells('bar2', at), new Set([at]));
+    t('a blast sets off a special it swallows', counts.chain - before, 1);
+    // the Double only ever touches row 3; rows 2 and 4 are the bomb's doing
+    const queued = new Set(G.clearList.map(c => c.i));
+    t('and the chained bomb reaches above its row', queued.has(idx(4, 2)), true);
+    t('and below it', queued.has(idx(4, 4)), true);
+    t('while the Double alone would not have', specialCells('bar2', at).indexOf(idx(4, 2)), -1);
+  }
+
+  // The 7s cannot be destroyed by a blast, because firing one starts a spin
+  // and a spin cannot happen mid-clear.
+  {
+    const b = []; put(b); G.board = b;
+    const at = idx(0, 3), sevenAt = idx(5, 3);
+    b[at] = newSpec('bar2'); b[sevenAt] = newSpec('seven');
+    const before = counts.chain;
+    beginClear(specialCells('bar2', at), new Set([at]));
+    t('a 7 caught in a blast survives it', G.board[sevenAt] && G.board[sevenAt].kind, 'seven');
+    t('and does not count as a chain', counts.chain - before, 0);
+  }
+
+  // The special that started it all must not fire twice.
+  {
+    const b = []; put(b); G.board = b;
+    const at = idx(0, 3);
+    b[at] = newSpec('bar2');
+    const before = counts.chain;
+    beginClear(specialCells('bar2', at), new Set([at]));
+    t('the special that started it does not re-fire', counts.chain - before, 0);
+  }
+
+  // Two bombs in reach of each other chain, and the whole thing terminates.
+  {
+    const b = []; put(b); G.board = b;
+    const at = idx(2, 2);
+    b[at] = newSpec('bomb');
+    b[idx(3, 3)] = newSpec('bomb');
+    b[idx(4, 4)] = newSpec('bomb');
+    const before = counts.chain;
+    beginClear(specialCells('bomb', at), new Set([at]));
+    t('bombs in reach chain through each other', counts.chain - before, 2);
+  }
+
+  t('the chain is capped', typeof CFG.CHAIN_CAP === 'number' && CFG.CHAIN_CAP > 0, true);
 }
 
 

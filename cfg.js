@@ -5,6 +5,9 @@ const CFG = {
   COLS: 8, ROWS: 8, SYMS: 6,
 
   BASE_POINTS: 10,
+  // how many specials one clear may set off in turn
+  CHAIN_CAP: 8,
+
   BONUS: { bar1: 100, bomb: 150, bar2: 250, bar3: 500, seven: 1000, triple7: 2000 },
 
   // The target climbs. It was briefly flat, with all the escalation in the
@@ -226,7 +229,7 @@ let nudge = null;
 let clearList, clearT, bannerT, bannerText;
 let spin = null;
 let pendingAfterSpin = false;
-const counts = { bar1: 0, bomb: 0, bar2: 0, bar3: 0, seven: 0, triple7: 0, sevenRow: 0, covers: 0, rolls: 0 };
+const counts = { bar1: 0, bomb: 0, bar2: 0, bar3: 0, seven: 0, triple7: 0, sevenRow: 0, chain: 0, covers: 0, rolls: 0 };
 
 let pid = 1;
 const rnd = n => (Math.random() * n) | 0;

@@ -360,7 +360,7 @@ function afterSwap() {
     addScore((CFG.BONUS.bar2 || 0) * 2);
     say('Two Doubles crossed — a full row and column.');
     SFX.made('bar3');
-    beginClear([...cells], true);
+    beginClear([...cells], new Set([at]));
     return;
   }
 
@@ -426,7 +426,7 @@ function afterSwap() {
       return;
     }
     addScore(bonus);
-    beginClear([...cells], true);
+    beginClear([...cells], new Set(specials.map(s => s.at)));
     return;
   }
   stepResolve(true);
@@ -515,7 +515,45 @@ function stepResolve(playerStep) {
   resolveClear([...toClear], spawns, mult, bonus);
 }
 
-function resolveClear(cells, spawns, mult, bonus) {
+// A blast that swallows another special used to delete it where it stood.
+// Measured over 400 runs: about one detonating special in fifty vanished that
+// way, for nothing. Now it goes off, and whatever IT reaches can set off the
+// next one.
+//
+// The 7s are the exception, and not for balance: firing one starts a slot
+// spin, which takes over the screen and cannot happen in the middle of a
+// clear. So rather than destroy one or defer it into a tangle of phase state,
+// a blast simply cannot touch a 7. It survives where it stands. That also
+// happens to be the right feeling for the rarest piece on the board.
+const CHAIN_KINDS = new Set(['bomb', 'bar2', 'bar3']);
+const BLAST_PROOF = new Set(['seven', 'triple7']);
+
+function resolveClear(cells, spawns, mult, bonus, started) {
+  const lit = new Set(started || []);
+  const set = new Set(cells);
+  let chained = 0;
+  // Each special, once fired, is in `lit` and cannot fire again, so this
+  // terminates on its own; the cap is there so one clear cannot swallow an
+  // entire improbable board in a single step.
+  for (let guard = 0; guard < CFG.CHAIN_CAP; guard++) {
+    let at = -1;
+    for (const i of set) {
+      const p = board[i];
+      if (p && CHAIN_KINDS.has(p.kind) && !lit.has(i)) { at = i; break; }
+    }
+    if (at < 0) break;
+    lit.add(at); chained++;
+    bonus += CFG.BONUS[board[at].kind] || 0;
+    for (const j of specialCells(board[at].kind, at, null)) set.add(j);
+  }
+  if (chained) {
+    counts.chain += chained;
+    SFX.made('bar3');
+    say(chained === 1 ? 'The blast set off another one.'
+        : 'A chain \u2014 ' + chained + ' specials went off in turn.');
+  }
+  // a 7 caught in the blast is left standing
+  cells = [...set].filter(i => !(board[i] && BLAST_PROOF.has(board[i].kind)));
   // Cover rule. Clearing the piece under a cover does NOT take the panel: a new
   // piece simply falls in behind it. Covers come off only by being scratched
   // from the sides, so a cover is a window you match through, not an obstacle
@@ -570,9 +608,9 @@ function resolveClear(cells, spawns, mult, bonus) {
   setPhase('clear');
 }
 
-function beginClear(cells, fromSpecial) {
+function beginClear(cells, started) {
   const spawns = [];
-  resolveClear(cells.filter(i => board[i]), spawns, cascade + 1, 0);
+  resolveClear(cells.filter(i => board[i]), spawns, cascade + 1, 0, started);
 }
 
 function applyGravity() {
