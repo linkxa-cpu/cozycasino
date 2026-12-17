@@ -74,7 +74,7 @@ const PALETTES = {
   // playfield and the cabinet housings, deliberately a step apart from the room:
   // the board reads as a table because it contrasts with the floor it sits on,
   // and if both took the same colour the playfield would dissolve into it.
-  classic:  { name: 'Casino Green',  felt: '#0c2a1e', felt2: '#071b13', table: '#123a2a', table2: '#0a2419', gold: '#e8bf5a', ink: '#f2efe6', dim: '#8fa69a' },
+  classic:  { name: 'Fruit Machine',  felt: '#0c2a1e', felt2: '#071b13', table: '#123a2a', table2: '#0a2419', gold: '#e8bf5a', ink: '#f2efe6', dim: '#8fa69a' },
   midnight: { name: 'Dreamy Nights', felt: '#1d1b4b', felt2: '#0c0a22', table: '#2b2769', table2: '#15123a', gold: '#cbbce8', ink: '#f1eefa', dim: '#9b95bd' },
   sunset:   { name: 'Desert Sunset', felt: '#3b201a', felt2: '#1d0e0b', table: '#56332b', table2: '#2c1711', gold: '#ffb36b', ink: '#fdf0e4', dim: '#c69b85' },
   // The card room the Classic Casino suits belong in. Wine rather than the
@@ -82,13 +82,13 @@ const PALETTES = {
   // spade, which is already the hardest symbol on the board to keep visible,
   // and it has to stay legible here as much as anywhere, because any palette
   // can be worn with any set.
-  cardroom: { name: 'Card Room',     felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' },
+  cardroom: { name: 'Card Room',      felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
   // any set. Teal also separates from a black spade by HUE, where charcoal
   // separates only by lightness -- which is the failure this avoids.
-  candle:   { name: 'Candlelight',   felt: '#07211f', felt2: '#041513', table: '#143a3c', table2: '#0b2527', gold: '#c9a44c', ink: '#eef3f1', dim: '#92a8a4' },
+  candle:   { name: 'The Reading',    felt: '#07211f', felt2: '#041513', table: '#143a3c', table2: '#0b2527', gold: '#c9a44c', ink: '#eef3f1', dim: '#92a8a4' },
   // For the rainbow set, which is such a mix of colour that a room with any
   // hue of its own fights it. This is the hardest palette in the game to get
   // right: every other one can separate a symbol from the table by hue, and
@@ -97,12 +97,12 @@ const PALETTES = {
   grey:     { name: 'Newsprint',     felt: '#16181a', felt2: '#0b0c0d', table: '#303438', table2: '#1d2023', gold: '#dfe4e8', ink: '#f6f8f9', dim: '#a3abb2' },
   // For the elements: sky, water and wet stone. Blue-grey rather than the
   // violet Dreamy Nights already owns.
-  storm:    { name: 'Storm',         felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' },
+  storm:    { name: 'Elements',       felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' },
   // For the German/Swiss set: loden, the Bavarian hunting wool. Yellow-green
   // and duller, which is what keeps it clear of Casino Green -- that one is a
   // blue-green emerald, and the two read as different rooms rather than two
   // goes at the same one.
-  loden:    { name: 'Loden',         felt: '#1b2014', felt2: '#0e1109', table: '#2f3a22', table2: '#1c2415', gold: '#c7a35a', ink: '#f2f4ea', dim: '#a3ab92' }
+  loden:    { name: 'Acorns & Bells', felt: '#1b2014', felt2: '#0e1109', table: '#2f3a22', table2: '#1c2415', gold: '#c7a35a', ink: '#f2f4ea', dim: '#a3ab92' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -117,7 +117,7 @@ const SYMBOLSETS = {
              names: ['Crescent', 'Moon', 'Constellation', 'Star', 'Comet', 'Planet'] },
   desert:  { name: 'Desert Sunset',  paint: {},
              names: ['Cactus', 'Sunset', 'Badge', 'Skull', 'Horseshoes', 'Arrowhead'] },
-  casino:  { name: 'Classic Casino', paint: {},
+  casino:  { name: 'Card Room',      paint: {},
              names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] },
   // Index order IS the pay ladder -- 6, 15, 15, 60, 70, 95 -- so the set is
   // ordered by material: skin, paper, wood, silver, gold, money. Money on top,
@@ -1087,8 +1087,9 @@ function buildThemePicker() {
   wrap.appendChild(row('Palette', PALETTES, 'palette'));
   wrap.appendChild(row('Symbols', SYMBOLSETS, 'symbols'));
   const note = document.createElement('p');
-  note.textContent = 'Mix any palette with any symbol set. Nothing here changes how a single ' +
-    'game plays — it only changes what it looks like, on every cabinet at once.';
+  note.textContent = 'A palette and a symbol set with the same name were made for each other, ' +
+    'but nothing stops you mixing any two. Nothing here changes how a single game plays — ' +
+    'it only changes what it looks like, on every cabinet at once.';
   note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
   wrap.appendChild(note);
   const msg = document.createElement('p');
