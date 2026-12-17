@@ -306,6 +306,8 @@ function newRun() {
   board = new Array(NCELL).fill(null);
   covers = new Array(NCELL).fill(0);
   score = 0; level = 1; levelFloor = 0; levelReq = levelReqFor(1);
+  refillAbilities();
+  if (typeof syncAbilities === 'function') { armed = null; syncAbilities(); }
   pot = 0; rescues = 0;
   cascade = 0; sel = null; pivot = null; spin = null; gameOver = false;
   floaters = [];
@@ -330,12 +332,15 @@ function newRun() {
 function setPhase(p) { phase = p; if (p === 'idle' || p === 'over') runSnap(); }
 function say(t) { msgText = t; document.getElementById('msg').textContent = t; }
 
-function tryMove(a, b) {
+function tryMove(a, b, force) {
   if (phase !== 'idle' || gameOver) return;
   const legal = swapLegal(a, b, true);
 
   hint = null;
-  swapA = a; swapB = b; swapT = 0; swapRevert = !legal;
+  // `force` is the Nudge: the swap sticks even with no match behind it, which
+  // is the whole point of it. Everything after this is the ordinary path, so a
+  // nudge that happens to line something up resolves exactly like a real move.
+  swapA = a; swapB = b; swapT = 0; swapRevert = !legal && !force;
   cascade = 0; pivot = b; sel = null;
   setPhase('swap');
   if (swapRevert) SFX.refuse(); else SFX.swap();
@@ -818,6 +823,8 @@ function walkAway() {
 
 function levelUp() {
   level++;
+  refillAbilities();
+  if (typeof syncAbilities === 'function') syncAbilities();
   levelFloor = score;
   levelReq = levelReqFor(level);
   bannerText = 'LEVEL ' + level;

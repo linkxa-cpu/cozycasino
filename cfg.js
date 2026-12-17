@@ -258,6 +258,18 @@ const UPGRADES = [
     blurb: 'The cash-out multiplier climbs 0.35 a level instead of 0.25.' },
   { id: 'slowburn',  name: 'Slow burn',    chips: 5,
     blurb: 'Level targets grow 1.17× instead of 1.25×, so a run goes deeper before it bites.' },
+  // The first ABILITY rather than a buff. Every other board upgrade here nudges
+  // a constant in the player's favour -- measured, three of them by an amount
+  // too small to detect -- and none of them can be felt while a run is going
+  // on. An ability is a button you press at a moment you chose, which is the
+  // only kind of upgrade that changes how the game is played rather than how
+  // it settles up.
+  //
+  // One charge a level, refilled at every level start. No stockpiling, no
+  // resource to manage, nothing to forget: if you did not use it this level
+  // you simply lost nothing.
+  { id: 'nudge',     name: 'Nudge',        chips: 3, ability: true,
+    blurb: 'Once a level, swap any two tiles side by side even if it makes no match \u2014 for setting a piece up where you want it. Not for saving a dead board; that is what a rescue is.' },
   // A slot unlock, not a board one: it is a permanent capability rather than
   // something carried into a run, so it never takes a loadout slot.
   { id: 'builder',   name: 'Build your own strip', chips: 6, scope: 'slot',
@@ -277,6 +289,13 @@ const upgradeById = id => UPGRADES.find(u => u.id === id) || null;
 const isLoadoutUp = u => (u.scope || 'board') === 'board';
 
 let loadout = [];                        // the ids active in THIS run
+// Abilities are the upgrades you press rather than own. One charge each per
+// level; `abilitySpent` holds the ids used on the CURRENT level only.
+let abilitySpent = [];
+const isAbility   = u => !!u.ability;
+const hasCharge   = id => hasUp(id) && abilitySpent.indexOf(id) < 0;
+const spendCharge = id => { if (abilitySpent.indexOf(id) < 0) abilitySpent.push(id); };
+const refillAbilities = () => { abilitySpent = []; };
 const hasUp = id => loadout.indexOf(id) >= 0;
 
 const upCoversStart = () => hasUp('light')     ? 1    : CFG.COVERS_START;

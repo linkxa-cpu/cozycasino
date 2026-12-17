@@ -47,7 +47,12 @@ eval(src + `
   PALETTES, THEME_PRICE, SPECIALMAT,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
-  addFloat, stepResolve, beginClear, rouBetsFor,
+  addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
+  hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
+  setPhase, newRun,
+  set gameOver(v){gameOver=v},
+  get swapRevert(){return swapRevert},
+  get abilitySpent(){return abilitySpent}, set abilitySpent(v){abilitySpent=v},
   get clearList(){return clearList}, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
   scPickPrize, scLayout,
   get floaters(){return floaters}, set floaters(v){floaters=v},
@@ -1003,6 +1008,54 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   }
 
   t('the chain is capped', typeof CFG.CHAIN_CAP === 'number' && CFG.CHAIN_CAP > 0, true);
+}
+
+
+/* ---------- abilities: the upgrades you press ---------- */
+{
+  const { CFG, newSym, idx, tryMove, swapLegal, hasCharge, spendCharge,
+          refillAbilities, upgradeById, isAbility, BANK, colOf, rowOf } = G;
+
+  t('Nudge is marked as an ability', isAbility(upgradeById('nudge')), true);
+  t('and the numeric ones are not', isAbility(upgradeById('steady')), false);
+
+  // A board with no match anywhere, so an ordinary swap would bounce back.
+  const flat = [];
+  for (let i = 0; i < N; i++) flat[i] = newSym((colOf(i) + 2 * rowOf(i)) % CFG.SYMS);
+  G.board = flat;
+  // Don't assume a pattern leaves no match -- find a swap that really is
+  // illegal on the board as built, which is the thing being tested.
+  let a = -1, b = -1;
+  for (let i = 0; i < N && a < 0; i++) {
+    for (const j of [i + 1, i + CFG.COLS]) {
+      if (j >= N || colOf(j) - colOf(i) !== (j === i + 1 ? 1 : 0)) continue;
+      if (!swapLegal(i, j, true)) { a = i; b = j; break; }
+    }
+  }
+  t('the board offers a swap that makes no match', a >= 0, true);
+  G.setPhase('idle'); G.gameOver = false;
+  tryMove(a, b, false);
+  t('an ordinary swap of it is set to revert', G.swapRevert, true);
+
+  G.setPhase('idle');
+  tryMove(a, b, true);
+  t('a forced swap is not', G.swapRevert, false);
+
+  // Charges: one a level, spent on use, back at the next level.
+  BANK.owned = ['nudge']; BANK.loadout = ['nudge'];
+  G.newRun();
+  t('the charge is there at the start of a run', hasCharge('nudge'), true);
+  spendCharge('nudge');
+  t('and gone once used', hasCharge('nudge'), false);
+  spendCharge('nudge');
+  t('using it twice does not go negative', G.abilitySpent.length, 1);
+  refillAbilities();
+  t('a new level brings it back', hasCharge('nudge'), true);
+
+  // An ability you do not own gives no charge, however the state is poked.
+  BANK.owned = []; BANK.loadout = [];
+  G.newRun();
+  t('an ability you do not carry has no charge', hasCharge('nudge'), false);
 }
 
 

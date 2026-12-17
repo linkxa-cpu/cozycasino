@@ -12,6 +12,52 @@ const adjacent = (a, b) => Math.abs(colOf(a) - colOf(b)) + Math.abs(rowOf(a) - r
 
 let downCell = -1, downXY = null, dragged = false;
 
+/* ---------- abilities: the upgrades you press ---------- */
+// Armed, the next two taps are a swap that does not need to make a match.
+// Deliberately the same gesture as an ordinary move -- tap two tiles or drag
+// one -- so there is no second thing to learn, only a button that changes what
+// the gesture is allowed to do.
+let armed = null;
+
+function syncAbilities() {
+  const host = document.getElementById('abil');
+  if (!host) return;
+  host.innerHTML = '';
+  for (const id of loadout) {
+    const u = upgradeById(id);
+    if (!u || !isAbility(u)) continue;
+    const b = document.createElement('button');
+    const live = hasCharge(id);
+    // The label never changes length: a longer one wraps the tools row onto a
+    // second line the moment you arm it, which moves the board mid-run. The
+    // gold state says it is armed and the message line says what to do.
+    b.textContent = u.name;
+    b.disabled = !live;
+    b.className = armed === id ? 'armed' : '';
+    b.setAttribute('aria-pressed', String(armed === id));
+    if (!live) b.setAttribute('aria-label', u.name + ', used for this level');
+    b.addEventListener('click', () => {
+      initAudio();
+      if (!hasCharge(id) || gameOver || phase !== 'idle') return;
+      armed = armed === id ? null : id;
+      sel = null;
+      say(armed ? 'Pick two tiles side by side \u2014 they will swap whether or not it matches.'
+                : 'Nudge put away. It is still yours this level.');
+      syncAbilities();
+    });
+    host.appendChild(b);
+  }
+}
+
+// A nudge is spent only once the swap actually happens, so arming it and
+// changing your mind costs nothing.
+function spendArmed() {
+  if (!armed) return false;
+  spendCharge(armed); armed = null;
+  syncAbilities();
+  return true;
+}
+
 cv.addEventListener('pointerdown', ev => {
   initAudio();
   ev.preventDefault();
@@ -21,7 +67,10 @@ cv.addEventListener('pointerdown', ev => {
   if (phase !== 'idle' || gameOver) return;
   downCell = i; downXY = { x: ev.clientX, y: ev.clientY }; dragged = false;
   if (covers[i] > 0) { sel = null; refuseCover(i); return; }
-  if (sel !== null && adjacent(sel, i)) { const a = sel; sel = null; tryMove(a, i); downCell = -1; return; }
+  if (sel !== null && adjacent(sel, i)) {
+    const a = sel; sel = null; const forced = spendArmed();
+    tryMove(a, i, forced); downCell = -1; return;
+  }
   sel = i;
 });
 
@@ -36,7 +85,7 @@ cv.addEventListener('pointermove', ev => {
   if (covers[j] > 0) { refuseCover(j); dragged = true; downCell = -1; return; }
   dragged = true;
   const a = downCell; downCell = -1; sel = null;
-  tryMove(a, j);
+  tryMove(a, j, spendArmed());
 });
 
 cv.addEventListener('pointerup', () => { downCell = -1; });

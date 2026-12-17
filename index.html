@@ -487,6 +487,9 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #lkdet{font-size:18px;color:var(--dim);line-height:1.4}
 #lkwhen{font-size:18px;color:var(--dim);margin-bottom:2px}
 #lkScreen{justify-content:flex-start;gap:6px;overflow-y:auto;padding-bottom:12px}
+#abil{display:contents}
+#abil button.armed{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
+#abil button:disabled{opacity:.4}
 [hidden]{display:none!important}   /* author display rules outrank the UA's hidden */
 #cashb{width:100%;max-width:620px;min-height:56px;margin:0 0 8px;font-size:20px;font-weight:800;
   letter-spacing:.3px;color:#17120a;background:linear-gradient(180deg,var(--gold),#b8912f);
@@ -507,6 +510,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <button id="cashb">Cash out</button>
 <div id="tools">
   <button id="hintb">Hint</button>
+  <span id="abil"></span>
   <button id="mute">Sound: on</button>
   <button id="dbgt" hidden>Debug</button>
 </div>
