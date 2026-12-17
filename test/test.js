@@ -50,6 +50,9 @@ eval(src + `
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
   hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
   setPhase, newRun, newSpec, pocketTap, canLift, canPlace, afterSwap, sevenLine,
+  walkAway, potMult,
+  get pot(){return pot}, set pot(v){pot=v},
+  set level(v){level=v},
   set swapA(v){swapA=v}, set swapB(v){swapB=v},
   get pocket(){return pocket}, set pocket(v){pocket=v},
   get armed(){return armed}, set armed(v){armed=v},
@@ -273,7 +276,13 @@ t('cashing out ends the run        ', G.gameOver, true);
 G.newRun(); G.gameOver = false; G.addScore(4000); G.level = 5;
 const w1 = G.BANK.wallet, couldHaveHad = G.cashValue();
 G.walkAway();
-t('a dead board keeps a quarter    ', Math.round(G.BANK.wallet - w1), 1000);
+// Changed deliberately: the share is now multiplied like any other payout.
+// Flat, this was 1000 whatever level you died on, and forfeiting the
+// multiplier is what made declining a rescue cost 92% of the pot's worth.
+t('a dead board keeps a quarter, multiplied', Math.round(G.BANK.wallet - w1),
+  Math.round(4000 * G.CFG.DEATH_KEEP * G.potMult(5)));
+t('which is still a quarter of what stopping paid',
+  Math.round(G.BANK.wallet - w1), Math.round(couldHaveHad * G.CFG.DEATH_KEEP));
 t('...and gets no multiplier       ', Math.round(G.BANK.wallet - w1) < couldHaveHad, true);
 t('...and the pot is emptied       ', G.pot, 0);
 
@@ -1158,6 +1167,27 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   clean();
   G.board[idx(0, 0)] = newSpec('seven'); G.board[idx(0, 1)] = newSpec('seven');
   t('two 7s in a line are not three', sevenLine(), null);
+}
+
+
+/* ---------- a dead board keeps the multiplier ---------- */
+{
+  const { BANK, CFG, newRun, potMult } = G;
+  BANK.owned = []; BANK.loadout = [];
+  newRun();
+  G.pot = 40000; G.level = 8;        // level 1 has a multiplier of 1, which hides the point
+  const lv = G.level, before = BANK.wallet;
+  G.walkAway();
+  const paid = BANK.wallet - before;
+  // Flat, this was 40000 * .25 = 10000 whatever level you died on. The point
+  // of the change is that the level you reached now counts for something even
+  // when the board beats you.
+  t('a dead board pays the share AT the multiplier',
+    paid, Math.round(40000 * CFG.DEATH_KEEP * potMult(lv)));
+  t('and that is more than the flat share was', paid > 40000 * CFG.DEATH_KEEP, true);
+  // and it is still a real loss: three quarters of the pot, not a free pass
+  t('but still only a quarter of what stopping would have paid',
+    Math.abs(paid / Math.round(40000 * potMult(lv)) - CFG.DEATH_KEEP) < 0.01, true);
 }
 
 

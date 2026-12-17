@@ -56,12 +56,12 @@ for (let i = 0; i < R; i++) runs.push(trace());
 function policy(N) {
   return runs.map(r => r.at[N] !== undefined
     ? r.at[N] * G.potMult(N)              // got there, stopped, multiplied
-    : r.diedPot * KEEP);                  // board got them first, flat quarter
+    : r.diedPot * KEEP * G.potMult(r.diedAt));   // board got them: share at their multiplier
 }
-const never = runs.map(r => r.diedPot * KEEP);   // the old bot's real earnings
+const never = runs.map(r => r.diedPot * KEEP * G.potMult(r.diedAt));
 
 console.log('\nWHEN TO STOP  (' + R + ' runs, random play, every policy from the same runs)');
-console.log('  a dead board banks ' + Math.round(KEEP*100) + '% of the pot, flat. Stopping banks all of it, multiplied.\n');
+console.log('  a dead board banks ' + Math.round(KEEP*100) + '% of the pot, stopping banks all of it \u2014 same multiplier either way.\n');
 console.log('  ' + 'stop at'.padEnd(10) + 'reached it'.padStart(11) + 'mean banked'.padStart(14) + 'median'.padStart(12));
 let best = { n: 0, v: mean(never) };
 const rows = [];

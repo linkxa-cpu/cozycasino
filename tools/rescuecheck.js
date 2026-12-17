@@ -49,7 +49,8 @@ const R = +process.argv[2] || 500;
 const hits = [];
 for (let i = 0; i < R; i++) { const s = toStuck(); if (s && s.pot > 0) hits.push(s); }
 
-const walk   = hits.map(s => s.pot * KEEP);
+// walking away now keeps the multiplier too
+const walk   = hits.map(s => s.pot * KEEP * G.potMult(s.level));
 const rescue = hits.map(s => (s.pot - s.cost) * G.potMult(s.level));
 let better = 0; for (let i = 0; i < hits.length; i++) if (rescue[i] > walk[i]) better++;
 
@@ -66,7 +67,10 @@ console.log('\n  and at each price the game charges, by the level you are on:');
 console.log('  ' + 'level'.padEnd(8) + 'x1 (25%)'.padStart(10) + 'x2 (50%)'.padStart(10) + 'x3 (75%)'.padStart(10));
 for (const L of [2, 5, 10, 14, 18]) {
   const m = G.potMult(L);
-  const row = CFG_SHARES().map(sh => ((1 - sh) * m / KEEP).toFixed(1) + 'x');
+  // With the multiplier on BOTH sides it cancels: the ratio is (1-share)/KEEP
+  // at every level, so the escalating price finally bites the way it was
+  // designed to. The third rescue lands on exactly 1.0x -- break-even.
+  const row = CFG_SHARES().map(sh => ((1 - sh) / KEEP).toFixed(1) + 'x');
   console.log('  ' + ('L' + L).padEnd(8) + row[0].padStart(10) + row[1].padStart(10) + row[2].padStart(10));
 }
 function CFG_SHARES() { return G.CFG.RESCUE_STEPS; }

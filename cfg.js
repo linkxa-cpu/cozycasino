@@ -23,7 +23,7 @@ const CFG = {
   // only ever grows by a decision: cashing out, or the consolation on a dead
   // board. Surviving a level raises the multiplier the pot cashes out at.
   POT_MULT_STEP: .25,         // multiplier = 1 + (level - 1) * this
-  DEATH_KEEP: .25,            // a dead board banks this share of the pot, unmultiplied
+  DEATH_KEEP: .25,            // a dead board banks this share of the pot, multiplied as usual
 
   COVERS_START: 3,
   COVERS_PER_LEVEL: 1,
@@ -251,7 +251,7 @@ const UPGRADES = [
   { id: 'third',     name: 'Third rescue', chips: 4,
     blurb: 'A run may take three rescues instead of two. They cost a quarter of the pot, then a half, then three quarters.' },
   { id: 'pockets',   name: 'Deep pockets', chips: 4,
-    blurb: 'A dead board keeps 45% of the pot instead of a quarter.' },
+    blurb: 'A dead board keeps 45% of the pot instead of a quarter, at the same multiplier.' },
   { id: 'headstart', name: 'Head start',   chips: 4,
     blurb: 'Level 1 pays at the level 2 multiplier, and every level after keeps the lead.' },
   { id: 'steady',    name: 'Steady climb', chips: 5,

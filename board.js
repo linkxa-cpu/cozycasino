@@ -737,8 +737,10 @@ function offerRescue() {
   const cost = rescueCost();
   const rb = document.getElementById('rescue');
   const cb = document.getElementById('cashout');
+  const walkPay = Math.round(pot * upDeathKeep() * potMult(level));
   const tail = 'Level ' + level + ' · the pot holds $' + pot.toLocaleString() +
-    '. A rescue is the only way to keep more than ' + Math.round(upDeathKeep() * 100) + '% of it now.';
+    '. Walking away banks ' + Math.round(upDeathKeep() * 100) + '% of it at ×' + potMult(level).toFixed(2) +
+    ', which is $' + walkPay.toLocaleString() + '.';
   if (canRescue()) {
     document.getElementById('ovt').textContent = 'STUCK';
     document.getElementById('ovp').textContent =
@@ -753,7 +755,7 @@ function offerRescue() {
       (rescues >= upRescueMax()
         ? 'No move you can see, and this run has taken all ' + upRescueMax() + ' of its rescues. '
         : 'No move you can see, and the pot cannot cover another rescue. ') +
-      'Walk away and ' + Math.round(upDeathKeep() * 100) + '% of the pot banks. ' + tail;
+      'Walking away is the way out. ' + tail;
     rb.style.display = 'none';
   }
   // NO cash-out here. Offering the full multiplier on a dead board made
@@ -807,12 +809,25 @@ function cashOut() {
   setPhase('over');
 }
 
-// Letting a dead board go: a quarter of the pot, and no multiplier. That gap --
-// between a quarter flat and the whole thing multiplied -- is the entire reason
-// to stop while you are ahead.
+// Letting a dead board go: a quarter of the pot, multiplied. That gap -- between
+// a quarter and the whole thing, both at the same multiplier -- is the reason to
+// stop while you are ahead. It used to be a quarter FLAT, and the multiplier was
+// the part you forfeited, which made the gap so wide that taking a rescue was
+// right every single time and declining one cost 92% of the pot's worth.
+// A dead board keeps a share of the pot, AND the multiplier applies to it.
+//
+// It used to be a flat share with no multiplier, and measurement showed what
+// that cost: at level 10 walking away threw away 92% of what the pot was
+// worth, which made taking a rescue right in 100% of 499 stuck boards, by a
+// factor of 12.8. A choice with one answer is not a choice, and this one
+// punished the player who answered it by feel rather than by arithmetic --
+// exactly the shape this game exists not to have.
+//
+// Multiplied, a dead board still costs three quarters of the pot, so the risk
+// in the run loop is real. It is simply no longer a cliff.
 function walkAway() {
   if (gameOver) return;
-  const kept = Math.round(pot * upDeathKeep());
+  const kept = Math.round(pot * upDeathKeep() * potMult(level));
   const held = pot;
   gameOver = true;
   bankEarn(kept);
@@ -820,9 +835,10 @@ function walkAway() {
   runSnap();
   document.getElementById('ovt').textContent = 'RUN OVER';
   document.getElementById('ovp').textContent =
-    'The pot held $' + held.toLocaleString() + '. ' + Math.round(upDeathKeep()*100) + '% of it, $' + kept.toLocaleString() +
-    ', goes to the wallet — the multiplier only pays if you choose to stop. ' +
-    'Nothing you had already banked was ever at risk. A new run is free.';
+    'The pot held $' + held.toLocaleString() + '. ' + Math.round(upDeathKeep()*100) + '% of it at ×' +
+    potMult(level).toFixed(2) + ' for reaching level ' + level + ' — $' + kept.toLocaleString() +
+    ' — goes to the wallet. Stopping while you were ahead would have paid the whole pot at that ' +
+    'multiplier. Nothing you had already banked was ever at risk. A new run is free.';
   document.getElementById('rescue').style.display = 'none';
   document.getElementById('cashout').style.display = 'none';
   document.getElementById('walk').style.display = 'none';
