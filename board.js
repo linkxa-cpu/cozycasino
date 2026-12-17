@@ -350,6 +350,17 @@ function afterSwap() {
   const t = board[swapA]; board[swapA] = board[swapB]; board[swapB] = t;
   const pa = board[swapA], pb = board[swapB];
 
+  // Three 7s in a line is the biggest thing that happens on this board, and
+  // the ordinary 7 rule was stealing it. Swapping a 7 into place to COMPLETE a
+  // line fired that one 7 as a spin and left the other two standing, so the
+  // super power could only ever go off when a cascade happened to finish the
+  // line by itself -- sevenLine() was consulted in endChain() and nowhere
+  // else, which a swap never reaches. Checked here and first, for exactly the
+  // reason the Double cross is checked before stacking: whatever the player
+  // deliberately built has to be read before the generic rule gets to it.
+  const line7 = sevenLine();
+  if (line7) { fireSevenRow(line7); return; }
+
   // Two Doubles that end up together cross their lanes: one clears the row, the
   // other the column, centred on the cell the player dragged to. This covers
   // both swapping two adjacent Doubles directly and stepping a Double into the

@@ -49,7 +49,8 @@ eval(src + `
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
   hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
-  setPhase, newRun, newSpec, pocketTap, canLift, canPlace,
+  setPhase, newRun, newSpec, pocketTap, canLift, canPlace, afterSwap, sevenLine,
+  set swapA(v){swapA=v}, set swapB(v){swapB=v},
   get pocket(){return pocket}, set pocket(v){pocket=v},
   get armed(){return armed}, set armed(v){armed=v},
   set gameOver(v){gameOver=v},
@@ -1117,6 +1118,46 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   G.pocket = 'seven';
   G.newRun();
   t('a new run empties the pocket', G.pocket, null);
+}
+
+
+/* ---------- three 7s, completed by a swap ---------- */
+{
+  const { CFG, newSym, newSpec, idx, counts, afterSwap, sevenLine } = G;
+  const clean = () => { const b = []; for (let i = 0; i < N; i++) b[i] = newSym(i % CFG.SYMS); G.board = b;
+                        G.covers = new Array(N).fill(0); };
+
+  // Two 7s stacked, and a third sitting beside the gap below them. Swapping it
+  // in completes a vertical line of three. Reported from a real playtest: it
+  // fired one 7 as an ordinary spin and left the other two on the board.
+  clean();
+  const a = idx(4, 1), b2 = idx(4, 2), gap = idx(4, 3), src = idx(5, 3);
+  G.board[a] = newSpec('seven'); G.board[b2] = newSpec('seven');
+  G.board[src] = newSpec('seven');
+  t('no line before the swap', sevenLine(), null);
+
+  const before = counts.sevenRow;
+  G.setPhase('swap'); G.gameOver = false;
+  G.swapA = src; G.swapB = gap;
+  afterSwap();
+  t('completing a line of three 7s by swapping fires the super power',
+    counts.sevenRow - before, 1);
+
+  // and horizontally, which was never broken but is worth pinning
+  clean();
+  const h = [idx(1, 5), idx(2, 5), idx(4, 5)];
+  G.board[h[0]] = newSpec('seven'); G.board[h[1]] = newSpec('seven');
+  G.board[h[2]] = newSpec('seven');
+  const before2 = counts.sevenRow;
+  G.setPhase('swap');
+  G.swapA = h[2]; G.swapB = idx(3, 5);
+  afterSwap();
+  t('and the same sideways', counts.sevenRow - before2, 1);
+
+  // two 7s alone must still be an ordinary pair, not a super power
+  clean();
+  G.board[idx(0, 0)] = newSpec('seven'); G.board[idx(0, 1)] = newSpec('seven');
+  t('two 7s in a line are not three', sevenLine(), null);
 }
 
 
