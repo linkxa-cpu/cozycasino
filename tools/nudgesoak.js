@@ -11,8 +11,8 @@ let CLOCK = 0;
 global.performance = { now: () => CLOCK };
 eval(FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n') + `
 ;global.__g = { frame, tryMove, findMoves, hasVisibleMove, newRun, closeOver, setPhase,
-  cashValue, swapLegal, colOf, rowOf, idx, hasCharge, spendCharge, BANK, CFG,
-  get phase(){return phase}, get level(){return level}, get gameOver(){return gameOver},
+  cashValue, upDeathKeep, swapLegal, colOf, rowOf, idx, hasCharge, spendCharge, BANK, CFG,
+  get phase(){return phase}, get level(){return level}, get pot(){return pot}, get gameOver(){return gameOver},
   set gameOver(v){gameOver=v}, get board(){return board} };`);
 const G = global.__g, { COLS, ROWS } = G.CFG, N = COLS * ROWS;
 const settle = () => { let n = 0; while (G.phase !== 'idle' && G.phase !== 'over' && n++ < 4000) { CLOCK += 50; G.frame(CLOCK); } };
@@ -49,7 +49,8 @@ function run(useNudge) {
     const m = all[(Math.random() * all.length) | 0];
     G.tryMove(m[0], m[1]); moves++; settle();
   }
-  return { level: G.level, cash: G.cashValue() };
+  // banked for real: this bot dies, and a dead board pays the flat share
+  return { level: G.level, cash: Math.round(G.pot * G.upDeathKeep()) };
 }
 
 const med = a => { const s = [...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };

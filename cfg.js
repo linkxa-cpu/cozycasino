@@ -270,6 +270,15 @@ const UPGRADES = [
   // you simply lost nothing.
   { id: 'nudge',     name: 'Nudge',        chips: 3, ability: true,
     blurb: 'Once a level, swap any two tiles side by side even if it makes no match \u2014 for setting a piece up where you want it. Not for saving a dead board; that is what a rescue is.' },
+  // The ability the combo measurement asked for. Two detonating specials are
+  // adjacent in 0.13% of idle moments -- one moment in 770 -- and the cause is
+  // structural: a special fires the instant it is swapped with anything, so
+  // there is no way to walk one toward another. Moving it IS firing it.
+  //
+  // The pocket is that way. Lift a special off the board, put it back where you
+  // want it. It does not add power; it adds the thing the player could not do.
+  { id: 'pocket',    name: 'Pocket',       chips: 5, ability: true,
+    blurb: 'Once a level, lift any special off the board and keep it. Put it back on an empty tile whenever you like, even levels later \u2014 which is the only way to bring two specials together on purpose.' },
   // A slot unlock, not a board one: it is a permanent capability rather than
   // something carried into a run, so it never takes a loadout slot.
   { id: 'builder',   name: 'Build your own strip', chips: 6, scope: 'slot',
@@ -292,10 +301,16 @@ let loadout = [];                        // the ids active in THIS run
 // Abilities are the upgrades you press rather than own. One charge each per
 // level; `abilitySpent` holds the ids used on the CURRENT level only.
 let abilitySpent = [];
+// What the pocket is holding: a piece kind, or null. Survives levels inside a
+// run on purpose -- the charge buys the LIFT, and holding costs nothing.
+let pocket = null;
 const isAbility   = u => !!u.ability;
 const hasCharge   = id => hasUp(id) && abilitySpent.indexOf(id) < 0;
 const spendCharge = id => { if (abilitySpent.indexOf(id) < 0) abilitySpent.push(id); };
 const refillAbilities = () => { abilitySpent = []; };
+// a lift is what the charge pays for, so a pocket already full needs none
+const canLift  = () => hasCharge('pocket') && pocket === null;
+const canPlace = () => hasUp('pocket') && pocket !== null;
 const hasUp = id => loadout.indexOf(id) >= 0;
 
 const upCoversStart = () => hasUp('light')     ? 1    : CFG.COVERS_START;

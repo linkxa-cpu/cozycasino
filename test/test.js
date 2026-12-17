@@ -49,7 +49,9 @@ eval(src + `
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
   hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
-  setPhase, newRun,
+  setPhase, newRun, newSpec, pocketTap, canLift, canPlace,
+  get pocket(){return pocket}, set pocket(v){pocket=v},
+  get armed(){return armed}, set armed(v){armed=v},
   set gameOver(v){gameOver=v},
   get swapRevert(){return swapRevert},
   get abilitySpent(){return abilitySpent}, set abilitySpent(v){abilitySpent=v},
@@ -1056,6 +1058,65 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   BANK.owned = []; BANK.loadout = [];
   G.newRun();
   t('an ability you do not carry has no charge', hasCharge('nudge'), false);
+}
+
+
+/* ---------- the pocket ---------- */
+{
+  const { CFG, newSym, newSpec, idx, pocketTap, canLift, canPlace,
+          refillAbilities, BANK, hasCharge } = G;
+  BANK.owned = ['pocket']; BANK.loadout = ['pocket'];
+  G.newRun();
+  G.covers = new Array(N).fill(0);
+  for (let i = 0; i < N; i++) G.board[i] = newSym(i % CFG.SYMS);
+
+  t('a new run starts with an empty pocket', G.pocket, null);
+  t('and a lift available', canLift(), true);
+  t('but nothing to place', canPlace(), false);
+
+  // lifting an ordinary tile does nothing at all
+  const plain = idx(1, 1);
+  G.armed = 'pocket'; pocketTap(plain);
+  t('an ordinary tile cannot be lifted', G.pocket, null);
+  t('and the charge is not spent for trying', hasCharge('pocket'), true);
+
+  // lifting a special
+  const at = idx(3, 3);
+  G.board[at] = newSpec('bar2');
+  G.armed = 'pocket'; pocketTap(at);
+  t('a special goes into the pocket', G.pocket, 'bar2');
+  t('and leaves an ordinary tile behind', G.board[at].kind, 'sym');
+  t('the lift spends the charge', hasCharge('pocket'), false);
+  t('and disarms, so the next tap is a normal move', G.armed, null);
+
+  // holding it, a second lift is not offered even with a charge
+  refillAbilities();
+  t('a full pocket cannot lift again', canLift(), false);
+  t('but it can always place', canPlace(), true);
+
+  // placing onto a special is refused rather than destroying it
+  const occupied = idx(5, 5);
+  G.board[occupied] = newSpec('bomb');
+  G.armed = 'pocket'; pocketTap(occupied);
+  t('placing onto another special is refused', G.pocket, 'bar2');
+  t('and the piece already there survives', G.board[occupied].kind, 'bomb');
+
+  // placing on an ordinary tile
+  const dest = idx(6, 2);
+  G.armed = 'pocket'; pocketTap(dest);
+  t('placing puts the special back', G.board[dest].kind, 'bar2');
+  t('and empties the pocket', G.pocket, null);
+
+  // a covered tile is out of bounds both ways
+  G.board[idx(0, 0)] = newSpec('bar3');
+  G.covers[idx(0, 0)] = 2;
+  G.armed = 'pocket'; pocketTap(idx(0, 0));
+  t('a special under a cover cannot be lifted', G.pocket, null);
+
+  // and the pocket does not survive into a new run
+  G.pocket = 'seven';
+  G.newRun();
+  t('a new run empties the pocket', G.pocket, null);
 }
 
 

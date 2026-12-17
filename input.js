@@ -27,26 +27,60 @@ function syncAbilities() {
     const u = upgradeById(id);
     if (!u || !isAbility(u)) continue;
     const b = document.createElement('button');
-    const live = hasCharge(id);
+    const live = id === 'pocket' ? (canLift() || canPlace()) : hasCharge(id);
     // The label never changes length: a longer one wraps the tools row onto a
     // second line the moment you arm it, which moves the board mid-run. The
     // gold state says it is armed and the message line says what to do.
-    b.textContent = u.name;
+    b.textContent = u.name + (id === 'pocket' && pocket ? ' \u25cf' : '');
     b.disabled = !live;
     b.className = armed === id ? 'armed' : '';
     b.setAttribute('aria-pressed', String(armed === id));
     if (!live) b.setAttribute('aria-label', u.name + ', used for this level');
     b.addEventListener('click', () => {
       initAudio();
-      if (!hasCharge(id) || gameOver || phase !== 'idle') return;
+      if (gameOver || phase !== 'idle') return;
+      if (id === 'pocket' ? !(canLift() || canPlace()) : !hasCharge(id)) return;
       armed = armed === id ? null : id;
       sel = null;
-      say(armed ? 'Pick two tiles side by side \u2014 they will swap whether or not it matches.'
-                : 'Nudge put away. It is still yours this level.');
+      if (!armed) say('Put away. Still yours this level.');
+      else if (id === 'pocket') say(pocket
+        ? 'Tap an empty tile to put the ' + SPECIAL_NAME(pocket) + ' back.'
+        : 'Tap a special to lift it off the board and keep it.');
+      else say('Pick two tiles side by side \u2014 they will swap whether or not it matches.');
       syncAbilities();
     });
     host.appendChild(b);
   }
+}
+
+const SPECIAL_NAME = kind => {
+  const names = { bar1: 'Single BAR', bar2: 'Double BAR', bar3: 'Triple BAR',
+                  bomb: 'bomb', seven: 'Lucky 7', triple7: '777' };
+  return names[kind] || 'special';
+};
+
+// One tap, not two: lift what is under the finger, or put back what is held.
+// Placing never detonates -- the pocket moves a piece, it does not fire it, and
+// the swap the player makes afterwards is what sets anything off.
+function pocketTap(i) {
+  if (covers[i] > 0) { refuseCover(i); return; }
+  const p = board[i];
+  if (pocket === null) {
+    if (!p || p.kind === 'sym') { say('That is an ordinary tile. Tap a special to lift it.'); return; }
+    pocket = p.kind;
+    board[i] = newSym(); board[i].sc = .2;
+    spendCharge('pocket');
+    armed = null;
+    say('Picked up the ' + SPECIAL_NAME(pocket) + '. Put it back wherever you like.');
+    SFX.swap();
+  } else {
+    if (p && p.kind !== 'sym') { say('Something is already there. Pick an ordinary tile.'); return; }
+    board[i] = newSpec(pocket); board[i].sc = .2;
+    say('The ' + SPECIAL_NAME(pocket) + ' is back on the board.');
+    pocket = null; armed = null;
+    SFX.made('bar2');
+  }
+  syncAbilities();
 }
 
 // A nudge is spent only once the swap actually happens, so arming it and
@@ -66,6 +100,7 @@ cv.addEventListener('pointerdown', ev => {
   if (phase === 'spin') { stopReel(colOf(i)); return; }
   if (phase !== 'idle' || gameOver) return;
   downCell = i; downXY = { x: ev.clientX, y: ev.clientY }; dragged = false;
+  if (armed === 'pocket') { pocketTap(i); downCell = -1; return; }
   if (covers[i] > 0) { sel = null; refuseCover(i); return; }
   if (sel !== null && adjacent(sel, i)) {
     const a = sel; sel = null; const forced = spendArmed();

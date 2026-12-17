@@ -306,7 +306,7 @@ function newRun() {
   board = new Array(NCELL).fill(null);
   covers = new Array(NCELL).fill(0);
   score = 0; level = 1; levelFloor = 0; levelReq = levelReqFor(1);
-  refillAbilities();
+  refillAbilities(); pocket = null;
   if (typeof syncAbilities === 'function') { armed = null; syncAbilities(); }
   pot = 0; rescues = 0;
   cascade = 0; sel = null; pivot = null; spin = null; gameOver = false;
