@@ -222,9 +222,15 @@ FP[2] = (g, u) => {                      // four-leaf clover
   g.stroke();
   for (const ang of [Math.PI * .25, Math.PI * .75, Math.PI * 1.25, Math.PI * 1.75]) {
     g.save();
-    g.translate(Math.cos(ang) * u * .215, Math.sin(ang) * u * .215 - u * .085);
+    // Measured again after the detail went on: the four leaves overlapped each
+    // other by 43% of a leaf, which is what made it look crowded rather than
+    // four-leafed. Pushing the centres out and shrinking the leaf a little
+    // drops that to about 20% AND reaches further than before -- the symbol
+    // gets bigger and less cluttered at the same time, which is not the
+    // trade-off it looked like.
+    g.translate(Math.cos(ang) * u * .265, Math.sin(ang) * u * .265 - u * .070);
     g.rotate(ang + Math.PI / 2);
-    const R = u * .265;
+    const R = u * .235;
     const lg = g.createRadialGradient(0, -R * .35, R * .1, 0, 0, R);
     lg.addColorStop(0, '#6fd47f'); lg.addColorStop(1, '#2f9442');
     g.fillStyle = lg;
