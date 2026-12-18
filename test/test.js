@@ -73,6 +73,7 @@ eval(src + `
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
   UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt, SCREENS,
+  boxBuy, boxDraw, boxShapeToday, get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
   slotTableFor, slotDensValid, slotStripFrom, slotHitOf, slotApplyDens,
   musHz, SONGS, musForScreen,
   SLOT_DEFAULT_DENS, SLOT_WEIGHT, SLOT_KEYS, SLOT_MAXD, SLOT_STOPS, SLOT_RTP_CEIL,
@@ -1424,6 +1425,50 @@ console.log('\n-- the floor --');
   t('each has its own buy button',      (html.match(/tbtn buychip/g) || []).length, 2);
   t('bound by class, not by id',        /getElementById\('buychip'\)/.test(
     fs.readFileSync(__dirname + '/../boot.js', 'utf8')), false);
+}
+
+
+/* --- the pull-tab box --- */
+console.log('\n-- the pull-tab box, and the 143% it would have paid --');
+{
+  const B = G.CFG.PULLBOX;
+  const pool = s => s.counts.reduce((a, n, i) => a + n * B.tiers[i], 0);
+  // Every shape holds the same money. A box that pays more on some days is
+  // a reason to wait for those days, which is the FOMO the doc ruled out.
+  const pools = B.shapes.map(pool);
+  t('every shape holds the same prize money', new Set(pools).size, 1);
+  t('and that is exactly 94%            ', (100 * pools[0] / B.price).toFixed(2), '94.00');
+  // The top prize is in every box for the same reason.
+  t('the top prize never varies         ',
+    B.shapes.every(s => s.counts[0] === B.shapes[0].counts[0]), true);
+  t('...and there is always one of it   ', B.shapes.every(s => s.counts[0] >= 1), true);
+  // The shapes must actually differ, or the rotation is decoration.
+  t('the shapes really do differ        ',
+    new Set(B.shapes.map(s => s.counts.join(','))).size, B.shapes.length);
+  t('winners never exceed the tabs      ',
+    B.shapes.every(s => s.counts.reduce((a, b) => a + b, 0) <= B.tabs), true);
+
+  // The whole reason the box is bought whole: measured in tools/pulltab,
+  // a box you can see into AND walk away from pays 143% of what goes in.
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  t('a tab is not priced on its own     ', /data-sckind="tab"[^<]*\$100/.test(html), false);
+
+  // Draw the whole box: it must hand back exactly what it holds, every time.
+  G.BANK.wallet = 1e7; G.BANK.cash = 1e7;
+  let bad = 0, drawsOff = 0;
+  for (let run = 0; run < 400; run++) {
+    G.boxBuy();
+    if (!G.pullbox) { bad++; continue; }
+    const want = pool(B.shapes[G.pullbox.shape]);
+    let got = 0, n = 0;
+    while (G.pullbox.remain > 0) { got += G.boxDraw(); n++; }
+    if (got !== want) bad++;
+    if (n !== B.tabs) drawsOff++;
+    G.pullbox = null;
+  }
+  t('a whole box pays exactly what it holds', bad, 0);
+  t('...over exactly as many tabs as it has', drawsOff, 0);
+  t('and an empty box draws nothing        ', G.boxDraw(), -1);
 }
 
 

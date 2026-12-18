@@ -32,6 +32,116 @@ let scType = 'card';
 let scPeel = [];        // how far each row's tab has been pulled, 0..1
 let scDrawing = false;
 
+/* ============================ the pull-tab box ============================ */
+/* You buy the BOX, not the tab. Opening a tab costs nothing once the box is
+   yours, which is the only arrangement that pays what it says: a player who
+   can see what is left AND decline a tab takes 143% out of 94% in, because
+   the tabs worth less than they cost stop being bought by anyone. Measured in
+   tools/pulltab/ before a line of this was written.
+
+   The box is drawn from without replacement and what is left is on the
+   screen, so it is the only cabinet with a memory. */
+
+let pullbox = null;            // { day, shape, left:[...], blanks, remain, opened, spent, won }
+const BOX_KEY = () => SAVE_KEY + '.box';
+
+// today's shape, the same for everyone, rotating. luckyHash is already the
+// project's date hash, so the two daily things agree about when a day turns.
+function boxShapeToday() {
+  return luckyHash('cozy-casino/box/' + luckyDay()) % CFG.PULLBOX.shapes.length;
+}
+
+function boxSave() {
+  try {
+    if (pullbox) localStorage.setItem(BOX_KEY(), JSON.stringify(pullbox));
+    else localStorage.removeItem(BOX_KEY());
+  } catch (e) { /* ignore */ }
+}
+function boxLoad() {
+  try {
+    const raw = localStorage.getItem(BOX_KEY());
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (!o || !Array.isArray(o.left) || o.left.length !== CFG.PULLBOX.tiers.length) return;
+    if (typeof o.remain !== 'number' || o.remain < 0 || o.remain > CFG.PULLBOX.tabs) return;
+    pullbox = o;
+  } catch (e) { /* ignore */ }
+}
+
+function boxBuy() {
+  initAudio();
+  if (pullbox && pullbox.remain > 0) return;          // finish the one you have
+  const B = CFG.PULLBOX;
+  houseStake(B.price);
+  if (BANK.wallet < B.price) {
+    scSay('Not enough in the wallet for a box.',
+          'A box is $' + B.price.toLocaleString() + '. The board is always free.');
+    return;
+  }
+  bankSpend(B.price);
+  const sh = boxShapeToday(), counts = B.shapes[sh].counts;
+  const winners = counts.reduce((a, b) => a + b, 0);
+  pullbox = { day: luckyDay(), shape: sh, left: counts.slice(),
+              blanks: B.tabs - winners, remain: B.tabs, opened: 0,
+              spent: B.price, won: 0 };
+  boxSave(); syncBar(); SFX.coins(1);
+  scSay('Box opened. ' + B.tabs + ' tabs.',
+        'Everything in it is listed below. Opening a tab costs nothing.');
+  boxRender();
+}
+
+// Draw one tab, without replacement. Returns the prize in dollars.
+function boxDraw() {
+  const B = CFG.PULLBOX;
+  if (!pullbox || pullbox.remain <= 0) return -1;
+  let pick = Math.floor(Math.random() * pullbox.remain);
+  pullbox.remain--; pullbox.opened++;
+  if (pick < pullbox.blanks) { pullbox.blanks--; boxSave(); return 0; }
+  pick -= pullbox.blanks;
+  for (let t = 0; t < pullbox.left.length; t++) {
+    if (pick < pullbox.left[t]) { pullbox.left[t]--; boxSave(); return B.tiers[t]; }
+    pick -= pullbox.left[t];
+  }
+  boxSave(); return 0;
+}
+
+// What is left, which is the whole point of the cabinet.
+function boxRender() {
+  const host = document.getElementById('boxleft');
+  if (!host) return;
+  const B = CFG.PULLBOX;
+  const sh = B.shapes[pullbox ? pullbox.shape : boxShapeToday()];
+  let html = '<h3>' + (pullbox ? 'WHAT IS LEFT IN THE BOX' : "TODAY'S BOX") + '</h3>';
+  html += '<p class="boxshape">' + sh.name + ' \u2014 ' + B.tabs + ' tabs at $' +
+          B.price.toLocaleString() + ' the box. Every box holds $' +
+          sh.counts.reduce((a, n, i) => a + n * B.tiers[i], 0).toLocaleString() +
+          ' of prizes against the $' + B.price.toLocaleString() + ' it costs \u2014 a return of ' +
+          (100 * sh.counts.reduce((a, n, i) => a + n * B.tiers[i], 0) / B.price).toFixed(2) +
+          '%, and the same top prize in every one.</p><table class="boxtab">';
+  for (let t = 0; t < B.tiers.length; t++) {
+    const had = sh.counts[t], now = pullbox ? pullbox.left[t] : had;
+    html += '<tr' + (pullbox && now === 0 ? ' class="gone"' : '') + '><td>$' +
+            B.tiers[t].toLocaleString() + '</td><td>' + now + ' of ' + had + '</td></tr>';
+  }
+  html += '</table>';
+  if (pullbox) {
+    const worth = pullbox.remain
+      ? Math.round(pullbox.left.reduce((a, n, i) => a + n * B.tiers[i], 0) / pullbox.remain)
+      : 0;
+    html += '<p class="boxshape">' + pullbox.remain + ' of ' + B.tabs +
+            ' tabs unopened. What is left works out at $' + worth.toLocaleString() +
+            ' a tab. You have taken $' + pullbox.won.toLocaleString() +
+            ' out of a $' + pullbox.spent.toLocaleString() + ' box.</p>';
+  }
+  host.innerHTML = html;
+  const nb = document.getElementById('scnew');
+  if (nb && scType === 'tab') {
+    const live = pullbox && pullbox.remain > 0;
+    nb.textContent = live ? 'Open a tab \u2014 ' + pullbox.remain + ' left'
+                          : 'Buy a box \u2014 $' + B.price.toLocaleString();
+  }
+}
+
 /* ---- the outcome, decided first ---- */
 function scPickPrize(kind) {
   const table = CFG.SCRATCH[kind].prizes;
@@ -44,14 +154,19 @@ function scPickPrize(kind) {
 }
 
 /* ---- the layout, made to agree with it ---- */
-function scLayout(kind, mult) {
+function scLayout(kind, mult, sym) {
   const n = CFG.SCRATCH[kind].cells, S = CFG.SYMS;
   const counts = a => { const c = new Array(S).fill(0); for (const x of a) c[x]++; return c; };
   if (mult > 0) {
     // the winning symbol is the one whose rank matches the prize, so the
     // ladder on the card reads the same way as the table in the panel
     const table = CFG.SCRATCH[kind].prizes;
-    const sym = Math.min(S - 1, table.findIndex(p => p[0] === mult));
+    // A box tab names its symbol outright, because its prize comes from the
+    // box rather than from this table. Everything else works off the table,
+    // so the ladder on the card reads the same way as the panel beside it.
+    const win = (sym === undefined || sym < 0)
+      ? Math.min(S - 1, table.findIndex(p => p[0] === mult))
+      : Math.min(S - 1, sym);
     for (let tries = 0; tries < 400; tries++) {
       const cells = new Array(n).fill(-1);
       const spots = [];
@@ -59,14 +174,14 @@ function scLayout(kind, mult) {
         const i = rnd(n);
         if (spots.indexOf(i) < 0) spots.push(i);
       }
-      for (const i of spots) cells[i] = sym;
+      for (const i of spots) cells[i] = win;
       for (let i = 0; i < n; i++) if (cells[i] < 0) {
-        let s; do { s = rnd(S); } while (s === sym);
+        let s; do { s = rnd(S); } while (s === win);
         cells[i] = s;
       }
       const c = counts(cells);
       // exactly one symbol may reach three, and it must be the winner
-      if (c[sym] === 3 && c.every((v, k) => k === sym || v < 3)) return cells;
+      if (c[win] === 3 && c.every((v, k) => k === win || v < 3)) return cells;
     }
   }
   // a losing card: uniform among the layouts that do not win. No seeding.
@@ -86,8 +201,39 @@ function scLayout(kind, mult) {
   return cells;
 }
 
+// One tab out of the box you already own. The prize is drawn here, without
+// replacement, which is the same thing as having shuffled the box when you
+// bought it -- and it keeps the counter on screen honest move by move.
+function scOpenTab() {
+  const B = CFG.PULLBOX;
+  const won = boxDraw();
+  if (won < 0) return;
+  scArmed = 0; scPeel = new Array(CFG.SCRATCH.tab.cells).fill(0);
+  const tier = B.tiers.indexOf(won);
+  scratch = {
+    kind: 'tab', mult: 0, won: won, fromBox: true,
+    cells: scLayout('tab', won > 0 ? tier + 1 : 0, tier),
+    shown: new Array(CFG.SCRATCH.tab.cells).fill(true),
+    done: false, paid: false
+  };
+  SFX.chip && SFX.chip();
+  scBuildFoil(); scRender(); boxRender();
+  scSay('Tab ' + pullbox.opened + ' of ' + B.tabs + '.',
+        'Drag each strip right, or use Uncover it all. Fixed when the box opened.');
+  cabSave();
+}
+
 function scBuy() {
   initAudio();
+  // A pull tab is no longer bought one at a time: you buy the box, and
+  // opening a tab out of it costs nothing. The button does whichever of the
+  // two you need.
+  if (scType === 'tab') {
+    if (!pullbox || pullbox.remain <= 0) { boxBuy(); return; }
+    if (scratch && !scratch.done) return;      // finish the tab in your hand
+    scOpenTab();
+    return;
+  }
   const spec = CFG.SCRATCH[scType];
   if (scratch && !scratch.done && !scArmed) {   // same two-tap guard as the other cabinets
     scArmed = 1; scRender();
@@ -114,9 +260,9 @@ function scBuy() {
   scBuildFoil();
   scRender();
   scSay(scType === 'tab' ? 'Card bought. Pull the tabs.' : 'Card bought. Scratch it.',
-        (scType === 'tab' ? 'Drag each tab to the right, or use Uncover it all. '
-                          : 'Drag across the panels, or use Uncover it all. ') +
-        'Nothing you do here changes what the card says — it was decided when you bought it.');
+        (scType === 'tab' ? 'Drag each strip right, or use Uncover it all. '
+                          : 'Drag the panels, or use Uncover it all. ') +
+        'What it says was fixed when you bought it.');
   cabSave();
 }
 
@@ -359,18 +505,25 @@ function scSettle() {
   scratch.done = true;
   if (!scratch.paid && scratch.won > 0) { bankEarn(scratch.won); scratch.paid = true; }
   const spec = CFG.SCRATCH[scratch.kind];
-  const net = scratch.won - spec.price;
+  // A tab out of a box cost nothing to open -- the box was the purchase -- so
+  // its net is simply what it paid. Charging it again would be charging twice.
+  const net = scratch.fromBox ? scratch.won : scratch.won - spec.price;
+  if (scratch.fromBox) { if (pullbox) { pullbox.won += scratch.won; boxSave(); } boxRender(); }
   if (scratch.won === 0) {
     SFX.thud && SFX.thud();
-    scSay('No match on this one.', 'Three of a kind is the only thing that pays. The pairs on the card mean nothing — nine squares and six symbols cannot avoid them.');
+    scSay('No match on this one.', scratch.fromBox
+      ? 'A blank tab. Everything listed below is still in the box.'
+      : 'Only three of a kind pays. Nine squares and six symbols cannot avoid pairs.');
   } else if (net > 0) {
     SFX.jackpot && SFX.jackpot();
-    scSay('$' + scratch.won.toLocaleString() + ' — three of a kind.',
-          'That is $' + net.toLocaleString() + ' more than the card cost.');
+    scSay('$' + scratch.won.toLocaleString() + ' \u2014 three of a kind.',
+          scratch.fromBox
+            ? 'Straight to the wallet \u2014 opening a tab costs nothing, the box was the purchase.'
+            : 'That is $' + net.toLocaleString() + ' more than the card cost.');
   } else {
     SFX.coins && SFX.coins(0);
     scSay('$' + scratch.won.toLocaleString() + ' back — three of a kind.',
-          'Exactly what the card cost, so this one is a wash rather than a win. It is paid in grey for that reason.');
+          'Exactly what the card cost — a wash, not a win, and paid in grey for that reason.');
   }
   scratch.net = net;
   scRender(); syncBar(); cabSave();
@@ -415,9 +568,20 @@ function scRender() {
   }
   // the buttons
   const nb = document.getElementById('scnew');
-  if (nb) nb.textContent = scArmed ? 'Tap again to bin it'
-    : (live && !scratch.done) ? 'Throw this card away'
-    : 'Buy a ' + spec.name.toLowerCase() + ' — $' + spec.price.toLocaleString();
+  // The tab's button is the box's, and boxRender owns its wording: a tab is
+  // not bought one at a time any more, and it is never thrown away -- it came
+  // out of a box that is already paid for.
+  if (nb && scType === 'tab') {
+    nb.textContent = (live && !scratch.done) ? 'Finish this tab first'
+      : (pullbox && pullbox.remain > 0) ? 'Open a tab \u2014 ' + pullbox.remain + ' left'
+      : 'Buy a box \u2014 $' + CFG.PULLBOX.price.toLocaleString();
+    nb.disabled = !!(live && !scratch.done);
+  } else if (nb) {
+    nb.disabled = false;
+    nb.textContent = scArmed ? 'Tap again to bin it'
+      : (live && !scratch.done) ? 'Throw this card away'
+      : 'Buy a ' + spec.name.toLowerCase() + ' \u2014 $' + spec.price.toLocaleString();
+  }
   const rb = document.getElementById('screveal');
   if (rb) rb.disabled = !(live && !scratch.done);
   for (const b of document.querySelectorAll('#sckind button'))
@@ -434,6 +598,13 @@ function scSay(head, detail) {
 
 /* ---- the panel: the whole table, and the odds, before you buy ---- */
 function scBuildPanel() {
+  // the two cabinets publish different things: the card publishes a chance
+  // table, the box publishes its actual contents
+  const cardPanel = document.getElementById('scpanel');
+  const boxPanel  = document.getElementById('boxleft');
+  if (cardPanel) cardPanel.style.display = scType === 'tab' ? 'none' : '';
+  if (boxPanel)  boxPanel.style.display  = scType === 'tab' ? '' : 'none';
+  if (scType === 'tab') { boxRender(); return; }
   const t = document.getElementById('sctable');
   if (!t) return;
   const spec = CFG.SCRATCH[scType];
@@ -473,10 +644,20 @@ function scBuildPanel() {
 function scSetKind(k) {
   if (!CFG.SCRATCH[k]) return;
   if (scratch && !scratch.done) { scSay('Finish or bin this card first.', ''); return; }
-  scType = k; scratch = null; scArmed = 0; scPeel = 0;
+  scType = k; scratch = null; scArmed = 0;
+  scPeel = new Array(CFG.SCRATCH[k].cells).fill(0);
   scBuildPanel(); scRender(); scBuildFoil();
   const f = document.getElementById('scfoil');
   if (f) f.getContext('2d').clearRect(0, 0, f.width, f.height);
-  scSay('Ready when you are.', CFG.SCRATCH[k].name + ', $' + CFG.SCRATCH[k].price.toLocaleString() + ' a card.');
+  if (k === 'tab') {
+    boxRender();
+    scSay('Ready when you are.',
+          pullbox && pullbox.remain > 0
+            ? pullbox.remain + ' tabs still in the box. Opening one costs nothing.'
+            : 'A box is $' + CFG.PULLBOX.price.toLocaleString() + ' for ' +
+              CFG.PULLBOX.tabs + ' tabs. What is in it is listed below.');
+  } else {
+    scSay('Ready when you are.', CFG.SCRATCH[k].name + ', $' + CFG.SCRATCH[k].price.toLocaleString() + ' a card.');
+  }
   cabSave();
 }

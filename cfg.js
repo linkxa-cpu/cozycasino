@@ -184,8 +184,32 @@ const CFG = {
     },
     tab: {
       name: 'Pull tab', price: 100, cells: 3, cols: 1,   // three rows, each its own tab
+      // A tab's prize comes from the BOX, not from this table. The table is
+      // kept only so the three-window layout can be built the same way the
+      // scratch card builds its own; PULLBOX below is what actually pays.
       prizes: [[1, .15], [3, .07], [10, .018], [50, .005], [250, .0006]]
     }
+  },
+
+  // ---- the pull-tab box ----
+  // Measured before it was built: a box you can see into AND walk away from
+  // pays 143%, because the tabs worth less than they cost are then never
+  // bought by anyone. In a bar the other customers buy them. Here there is
+  // nobody else, so the commitment has to be real -- you buy the BOX, and
+  // opening its tabs costs nothing after that. Then the return is exactly
+  // what the box holds, whatever order you open it in.
+  PULLBOX: {
+    price: 5000,
+    tabs: 50,
+    tiers: [2500, 500, 100],      // the prize ladder, the same in every box
+    // One shape a day, rotating. Every shape holds the same $4,700 and the
+    // same top prize: the doc is explicit that varying the top prize between
+    // boxes turns the rotation into FOMO. Only the spread moves.
+    shapes: [
+      { name: 'Few and fat',  counts: [1, 3,  7] },   // 11 winners
+      { name: 'Many and thin', counts: [1, 1, 17] },  // 19 winners
+      { name: 'Top heavy',    counts: [1, 4,  2] }    //  7 winners
+    ]
   },
   // scratched past this much and the rest is uncovered: nobody should have to
   // rub out every pixel to find out what they already know

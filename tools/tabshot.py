@@ -11,7 +11,9 @@ with sync_playwright() as p:
     pg.evaluate("""() => {
       BANK.cash=500000; BANK.wallet=500000; bankSave();
       theme.symbols='casino'; theme.palette='cardroom';
-      showScreen('scratch'); scSetKind('tab'); scBuy();
+      showScreen('scratch'); scSetKind('tab');
+      scBuy();            // buys the box
+      scBuy();            // opens one tab out of it
     }""")
     pg.wait_for_timeout(500); pg.screenshot(path='tab-1.png')
     rows=json.loads(pg.evaluate("() => JSON.stringify(scTabRows().map(b=>[Math.round(b.w),Math.round(b.h)]))"))

@@ -196,6 +196,10 @@ function cabRestore() {
 
 /* ============================ go ============================ */
 bankLoad();
+// The box is paid for up front, so unlike the one-shot cabinet restore it has
+// to persist properly and permanently -- a reload that lost a $5,000 box
+// would be the cabinet stealing from you.
+boxLoad();
 slotApplyDens(BANK.dens);   // a built strip is on before anything prices against it
 layout();
 if (!runRestore()) newRun();

@@ -65,6 +65,12 @@ button:active{transform:translateY(1px)}
    deep when the cabinets themselves are one and a half. It is two doors now,
    split the way the two things actually differ: LOOKS changes nothing but the
    look, UPGRADES changes how a run plays. */
+/* the box's contents, which is the only paytable it needs */
+.boxtab{width:100%;max-width:460px;border-collapse:collapse;font-size:18px;margin-top:4px}
+.boxtab td{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.09)}
+.boxtab td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--gold)}
+.boxtab tr.gone td{opacity:.42;text-decoration:line-through}
+.boxshape{margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.45}
 #shopgrid{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
 #shopgrid .cab{min-height:84px;align-items:center;justify-content:center;text-align:center}
 #shopgrid .cab b{flex-direction:column;gap:7px;font-size:19px}
@@ -410,17 +416,18 @@ button:active{transform:translateY(1px)}
   <div id="scres"><div id="scnet">Ready when you are.</div><div id="scdet">Scratch card, $500 a card.</div></div>
   <div id="sckind" class="ctl">
     <button data-sckind="card" aria-pressed="true">Scratch card &middot; $500</button>
-    <button data-sckind="tab" aria-pressed="false">Pull tab &middot; $100</button>
+    <button data-sckind="tab" aria-pressed="false">Pull tabs &middot; a box</button>
   </div>
   <div id="sccard"><canvas id="sccv"></canvas><canvas id="scfoil"></canvas></div>
   <button id="scnew">Buy a scratch card &mdash; $500</button>
   <button id="screveal" disabled>Uncover it all</button>
-  <div class="info">
+  <div class="info" id="scpanel">
     <h3>WHAT THIS CARD PAYS</h3>
     <table id="sctable"></table>
     <p id="scrtp"></p>
     <p id="scfair"></p>
   </div>
+  <div class="info" id="boxleft" style="display:none"></div>
 </div>
 
 <div id="diceScreen" class="screen">
@@ -529,7 +536,9 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #scfoil{touch-action:none;cursor:crosshair}
 #scnew,#screveal{width:100%;max-width:420px;min-height:52px;font-size:19px;font-weight:700;margin-bottom:8px}
 #screveal{font-weight:600}
-#scres{width:100%;max-width:620px;min-height:74px;flex:none;background:var(--panel);
+/* fixed, like the other two: a box that grows with its copy shifts every
+   control below it between one tap and the next */
+#scres{width:100%;max-width:620px;height:122px;overflow:hidden;flex:none;background:var(--panel);
   border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;margin-bottom:6px}
 #scnet{font-size:21px;font-weight:800;color:var(--ink)}
 #scnet.up{color:#8ee6a6}

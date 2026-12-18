@@ -1,4 +1,9 @@
-# THE BOX MUST NOT CHANGE HEIGHT. A message box that grows with its copy
+# THE BOX MUST NOT CHANGE HEIGHT.
+#
+# The lists below are written by hand and can drift from what the code really
+# says -- that has happened once already, and this harness passed while the
+# live string still overflowed. clip.py drives the actual app and is the
+# backstop; when the two disagree, clip.py is right. A message box that grows with its copy
 # shifts every control below it between one tap and the next -- the button
 # moves out from under your thumb. Both boxes are fixed height now; this
 # walks every message each cabinet can show and fails if one would overflow.
@@ -36,6 +41,17 @@ async def check(pg, screen, box, net, det, msgs):
     print(f"  {box}: {len(msgs)} messages, box {h0:.0f}px, {bad} overflow")
     return bad
 
+SC = [("Ready when you are.", "Scratch card, $500 a card."),
+      ("Ready when you are.", "A box is $5,000 for 50 tabs. What is in it is listed below."),
+      ("Card bought. Scratch it.", "Drag the panels, or use Uncover it all. What it says was fixed when you bought it."),
+      ("Box opened. 50 tabs.", "Everything in it is listed below. Opening a tab costs nothing."),
+      ("No match on this one.", "Only three of a kind pays. Nine squares and six symbols cannot avoid pairs."),
+      ("No match on this one.", "A blank tab. Everything listed below is still in the box."),
+      ("$2,500 \u2014 three of a kind.", "Straight to the wallet \u2014 opening a tab costs nothing, the box was the purchase."),
+      ("$500 back \u2014 three of a kind.", "Exactly what the card cost \u2014 a wash, not a win, and paid in grey for that reason."),
+      ("Tab 7 of 50.", "Drag each strip right, or use Uncover it all. Fixed when the box opened."),
+      ("Not enough in the wallet for a box.", "A box is $5,000. The board is always free.")]
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -43,6 +59,7 @@ async def main():
         await pg.goto("file:///home/claude/repo/index.html"); await pg.wait_for_timeout(500)
         bad  = await check(pg, 'bjScreen',   'bjres',   'bjnet',   'bjdet',   BJ)
         bad += await check(pg, 'slotScreen', 'slotres', 'slotnet', 'slotdet', SLOT)
+        bad += await check(pg, 'scScreen',   'scres',   'scnet',   'scdet',   SC)
         await b.close()
     print("MESSAGE BOXES:", "all fixed, nothing overflows" if not bad else f"{bad} OVERFLOW")
     sys.exit(1 if bad else 0)
