@@ -134,11 +134,10 @@ function syncBar() {
   document.getElementById('tbChips').textContent = Math.round(BANK.chips).toLocaleString();
   const fn = document.getElementById('floorNote');
   if (fn) fn.textContent = 'Earned across every session: $' + Math.round(BANK.earned).toLocaleString() + '.';
-  const cn = document.getElementById('chipnote');
-  if (cn) cn.textContent = 'A chip costs $' + CFG.CHIP_PRICE.toLocaleString() +
-    ' and sells back for the same $' + CFG.CHIP_PRICE.toLocaleString() +
-    ', so moving cash into chips never costs you anything. Everything in the shop ' +
-    'below is bought with them, and nothing is lost by holding them.';
+  // one chip line per shop screen, so you can buy a chip where you spend it
+  for (const cn of document.querySelectorAll('.chipnote'))
+    cn.textContent = 'A chip costs $' + CFG.CHIP_PRICE.toLocaleString() +
+      ' and sells back for the same, so holding chips never costs you anything.';
   // the floor quotes the machine as it stands, not as it shipped: a built
   // strip changes the number and the card must not go on claiming the old one
   const sc2 = document.getElementById('slotCab');
@@ -148,10 +147,11 @@ function syncBar() {
       CFG.SLOT_RTP_NOW.toFixed(2) + '% over time' + (BANK.dens ? ', on the strip you built.' : '.');
   }
   buildShop();
-  const bc = document.getElementById('buychip'), sc = document.getElementById('sellchip');
-  if (bc) {
+  for (const bc of document.querySelectorAll('.buychip')) {
     bc.textContent = 'Buy a chip \u2014 $' + CFG.CHIP_PRICE.toLocaleString();
     bc.disabled = BANK.wallet < CFG.CHIP_PRICE;
+  }
+  for (const sc of document.querySelectorAll('.sellchip')) {
     sc.textContent = 'Sell a chip \u2014 +$' + CFG.CHIP_PRICE.toLocaleString();
     sc.disabled = BANK.chips < 1;
   }
@@ -170,7 +170,8 @@ function buildShop() {
   if (typeof buildThemePickerRefresh === 'function' && document.getElementById('themePick'))
     buildThemePickerRefresh();
   const carried = BANK.loadout.length;
-  document.getElementById('shopnote').textContent =
+  const note = document.getElementById('shopnote');
+  if (note) note.textContent =
     'Everything here is bought with chips, and nothing here can be bought with money. ' +
     'Board upgrades are a loadout: you carry ' + CFG.LOADOUT_MAX + ' at a time into a run — ' +
     carried + ' picked' + (carried ? '' : ' yet') + ' — so owning more widens the choice rather ' +
@@ -248,7 +249,8 @@ function buildShop() {
 
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
-                  dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen', blackjack: 'bjScreen' };
+                  dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
+                  blackjack: 'bjScreen', looks: 'looksScreen', upgrades: 'upgradesScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
   screenNow = n;
@@ -263,6 +265,8 @@ function showScreen(n) {
   if (n === 'bingo'){ houseStake(CFG.BINGO_BUYIN); bingoBuildPaytable(); bingoBuildDraw(); bingoRender(); bingoSyncCtl(); }
   if (n === 'blackjack'){ bjBuild(); }
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
+  if (n === 'looks')  { buildThemePicker(); }
+  if (n === 'upgrades') { buildShop(); }
   if (n === 'scratch'){ houseStake(CFG.SCRATCH[scType].price); scBuildPanel(); scRender();
                         if (!scratch) scBuildFoil(); }
   syncBar();

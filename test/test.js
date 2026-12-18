@@ -72,7 +72,7 @@ eval(src + `
   get floaters(){return floaters}, set floaters(v){floaters=v},
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
-  UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt,
+  UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt, SCREENS,
   slotTableFor, slotDensValid, slotStripFrom, slotHitOf, slotApplyDens,
   musHz, SONGS, musForScreen,
   SLOT_DEFAULT_DENS, SLOT_WEIGHT, SLOT_KEYS, SLOT_MAXD, SLOT_STOPS, SLOT_RTP_CEIL,
@@ -1387,6 +1387,36 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   t('the auto-daub button is gone', /bingoauto/.test(html), false);
   t('and so is the flag it saved',
     /bauto/.test(fs.readFileSync(__dirname + '/../floor.js', 'utf8')), false);
+}
+
+
+/* --- the floor: plain tiles, the shop behind two doors --- */
+console.log('\n-- the floor --');
+{
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  const cabs = (html.match(/class="cab" data-go="/g) || []).length;
+  t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
+  t('the subtitle counts them right',
+    new RegExp('>Eight cabinets, one wallet').test(html), true);
+  t('and so does the page description', /floor of eight cabinets/.test(html), true);
+  t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
+
+  // Tiles are navigation, not disclosure. What a cabinet pays is published
+  // inside the cabinet, where someone is deciding whether to play it.
+  const grid = html.slice(html.indexOf('<div id="cabgrid">'), html.indexOf('<div id="shopgrid">'));
+  t('no tile carries a payout or a status', /<span/.test(grid), false);
+  t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
+
+  // The shop was six screens of floor; it is two doors now.
+  t('LOOKS is its own screen',    !!G.SCREENS.looks, true);
+  t('UPGRADES is its own screen', !!G.SCREENS.upgrades, true);
+  t('the old one-panel shop is gone', /id="shopbox"/.test(html), false);
+  t('and its chip box with it',       /id="chipbox"/.test(html), false);
+  // one chip line per shop screen, so a chip can be bought where it is spent
+  t('each shop screen has a chip line', (html.match(/class="chipnote"/g) || []).length, 2);
+  t('each has its own buy button',      (html.match(/tbtn buychip/g) || []).length, 2);
+  t('bound by class, not by id',        /getElementById\('buychip'\)/.test(
+    fs.readFileSync(__dirname + '/../boot.js', 'utf8')), false);
 }
 
 
