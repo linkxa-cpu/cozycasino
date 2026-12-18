@@ -75,7 +75,8 @@ eval(src + `
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
   UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt, SCREENS,
-  boxBuy, boxDraw, boxShapeToday, get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
+  boxDraw, boxShapeToday, boxOrder, boxLeft, boxRemain,
+  get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
@@ -1434,48 +1435,54 @@ console.log('\n-- the floor --');
 
 
 /* --- the pull-tab box --- */
-console.log('\n-- the pull-tab box, and the 143% it would have paid --');
+console.log('\n-- one box of fifty a day --');
 {
   const B = G.CFG.PULLBOX;
   const pool = s => s.counts.reduce((a, n, i) => a + n * B.tiers[i], 0);
-  // Every shape holds the same money. A box that pays more on some days is
-  // a reason to wait for those days, which is the FOMO the doc ruled out.
   const pools = B.shapes.map(pool);
   t('every shape holds the same prize money', new Set(pools).size, 1);
-  t('and that is exactly 94%            ', (100 * pools[0] / B.price).toFixed(2), '94.00');
-  // The top prize is in every box for the same reason.
+  t('and the whole box returns what it says',
+    (100 * pools[0] / (B.tabs * B.price)).toFixed(2), B.RETURN.whole.toFixed(2));
+  // The top prize is in every box: varying it between days is the FOMO the
+  // design note ruled out.
   t('the top prize never varies         ',
     B.shapes.every(s => s.counts[0] === B.shapes[0].counts[0]), true);
-  t('...and there is always one of it   ', B.shapes.every(s => s.counts[0] >= 1), true);
-  // The shapes must actually differ, or the rotation is decoration.
   t('the shapes really do differ        ',
     new Set(B.shapes.map(s => s.counts.join(','))).size, B.shapes.length);
-  t('winners never exceed the tabs      ',
-    B.shapes.every(s => s.counts.reduce((a, b) => a + b, 0) <= B.tabs), true);
+  t('reading the box is worth publishing', B.RETURN.read > B.RETURN.whole, true);
 
-  // The whole reason the box is bought whole: measured in tools/pulltab,
-  // a box you can see into AND walk away from pays 143% of what goes in.
-  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
-  t('a tab is not priced on its own     ', /data-sckind="tab"[^<]*\$100/.test(html), false);
+  // THE SAME BOX FOR EVERYONE. Both the shape and the order come from the
+  // date, so two people on the same day work through the same box with
+  // nothing talking to a server -- and a reload cannot reshuffle it.
+  const d = '2026-07-04', sh = G.boxShapeToday(d);
+  const o1 = G.boxOrder(d, sh), o2 = G.boxOrder(d, sh);
+  t('the day decides the order          ', o1.join(), o2.join());
+  t('...and it is a different box tomorrow',
+    G.boxOrder('2026-07-05', G.boxShapeToday('2026-07-05')).join() === o1.join(), false);
+  t('a box is exactly the day\u2019s tabs    ', o1.length, B.tabs);
+  t('...holding exactly its prizes      ', o1.reduce((a, x) => a + x, 0), pool(B.shapes[sh]));
 
-  // Draw the whole box: it must hand back exactly what it holds, every time.
+  // Drawing the whole box must hand back exactly what it holds, and charge
+  // for every tab, on every shape and on many different days.
   G.BANK.wallet = 1e7; G.BANK.cash = 1e7;
-  let bad = 0, drawsOff = 0;
-  for (let run = 0; run < 400; run++) {
-    G.boxBuy();
-    if (!G.pullbox) { bad++; continue; }
-    const want = pool(B.shapes[G.pullbox.shape]);
+  let bad = 0, charged = 0;
+  for (let k = 0; k < 120; k++) {
+    const day = '2026-' + String(1 + (k % 12)).padStart(2, '0') + '-' +
+                String(1 + (k % 28)).padStart(2, '0');
+    const shape = G.boxShapeToday(day);
+    G.pullbox = { day: day, shape: shape, order: G.boxOrder(day, shape),
+                  at: 0, opened: 0, spent: 0, won: 0 };
     let got = 0, n = 0;
-    while (G.pullbox.remain > 0) { got += G.boxDraw(); n++; }
-    if (got !== want) bad++;
-    if (n !== B.tabs) drawsOff++;
-    G.pullbox = null;
+    const w0 = G.BANK.wallet;
+    while (G.pullbox.at < B.tabs) { const x = G.boxDraw(); if (x < 0) break; got += x; n++; }
+    if (got !== pool(B.shapes[shape]) || n !== B.tabs) bad++;
+    if (Math.round(w0 - G.BANK.wallet) !== B.tabs * B.price) charged++;
   }
   t('a whole box pays exactly what it holds', bad, 0);
-  t('...over exactly as many tabs as it has', drawsOff, 0);
-  t('and an empty box draws nothing        ', G.boxDraw(), -1);
+  t('...and charges for every tab in it    ', charged, 0);
+  t('and an empty box sells nothing        ', G.boxDraw(), -1);
+  G.pullbox = null;
 }
-
 
 /* --- blackjack across a reload --- */
 console.log('\n-- blackjack surviving a reload --');

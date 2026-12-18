@@ -42,15 +42,17 @@ async def check(pg, screen, box, net, det, msgs):
     return bad
 
 SC = [("Ready when you are.", "Scratch card, $500 a card."),
-      ("Ready when you are.", "A box is $5,000 for 50 tabs. What is in it is listed below."),
+      ("Ready when you are.", "44 of today\u2019s 50 tabs left, $100 each. What is in the box is listed below."),
+      ("Ready when you are.", "Today\u2019s box is empty. A new one tomorrow."),
+      ("Today\u2019s box is empty.", "A fresh box of 50 tomorrow. The match board is free in the meantime."),
       ("Card bought. Scratch it.", "Drag the panels, or use Uncover it all. What it says was fixed when you bought it."),
-      ("Box opened. 50 tabs.", "Everything in it is listed below. Opening a tab costs nothing."),
+      ("Wallet is short.", "A tab is $100. The match board is free."),
       ("No match on this one.", "Only three of a kind pays. Nine squares and six symbols cannot avoid pairs."),
       ("No match on this one.", "A blank tab. Everything listed below is still in the box."),
-      ("$2,500 \u2014 three of a kind.", "Straight to the wallet \u2014 opening a tab costs nothing, the box was the purchase."),
+      ("$2,500 \u2014 three of a kind.", "That is $2,400 more than the tab cost."),
       ("$500 back \u2014 three of a kind.", "Exactly what the card cost \u2014 a wash, not a win, and paid in grey for that reason."),
-      ("Tab 7 of 50.", "Drag each strip right, or use Uncover it all. Fixed when the box opened."),
-      ("Not enough in the wallet for a box.", "A box is $5,000. The board is always free.")]
+      
+      ("Tab 7 of 50.", "Drag each strip right, or use Uncover it all. Fixed when the day began.")]
 
 BG = [("One card, forty balls.", "Buy a card to start."),
       ("3 cards. 40 balls.", "Numbers daub themselves \u2014 nothing to keep up with."),

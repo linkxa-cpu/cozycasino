@@ -200,18 +200,27 @@ const CFG = {
   // opening its tabs costs nothing after that. Then the return is exactly
   // what the box holds, whatever order you open it in.
   PULLBOX: {
-    price: 5000,
-    tabs: 50,
-    tiers: [2500, 500, 100],      // the prize ladder, the same in every box
+    price: 100,                 // one tab
+    tabs: 50,                   // the whole box, and all there is in a day
+    tiers: [2500, 500, 100],    // the prize ladder, the same in every box
     // One shape a day, rotating. Every shape holds the same $4,700 and the
     // same top prize: the doc is explicit that varying the top prize between
     // boxes turns the rotation into FOMO. Only the spread moves.
     shapes: [
-      { name: 'Few and fat',  counts: [1, 3,  7] },   // 11 winners
-      { name: 'Many and thin', counts: [1, 1, 17] },  // 19 winners
-      { name: 'Top heavy',    counts: [1, 4,  2] }    //  7 winners
-    ]
+      { name: 'Few and fat',   counts: [1, 3,  7] },   // 11 winners
+      { name: 'Many and thin', counts: [1, 1, 17] },   // 19 winners
+      { name: 'Top heavy',     counts: [1, 4,  2] }    //  7 winners
+    ],
+    // WHAT IT PAYS, both ways, the same as blackjack publishes two numbers.
+    // Buying the whole box is the pool over the price. 'Read' is the exact
+    // optimum by dynamic programming over the box's state (tools/pulltab/
+    // optimal.c), stopping when what is left stops being worth $100 -- about
+    // 26 of the 50 tabs. All three shapes come within 0.2 points of each
+    // other on both figures, so reading the box beats buying it blind by the
+    // same margin whichever day it is.
+    RETURN: { whole: 94.00, read: 141.0 }
   },
+
   // scratched past this much and the rest is uncovered: nobody should have to
   // rub out every pixel to find out what they already know
   SCRATCH_REVEAL_AT: .55,
