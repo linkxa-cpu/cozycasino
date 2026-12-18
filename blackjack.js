@@ -1,0 +1,321 @@
+/* ===================== Blackjack =====================
+   Rules, settled and published on the cabinet: blackjack pays 3:2, the dealer
+   stands on soft 17 and peeks, double on any two and after a split, one split
+   only, one card to split aces, no insurance offered at any point.
+
+   The shoe is 78 cards -- six suits of thirteen ranks, because the symbol sets
+   have six symbols -- reshuffled at 20% remaining. Rank proportions are
+   identical to a standard deck, so the strategy is the standard one; only the
+   depth differs, at about 1.5 decks.
+
+   Returns, measured over 30 million rounds on this exact shoe:
+     following the marked play   99.808%
+     going by feel               94.314%
+
+   The marked play is the whole point. This is the only cabinet on the floor
+   whose return depends on the player, and a lookup table nobody is given is a
+   tax on not knowing. So the correct play is marked on the button every hand,
+   by default, and both returns are published. */
+
+let bjShoe = [], bjPos = 0, bjStake = CFG.SLOT_STAKES[0];
+let bjHands = [], bjActive = 0, bjDealer = [], bjHole = true;
+let bjPhase = 'idle';                 // idle | play | dealer | done
+let bjMsg = '', bjNet = 0;
+
+const BJ_RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const bjRankValue = r => r === 0 ? 11 : (r >= 9 ? 10 : r + 1);
+
+function bjReshuffle() {
+  bjShoe = [];
+  for (let r = 0; r < 13; r++) for (let s = 0; s < CFG.SYMS; s++) bjShoe.push({ r, s });
+  for (let i = bjShoe.length - 1; i > 0; i--) {
+    const j = rnd(i + 1), t = bjShoe[i]; bjShoe[i] = bjShoe[j]; bjShoe[j] = t;
+  }
+  bjPos = 0;
+}
+function bjDraw() {
+  if (bjPos >= bjShoe.length) bjReshuffle();
+  return bjShoe[bjPos++];
+}
+const bjLeft = () => bjShoe.length - bjPos;
+
+// A hand is carried as the cards themselves; the total is worked out on demand
+// with one ace promoted when it fits. Carrying a running total and demoting on
+// bust is what turned A,A into a hard 12 in the solver, and the same trap is
+// available here.
+function bjTotal(cards) {
+  let hard = 0, ace = false;
+  for (const c of cards) { hard += c.r === 0 ? 1 : bjRankValue(c.r); ace = ace || c.r === 0; }
+  const soft = ace && hard + 10 <= 21;
+  return { total: hard + (soft ? 10 : 0), soft: soft, hard: hard };
+}
+const bjBust = cards => bjTotal(cards).total > 21;
+const bjNatural = h => h.cards.length === 2 && !h.split && bjTotal(h.cards).total === 21;
+
+/* ---------- the marked play ---------- */
+// Column order in BJ_STRATEGY is the dealer upcard A,2..9,10.
+function bjUpIndex(c) { return c.r === 0 ? 0 : (c.r >= 9 ? 9 : c.r); }
+function bjAdvice() {
+  if (bjPhase !== 'play' || typeof BJ_STRATEGY === 'undefined') return null;
+  const h = bjHands[bjActive];
+  if (!h || h.done) return null;
+  const up = bjUpIndex(bjDealer[0]), t = bjTotal(h.cards);
+  const first = h.cards.length === 2;
+  let row = null;
+  if (first && bjCanSplit(h)) {
+    const r = h.cards[0].r;
+    row = BJ_STRATEGY.pair[r === 0 ? 1 : bjRankValue(r)];
+  }
+  if (!row) row = t.soft && t.total - 11 >= 2 && t.total - 11 <= 9
+    ? BJ_STRATEGY.soft[t.total - 11]
+    : BJ_STRATEGY.hard[Math.min(21, t.total)];
+  if (!row) return null;
+  let a = row[up];
+  // the table assumes the option exists; fall back the way a real chart does
+  if (a === 'D' && !bjCanDouble(h)) a = t.soft ? 'S' : 'H';
+  if (a === 'P' && !bjCanSplit(h)) a = 'H';
+  return a;
+}
+
+const bjCanDouble = h => bjPhase === 'play' && !h.done && h.cards.length === 2
+  && BANK.wallet >= h.bet && !h.aceSplit;
+const bjCanSplit = h => bjPhase === 'play' && !h.done && h.cards.length === 2
+  && bjHands.length === 1 && h.cards[0].r === h.cards[1].r && BANK.wallet >= h.bet;
+
+/* ---------- a round ---------- */
+function bjDeal() {
+  if (bjPhase !== 'idle' && bjPhase !== 'done') return;
+  if (!bjShoe.length || bjLeft() < bjShoe.length * 0.2) bjReshuffle();
+  // bankSpend is the only authority on whether it was affordable; checking the
+  // wallet separately would be a second source of truth and they drift.
+  if (!bankSpend(bjStake)) { bjSay('Not enough in the wallet for that stake.'); return; }
+  bjHands = [{ cards: [bjDraw(), bjDraw()], bet: bjStake, done: false, split: false, aceSplit: false }];
+  bjDealer = [bjDraw(), bjDraw()];
+  bjActive = 0; bjHole = true; bjNet = 0; bjPhase = 'play';
+
+  // The dealer peeks. Settling at once is what the peek IS -- it is also why
+  // the solver conditions every upcard distribution on the dealer not already
+  // holding blackjack.
+  const dealerBJ = bjTotal(bjDealer).total === 21;
+  const playerBJ = bjNatural(bjHands[0]);
+  if (dealerBJ || playerBJ) {
+    bjHole = false; bjPhase = 'dealer';
+    bjFinish();
+    return;
+  }
+  bjSay('');
+  bjSync();
+}
+
+function bjHit() {
+  const h = bjHands[bjActive];
+  if (bjPhase !== 'play' || !h || h.done) return;
+  h.cards.push(bjDraw());
+  if (bjTotal(h.cards).total >= 21) bjNextHand();
+  bjSync();
+}
+function bjStand() {
+  if (bjPhase !== 'play') return;
+  bjNextHand(); bjSync();
+}
+function bjDouble() {
+  const h = bjHands[bjActive];
+  if (!h || !bjCanDouble(h)) return;
+  if (!bankSpend(h.bet)) return;
+  h.bet *= 2; h.doubled = true;
+  h.cards.push(bjDraw());
+  bjNextHand(); bjSync();
+}
+function bjSplit() {
+  const h = bjHands[bjActive];
+  if (!h || !bjCanSplit(h)) return;
+  if (!bankSpend(h.bet)) return;
+  const moved = h.cards.pop();
+  const ace = h.cards[0].r === 0;
+  const b = { cards: [moved], bet: h.bet, done: false, split: true, aceSplit: ace };
+  h.split = true; h.aceSplit = ace;
+  bjHands.push(b);
+  h.cards.push(bjDraw());
+  b.cards.push(bjDraw());
+  // one card to split aces, and no more
+  if (ace) { h.done = true; b.done = true; bjActive = bjHands.length; bjFinish(); return; }
+  bjSync();
+}
+function bjNextHand() {
+  bjHands[bjActive].done = true;
+  bjActive++;
+  if (bjActive >= bjHands.length) bjFinish();
+}
+
+function bjFinish() {
+  bjPhase = 'dealer'; bjHole = false;
+  const anyLive = bjHands.some(h => !bjBust(h.cards));
+  const dealerBJ = bjTotal(bjDealer).total === 21 && bjDealer.length === 2;
+  if (anyLive && !dealerBJ) {
+    // stands on soft 17
+    while (bjTotal(bjDealer).total < 17) bjDealer.push(bjDraw());
+  }
+  bjSettle();
+}
+
+function bjSettle() {
+  const dt = bjTotal(bjDealer).total, dBust = dt > 21;
+  const dealerBJ = dt === 21 && bjDealer.length === 2;
+  let net = 0, lines = [];
+  for (const h of bjHands) {
+    const t = bjTotal(h.cards).total, nat = bjNatural(h);
+    let got = 0, how;
+    if (nat && dealerBJ)      { got = h.bet;                how = 'both blackjack — push'; }
+    else if (nat)             { got = Math.round(h.bet * 2.5); how = 'blackjack, paid 3:2'; }
+    else if (dealerBJ)        { got = 0;                    how = 'dealer blackjack'; }
+    else if (t > 21)          { got = 0;                    how = 'bust'; }
+    else if (dBust)           { got = h.bet * 2;            how = 'dealer bust'; }
+    else if (t > dt)          { got = h.bet * 2;            how = t + ' beats ' + dt; }
+    else if (t === dt)        { got = h.bet;                how = 'push on ' + t; }
+    else                      { got = 0;                    how = dt + ' beats ' + t; }
+    if (got) bankEarn(got);
+    net += got - h.bet;
+    lines.push(how);
+  }
+  bjNet = net;
+  bjPhase = 'done';
+  bjSay(lines.join(' · '));
+  bjSync();
+}
+
+function bjSay(s) { bjMsg = s; }
+function bjSync() { if (typeof bjRender === 'function') bjRender(); }
+
+/* ---------- the table ---------- */
+let bjBuilt = false;
+
+function bjBuild() {
+  const stk = document.getElementById('bjstakes');
+  if (stk && !stk.childElementCount) {
+    for (const v of CFG.SLOT_STAKES) {
+      const b = document.createElement('button');
+      b.className = 'tbtn'; b.textContent = '$' + v.toLocaleString();
+      b.addEventListener('click', () => {
+        initAudio();
+        if (bjPhase === 'play') return;          // not mid-hand
+        bjStake = v; bjSync();
+      });
+      stk.appendChild(b);
+    }
+  }
+  if (!bjBuilt) {
+    bjBuilt = true;
+    const on = (id, fn) => { const e = document.getElementById(id);
+      if (e) e.addEventListener('click', () => { initAudio(); fn(); }); };
+    on('bjdeal', bjDeal); on('bjhit', bjHit); on('bjstand', bjStand);
+    on('bjdouble', bjDouble); on('bjsplit', bjSplit);
+    const p = document.getElementById('bjrtp');
+    if (p) p.textContent =
+      'Following the marked play this table returns ' + BJ_RETURN.marked + '%. ' +
+      'Going by feel it returns about ' + BJ_RETURN.feel + '%. Both were measured over ' +
+      'thirty million hands on this exact shoe, not copied from a chart.';
+    const m = document.getElementById('bjmark');
+    if (m) m.textContent =
+      'The best play is marked on the button, every hand, always. Blackjack is the ' +
+      'only game here whose return depends on how you play it, and a lookup table ' +
+      'nobody hands you is just a charge for not knowing it. Ignore the mark whenever ' +
+      'you like \u2014 that is a choice, which is the part worth having.';
+    const r = document.getElementById('bjrules');
+    if (r) r.textContent =
+      'Blackjack pays 3:2. The dealer stands on soft 17 and checks for blackjack before ' +
+      'you play. Double on any two cards and after a split; one split a hand; split aces ' +
+      'take one card each. Six suits of thirteen, 78 cards, shuffled at 20% left. ' +
+      'There is no insurance, and there never will be \u2014 it is the worst bet on any ' +
+      'casino floor and it only exists to be sold to people who are worried.';
+  }
+  bjSync();
+}
+
+function bjRender() {
+  const cv = document.getElementById('bjtable');
+  if (!cv) return;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  const W = cv.clientWidth || 390, H = cv.clientHeight || 230;
+  if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const P = PALETTES[theme.palette] || PALETTES.classic;
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, P.table); bg.addColorStop(1, P.felt);
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+  const cw = Math.min(54, (W - 24) / 5.6), ch = cw * 1.42, step = cw * 0.56;
+  const row = (cards, y, hideSecond) => {
+    const n = cards.length;
+    const width = cw + step * (n - 1);
+    let x = (W - width) / 2;
+    for (let i = 0; i < n; i++) {
+      paintCard(g, cards[i], x, y, cw, ch, !(hideSecond && i === 1));
+      x += step;
+    }
+  };
+  g.font = '700 15px system-ui,sans-serif'; g.textAlign = 'left'; g.fillStyle = P.dim;
+  const dt = bjTotal(bjDealer).total;
+  g.fillText(bjDealer.length ? (bjHole ? 'Dealer' : 'Dealer ' + dt) : 'Dealer', 10, 16);
+  if (bjDealer.length) row(bjDealer, 24, bjHole);
+
+  const y = 24 + ch + 20;
+  const label = (h, i, lx) => {
+    const t = bjTotal(h.cards);
+    const act = bjPhase === 'play' && i === bjActive;
+    g.fillStyle = act ? P.ink : P.dim;
+    g.font = (act ? '800 ' : '700 ') + '15px system-ui,sans-serif';
+    g.fillText((bjHands.length > 1 ? (act ? '\u25b8 ' : '') + 'Hand ' + (i + 1) : 'You') +
+      ' \u00b7 ' + t.total + (t.soft && t.total !== 21 ? ' soft' : ''), lx, y - 9);
+  };
+  if (bjHands.length === 1) { label(bjHands[0], 0, 10); row(bjHands[0].cards, y, false); }
+  else if (bjHands.length) {
+    // Two hands share the row. Each label sits over its own hand; drawing them
+    // both at x=10 put one on top of the other.
+    const half = W / 2;
+    bjHands.forEach((h, i) => {
+      const sw = Math.min(cw, (half - 20) / 2.6), sh = sw * 1.42, ss = sw * 0.56;
+      const wide = sw + ss * (h.cards.length - 1);
+      const x0 = i * half + (half - wide) / 2;
+      label(h, i, Math.max(i * half + 6, x0));
+      let x = x0;
+      for (const c of h.cards) { paintCard(g, c, x, y, sw, sh, true); x += ss; }
+    });
+  }
+  bjSyncUI();
+}
+
+function bjSyncUI() {
+  const h = bjHands[bjActive];
+  const live = bjPhase === 'play' && h && !h.done;
+  const adv = bjAdvice();
+  const set = (id, on, mark) => {
+    const e = document.getElementById(id);
+    if (!e) return;
+    e.disabled = !on;
+    e.classList.toggle('mark', !!mark && on);
+  };
+  set('bjhit',    live,                      adv === 'H');
+  set('bjstand',  live,                      adv === 'S');
+  set('bjdouble', live && bjCanDouble(h),    adv === 'D');
+  set('bjsplit',  live && bjCanSplit(h),     adv === 'P');
+  const d = document.getElementById('bjdeal');
+  if (d) {
+    d.disabled = bjPhase === 'play';
+    d.textContent = bjPhase === 'play' ? 'IN PLAY' : 'DEAL $' + bjStake.toLocaleString();
+  }
+  const stk = document.getElementById('bjstakes');
+  if (stk) [...stk.children].forEach((b, i) =>
+    b.classList.toggle('on', CFG.SLOT_STAKES[i] === bjStake));
+  const net = document.getElementById('bjnet'), det = document.getElementById('bjdet');
+  if (net) {
+    if (bjPhase === 'done') {
+      net.textContent = bjNet > 0 ? '+$' + bjNet.toLocaleString()
+                      : bjNet < 0 ? '\u2212$' + Math.abs(bjNet).toLocaleString() : 'Push';
+      net.className = bjNet > 0 ? 'up' : bjNet < 0 ? 'dn' : '';
+    } else if (bjPhase === 'play') { net.textContent = 'Your move.'; net.className = ''; }
+    else { net.textContent = 'Blackjack pays 3 to 2.'; net.className = ''; }
+  }
+  if (det) det.textContent = bjMsg ||
+    (bjPhase === 'play' ? 'The marked button is the best play.' : 'Pick a stake and deal.');
+}

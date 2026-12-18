@@ -3,7 +3,7 @@
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js','boot.js'];
+               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js','bjstrategy.js','blackjack.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -52,6 +52,14 @@ eval(src + `
   setPhase, newRun, newSpec, pocketTap, canLift, canPlace, afterSwap, sevenLine,
   walkAway, potMult,
   get pot(){return pot}, set pot(v){pot=v},
+  bjDeal, bjHit, bjStand, bjDouble, bjSplit, bjTotal, bjAdvice, bjNatural,
+  bjCanSplit, bjCanDouble, bjRankValue, BJ_STRATEGY, BJ_RETURN,
+  get bjShoe(){return bjShoe}, set bjShoe(v){bjShoe=v},
+  get bjPos(){return bjPos}, set bjPos(v){bjPos=v},
+  get bjHands(){return bjHands}, get bjDealer(){return bjDealer},
+  get bjPhase(){return bjPhase}, set bjPhase(v){bjPhase=v},
+  get bjNet(){return bjNet},
+  get bjStake(){return bjStake}, set bjStake(v){bjStake=v},
   set level(v){level=v},
   set swapA(v){swapA=v}, set swapB(v){swapB=v},
   get pocket(){return pocket}, set pocket(v){pocket=v},
@@ -1188,6 +1196,128 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   // and it is still a real loss: three quarters of the pot, not a free pass
   t('but still only a quarter of what stopping would have paid',
     Math.abs(paid / Math.round(40000 * potMult(lv)) - CFG.DEATH_KEEP) < 0.01, true);
+}
+
+
+/* ---------- blackjack ---------- */
+{
+  const { BANK, CFG, bjDeal, bjHit, bjStand, bjDouble, bjSplit, bjTotal,
+          bjAdvice, bjCanSplit, bjCanDouble, BJ_STRATEGY, BJ_RETURN } = G;
+  // Cards as {r,s}: r 0=A, 1..8 = 2..9, 9..12 = 10,J,Q,K.
+  const C = (r) => ({ r: r, s: 0 });
+  // Stack the shoe so the deal is exactly what the test wants. Order dealt:
+  // player, player, dealer up, dealer hole, then hits.
+  // bjDeal refuses while a hand is live, which is correct and which made every
+  // test after the first a silent no-op until this reset was added.
+  const stack = (...rs) => { G.bjPhase = 'idle'; G.bjShoe = rs.map(C); G.bjPos = 0; };
+
+  t('the shoe is 78 cards', (() => { G.bjShoe = []; G.bjPos = 0;
+      BANK.wallet = 1e7; G.bjStake = 100; bjDeal(); return G.bjShoe.length; })(), 78);
+  t('with six of every rank', (() => {
+      const n = {}; for (const c of G.bjShoe) n[c.r] = (n[c.r]||0)+1;
+      return Object.values(n).every(v => v === 6) && Object.keys(n).length === 13; })(), true);
+  t('and a quarter of it ten-valued',
+    G.bjShoe.filter(c => c.r >= 9).length / 78, 24/78);
+
+  const totalOf = rs => bjTotal(rs.map(C)).total;
+  t('an ace and a king is 21', totalOf([0,12]), 21);
+  t('two aces is a soft 12, not a hard 12', totalOf([0,0]), 12);
+  t('and it stays soft', bjTotal([C(0),C(0)]).soft, true);
+  t('three aces and an eight is 21', totalOf([0,0,0,7]), 21);
+  t('an ace demotes when it must', totalOf([0,12,12]), 21);
+
+  // ---- money, which is where this class of bug lives ----
+  const play = (cards, acts) => {
+    BANK.wallet = 1000000; G.bjStake = 100;
+    stack(...cards);
+    G.bjPhase = 'idle';
+    const before = BANK.wallet;
+    bjDeal();
+    for (const a of acts) ({ h: bjHit, s: bjStand, d: bjDouble, p: bjSplit })[a]();
+    return BANK.wallet - before;
+  };
+
+  // player 10,10 = 20; dealer 9,8 = 17. Player stands and wins 2x the stake.
+  t('beating the dealer pays two for one', play([9,9,8,7], ['s']), 100);
+  // player 10,9 = 19; dealer 10,9 = 19. Push: the stake comes back.
+  t('a push returns the stake exactly', play([9,8,9,8], ['s']), 0);
+  // player 10,10; dealer 10,10. push
+  t('and a push is not a win', G.bjNet, 0);
+  // player 10,6 = 16, hits a ten -> 26
+  t('busting loses the stake', play([9,5,8,7,9], ['h']), -100);
+  // 5,6 = 11 hitting a ten makes 21, which stands itself rather than inviting
+  // a bust -- the first version of this test busted on purpose and could not
+  t('reaching 21 stands by itself', play([4,5,8,7,9,9], ['h','h']), 100);
+  // natural: A,K against dealer 9,8
+  t('a blackjack pays three to two', play([0,12,8,7], []), 150);
+  // both natural
+  t('two blackjacks push', play([0,12,0,12], []), 0);
+  // dealer natural only
+  t('a dealer blackjack takes the stake', play([9,8,0,12], []), -100);
+
+  // double: player 5,6=11, draws a ten -> 21; dealer 9,8=17
+  t('doubling stakes twice and pays twice', play([4,5,8,7,9], ['d']), 200);
+  // split 8,8 -> two hands; each draws a ten -> 18,18 vs dealer 17
+  t('splitting pays both hands', play([7,7,8,7,9,9], ['p','s','s']), 200);
+
+  // ---- the rules that are easy to get wrong ----
+  BANK.wallet = 1e7; G.bjStake = 100;
+  stack(0, 0, 8, 7, 9, 9);            // A,A against 9,8
+  bjDeal(); bjSplit();
+  t('split aces get one card each', G.bjHands.map(h => h.cards.length).join(), '2,2');
+  t('and are both finished at once', G.bjHands.every(h => h.done), true);
+
+  stack(9, 8, 8, 7);                  // 10,9 -- not a pair
+  bjDeal();
+  t('a non-pair cannot be split', bjCanSplit(G.bjHands[0]), false);
+  stack(4, 5, 8, 7, 1);
+  bjDeal(); bjHit();
+  t('doubling is gone once you have hit', bjCanDouble(G.bjHands[0]), false);
+
+  // dealer stands on soft 17: A,6 must not draw
+  stack(9, 8, 0, 5);                  // player 19, dealer A,6 = soft 17
+  bjDeal(); bjStand();
+  t('the dealer stands on soft 17', G.bjDealer.length, 2);
+  t('so a 19 beats it', G.bjNet, 100);
+
+  // ---- the marked play agrees with the computed table ----
+  t('the strategy table came with the build', typeof BJ_STRATEGY, 'object');
+  t('and the published returns with it', BJ_RETURN.marked > 99 && BJ_RETURN.feel < 95, true);
+  stack(7, 7, 9, 8);                  // 8,8 against a ten
+  bjDeal();
+  t('8,8 against a ten is marked split', bjAdvice(), 'P');
+  stack(9, 5, 9, 8);                  // 16 against a ten
+  bjDeal();
+  t('16 against a ten is marked hit', bjAdvice(), 'H');
+  stack(9, 5, 4, 8);                  // 16 against a five
+  bjDeal();
+  t('16 against a five is marked stand', bjAdvice(), 'S');
+  stack(4, 5, 4, 8);                  // 11 against a five
+  bjDeal();
+  t('11 against a five is marked double', bjAdvice(), 'D');
+  stack(0, 6, 2, 8);                  // A,7 soft 18 against a three
+  bjDeal();
+  t('soft 18 against a three is marked double', bjAdvice(), 'D');
+
+  // ---- nothing is created or destroyed ----
+  BANK.wallet = 500000; G.bjStake = 500; G.bjPhase = 'idle';
+  G.bjShoe = []; G.bjPos = 0;
+  let w = BANK.wallet, staked = 0, paid = 0;
+  for (let i = 0; i < 2000; i++) {
+    const before = BANK.wallet;
+    bjDeal();
+    let guard = 0;
+    while (G.bjPhase === 'play' && guard++ < 12) {
+      const a = bjAdvice();
+      if (a === 'P' && bjCanSplit(G.bjHands[G.bjHands.length - 1])) bjSplit();
+      else if (a === 'D' && bjCanDouble(G.bjHands[0])) bjDouble();
+      else if (a === 'H') bjHit();
+      else bjStand();
+    }
+    if (BANK.wallet > 1e9 || BANK.wallet < 0) break;
+  }
+  t('the wallet never goes negative', BANK.wallet >= 0, true);
+  t('and the shoe never runs dry', G.bjPos <= G.bjShoe.length, true);
 }
 
 

@@ -1469,6 +1469,115 @@ GP[5] = (g, u) => {                      // shields -- the Swiss Schilten
   g.beginPath(); g.ellipse(-u * .17, -u * .28, u * .075, u * .045, -.3, 0, 7); g.fill();
 };
 
+
+/* ---------- playing cards ----------
+   The suits are the active set's six symbols, so a card is the painter that
+   already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
+   rank proportions are identical to a standard deck, so blackjack's maths is
+   untouched and only the depth changes, to about 1.5 decks.
+
+   Two faces, four sets each, chosen by measurement:
+
+     parchment #f4efe2   Card Room, The Reading, Rainbow, Acorns & Bells
+     dark      #343b3a   Fruit Machine, Dreamy Nights, Desert Sunset, Elements
+
+   Four sets fail a parchment card, and mostly not on ratio but on AREA: Fruit
+   Machine peaks at 3.8:1 there with too little of the symbol clearing. Those
+   symbols were drawn to glow against something dark and do not survive being
+   put on paper.
+
+   The first pass picked the LIGHTEST face each set could pass on, which put
+   Dreamy Nights on #6f7a75 -- where its symbols clear 3.1:1 but pure white
+   rank text reaches only 4.45:1, under the 4.5 that small text wants. Picking
+   by headroom instead of lightness puts it on the dark face at 7.9:1 and
+   collapses three faces into two.
+
+   The outline is the opposite end from the face, and it is structural rather
+   than decorative: a dark card on the Desert Sunset table measures 1.04:1,
+   which is the same colour to the eye. With the edge it is 9.61:1 against
+   every table on the floor. */
+const CARD_PARCHMENT = { face: '#f4efe2', edge: '#1a1f1e', ink: '#141817',
+                         metal: ['#8a5a22', '#7d868a', '#9c7312'] };   // 5.13 / 3.24 / 3.75
+const CARD_DARK      = { face: '#343b3a', edge: '#f4efe2', ink: '#ffffff',
+                         metal: ['#b07a3a', '#aab2b6', '#d9ab3e'] };   // 3.11 / 5.32 / 5.37
+const CARD_FACE_OF = {
+  casino: CARD_PARCHMENT, tarot: CARD_PARCHMENT, rainbow: CARD_PARCHMENT, german: CARD_PARCHMENT,
+  classic: CARD_DARK, dreamy: CARD_DARK, desert: CARD_DARK, element: CARD_DARK
+};
+const cardSkin = () => CARD_FACE_OF[theme.symbols] || CARD_DARK;
+
+function cardRoundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y,     x + w, y + h, r);
+  g.arcTo(x + w, y + h, x,     y + h, r);
+  g.arcTo(x,     y + h, x,     y,     r);
+  g.arcTo(x,     y,     x + w, y,     r);
+  g.closePath();
+}
+
+// rank 0=A, 1..8 = 2..9, 9..12 = 10,J,Q,K
+const CARD_RANK_TEXT = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+function paintCard(g, card, x, y, w, h, faceUp) {
+  const sk = cardSkin(), P = PALETTES[theme.palette] || PALETTES.classic;
+  const r = Math.max(3, w * 0.10);
+  g.save();
+  if (!faceUp) {
+    cardRoundRect(g, x, y, w, h, r);
+    const bg = g.createLinearGradient(x, y, x + w, y + h);
+    bg.addColorStop(0, P.table); bg.addColorStop(1, P.felt);
+    g.fillStyle = bg; g.fill();
+    g.strokeStyle = sk.edge; g.lineWidth = Math.max(1.5, w * .035); g.stroke();
+    g.strokeStyle = P.gold; g.lineWidth = Math.max(1, w * .022);
+    cardRoundRect(g, x + w * .14, y + h * .10, w * .72, h * .80, r * .6);
+    g.stroke();
+    g.restore(); return;
+  }
+  cardRoundRect(g, x, y, w, h, r);
+  g.fillStyle = sk.face; g.fill();
+  g.strokeStyle = sk.edge; g.lineWidth = Math.max(1.5, w * .035); g.stroke();
+
+  // J, Q and K wear the set's metal as a FRAME, not a plate behind the symbol.
+  // The plate came first and was wrong: it is a background, and backgrounds in
+  // this game get swept. Measured, 19 of the 24 set-and-plate combinations
+  // failed 3:1 -- a black spade on bronze is the dark-on-dark mistake this
+  // project has caught nine times already. A rule around the edge is read
+  // against nothing, so the symbol stays on the face that WAS measured, at
+  // full size, and the metal still says which court card it is.
+  const mat = SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
+  const court = card.r >= 10;
+  if (court) {
+    const tone = sk.metal[card.r - 10];
+    g.strokeStyle = tone;
+    g.lineWidth = Math.max(1.4, w * .030);
+    cardRoundRect(g, x + w * .105, y + h * .072, w * .79, h * .856, r * .62);
+    g.stroke();
+    g.lineWidth = Math.max(0.8, w * .014);
+    cardRoundRect(g, x + w * .155, y + h * .106, w * .69, h * .788, r * .45);
+    g.stroke();
+  }
+
+  g.save();
+  g.beginPath(); cardRoundRect(g, x, y, w, h, r); g.clip();
+  drawSymbol(g, card.s, x + w / 2, y + h * .54, w * .60);
+  g.restore();
+
+  const fs = Math.max(11, Math.round(w * .34));
+  g.font = '700 ' + fs + 'px ' + (mat.font || 'system-ui,sans-serif');
+  g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillStyle = sk.ink;
+  const label = CARD_RANK_TEXT[card.r];
+  g.fillText(label, x + w * .10, y + h * .055);
+  // and again upside down, the way a real card reads from either end
+  g.save();
+  g.translate(x + w - w * .10, y + h - h * .055);
+  g.rotate(Math.PI);
+  g.fillText(label, 0, 0);
+  g.restore();
+  g.restore();
+}
+
 /* ---------- the special ladder, in each set's materials ----------
    Materials only, deliberately. A BAR stays a bar and a 7 stays a 7 because
    the player this is built for plays slots: that iconography is shared
