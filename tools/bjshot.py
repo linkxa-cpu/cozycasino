@@ -10,11 +10,11 @@ with sync_playwright() as p:
       showScreen('blackjack'); bjBuild();
       // a stacked deal: player 8,8 against a dealer ten -- the marked play is split
       bjPhase='idle';
-      bjShoe=[{r:7,s:3},{r:7,s:1},{r:11,s:0},{r:5,s:2},{r:9,s:4},{r:2,s:5},{r:8,s:1},{r:6,s:2}];
+      bjShoe=[{r:6,s:3},{r:3,s:1},{r:11,s:0},{r:5,s:2},{r:9,s:4},{r:2,s:5},{r:8,s:1},{r:6,s:2},{r:1,s:3},{r:0,s:4}];
       bjPos=0; bjStake=500; bjDeal();
     }""")
     pg.wait_for_timeout(500); pg.screenshot(path='bj-1.png')
-    pg.evaluate("() => bjSplit()")
+    pg.evaluate("() => { bjHit(); bjHit(); }")
     pg.wait_for_timeout(400); pg.screenshot(path='bj-2.png')
     b.close()
 print('ok')

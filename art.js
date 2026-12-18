@@ -1519,21 +1519,72 @@ function cardRoundRect(g, x, y, w, h, r) {
 // rank 0=A, 1..8 = 2..9, 9..12 = 10,J,Q,K
 const CARD_RANK_TEXT = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 
-function paintCard(g, card, x, y, w, h, faceUp) {
-  const sk = cardSkin(), P = PALETTES[theme.palette] || PALETTES.classic;
-  const r = Math.max(3, w * 0.10);
+/* Pip layouts, the ones real cards use. Coordinates run -1..1 across the pip
+   area and -1..1 down it, so the same table serves any card size.
+
+   The first version drew one big symbol whatever the rank, on the grounds that
+   pips are unreadable at 390px. That was true of the card size it was drawn
+   for and stopped being true once the cards grew: a seven should look like a
+   seven at a glance, which is the entire reason cards have pips. The single
+   large symbol is now what marks a court card and an ace, which is also how a
+   real deck does it. */
+const CARD_PIPS = [
+  [[0, 0]],                                                              // A
+  [[0,-1],[0,1]],                                                        // 2
+  [[0,-1],[0,0],[0,1]],                                                  // 3
+  [[-1,-1],[1,-1],[-1,1],[1,1]],                                         // 4
+  [[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],                                   // 5
+  [[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]],                            // 6
+  [[-1,-1],[1,-1],[0,-0.5],[-1,0],[1,0],[-1,1],[1,1]],                   // 7
+  [[-1,-1],[1,-1],[0,-0.5],[-1,0],[1,0],[0,0.5],[-1,1],[1,1]],           // 8
+  [[-1,-1],[1,-1],[-1,-1/3],[1,-1/3],[0,0],[-1,1/3],[1,1/3],[-1,1],[1,1]],        // 9
+  [[-1,-1],[1,-1],[0,-2/3],[-1,-1/3],[1,-1/3],[-1,1/3],[1,1/3],[0,2/3],[-1,1],[1,1]] // 10
+];
+
+/* The back. A plain field read as a blank card, so it gets a lattice the way a
+   real deck does -- a diagonal weave with a pip at each crossing, inside a
+   double border, all drawn from the palette so it changes rooms with
+   everything else. */
+function paintCardBack(g, x, y, w, h, r) {
+  const P = PALETTES[theme.palette] || PALETTES.classic;
+  const sk = cardSkin();
+  cardRoundRect(g, x, y, w, h, r);
+  const bg = g.createLinearGradient(x, y, x + w, y + h);
+  bg.addColorStop(0, P.table); bg.addColorStop(1, P.felt);
+  g.fillStyle = bg; g.fill();
+  g.strokeStyle = sk.edge; g.lineWidth = Math.max(1.5, w * .035); g.stroke();
+
   g.save();
-  if (!faceUp) {
-    cardRoundRect(g, x, y, w, h, r);
-    const bg = g.createLinearGradient(x, y, x + w, y + h);
-    bg.addColorStop(0, P.table); bg.addColorStop(1, P.felt);
-    g.fillStyle = bg; g.fill();
-    g.strokeStyle = sk.edge; g.lineWidth = Math.max(1.5, w * .035); g.stroke();
-    g.strokeStyle = P.gold; g.lineWidth = Math.max(1, w * .022);
-    cardRoundRect(g, x + w * .14, y + h * .10, w * .72, h * .80, r * .6);
-    g.stroke();
-    g.restore(); return;
+  const m = w * .13;
+  cardRoundRect(g, x + m, y + m * .82, w - m * 2, h - m * 1.64, r * .55);
+  g.clip();
+  g.strokeStyle = P.gold; g.globalAlpha = .34;
+  g.lineWidth = Math.max(.7, w * .013);
+  const step = w * .17;
+  for (let d = -h; d < w + h; d += step) {           // the weave, both ways
+    g.beginPath(); g.moveTo(x + d, y); g.lineTo(x + d + h, y + h); g.stroke();
+    g.beginPath(); g.moveTo(x + d, y + h); g.lineTo(x + d + h, y); g.stroke();
   }
+  g.globalAlpha = .55; g.fillStyle = P.gold;
+  for (let cy = y + m; cy < y + h - m; cy += step)   // a pip at each crossing
+    for (let cx = x + m * .6; cx < x + w - m * .4; cx += step) {
+      g.beginPath(); g.arc(cx, cy, Math.max(.8, w * .018), 0, 7); g.fill();
+    }
+  g.restore();
+
+  g.strokeStyle = P.gold; g.globalAlpha = .9;
+  g.lineWidth = Math.max(1, w * .022);
+  cardRoundRect(g, x + m, y + m * .82, w - m * 2, h - m * 1.64, r * .55);
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+function paintCard(g, card, x, y, w, h, faceUp) {
+  const sk = cardSkin();
+  const r = Math.max(3, w * 0.09);
+  g.save();
+  if (!faceUp) { paintCardBack(g, x, y, w, h, r); g.restore(); return; }
+
   cardRoundRect(g, x, y, w, h, r);
   g.fillStyle = sk.face; g.fill();
   g.strokeStyle = sk.edge; g.lineWidth = Math.max(1.5, w * .035); g.stroke();
@@ -1542,9 +1593,8 @@ function paintCard(g, card, x, y, w, h, faceUp) {
   // The plate came first and was wrong: it is a background, and backgrounds in
   // this game get swept. Measured, 19 of the 24 set-and-plate combinations
   // failed 3:1 -- a black spade on bronze is the dark-on-dark mistake this
-  // project has caught nine times already. A rule around the edge is read
-  // against nothing, so the symbol stays on the face that WAS measured, at
-  // full size, and the metal still says which court card it is.
+  // project has caught nine times. A rule around the edge is read against
+  // nothing, so the symbol stays on the face that WAS measured.
   const mat = SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
   const court = card.r >= 10;
   if (court) {
@@ -1560,18 +1610,26 @@ function paintCard(g, card, x, y, w, h, faceUp) {
 
   g.save();
   g.beginPath(); cardRoundRect(g, x, y, w, h, r); g.clip();
-  drawSymbol(g, card.s, x + w / 2, y + h * .54, w * .60);
+  if (court || card.r === 0) {
+    drawSymbol(g, card.s, x + w / 2, y + h * .54, w * (court ? .60 : .66));
+  } else {
+    // pips: the rank is readable from the face as well as the corner
+    const pips = CARD_PIPS[card.r];
+    const cx = x + w * .50, cy = y + h * .525;
+    const rx = w * .225, ry = h * .295;
+    const size = w * (pips.length >= 9 ? .205 : pips.length >= 6 ? .235 : .295);
+    for (const [px, py] of pips) drawSymbol(g, card.s, cx + px * rx, cy + py * ry, size);
+  }
   g.restore();
 
-  const fs = Math.max(11, Math.round(w * .34));
+  const fs = Math.max(11, Math.round(w * .30));
   g.font = '700 ' + fs + 'px ' + (mat.font || 'system-ui,sans-serif');
   g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillStyle = sk.ink;
   const label = CARD_RANK_TEXT[card.r];
-  g.fillText(label, x + w * .10, y + h * .055);
-  // and again upside down, the way a real card reads from either end
-  g.save();
-  g.translate(x + w - w * .10, y + h - h * .055);
+  g.fillText(label, x + w * .085, y + h * .042);
+  g.save();                                  // and again from the other end
+  g.translate(x + w - w * .085, y + h - h * .042);
   g.rotate(Math.PI);
   g.fillText(label, 0, 0);
   g.restore();

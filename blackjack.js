@@ -244,7 +244,12 @@ function bjRender() {
   bg.addColorStop(0, P.table); bg.addColorStop(1, P.felt);
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-  const cw = Math.min(54, (W - 24) / 5.6), ch = cw * 1.42, step = cw * 0.56;
+  // Size to the longest hand on the table so both rows match, and let the
+  // cards be as big as that allows. A two-card hand should look like cards,
+  // not like counters -- which is what sizing for the worst case produced.
+  const most = Math.max(2, bjDealer.length, ...bjHands.map(h => h.cards.length));
+  const cw = Math.min(80, (W - 22) / (1 + 0.56 * (most - 1)));
+  const ch = cw * 1.42, step = cw * 0.56;
   const row = (cards, y, hideSecond) => {
     const n = cards.length;
     const width = cw + step * (n - 1);
@@ -257,9 +262,9 @@ function bjRender() {
   g.font = '700 15px system-ui,sans-serif'; g.textAlign = 'left'; g.fillStyle = P.dim;
   const dt = bjTotal(bjDealer).total;
   g.fillText(bjDealer.length ? (bjHole ? 'Dealer' : 'Dealer ' + dt) : 'Dealer', 10, 16);
-  if (bjDealer.length) row(bjDealer, 24, bjHole);
+  if (bjDealer.length) row(bjDealer, 26, bjHole);
 
-  const y = 24 + ch + 20;
+  const y = 26 + ch + 22;
   const label = (h, i, lx) => {
     const t = bjTotal(h.cards);
     const act = bjPhase === 'play' && i === bjActive;
@@ -274,7 +279,8 @@ function bjRender() {
     // both at x=10 put one on top of the other.
     const half = W / 2;
     bjHands.forEach((h, i) => {
-      const sw = Math.min(cw, (half - 20) / 2.6), sh = sw * 1.42, ss = sw * 0.56;
+      const n = h.cards.length;
+      const sw = Math.min(cw, (half - 16) / (1 + 0.56 * (n - 1))), sh = sw * 1.42, ss = sw * 0.56;
       const wide = sw + ss * (h.cards.length - 1);
       const x0 = i * half + (half - wide) / 2;
       label(h, i, Math.max(i * half + 6, x0));
