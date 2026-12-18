@@ -9,13 +9,18 @@
 <title>Cozy Casino</title>
 <meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of eight cabinets sharing one wallet, built as a gentle alternative to the social casino apps. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, scratch cards and pull tabs, and a free daily lucky number. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
 <style>
+/* THE PHONE NO LONGER DECIDES THIS. A global
+   prefers-reduced-motion rule used to switch every animation in the game
+   off, so a player with Reduce Motion on in iOS saw the dice jump to their
+   answer, the ball appear without falling and the reels stop dead -- and
+   had no way to get them back. The game carries its own Motion control
+   instead: Full by default, Calm for anyone who wants less. */
 :root{--felt:#0c2a1e;--felt2:#071b13;--gold:#e8bf5a;--ink:#f2efe6;--dim:#8fa69a;--panel:rgba(0,0,0,.34)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,var(--felt) 0%,var(--felt2) 100%);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;overflow-y:auto}
 button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid rgba(232,191,90,.35);border-radius:8px;padding:5px 10px;cursor:pointer}
 button:active{transform:translateY(1px)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -121,7 +126,6 @@ button:active{transform:translateY(1px)}
   45%{transform:scale(1.10);opacity:1}
   100%{transform:scale(1);opacity:1}}
 #slotnet{transform-origin:left center;display:inline-block}
-@media (prefers-reduced-motion:reduce){#slotnet.flash{animation:none}}
 #slotdet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
 .ctl{width:100%;max-width:620px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:18px}
 .ctl .lab{font-size:18px;letter-spacing:.04em;color:var(--dim);min-width:84px}
@@ -170,7 +174,6 @@ button:active{transform:translateY(1px)}
   80%{transform:rotate(-7deg) scale(1.02)}
   100%{transform:rotate(0) scale(1)}}
 .die.tumble{animation:dtumble .42s cubic-bezier(.35,.9,.4,1) both}
-@media (prefers-reduced-motion:reduce){.die.tumble{animation:none}}
 .die svg{display:block;width:100%;height:100%}
 #diceroll{width:100%;max-width:620px;min-height:62px;font-size:22px;font-weight:700;letter-spacing:.04em}
 #dicesheet{width:100%;max-width:620px;background:var(--panel);border-radius:10px;padding:6px 10px}
@@ -214,7 +217,6 @@ button:active{transform:translateY(1px)}
   100%{transform:translateY(0) scale(1);opacity:1}}
 #bingoball{display:inline-block;transform-origin:center bottom}
 #bingoball.drop{animation:bdrop .34s cubic-bezier(.3,1.5,.5,1)}
-@media (prefers-reduced-motion:reduce){#bingoball.drop{animation:none}}
 #bingogrid .bh{text-align:center;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:.08em;padding:2px 0}
 .bc{min-height:58px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;
   border-radius:9px;padding:2px}
@@ -235,7 +237,6 @@ button:active{transform:translateY(1px)}
 .bc:disabled{opacity:1}
 #bingocalled{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.7;
   font-variant-numeric:tabular-nums;word-spacing:.2em}
-@media (prefers-reduced-motion:reduce){.bc.ready{animation:none}}
 #numgrid{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(13,1fr);gap:3px}
 #numgrid button{min-height:46px;padding:2px;font-size:18px;font-weight:700;border-radius:7px}
 #numgrid button.red{background:#8e2437;border-color:rgba(255,255,255,.3)}

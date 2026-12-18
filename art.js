@@ -968,14 +968,17 @@ const THEME_PRICE = {
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE }
 };
 const theme = {
-  palette: 'classic', symbols: 'classic', motion: 'auto',
+  palette: 'classic', symbols: 'classic', motion: 'full',
   owned: { palette: ['classic'], symbols: ['classic'] }
 };
 // Reduced motion should REDUCE motion, not freeze a game about spinning things.
 // A wheel that sits still reads as broken, not as considerate. So the calm path
 // still turns, just fewer times and without the ball spiralling, and the player
 // can override the system setting either way.
-const calmMotion = () => theme.motion === 'calm' || (theme.motion === 'auto' && REDUCED);
+// The game's own setting, and only that. It used to defer to the phone
+// when set to 'auto', which meant a system-wide preference silently
+// turned off a game about spinning things with nothing on screen to say so.
+const calmMotion = () => theme.motion === 'calm';
 const owns = (key, id) => theme.owned[key].indexOf(id) >= 0;
 
 // Everything painted on canvas asks for its colours here, so a palette reaches
@@ -1010,7 +1013,8 @@ function loadTheme() {
       }
       if (t && have[t[key]] && owns(key, t[key])) theme[key] = t[key];
     }
-    if (t && ['auto', 'full', 'calm'].indexOf(t.motion) >= 0) theme.motion = t.motion;
+    // 'auto' was the old phone-following value; anyone holding it gets Full
+    if (t && ['full', 'calm'].indexOf(t.motion) >= 0) theme.motion = t.motion;
   } catch (e) {}
 }
 
@@ -1044,7 +1048,7 @@ function buildMotionToggle() {
   lab.textContent = 'Motion';
   lab.style.cssText = 'min-width:124px';
   row.appendChild(lab);
-  const opts = { auto: 'Match my system', full: 'Full', calm: 'Calm' };
+  const opts = { full: 'Full', calm: 'Calm' };
   for (const id of Object.keys(opts)) {
     const on = theme.motion === id;
     const b = document.createElement('button');

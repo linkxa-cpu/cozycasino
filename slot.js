@@ -65,7 +65,6 @@ function slotEval(stops, lines, stake) {
   return { win: mult * per, hits: hits, per: per, mult: mult, staked: per * lines };
 }
 
-const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 let slot = null;                 // the spin in flight, or null
 let slotRest = [0, 4, 8];        // where the reels are standing

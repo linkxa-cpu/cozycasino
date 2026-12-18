@@ -1585,9 +1585,10 @@ console.log('\n-- cards, the carried spin, and the animations --');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   t('dice tumble when they roll         ', /\.die\.tumble\{animation:dtumble/.test(html), true);
   t('the ball drops when it is called   ', /#bingoball\.drop\{animation:bdrop/.test(html), true);
-  t('both stop for reduced motion       ',
-    /prefers-reduced-motion[^}]*\}\{\.die\.tumble\{animation:none/.test(html.replace(/\s+/g, '')) ||
-    /\.die\.tumble\{animation:none\}/.test(html), true);
+  // The phone does not get a vote. A global prefers-reduced-motion rule
+  // used to switch every animation off, so Reduce Motion in iOS silently
+  // froze a game about spinning things with nothing on screen to say so.
+  t('no rule lets the phone freeze it  ', /@media \(prefers-reduced-motion/.test(html), false);
   t('a held die does not tumble         ',
     /if \(!dice\.held\[i\]\) \{ dice\.vals\[i\] = 1 \+ rnd\(6\); dice\.tumble\.push\(i\); \}/
       .test(fs.readFileSync(__dirname + '/../dice.js', 'utf8')), true);
@@ -1613,9 +1614,19 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // A die that wobbles while showing its answer is nodding, not rolling.
   const dj = fs.readFileSync(__dirname + '/../dice.js', 'utf8');
   t('the faces change while they roll ', /function diceFaceRoll/.test(dj), true);
-  t('...and land on what was decided  ', /if \(n >= 5\) \{ diceRender\(\); return; \}/.test(dj), true);
+  t('...and land on what was decided  ', /if \(n >= steps\) \{ diceRender\(\); return; \}/.test(dj), true);
   t('a new roll cancels the old one   ', /tok !== diceSpinTok/.test(dj), true);
-  t('and reduced motion skips it      ', /prefers-reduced-motion: reduce/.test(dj), true);
+  const art0 = fs.readFileSync(__dirname + '/../art.js', 'utf8');
+  // Calm is the game's own setting, and it still rolls -- fewer turns, more
+  // slowly. It never returns early: a die that jumps to its answer is how
+  // the whole feature came to be reported missing in the first place.
+  t('the dice never skip the roll      ', /if \(reduce\) return;/.test(dj), false);
+  t('calm rolls too, just slower       ',
+    /const steps = calm \? 3 : 5, gap = calm \? 110 : 72;/.test(dj), true);
+  t('and calm is the game\u2019s own setting', /calmMotion\(\)/.test(dj), true);
+  t('Motion offers Full and Calm only  ',
+    /const opts = \{ full: 'Full', calm: 'Calm' \};/.test(art0), true);
+  t('...and Full is what it ships with ', /motion: 'full'/.test(art0), true);
 
   // The shop sells looks, so it has to show them.
   const art = fs.readFileSync(__dirname + '/../art.js', 'utf8');

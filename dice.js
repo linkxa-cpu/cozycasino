@@ -153,11 +153,13 @@ function diceRoll() {
 // it is nodding. The faces cycle through other numbers for the length of the
 // tumble and land on the one already decided -- the value was picked above,
 // this only withholds it for four tenths of a second.
+//
 let diceSpinTok = 0;
 function diceFaceRoll(which) {
   if (!which || !which.length) return;
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce) return;                       // the tumble is off too; so is this
+  // Calm is the game's own setting; the phone does not get a vote.
+  const calm = typeof calmMotion === 'function' && calmMotion();
+  const steps = calm ? 3 : 5, gap = calm ? 110 : 72;
   const row = document.getElementById('dicerow');
   if (!row) return;
   const tok = ++diceSpinTok;
@@ -165,15 +167,15 @@ function diceFaceRoll(which) {
   const tick = () => {
     // a new roll, a new card, or leaving the screen all cancel this one
     if (tok !== diceSpinTok || !dice || dice.over) return;
-    if (n >= 5) { diceRender(); return; }   // land on what was decided
+    if (n >= steps) { diceRender(); return; }    // land on what was decided
     for (const i of which) {
       const b = row.children[i];
       if (b) b.innerHTML = dieSvg(1 + rnd(6), false);
     }
     n++;
-    setTimeout(tick, 72);
+    setTimeout(tick, gap);
   };
-  setTimeout(tick, 40);
+  setTimeout(tick, calm ? 60 : 40);
 }
 
 function diceHold(i) {
