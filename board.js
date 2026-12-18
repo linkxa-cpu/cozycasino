@@ -850,6 +850,9 @@ function walkAway() {
 
 function levelUp() {
   level++;
+  // every cover that survived the level thickens
+  for (let i = 0; i < NCELL; i++)
+    if (covers[i] > 0) covers[i] = Math.min(CFG.COVER_MAX, covers[i] + 1);
   refillAbilities();
   if (typeof syncAbilities === 'function') syncAbilities();
   levelFloor = score;

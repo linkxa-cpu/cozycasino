@@ -29,8 +29,13 @@ const CFG = {
   COVERS_PER_LEVEL: 1,
   COVER_CAP: 13,
   COVER_LAYERS: 2,
-  COVER_ALPHA_FRESH: .97,
-  COVER_ALPHA_WORN: .62,
+  // A cover left standing gains a layer at every level change, to COVER_MAX.
+  // Leave one alone for three levels and it is three thick. That turns covers
+  // from a flat tax into a reason to deal with them now, and it is visible --
+  // the alpha ramp below is what makes "thicker" something you can see rather
+  // than something the rules merely assert.
+  COVER_MAX: 4,
+  COVER_ALPHA: [0, .55, .74, .88, .97],   // indexed by layers remaining
 
   SPIN_AUTOSTOP_MS: 30000, NUDGE_MS: 260,
   SPIN_SPEED_MIN: 520,

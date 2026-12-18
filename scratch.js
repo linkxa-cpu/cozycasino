@@ -25,6 +25,11 @@
 
 let scratch = null;            // the live card, or null
 let scType = 'card';
+// A pull tab is not scratched, it is peeled. The strip rolls up ahead of your
+// finger and the spent curl rests wherever you stopped -- so the two cabinets
+// feel like the two different things they are, rather than one with a
+// different number of windows.
+let scPeel = 0;
 let scDrawing = false;
 
 /* ---- the outcome, decided first ---- */
@@ -91,7 +96,7 @@ function scBuy() {
     setTimeout(scDisarm, 5000);
     return;
   }
-  scArmed = 0;
+  scArmed = 0; scPeel = 0;
   houseStake(spec.price);
   if (BANK.wallet < spec.price) { scSay('Not enough in the wallet for that card.', ''); return; }
   bankSpend(spec.price);
@@ -99,7 +104,10 @@ function scBuy() {
   scratch = {
     kind: scType, mult: mult, won: mult * spec.price,
     cells: scLayout(scType, mult),
-    shown: new Array(spec.cells).fill(false),
+    // A pull tab's windows are hidden by the strip itself, not by a per-cell
+    // cover, so they are drawn from the start and the peel uncovers them.
+    // Leaving them unshown meant the tab rolled back to reveal nothing.
+    shown: new Array(spec.cells).fill(scType === 'tab'),
     done: false, paid: false
   };
   SFX.chip && SFX.chip();
@@ -123,6 +131,7 @@ function scBuildFoil() {
   f.height = Math.max(1, Math.round(r.height * dpr));
   const g = f.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (scType === 'tab') { scDrawTab(); return; }
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, r.width, r.height);
   // Foil over the PANELS only, not the whole card. Covering the lot hid the
@@ -180,7 +189,78 @@ function scPanels() {
   return out;
 }
 
+function scPanelBounds() {
+  const ps = scPanels();
+  if (!ps.length) return null;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of ps) {
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x + p.w); y1 = Math.max(y1, p.y + p.h);
+  }
+  const pad = 4;
+  return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
+}
+
+// the strip, and the roll of spent tab at its leading edge
+function scDrawTab() {
+  const f = document.getElementById('scfoil');
+  if (!f) return;
+  const g = f.getContext('2d');
+  const r = f.getBoundingClientRect();
+  g.setTransform(Math.min(2, window.devicePixelRatio || 1), 0, 0,
+                 Math.min(2, window.devicePixelRatio || 1), 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, r.width, r.height);
+  const b = scPanelBounds();
+  if (!b) return;
+  const px = b.x + scPeel * b.w;
+
+  if (scPeel < 1) {                       // what is left to pull
+    const st = g.createLinearGradient(0, b.y, 0, b.y + b.h);
+    st.addColorStop(0, '#c2b089'); st.addColorStop(.42, '#9d8a63'); st.addColorStop(1, '#7a6a4c');
+    g.fillStyle = st;
+    g.fillRect(px, b.y, b.x + b.w - px, b.h);
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1;
+    g.strokeRect(px + .5, b.y + .5, b.x + b.w - px - 1, b.h - 1);
+    g.fillStyle = 'rgba(40,30,12,.42)';
+    g.font = '700 ' + Math.round(b.h * .20) + 'px ui-sans-serif,system-ui,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (b.x + b.w - px > b.w * .42) g.fillText('PULL \u2192', (px + b.x + b.w) / 2, b.y + b.h / 2);
+  }
+
+  // The roll. It fattens as more tab goes into it, which is the whole tell
+  // that the material has gone somewhere rather than just vanished.
+  const cw = Math.min(b.h * .34, 5 + scPeel * b.w * .09);
+  if (cw > 2.5) {
+    const cx = Math.max(b.x, px - cw * .5);
+    const cg = g.createLinearGradient(cx, 0, cx + cw, 0);
+    cg.addColorStop(0, '#5d5137'); cg.addColorStop(.30, '#d8c69c');
+    cg.addColorStop(.62, '#8e7d57'); cg.addColorStop(1, '#49402b');
+    g.fillStyle = cg;
+    roundRect(g, cx, b.y - 1.5, cw, b.h + 3, Math.min(cw * .48, 7));
+    g.fill();
+    g.strokeStyle = 'rgba(30,24,10,.55)'; g.lineWidth = 1;
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.26)'; g.lineWidth = 1;
+    for (let k = 1; k < 3; k++) {          // a couple of turns in the roll
+      const lx = cx + cw * (k / 3);
+      g.beginPath(); g.moveTo(lx, b.y + 2); g.lineTo(lx, b.y + b.h - 2); g.stroke();
+    }
+  }
+}
+
+function scPeelTo(x) {
+  const b = scPanelBounds();
+  if (!b || !scratch || scratch.done) return;
+  const want = Math.max(0, Math.min(1, (x - b.x) / b.w));
+  if (want <= scPeel) return;              // a tab does not un-peel
+  scPeel = want;
+  scDrawTab();
+  if (scPeel >= .93) scRevealAll();
+}
+
 function scRub(x, y) {
+  if (scType === 'tab') { scPeelTo(x); return; }
   const f = document.getElementById('scfoil');
   if (!f || !scratch || scratch.done) return;
   const g = f.getContext('2d');
@@ -190,8 +270,7 @@ function scRub(x, y) {
   // alpha the "SCRATCH HERE" text left behind -- so every rub took off a third
   // of a layer and the card never cleared however long you scrubbed.
   g.fillStyle = '#000';
-  g.beginPath();
-  g.arc(x, y, Math.max(14, f.clientWidth * .055), 0, 7);
+  daubPath(g, x, y, Math.max(14, f.clientWidth * .055), (x + y) * .07);
   g.fill();
   if (scCleared() >= CFG.SCRATCH_REVEAL_AT) scRevealAll();
 }
@@ -221,10 +300,55 @@ function scCleared() {
   return seen ? clear / seen : 0;
 }
 
-function scRevealAll() {
-  if (!scratch || scratch.done) return;
+// Uncover it all: daub the panels clear rather than blinking the foil out of
+// existence. Same shape as a rub, so it looks like the card being finished
+// quickly rather than a different mechanism.
+function scSweep(done) {
   const f = document.getElementById('scfoil');
-  if (f) f.getContext('2d').clearRect(0, 0, f.width, f.height);
+  if (!f) { done(); return; }
+  if (scType === 'tab') {                  // pull it the rest of the way home
+    const step = () => {
+      scPeel = Math.min(1, scPeel + .075);
+      scDrawTab();
+      if (scPeel < 1) requestAnimationFrame(step);
+      else { f.getContext('2d').clearRect(0, 0, f.width, f.height); done(); }
+    };
+    requestAnimationFrame(step);
+    return;
+  }
+  const g = f.getContext('2d');
+  const panels = scPanels();
+  if (!panels.length) { done(); return; }
+  const r = Math.max(13, f.clientWidth * .05);
+  const stamps = [];
+  for (const p of panels)
+    for (let yy = p.y + r * .35; yy < p.y + p.h + r * .35; yy += r * .78)
+      for (let xx = p.x + r * .35; xx < p.x + p.w + r * .35; xx += r * .78)
+        stamps.push([xx, yy]);
+  let i = 0;
+  const per = Math.max(3, Math.ceil(stamps.length / 14));   // ~14 frames
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
+  const tick = () => {
+    for (let k = 0; k < per && i < stamps.length; k++, i++) {
+      daubPath(g, stamps[i][0], stamps[i][1], r, i * .9);
+      g.fill();
+    }
+    if (i < stamps.length) requestAnimationFrame(tick);
+    else { g.clearRect(0, 0, f.width, f.height); done(); }
+  };
+  requestAnimationFrame(tick);
+}
+
+let scSweeping = false;
+function scRevealAll() {
+  if (!scratch || scratch.done || scSweeping) return;
+  scSweeping = true;
+  scSweep(() => { scSweeping = false; scSettle(); });
+}
+
+function scSettle() {
+  if (!scratch || scratch.done) return;
   scratch.shown.fill(true);
   scratch.done = true;
   if (!scratch.paid && scratch.won > 0) { bankEarn(scratch.won); scratch.paid = true; }
@@ -343,7 +467,7 @@ function scBuildPanel() {
 function scSetKind(k) {
   if (!CFG.SCRATCH[k]) return;
   if (scratch && !scratch.done) { scSay('Finish or bin this card first.', ''); return; }
-  scType = k; scratch = null; scArmed = 0;
+  scType = k; scratch = null; scArmed = 0; scPeel = 0;
   scBuildPanel(); scRender(); scBuildFoil();
   const f = document.getElementById('scfoil');
   if (f) f.getContext('2d').clearRect(0, 0, f.width, f.height);

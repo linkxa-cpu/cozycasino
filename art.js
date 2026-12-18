@@ -50,6 +50,23 @@ function buildBg() {
   bgCache = off;
 }
 
+/* The dauber mark. A bingo dauber leaves a round blot with a slightly
+   uneven edge, not a circle -- and the same shape is what the scratch card
+   rubs away with, so it lives here rather than in either cabinet. The seed
+   makes each stamp a little different without being random every frame. */
+function daubPath(g, cx, cy, r, seed) {
+  const N = 14;
+  g.beginPath();
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    // two slow waves, so the edge is uneven but never spiky
+    const wob = 1 + Math.sin(t * 3 + seed) * .055 + Math.sin(t * 5 - seed * 1.7) * .035;
+    const px = cx + Math.cos(t) * r * wob, py = cy + Math.sin(t) * r * wob;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.closePath();
+}
+
 function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -1844,13 +1861,14 @@ function drawSpecial(g, kind, cx, cy, u) {
 
 function drawCover(g, x, y, layers, lifted) {
   const u = CELL;
-  const worn = layers < CFG.COVER_LAYERS; // at least one scratch has landed
+  const worn = layers <= 1;          // one scratch from gone
   g.save();
   if (lifted) g.globalAlpha = .22;   // the hint is showing a match that runs under here
-  // Frosted glass, not foil: the piece underneath shows through, obscured. A
-  // fresh panel is nearly solid; scratching a layer off clears it further, so
-  // the scratch buys information as well as progress.
-  const a = worn ? CFG.COVER_ALPHA_WORN : CFG.COVER_ALPHA_FRESH;
+  // Frosted glass, not foil: the piece underneath shows through, obscured.
+  // The alpha now runs with the LAYER COUNT rather than two states, because a
+  // cover thickens by a layer every level it survives and the player has to
+  // be able to see which ones have been sitting there.
+  const a = CFG.COVER_ALPHA[Math.min(layers, CFG.COVER_MAX)] || CFG.COVER_ALPHA[1];
   const grd = g.createLinearGradient(x, y, x + u, y + u);
   if (worn) {
     grd.addColorStop(0, 'rgba(171,180,187,' + a + ')');

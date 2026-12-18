@@ -222,7 +222,9 @@ function bjBuild() {
   if (stk && !stk.childElementCount) {
     for (const v of CFG.SLOT_STAKES) {
       const b = document.createElement('button');
-      b.className = 'tbtn'; b.textContent = '$' + v.toLocaleString();
+      b.className = 'tbtn';
+      b.innerHTML = 'BET<b>$' + v.toLocaleString() + '</b>';
+      b.setAttribute('aria-label', 'Deal a hand for $' + v.toLocaleString());
       b.addEventListener('click', () => {
         initAudio();
         if (bjPhase === 'play') return;          // not mid-hand
