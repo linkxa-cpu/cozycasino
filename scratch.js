@@ -29,7 +29,7 @@ let scType = 'card';
 // finger and the spent curl rests wherever you stopped -- so the two cabinets
 // feel like the two different things they are, rather than one with a
 // different number of windows.
-let scPeel = 0;
+let scPeel = [];        // how far each row's tab has been pulled, 0..1
 let scDrawing = false;
 
 /* ---- the outcome, decided first ---- */
@@ -96,7 +96,7 @@ function scBuy() {
     setTimeout(scDisarm, 5000);
     return;
   }
-  scArmed = 0; scPeel = 0;
+  scArmed = 0; scPeel = new Array(CFG.SCRATCH[scType].cells).fill(0);
   houseStake(spec.price);
   if (BANK.wallet < spec.price) { scSay('Not enough in the wallet for that card.', ''); return; }
   bankSpend(spec.price);
@@ -113,8 +113,10 @@ function scBuy() {
   SFX.chip && SFX.chip();
   scBuildFoil();
   scRender();
-  scSay('Card bought. Scratch it.',
-        'Drag across the panels, or use Uncover it all. Nothing you do here changes what the card says — it was decided when you bought it.');
+  scSay(scType === 'tab' ? 'Card bought. Pull the tabs.' : 'Card bought. Scratch it.',
+        (scType === 'tab' ? 'Drag each tab to the right, or use Uncover it all. '
+                          : 'Drag across the panels, or use Uncover it all. ') +
+        'Nothing you do here changes what the card says — it was decided when you bought it.');
   cabSave();
 }
 
@@ -189,16 +191,11 @@ function scPanels() {
   return out;
 }
 
-function scPanelBounds() {
-  const ps = scPanels();
-  if (!ps.length) return null;
-  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const p of ps) {
-    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
-    x1 = Math.max(x1, p.x + p.w); y1 = Math.max(y1, p.y + p.h);
-  }
-  const pad = 4;
-  return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + pad * 2, h: y1 - y0 + pad * 2 };
+// One padded box per ROW. A pull tab has a tab per window, and the strip has
+// to run the long way along the window or the roll travels across the short
+// side and reads as a shutter rather than a tab being pulled.
+function scTabRows() {
+  return scPanels().map(p => ({ x: p.x - 4, y: p.y - 3, w: p.w + 8, h: p.h + 6 }));
 }
 
 // the strip, and the roll of spent tab at its leading edge
@@ -207,15 +204,16 @@ function scDrawTab() {
   if (!f) return;
   const g = f.getContext('2d');
   const r = f.getBoundingClientRect();
-  g.setTransform(Math.min(2, window.devicePixelRatio || 1), 0, 0,
-                 Math.min(2, window.devicePixelRatio || 1), 0, 0);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.globalCompositeOperation = 'source-over';
   g.clearRect(0, 0, r.width, r.height);
-  const b = scPanelBounds();
-  if (!b) return;
-  const px = b.x + scPeel * b.w;
+  scTabRows().forEach((b, i) => scDrawOneTab(g, b, scPeel[i] || 0));
+}
 
-  if (scPeel < 1) {                       // what is left to pull
+function scDrawOneTab(g, b, peel) {
+  const px = b.x + peel * b.w;
+  if (peel < 1) {                         // what is left to pull
     const st = g.createLinearGradient(0, b.y, 0, b.y + b.h);
     st.addColorStop(0, '#c2b089'); st.addColorStop(.42, '#9d8a63'); st.addColorStop(1, '#7a6a4c');
     g.fillStyle = st;
@@ -223,14 +221,13 @@ function scDrawTab() {
     g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1;
     g.strokeRect(px + .5, b.y + .5, b.x + b.w - px - 1, b.h - 1);
     g.fillStyle = 'rgba(40,30,12,.42)';
-    g.font = '700 ' + Math.round(b.h * .20) + 'px ui-sans-serif,system-ui,sans-serif';
+    g.font = '700 ' + Math.round(Math.min(b.h * .34, 21)) + 'px ui-sans-serif,system-ui,sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     if (b.x + b.w - px > b.w * .42) g.fillText('PULL \u2192', (px + b.x + b.w) / 2, b.y + b.h / 2);
   }
-
   // The roll. It fattens as more tab goes into it, which is the whole tell
   // that the material has gone somewhere rather than just vanished.
-  const cw = Math.min(b.h * .34, 5 + scPeel * b.w * .09);
+  const cw = Math.min(b.h * .34, 5 + peel * b.w * .09);
   if (cw > 2.5) {
     const cx = Math.max(b.x, px - cw * .5);
     const cg = g.createLinearGradient(cx, 0, cx + cw, 0);
@@ -249,18 +246,27 @@ function scDrawTab() {
   }
 }
 
-function scPeelTo(x) {
-  const b = scPanelBounds();
-  if (!b || !scratch || scratch.done) return;
+// Which row the finger is on decides which tab moves. Outside them all, the
+// nearest one: a drag that starts a few pixels above the top row is plainly
+// meant for the top row.
+function scPeelTo(x, y) {
+  const rows = scTabRows();
+  if (!rows.length || !scratch || scratch.done) return;
+  let hit = 0, bestD = Infinity;
+  rows.forEach((b, i) => {
+    const d = y < b.y ? b.y - y : y > b.y + b.h ? y - (b.y + b.h) : 0;
+    if (d < bestD) { bestD = d; hit = i; }
+  });
+  const b = rows[hit];
   const want = Math.max(0, Math.min(1, (x - b.x) / b.w));
-  if (want <= scPeel) return;              // a tab does not un-peel
-  scPeel = want;
+  if (want <= (scPeel[hit] || 0)) return;   // a tab does not un-peel
+  scPeel[hit] = want;
   scDrawTab();
-  if (scPeel >= .93) scRevealAll();
+  if (scPeel.every(p => p >= .93)) scRevealAll();
 }
 
 function scRub(x, y) {
-  if (scType === 'tab') { scPeelTo(x); return; }
+  if (scType === 'tab') { scPeelTo(x, y); return; }
   const f = document.getElementById('scfoil');
   if (!f || !scratch || scratch.done) return;
   const g = f.getContext('2d');
@@ -308,9 +314,9 @@ function scSweep(done) {
   if (!f) { done(); return; }
   if (scType === 'tab') {                  // pull it the rest of the way home
     const step = () => {
-      scPeel = Math.min(1, scPeel + .075);
+      scPeel = scPeel.map(p => Math.min(1, p + .075));
       scDrawTab();
-      if (scPeel < 1) requestAnimationFrame(step);
+      if (scPeel.some(p => p < 1)) requestAnimationFrame(step);
       else { f.getContext('2d').clearRect(0, 0, f.width, f.height); done(); }
     };
     requestAnimationFrame(step);

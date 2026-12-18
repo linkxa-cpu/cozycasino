@@ -88,7 +88,7 @@ function bingoNew() {
   bingo = { cells: cells, daub: daub, pool: pool, drawn: [], at: 0, t: 0, over: false,
             lines: 0, running: true, balls: bingoBalls() };
   SFX.swap();
-  bingoSay('Card bought. ' + bingoBalls() + ' balls.', 'Tap a number when it is called — there is no rush.');
+  bingoSay('Card bought. ' + bingoBalls() + ' balls.', 'Numbers daub themselves as they are called — nothing to keep up with.');
   bingoRender();
 }
 function bingoSpendOk() { return bankSpend(CFG.BINGO_BUYIN); }
@@ -102,7 +102,7 @@ function bingoStep(dt) {
   if (bingo.at >= bingo.balls) { bingoFinish(); return; }
   const n = bingo.pool[bingo.at++];
   bingo.drawn.push(n);
-  if (CFG.BINGO_AUTO && BANK.bauto) bingoDaubNumber(n);
+  if (CFG.BINGO_AUTO) bingoDaubNumber(n);   // always: a missed daub was never a decision
   SFX.tick();
   bingoRender();
 }
@@ -217,9 +217,6 @@ function bingoBuildPaytable() {
 }
 
 function bingoSyncCtl() {
-  const b = document.getElementById('bingoauto');
-  b.textContent = 'Auto-daub: ' + (BANK.bauto ? 'on' : 'off');
-  b.setAttribute('aria-pressed', String(!!BANK.bauto));
 }
 
 // The draw-length picker, shown only once the unlock is bought.

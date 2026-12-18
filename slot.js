@@ -98,8 +98,9 @@ function slotSpinStart() {
   initAudio();
   houseStake(CFG.SLOT_STAKES[0]);
   if (!slotCanAfford()) {
-    slotSay('$' + BANK.stake.toLocaleString() + ' is more than the wallet holds.',
-      'Pick a smaller stake, or earn some more on the board — it is always free.', null);
+    slotSay('Stake too large.',
+      '$' + BANK.stake.toLocaleString() + ' is more than the wallet holds. The board is ' +
+      'always free.', null);
     return;
   }
   const stake = BANK.stake, lines = BANK.lines;

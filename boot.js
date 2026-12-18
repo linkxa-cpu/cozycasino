@@ -110,11 +110,6 @@ function wireFloor() {
     if (!bingo || bingo.over) return;
     bingo.running = !bingo.running; bingo.t = 0; SFX.swap(); bingoRender();
   });
-  document.getElementById('bingoauto').addEventListener('click', () => {
-    BANK.bauto = !BANK.bauto; bankSave(); SFX.swap();
-    if (BANK.bauto && bingo && !bingo.over) for (const n of bingo.drawn) bingoDaubNumber(n);
-    bingoSyncCtl(); bingoRender();
-  });
 
   window.addEventListener('resize', () => {
     if (screenNow === 'slot') slotLayout();

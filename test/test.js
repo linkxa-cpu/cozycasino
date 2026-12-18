@@ -963,8 +963,8 @@ console.log('\n-- the scratchers, and the trick they refuse --');
 // scope. _stubs.js is the same stub for the other harnesses, and the two have
 // now drifted once -- a `children` list added here and not there. Catch it.
 {
-  const mine = fs.readFileSync('test.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
-  const theirs = fs.readFileSync('_stubs.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
+  const mine = fs.readFileSync(__dirname + '/test.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
+  const theirs = fs.readFileSync(__dirname + '/_stubs.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
   t('the two copies of the DOM stub still match',
     !!mine && !!theirs && mine[0] === theirs[0], true);
 }
@@ -1318,6 +1318,44 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   }
   t('the wallet never goes negative', BANK.wallet >= 0, true);
   t('and the shoe never runs dry', G.bjPos <= G.bjShoe.length, true);
+}
+
+
+/* --- this build's shape: three tabs, one bet row, no daub switch --- */
+console.log('\n-- the pull tab, the bet rows, and the daub switch that went --');
+{
+  const tab = G.CFG.SCRATCH.tab;
+  t('a pull tab is three rows, not three columns', tab.cols === 1 && tab.cells === 3, true);
+  // A tab per row only reads as a tab if the strip runs the LONG way: one
+  // column of three cells on a square card gives rows wider than they are
+  // tall, so the roll travels left to right.
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  t('the card it sits on is square, so those rows are wide',
+    /#sccard\{[^}]*aspect-ratio:1\/1/.test(html), true);
+
+  const sc = fs.readFileSync(__dirname + '/../scratch.js', 'utf8');
+  t('every row has its own peel', /let scPeel = \[\]/.test(sc), true);
+  t('and the card reveals only when all of them are pulled',
+    /scPeel\.every\(p => p >= \.93\)/.test(sc), true);
+  t('a tab still never un-peels', /a tab does not un-peel/.test(sc), true);
+
+  // The two cabinets share one bet-row rule. Two rules is how they drift.
+  t('blackjack and the slot share the bet-row style',
+    (html.match(/class="ctl betrow"/g) || []).length, 2);
+  t('the slot bets are the two-line BET shape', /BET<b>\$2,500<\/b>/.test(html), true);
+
+  // A box that grows with its copy moves every button below it.
+  t('the blackjack message box is a fixed height', /#bjres\{[^}]*height:98px/.test(html), true);
+  t('and so is the slot one',                      /#slotres\{[^}]*height:108px/.test(html), true);
+  t('neither is a min-height any more',
+    /#bjres\{[^}]*min-height/.test(html) || /#slotres\{[^}]*min-height/.test(html), false);
+
+  // Auto-daub is how bingo works now; there is no switch and no saved flag.
+  const bg = fs.readFileSync(__dirname + '/../bingo.js', 'utf8');
+  t('bingo daubs without being asked', /if \(CFG\.BINGO_AUTO\) bingoDaubNumber/.test(bg), true);
+  t('the auto-daub button is gone', /bingoauto/.test(html), false);
+  t('and so is the flag it saved',
+    /bauto/.test(fs.readFileSync(__dirname + '/../floor.js', 'utf8')), false);
 }
 
 

@@ -55,7 +55,6 @@ const BANK = {
   chips: 0,           // the upgrade currency, bought with cash
   sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
   stake: 500, lines: 5, rchip: 500,
-  bauto: false,       // auto-daub in bingo, off by default
   dens: null,         // a player-built slot strip, or null for the shipped one
   balls: 40,          // bingo draw length, once that unlock is bought
   rolls: 3,           // dice rolls a round, once that unlock is bought
@@ -82,7 +81,6 @@ function bankLoad() {
     BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 500);
     BANK.lines  = (o.lines >= 1 && o.lines <= CFG.SLOT_LINES.length) ? (o.lines | 0) : 5;
     BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 500);
-    BANK.bauto  = !!o.bauto;
     BANK.dens   = (o.dens && typeof o.dens === 'object') ? o.dens : null;
     BANK.balls  = pick(o.balls, CFG.BINGO_BALL_CHOICES, 40);
     BANK.rolls  = pick(o.rolls, CFG.DICE_ROLL_CHOICES, 3);

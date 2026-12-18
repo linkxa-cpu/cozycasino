@@ -166,7 +166,7 @@ const CFG = {
       prizes: [[1, .18], [2, .11], [5, .04], [20, .009], [100, .0009], [1000, .00007]]
     },
     tab: {
-      name: 'Pull tab', price: 100, cells: 3, cols: 3,
+      name: 'Pull tab', price: 100, cells: 3, cols: 1,   // three rows, each its own tab
       prizes: [[1, .15], [3, .07], [10, .018], [50, .005], [250, .0006]]
     }
   },

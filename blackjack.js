@@ -360,7 +360,6 @@ function bjSyncUI() {
     else { net.textContent = 'Blackjack pays 3 to 2.'; net.className = ''; }
   }
   if (det) det.textContent = bjMsg || (bjPhase === 'play'
-    ? (bjHintOn ? 'The marked button is the best play.' : 'Hint marks the best play, free and as often as you like.')
-    : 'Tap a stake to deal. Blackjack pays 3:2, the dealer stands on soft 17, ' +
-      'and there is no insurance.');
+    ? (bjHintOn ? 'The marked button is the best play.' : 'Hint marks the best play \u2014 free, any time.')
+    : 'Dealer stands on soft 17. No insurance.');
 }

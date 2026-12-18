@@ -86,7 +86,9 @@ button:active{transform:translateY(1px)}
 #slotScreen>*,#rouScreen>*{flex:0 0 auto}
 #slotcv{display:block;border-radius:12px;background:#0a1f16;
   box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
-#slotres{width:100%;max-width:620px;min-height:74px;flex:none;border-radius:10px;padding:9px 12px;
+/* Fixed, for the same reason as #bjres: a box that grows with its copy
+   shifts every control below it between one tap and the next. */
+#slotres{width:100%;max-width:620px;height:108px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
   background:var(--panel);border:1px solid rgba(255,255,255,.1)}
 #slotres.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
 #slotres.loss{background:rgba(0,0,0,.34);border-color:rgba(255,255,255,.12)}
@@ -301,11 +303,11 @@ button:active{transform:translateY(1px)}
 
 <div id="slotScreen" class="screen">
   <canvas id="slotcv"></canvas>
-  <div id="slotres"><div id="slotnet">Place a stake and spin.</div><div id="slotdet">Stake is per spin. The lines you light split it between them.</div></div>
+  <div id="slotres"><div id="slotnet">Place a stake.</div><div id="slotdet">Stake is per spin. The lines you light split it between them.</div></div>
   <button id="spinbtn">SPIN</button>
-  <div class="ctl"><span class="lab">STAKE</span>
-    <button data-stake="100">$100</button><button data-stake="500">$500</button><button data-stake="2500">$2,500</button><button data-stake="5000">$5,000</button></div>
-  <div class="ctl"><span class="lab">LINES</span>
+  <div class="ctl betrow" id="slotstakes">
+    <button data-stake="100">BET<b>$100</b></button><button data-stake="500">BET<b>$500</b></button><button data-stake="2500">BET<b>$2,500</b></button><button data-stake="5000">BET<b>$5,000</b></button></div>
+  <div class="ctl" id="slotlines"><span class="lab">LINES</span>
     <button data-lines="1">1</button><button data-lines="2">2</button><button data-lines="3">3</button><button data-lines="4">4</button><button data-lines="5">5</button></div>
   <div class="info" id="stripbox" style="display:none">
     <h3>BUILD YOUR OWN STRIP</h3>
@@ -356,7 +358,7 @@ button:active{transform:translateY(1px)}
     <button class="tbtn" id="bjsplit">Split</button>
     <button class="tbtn" id="bjhint">Hint</button>
   </div>
-  <div class="ctl" id="bjstakes"></div>
+  <div class="ctl betrow" id="bjstakes"></div>
 </div>
 
 <div id="lkScreen" class="screen">
@@ -410,7 +412,7 @@ button:active{transform:translateY(1px)}
   <div id="bingores"><div id="bingonet">One card, forty balls.</div><div id="bingodet">Buy a card to start.</div></div>
   <div id="bingohead"><span id="bingoball">&mdash;</span><span id="bingocount"></span></div>
   <div id="bingogrid"></div>
-  <div class="ctl"><button class="tbtn" id="bingonew">New card</button><button class="tbtn" id="bingopause" style="display:none">Pause the draw</button><button class="tbtn" id="bingoauto">Auto-daub: off</button></div>
+  <div class="ctl"><button class="tbtn" id="bingonew">New card</button><button class="tbtn" id="bingopause" style="display:none">Pause the draw</button></div>
   <div id="bingocalled"></div>
   <div class="info" id="drawbox" style="display:none">
     <h3>THE DRAW</h3>
@@ -519,26 +521,33 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #abil button.armed{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
 #abil button:disabled{opacity:.4}
 #bjtable{width:100%;max-width:460px;height:286px;flex:none;display:block;margin:2px 0 6px;border-radius:12px}
-#bjres{width:100%;max-width:620px;min-height:70px;flex:none;background:var(--panel);
+/* FIXED height, not min-height. The copy changes length between hands and a
+   box that grows pushes the whole control stack down the screen -- the buttons
+   move out from under your thumb between one tap and the next. Sized to the
+   longest message at 374px and checked there. */
+#bjres{width:100%;max-width:620px;height:98px;overflow:hidden;flex:none;background:var(--panel);
   border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;margin-bottom:4px}
 #bjnet{font-size:21px;font-weight:800;color:var(--ink)}
 #bjnet.up{color:#8ee6a6} #bjnet.dn{color:#f08c8c}
 #bjdet{font-size:18px;color:var(--dim);line-height:1.4}
-#bjacts,#bjstakes{justify-content:center;width:100%;max-width:620px;gap:5px;flex-wrap:nowrap}
+#bjacts,.betrow{justify-content:center;width:100%;max-width:620px;gap:5px;flex-wrap:nowrap}
 /* 18px is the floor this game keeps; the row has to fit around it, not
    the other way round, so the padding gives instead. */
 #bjacts button{padding:8px 6px;font-size:18px}
 /* Hint sits at the end of the actions but set apart from them: it is an aid,
    not a move. */
 #bjhint{margin-left:8px;opacity:.92}
-#bjstakes button{min-height:62px;min-width:44px;flex:1 1 0;font-size:18px;font-weight:600;
+#slotlines{flex-wrap:nowrap}
+#slotlines .lab{min-width:0;flex:none}
+#slotlines button{flex:1 1 0;min-width:44px;padding:8px 4px}
+.betrow button{min-height:62px;min-width:44px;flex:1 1 0;font-size:18px;font-weight:600;
   letter-spacing:.05em;line-height:1.2;padding:6px 4px;color:var(--dim);
   border-color:#3f9e63;background:rgba(63,158,99,.16)}
-#bjstakes button b{display:block;font-size:21px;letter-spacing:0;font-weight:800;color:var(--ink)}
-#bjstakes button.on{border-color:#6fd698;background:rgba(111,214,152,.26)}
+.betrow button b{display:block;font-size:21px;letter-spacing:0;font-weight:800;color:var(--ink)}
+.betrow button.on,.betrow button[aria-pressed=true]{border-color:#6fd698;background:rgba(111,214,152,.26)}
 #bjhint{opacity:.9}
 #bjacts button.mark{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:800}
-#bjstakes button.on{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
+.betrow button.on,.betrow button[aria-pressed=true]{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
 #bjScreen{justify-content:flex-start;gap:5px;overflow-y:auto;padding-bottom:12px}
 [hidden]{display:none!important}   /* author display rules outrank the UA's hidden */
 #cashb{width:100%;max-width:620px;min-height:56px;margin:0 0 8px;font-size:20px;font-weight:800;
