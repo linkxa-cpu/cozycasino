@@ -173,6 +173,9 @@ function bingoRender() {
     b.textContent = !bingo ? '' : free ? 'FREE' : String(bingo.cells[i]);
     b.className = 'bc' + (bingo && bingo.daub[i] ? ' on' : '') +
                   (called && bingo && !bingo.daub[i] ? ' ready' : '') + (free ? ' free' : '');
+    // A daub is a blot, not a filled square -- the same shape the scratchers
+    // use, seeded off the cell so no two sit identically.
+    if (bingo && bingo.daub[i]) b.style.setProperty('--daub', daubMask(i % 8));
     b.disabled = !bingo || bingo.over || bingo.daub[i];
     b.setAttribute('aria-label', !bingo ? 'empty' :
       (free ? 'Free centre' : 'Number ' + bingo.cells[i]) +

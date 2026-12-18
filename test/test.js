@@ -1384,6 +1384,13 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   // Auto-daub is how bingo works now; there is no switch and no saved flag.
   const bg = fs.readFileSync(__dirname + '/../bingo.js', 'utf8');
   t('bingo daubs without being asked', /if \(CFG\.BINGO_AUTO\) bingoDaubNumber/.test(bg), true);
+  // the daub is the scratchers' blot, not a second drawing that resembles it
+  t('the daub is the shared blot shape', /daubMask\(i % 8\)/.test(bg), true);
+  t('...built from the same daubPath  ',
+    /function daubMask[\s\S]{0,400}daubPath\(g,/.test(fs.readFileSync(__dirname + '/../art.js','utf8')), true);
+  t('...and masked, so it takes the palette', /mask-image:var\(--daub\)/.test(html), true);
+  t('with a fallback where masks are not supported',
+    /@supports not \(mask-image/.test(html), true);
   t('the auto-daub button is gone', /bingoauto/.test(html), false);
   t('and so is the flag it saved',
     /bauto/.test(fs.readFileSync(__dirname + '/../floor.js', 'utf8')), false);

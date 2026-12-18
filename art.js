@@ -67,6 +67,22 @@ function daubPath(g, cx, cy, r, seed) {
   g.closePath();
 }
 
+// The same blot as a CSS mask, so bingo's daub and the scratchers' are
+// literally the same shape rather than two drawings that resemble each other.
+// Black on transparent: the colour comes from the element, so a daub follows
+// the palette without regenerating anything.
+const DAUB_MASKS = [];
+function daubMask(seed) {
+  if (DAUB_MASKS[seed]) return DAUB_MASKS[seed];
+  const S = 64, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000';
+  daubPath(g, S / 2, S / 2, S * .455, seed * 1.37);
+  g.fill();
+  return (DAUB_MASKS[seed] = 'url("' + c.toDataURL('image/png') + '")');
+}
+
 function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
