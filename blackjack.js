@@ -20,6 +20,13 @@
 let bjShoe = [], bjPos = 0, bjStake = CFG.SLOT_STAKES[0];
 let bjHands = [], bjActive = 0, bjDealer = [], bjHole = true;
 let bjPhase = 'idle';                 // idle | play | dealer | done
+// The best play used to be marked on every hand without being asked for.
+// It is now behind a Hint button, like the board's -- free, unlimited, and
+// one tap away, but not shoved at the player. The gap it covers is real:
+// 99.808% following it against 94.314% going by feel, so the idle line says
+// what it is worth. A hint nobody knows about would just be the lookup table
+// again, kept behind glass.
+let bjHintOn = false;
 let bjMsg = '', bjNet = 0;
 
 const BJ_RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
@@ -84,6 +91,7 @@ const bjCanSplit = h => bjPhase === 'play' && !h.done && h.cards.length === 2
 
 /* ---------- a round ---------- */
 function bjDeal() {
+  bjClearHint();
   if (bjPhase !== 'idle' && bjPhase !== 'done') return;
   if (!bjShoe.length || bjLeft() < bjShoe.length * 0.2) bjReshuffle();
   // bankSpend is the only authority on whether it was affordable; checking the
@@ -108,6 +116,7 @@ function bjDeal() {
 }
 
 function bjHit() {
+  bjClearHint();
   const h = bjHands[bjActive];
   if (bjPhase !== 'play' || !h || h.done) return;
   h.cards.push(bjDraw());
@@ -115,10 +124,12 @@ function bjHit() {
   bjSync();
 }
 function bjStand() {
+  bjClearHint();
   if (bjPhase !== 'play') return;
   bjNextHand(); bjSync();
 }
 function bjDouble() {
+  bjClearHint();
   const h = bjHands[bjActive];
   if (!h || !bjCanDouble(h)) return;
   if (!bankSpend(h.bet)) return;
@@ -127,6 +138,7 @@ function bjDouble() {
   bjNextHand(); bjSync();
 }
 function bjSplit() {
+  bjClearHint();
   const h = bjHands[bjActive];
   if (!h || !bjCanSplit(h)) return;
   if (!bankSpend(h.bet)) return;
@@ -184,6 +196,7 @@ function bjSettle() {
 }
 
 function bjSay(s) { bjMsg = s; }
+function bjClearHint() { bjHintOn = false; }
 function bjSync() { if (typeof bjRender === 'function') bjRender(); }
 
 /* ---------- the table ---------- */
@@ -209,24 +222,10 @@ function bjBuild() {
       if (e) e.addEventListener('click', () => { initAudio(); fn(); }); };
     on('bjdeal', bjDeal); on('bjhit', bjHit); on('bjstand', bjStand);
     on('bjdouble', bjDouble); on('bjsplit', bjSplit);
-    const p = document.getElementById('bjrtp');
-    if (p) p.textContent =
-      'Following the marked play this table returns ' + BJ_RETURN.marked + '%. ' +
-      'Going by feel it returns about ' + BJ_RETURN.feel + '%. Both were measured over ' +
-      'thirty million hands on this exact shoe, not copied from a chart.';
-    const m = document.getElementById('bjmark');
-    if (m) m.textContent =
-      'The best play is marked on the button, every hand, always. Blackjack is the ' +
-      'only game here whose return depends on how you play it, and a lookup table ' +
-      'nobody hands you is just a charge for not knowing it. Ignore the mark whenever ' +
-      'you like \u2014 that is a choice, which is the part worth having.';
-    const r = document.getElementById('bjrules');
-    if (r) r.textContent =
-      'Blackjack pays 3:2. The dealer stands on soft 17 and checks for blackjack before ' +
-      'you play. Double on any two cards and after a split; one split a hand; split aces ' +
-      'take one card each. Six suits of thirteen, 78 cards, shuffled at 20% left. ' +
-      'There is no insurance, and there never will be \u2014 it is the worst bet on any ' +
-      'casino floor and it only exists to be sold to people who are worried.';
+    on('bjhint', () => {
+      if (bjPhase !== 'play') return;
+      bjHintOn = true; SFX.tick(); bjSync();
+    });
   }
   bjSync();
 }
@@ -301,10 +300,13 @@ function bjSyncUI() {
     e.disabled = !on;
     e.classList.toggle('mark', !!mark && on);
   };
-  set('bjhit',    live,                      adv === 'H');
-  set('bjstand',  live,                      adv === 'S');
-  set('bjdouble', live && bjCanDouble(h),    adv === 'D');
-  set('bjsplit',  live && bjCanSplit(h),     adv === 'P');
+  const show = bjHintOn;
+  set('bjhit',    live,                      show && adv === 'H');
+  set('bjstand',  live,                      show && adv === 'S');
+  set('bjdouble', live && bjCanDouble(h),    show && adv === 'D');
+  set('bjsplit',  live && bjCanSplit(h),     show && adv === 'P');
+  const hb = document.getElementById('bjhint');
+  if (hb) { hb.disabled = !live; hb.classList.toggle('mark', show && live); }
   const d = document.getElementById('bjdeal');
   if (d) {
     d.disabled = bjPhase === 'play';
@@ -322,6 +324,9 @@ function bjSyncUI() {
     } else if (bjPhase === 'play') { net.textContent = 'Your move.'; net.className = ''; }
     else { net.textContent = 'Blackjack pays 3 to 2.'; net.className = ''; }
   }
-  if (det) det.textContent = bjMsg ||
-    (bjPhase === 'play' ? 'The marked button is the best play.' : 'Pick a stake and deal.');
+  if (det) det.textContent = bjMsg || (bjPhase === 'play'
+    ? (bjHintOn ? 'The marked button is the best play.' : 'Hint marks the best play, free and as often as you like.')
+    : 'Blackjack pays 3:2, the dealer stands on soft 17, and there is no insurance. ' +
+      'Playing every hand the way Hint says returns ' + BJ_RETURN.marked + '%; going by feel, about ' +
+      BJ_RETURN.feel + '%.');
 }

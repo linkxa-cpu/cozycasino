@@ -341,14 +341,9 @@ button:active{transform:translateY(1px)}
     <button class="tbtn" id="bjdouble">Double</button>
     <button class="tbtn" id="bjsplit">Split</button>
   </div>
+  <div class="ctl" id="bjhintrow"><button class="tbtn" id="bjhint">Hint</button></div>
   <button id="bjdeal">DEAL</button>
   <div class="ctl" id="bjstakes"></div>
-  <div class="info">
-    <h3>WHAT THIS TABLE PAYS</h3>
-    <p id="bjrtp"></p>
-    <p id="bjmark"></p>
-    <p id="bjrules"></p>
-  </div>
 </div>
 
 <div id="lkScreen" class="screen">
@@ -516,6 +511,8 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #bjnet{font-size:21px;font-weight:800;color:var(--ink)}
 #bjnet.up{color:#8ee6a6} #bjnet.dn{color:#f08c8c}
 #bjdet{font-size:18px;color:var(--dim);line-height:1.4}
+#bjhintrow{justify-content:flex-end;width:100%;max-width:620px;margin-top:-2px}
+#bjhint{opacity:.9}
 #bjdeal{width:100%;max-width:620px;min-height:62px;font-size:22px;font-weight:700;letter-spacing:.04em}
 #bjacts button.mark{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:800}
 #bjstakes button.on{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
