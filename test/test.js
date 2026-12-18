@@ -269,9 +269,9 @@ t('no @font-face or font CDN in the page',
   !/@font-face|fonts\.googleapis|fonts\.gstatic/i.test(require('fs').readFileSync('index.html', 'utf8')), true);
 
 console.log('\n-- the target climbs, and so does the multiplier --');
-t('level 1 target', G.levelReqFor(1), 1000);
-t('level 5 target', G.levelReqFor(5), 2440);
-t('level 9 target', G.levelReqFor(9), 5960);
+t('level 1 target', G.levelReqFor(1), G.CFG.LEVEL_REQ);
+t('level 5 target', G.levelReqFor(5), 244);
+t('level 9 target', G.levelReqFor(9), 596);
 t('the target rises every level', [1,2,3,4,5,6,7,8].every(n => G.levelReqFor(n+1) > G.levelReqFor(n)), true);
 t('mult at level 1', G.potMult(1), 1);
 t('mult at level 5', G.potMult(5), 2);
@@ -279,9 +279,9 @@ t('mult at level 9', +G.potMult(9).toFixed(2), 3);
 
 console.log('\n-- the pot, and what each ending pays --');
 G.newRun(); G.gameOver = false;
-G.addScore(1000);
+G.addScore(G.CFG.LEVEL_REQ * 10);
 t('matching does not bank         ', Math.round(G.BANK.wallet), 0);
-t('matching fills the pot         ', G.pot, 1000);
+t('matching fills the pot         ', G.pot, G.CFG.LEVEL_REQ * 10);
 G.level = 5;
 t('cash value is pot x multiplier ', G.cashValue(), 2000);
 const w0 = G.BANK.wallet;
@@ -343,7 +343,7 @@ t('...and empties the pot     ', G.pot, 0);
 
 console.log('\n-- rescue pricing doubles, then stops --');
 G.newRun(); G.gameOver = false; G.addScore(10000); G.rescues = 0;
-t('first rescue is a quarter ', G.rescueCost(), 2500);
+t('first rescue is a quarter ', G.rescueCost(), Math.round(G.pot * 0.25));
 G.pot = 7500; G.rescues = 1;
 t('second rescue is a half   ', G.rescueCost(), 3750);
 t('second rescue is offered  ', G.canRescue(), true);
@@ -1380,7 +1380,14 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   // The two cabinets share one bet-row rule. Two rules is how they drift.
   t('blackjack and the slot share the bet-row style',
     (html.match(/class="ctl betrow"/g) || []).length, 2);
-  t('the slot bets are the two-line BET shape', /BET<b>\$2,500<\/b>/.test(html), true);
+  // the stake rows are built from CFG at boot, so the ladder lives in one
+  // place; testing the markup would test a row that no longer exists there
+  const bootjs = fs.readFileSync(__dirname + '/../boot.js', 'utf8');
+  t('the slot bets are built from the config',
+    /slotRow\.innerHTML = CFG\.SLOT_STAKES\.map/.test(bootjs), true);
+  t('...and so are the roulette chips      ',
+    /rouRow\.innerHTML[\s\S]{0,60}CFG\.ROU_CHIPS\.map/.test(bootjs), true);
+  t('no stake is written into the markup   ', /data-stake="\d/.test(html), false);
 
   // A box that grows with its copy moves every button below it.
   t('the blackjack message box is a fixed height', /#bjres\{[^}]*height:98px/.test(html), true);

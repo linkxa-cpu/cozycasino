@@ -70,6 +70,6 @@ const died = {}; lv.forEach(v => died[v] = (died[v]||0)+1);
 for (let L = 1; L <= lv[N-1] && alive > 0; L++) {
   const d = died[L] || 0;
   console.log(`L${String(L).padEnd(3)} ${String(alive).padStart(5)}  ${String(d).padStart(8)}   ${(100*d/alive).toFixed(0).padStart(5)}%` +
-              `                    $${(L*1000*G.potMult(L)).toLocaleString()}`);
+              `                    $${Math.round(L*G.CFG.LEVEL_REQ*G.potMult(L)).toLocaleString()}`);
   alive -= d;
 }

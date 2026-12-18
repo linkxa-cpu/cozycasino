@@ -96,6 +96,17 @@ function wireFloor() {
 
   document.getElementById('diceroll').addEventListener('click', diceRoll);
   document.getElementById('dicenew').addEventListener('click', diceNew);
+  // The stake rows are BUILT from the config rather than written into the
+  // markup. They used to be hard-coded, which meant the ladder lived in two
+  // places and a change to one silently left the other behind.
+  const money = n => '$' + n.toLocaleString();
+  const slotRow = document.getElementById('slotstakes');
+  if (slotRow) slotRow.innerHTML = CFG.SLOT_STAKES.map(n =>
+    '<button data-stake="' + n + '">BET<b>' + money(n) + '</b></button>').join('');
+  const rouRow = document.getElementById('roubets');
+  if (rouRow) rouRow.innerHTML = '<span class="lab">CHIP</span>' + CFG.ROU_CHIPS.map(n =>
+    '<button data-rbet="' + n + '">' + money(n) + '</button>').join('');
+
   document.querySelectorAll('#bingocards button').forEach(x =>
     x.addEventListener('click', () => bingoSetCards(+x.dataset.bcards)));
   document.getElementById('bingonew').addEventListener('click', bingoNew);

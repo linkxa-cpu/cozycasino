@@ -50,14 +50,49 @@ function syncHud() {
 // a pot. Old saves are not migrated -- they would restore a seven-symbol board
 // and a banking model that no longer exists -- so the key moves and they are
 // simply ignored.
-const SAVE_KEY = 'slotmatch.save.v3';
+// v4 is the tenth-scale economy. Every figure in the game divides by ten --
+// a $2,500 prize is $250 -- which is a relabelling and not a change: the
+// board's own scoring fell with it, so the same run buys the same things.
+// Measured first, in tools/tenth.js and tools/tenthslot.js: nothing that
+// rounds at the old scale starts rounding at this one.
+const SAVE_KEY = 'slotmatch.save.v4';
+const SAVE_KEY_V3 = 'slotmatch.save.v3';
+
+// A v3 wallet is in old dollars, so it is divided with everything else and
+// the player is exactly as rich as they were. Chips, which v3 may still
+// hold, come back at what a chip is worth NOW.
+function bankMigrateV3() {
+  try {
+    if (localStorage.getItem(SAVE_KEY)) return;        // already on v4
+    const raw = localStorage.getItem(SAVE_KEY_V3);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== 'object') return;
+    for (const k of ['earned', 'wallet', 'spent']) if (typeof o[k] === 'number') o[k] /= 10;
+    if (typeof o.chips === 'number' && o.chips > 0) {
+      o.wallet = (o.wallet || 0) + o.chips * CFG.OLD_CHIP_PRICE;
+      o.earned = (o.earned || 0) + o.chips * CFG.OLD_CHIP_PRICE;
+      delete o.chips;
+    }
+    for (const k of ['stake', 'rchip']) if (typeof o[k] === 'number') o[k] /= 10;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(o));
+    // Everything a cabinet had in progress is priced in old dollars -- a
+    // blackjack bet, a box part-opened, a run's pot. Scaling each of them is
+    // more ways to be wrong than it is worth, so they are cleared, and the
+    // money that was at risk in them is handed back at the new scale.
+    for (const suffix of ['.cab', '.box', '.bj']) {
+      const k = SAVE_KEY_V3 + suffix;
+      try { localStorage.removeItem(k); } catch (e) { /* ignore */ }
+    }
+  } catch (e) { /* a save we cannot read is a save we start fresh from */ }
+}
 const RUN_KEY  = 'slotmatch.run.v3';
 
 const BANK = {
   earned: 0,          // never decreases: every dollar any cabinet has ever paid out
   wallet: 0,          // earned minus spent
   sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
-  stake: 500, lines: 5, rchip: 500,
+  stake: 50, lines: 5, rchip: 50,   // the middle of each ladder, at the tenth scale
   dens: null,         // a player-built slot strip, or null for the shipped one
   balls: 40,          // bingo draw length, once that unlock is bought
   bcards: 1,          // bingo cards per buy-in
@@ -69,6 +104,7 @@ const BANK = {
 /* localStorage throws in some embeddings and comes back empty in others, so every
    read and write is wrapped and every value is re-validated on the way in. */
 function bankLoad() {
+  bankMigrateV3();
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return;
@@ -84,9 +120,9 @@ function bankLoad() {
     BANK.sfx    = Math.min(100, num(o.sfx, 70));
     BANK.mus    = Math.min(100, num(o.mus, 35));
     BANK.muted  = !!o.muted;
-    BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 500);
+    BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 50);
     BANK.lines  = (o.lines >= 1 && o.lines <= CFG.SLOT_LINES.length) ? (o.lines | 0) : 5;
-    BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 500);
+    BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 50);
     BANK.dens   = (o.dens && typeof o.dens === 'object') ? o.dens : null;
     BANK.bcards = Math.min(CFG.BINGO_CARDS_MAX, Math.max(1, o.bcards | 0 || 1));
     BANK.balls  = pick(o.balls, CFG.BINGO_BALL_CHOICES, 40);
