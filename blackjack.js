@@ -32,6 +32,51 @@ let bjMsg = '', bjNet = 0;
 const BJ_RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const bjRankValue = r => r === 0 ? 11 : (r >= 9 ? 10 : r + 1);
 
+/* ---- surviving a reload ----
+   This cabinet holds more at once than any other: two hands, two bets, a
+   hidden card and a shoe whose remaining cards are part of the odds. The
+   stake leaves the wallet when the hand is dealt, so a reload that forgot
+   the hand would simply take the money.
+
+   bjFinish is synchronous, so the dealer never draws across a reload: the
+   only phases that can ever be written are idle, play and done. A done hand
+   has already been paid, which is the one thing that must not happen twice
+   -- bjSettle refuses to run on a hand already settled, and the restore
+   never calls it. */
+const BJ_KEY = () => SAVE_KEY + '.bj';
+
+function bjSave() {
+  try {
+    if (bjPhase === 'idle' && !bjHands.length) { localStorage.removeItem(BJ_KEY()); return; }
+    localStorage.setItem(BJ_KEY(), JSON.stringify({
+      shoe: bjShoe, pos: bjPos, stake: bjStake,
+      hands: bjHands, active: bjActive, dealer: bjDealer,
+      hole: bjHole, phase: bjPhase, msg: bjMsg, net: bjNet
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+function bjLoad() {
+  let o = null;
+  try { o = JSON.parse(localStorage.getItem(BJ_KEY()) || 'null'); } catch (e) { return; }
+  if (!o || !Array.isArray(o.shoe) || !Array.isArray(o.hands) || !Array.isArray(o.dealer)) return;
+  // a phase the dealer cannot have been caught in, or a shoe position past the
+  // end, means a save from another build: start clean rather than guess
+  if (['idle', 'play', 'done'].indexOf(o.phase) < 0) return;
+  if (typeof o.pos !== 'number' || o.pos < 0 || o.pos > o.shoe.length) return;
+  if (o.hands.some(h => !h || !Array.isArray(h.cards) || typeof h.bet !== 'number')) return;
+  bjShoe = o.shoe; bjPos = o.pos;
+  if (CFG.SLOT_STAKES.indexOf(o.stake) >= 0) bjStake = o.stake;
+  bjHands = o.hands; bjActive = o.active | 0; bjDealer = o.dealer;
+  bjHole = !!o.hole; bjPhase = o.phase;
+  bjMsg = typeof o.msg === 'string' ? o.msg : ''; bjNet = +o.net || 0;
+  // A hand in play comes back in play, with its bet already spent and the
+  // same cards to come. A finished one comes back finished and paid.
+  if (bjPhase === 'play' && (!bjHands.length || bjActive >= bjHands.length)) {
+    bjPhase = 'idle'; bjHands = []; bjDealer = []; bjHole = true;
+  }
+}
+
 function bjReshuffle() {
   bjShoe = [];
   for (let r = 0; r < 13; r++) for (let s = 0; s < CFG.SYMS; s++) bjShoe.push({ r, s });
@@ -171,6 +216,9 @@ function bjFinish() {
 }
 
 function bjSettle() {
+  // paid once, and only once: a restored hand is already 'done', so this is
+  // the wall between a reload and minting money
+  if (bjPhase === 'done') return;
   const dt = bjTotal(bjDealer).total, dBust = dt > 21;
   const dealerBJ = dt === 21 && bjDealer.length === 2;
   let net = 0, lines = [];
@@ -212,7 +260,7 @@ function bjPaintShoe(g, x, y, w, h, P) {
 
 function bjSay(s) { bjMsg = s; }
 function bjClearHint() { bjHintOn = false; }
-function bjSync() { if (typeof bjRender === 'function') bjRender(); }
+function bjSync() { bjSave(); if (typeof bjRender === 'function') bjRender(); }
 
 /* ---------- the table ---------- */
 let bjBuilt = false;

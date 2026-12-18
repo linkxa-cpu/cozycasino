@@ -56,7 +56,9 @@ eval(src + `
   bjCanSplit, bjCanDouble, bjRankValue, BJ_STRATEGY, BJ_RETURN,
   get bjShoe(){return bjShoe}, set bjShoe(v){bjShoe=v},
   get bjPos(){return bjPos}, set bjPos(v){bjPos=v},
-  get bjHands(){return bjHands}, get bjDealer(){return bjDealer},
+  get bjHands(){return bjHands}, set bjHands(v){bjHands=v},
+  get bjDealer(){return bjDealer}, set bjDealer(v){bjDealer=v},
+  get bjActive(){return bjActive}, set bjActive(v){bjActive=v},
   get bjPhase(){return bjPhase}, set bjPhase(v){bjPhase=v},
   get bjNet(){return bjNet},
   get bjStake(){return bjStake}, set bjStake(v){bjStake=v},
@@ -74,6 +76,8 @@ eval(src + `
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
   UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt, SCREENS,
   boxBuy, boxDraw, boxShapeToday, get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
+  bjSave, bjLoad, bjSettle, SAVE_KEY,
+  set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
   slotTableFor, slotDensValid, slotStripFrom, slotHitOf, slotApplyDens,
   musHz, SONGS, musForScreen,
   SLOT_DEFAULT_DENS, SLOT_WEIGHT, SLOT_KEYS, SLOT_MAXD, SLOT_STOPS, SLOT_RTP_CEIL,
@@ -1469,6 +1473,65 @@ console.log('\n-- the pull-tab box, and the 143% it would have paid --');
   t('a whole box pays exactly what it holds', bad, 0);
   t('...over exactly as many tabs as it has', drawsOff, 0);
   t('and an empty box draws nothing        ', G.boxDraw(), -1);
+}
+
+
+/* --- blackjack across a reload --- */
+console.log('\n-- blackjack surviving a reload --');
+{
+  const { BANK, CFG } = G;
+  BANK.wallet = 1e6; BANK.cash = 1e6; BANK.owned = []; G.loadout = [];
+  G.bjStake = 500;
+
+  // a hand in play: the stake has left the wallet, so losing the hand would
+  // be the cabinet taking the money
+  let guard = 0;
+  do { G.bjDeal(); } while (G.bjPhase !== 'play' && guard++ < 200);
+  t('a hand is in play to test with', G.bjPhase, 'play');
+  const before = JSON.stringify({ p: G.bjPhase, h: G.bjHands, d: G.bjDealer,
+                                  pos: G.bjPos, hole: G.bjHole, a: G.bjActive });
+  G.bjSave();
+  // wipe every scrap of it, as a reload does
+  G.bjHands = []; G.bjDealer = []; G.bjPhase = 'idle'; G.bjPos = 0; G.bjHole = true; G.bjActive = 0;
+  G.bjLoad();
+  t('the hand comes back exactly    ',
+    JSON.stringify({ p: G.bjPhase, h: G.bjHands, d: G.bjDealer,
+                     pos: G.bjPos, hole: G.bjHole, a: G.bjActive }), before);
+
+  // the money path: a settled hand must never pay a second time
+  guard = 0;
+  while (G.bjPhase === 'play' && guard++ < 12) G.bjStand();
+  t('and the hand settles           ', G.bjPhase, 'done');
+  const paid = BANK.wallet;
+  G.bjSettle();                       // the double-pay attempt, head on
+  t('settling a done hand pays nothing', BANK.wallet, paid);
+  G.bjSave(); G.bjLoad(); G.bjSettle();
+  t('...and still nothing after a reload', BANK.wallet, paid);
+
+  // a split is the most state this cabinet can hold
+  guard = 0;
+  while (guard++ < 4000) {
+    if (G.bjPhase !== 'play') G.bjDeal();
+    else if (G.bjCanSplit(G.bjHands[0])) { G.bjSplit(); break; }
+    else G.bjStand();
+  }
+  if (G.bjHands.length === 2) {
+    const two = JSON.stringify(G.bjHands);
+    G.bjSave(); G.bjHands = []; G.bjPhase = 'idle'; G.bjLoad();
+    t('two hands and two bets survive ', JSON.stringify(G.bjHands), two);
+  }
+
+  // junk must not be loaded as if it were a hand
+  const KEY = G.SAVE_KEY + '.bj';
+  for (const junk of ['{}', '{"phase":"dealer","shoe":[],"hands":[],"dealer":[]}',
+                      '{"phase":"play","shoe":[],"hands":[{"bet":"lots"}],"dealer":[]}', 'not json']) {
+    localStorage.setItem(KEY, junk);
+    G.bjPhase = 'idle'; G.bjHands = [];
+    G.bjLoad();
+    if (G.bjPhase !== 'idle') { t('refuses junk: ' + junk.slice(0, 24), G.bjPhase, 'idle'); break; }
+  }
+  t('a bad save is refused, not guessed at', G.bjPhase, 'idle');
+  localStorage.removeItem(KEY);
 }
 
 

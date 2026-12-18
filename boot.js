@@ -200,6 +200,9 @@ bankLoad();
 // to persist properly and permanently -- a reload that lost a $5,000 box
 // would be the cabinet stealing from you.
 boxLoad();
+// Same reason: blackjack's stake leaves the wallet when the hand is dealt,
+// so the hand has to outlive the tab.
+bjLoad();
 slotApplyDens(BANK.dens);   // a built strip is on before anything prices against it
 layout();
 if (!runRestore()) newRun();
