@@ -75,7 +75,7 @@ eval(src + `
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
   UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt, SCREENS,
-  boxDraw, boxShapeToday, boxOrder, boxLeft, boxRemain,
+  boxDraw, boxShapeToday, boxOrder, boxLeft, boxRemain, slotEval,
   get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
@@ -1627,6 +1627,35 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // every price goes through one function, so what a look costs in is a
   // single edit rather than a hunt through strings
   t('prices are written in one place  ', /const themeCost = n =>/.test(art), true);
+}
+
+
+/* --- the slot buys whole lines --- */
+console.log('\n-- whole lines, and the published return being true --');
+{
+  const C = G.CFG;
+  // Splitting a stake between lines used to leave a fraction on each line,
+  // and a win off a fraction does not pay what the card says: three lines
+  // on the smallest stake came out at 93.43% against a published 93.34%.
+  let worst = 0, cases = 0;
+  for (const stake of C.SLOT_STAKES) for (const lines of [1, 2, 3, 4, 5]) {
+    let staked = 0, won = 0;
+    for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) for (let c = 0; c < 12; c++) {
+      const r = G.slotEval([a, b, c], lines, stake);
+      staked += r.staked; won += r.win;
+    }
+    const d = Math.abs(100 * won / staked - C.SLOT_RTP);
+    if (d > worst) worst = d;
+    cases++;
+  }
+  t('every stake and line count checked', cases, 20);
+  t('all of them pay exactly what is published', worst < 0.005, true);
+
+  // A line costs a whole number, and the stake is what the lines add up to.
+  const r = G.slotEval([0, 0, 0], 3, 100);
+  t('a line is a whole number      ', r.per, 33);
+  t('and the stake is the lines    ', r.staked, 99);
+  t('...so nothing is lost to rounding', r.staked <= 100, true);
 }
 
 

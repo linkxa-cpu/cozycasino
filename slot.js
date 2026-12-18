@@ -49,7 +49,11 @@ function slotLineMult(a, b, c) {
 }
 function slotEval(stops, lines, stake) {
   const w = slotWindow(stops);
-  const per = stake / lines;
+  // The line stake is a WHOLE number and the stake is what the lines add up
+  // to. Splitting $100 three ways left $33.33 a line, and a win rounded off
+  // a fraction does not pay the published return: three lines came out at
+  // 93.43% against the 93.34% on the card. Whole lines, exact wins.
+  const per = Math.floor(stake / lines);
   const hits = [];
   let mult = 0;
   for (let L = 0; L < lines; L++) {
@@ -58,7 +62,7 @@ function slotEval(stops, lines, stake) {
     const m = slotLineMult(a, b, c);
     if (m > 0) { hits.push({ line: L, mult: m, win: m * per, syms: [a, b, c] }); mult += m; }
   }
-  return { win: Math.round(mult * per), hits: hits, per: per, mult: mult };
+  return { win: mult * per, hits: hits, per: per, mult: mult, staked: per * lines };
 }
 
 const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -91,7 +95,9 @@ function slotFlash(text, tone, settleTo) {
   }, CFG.SLOT_FLASH_MS);
 }
 
-function slotCanAfford() { return BANK.wallet >= BANK.stake; }
+function slotCanAfford() {
+  return BANK.wallet >= Math.floor(BANK.stake / BANK.lines) * BANK.lines;
+}
 
 function slotSpinStart() {
   if (slot) return;
@@ -103,7 +109,11 @@ function slotSpinStart() {
       'always free.', null);
     return;
   }
-  const stake = BANK.stake, lines = BANK.lines;
+  // Only what the lines actually add up to leaves the wallet. A $10 stake on
+  // three lines is three $3 lines, so $9 is staked and the odd $1 never
+  // leaves -- it is not a rounding loss, it is a line that was never bought.
+  const lines = BANK.lines;
+  const stake = Math.floor(BANK.stake / lines) * lines;
   if (!bankSpend(stake)) return;
   const stops = [rnd(12), rnd(12), rnd(12)];
   slotHits = [];
@@ -357,9 +367,10 @@ function slotSyncCtl() {
     b.setAttribute('aria-pressed', String(+b.dataset.stake === BANK.stake)));
   document.querySelectorAll('[data-lines]').forEach(b =>
     b.setAttribute('aria-pressed', String(+b.dataset.lines === BANK.lines)));
-  const per = BANK.stake / BANK.lines;
+  const per = Math.floor(BANK.stake / BANK.lines);
+  const realStake = per * BANK.lines;
   document.getElementById('spinbtn').textContent = slot ? 'SPINNING…' :
-    ('SPIN · $' + BANK.stake.toLocaleString());
+    ('SPIN · $' + realStake.toLocaleString());
   // read live: a player-built strip changes both of these, and the panel has
   // to say what the machine on screen actually does rather than what shipped
   const liveRtp = CFG.SLOT_RTP_NOW !== undefined ? CFG.SLOT_RTP_NOW : CFG.SLOT_RTP;
