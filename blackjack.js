@@ -195,6 +195,21 @@ function bjSettle() {
   bjSync();
 }
 
+// The cards have to come from somewhere visible. The stack thins as the shoe
+// is dealt down and springs back at the shuffle, so the 20% rule is something
+// you can watch rather than something only the paytable claims.
+function bjPaintShoe(g, x, y, w, h, P) {
+  const total = bjShoe.length || 78, left = Math.max(0, total - bjPos);
+  const frac = left / total;
+  const layers = Math.max(1, Math.round(frac * 6));
+  const lift = Math.max(1.5, w * .055);
+  for (let i = layers - 1; i >= 0; i--) paintCard(g, null, x, y - i * lift, w, h, false);
+  g.font = '600 14px system-ui,sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  g.fillStyle = P.dim;
+  g.fillText(left + ' left', x + w / 2, y + h + 6);
+}
+
 function bjSay(s) { bjMsg = s; }
 function bjClearHint() { bjHintOn = false; }
 function bjSync() { if (typeof bjRender === 'function') bjRender(); }
@@ -246,13 +261,18 @@ function bjRender() {
   // Size to the longest hand on the table so both rows match, and let the
   // cards be as big as that allows. A two-card hand should look like cards,
   // not like counters -- which is what sizing for the worst case produced.
+  // The shoe sits on the right, so it takes its footprint out of the width
+  // first rather than being drawn over a hand.
+  const deckW = Math.min(46, W * .13), deckPad = 10;
   const most = Math.max(2, bjDealer.length, ...bjHands.map(h => h.cards.length));
-  const cw = Math.min(80, (W - 22) / (1 + 0.56 * (most - 1)));
+  const avail = W - 22 - deckW - deckPad;
+  const cw = Math.min(80, avail / (1 + 0.56 * (most - 1)));
   const ch = cw * 1.42, step = cw * 0.56;
+  bjPaintShoe(g, W - deckW - 8, 30, deckW, deckW * 1.42, P);
   const row = (cards, y, hideSecond) => {
     const n = cards.length;
     const width = cw + step * (n - 1);
-    let x = (W - width) / 2;
+    let x = (W - deckW - deckPad - width) / 2;
     for (let i = 0; i < n; i++) {
       paintCard(g, cards[i], x, y, cw, ch, !(hideSecond && i === 1));
       x += step;
@@ -276,7 +296,7 @@ function bjRender() {
   else if (bjHands.length) {
     // Two hands share the row. Each label sits over its own hand; drawing them
     // both at x=10 put one on top of the other.
-    const half = W / 2;
+    const half = (W - deckW - deckPad) / 2;
     bjHands.forEach((h, i) => {
       const n = h.cards.length;
       const sw = Math.min(cw, (half - 16) / (1 + 0.56 * (n - 1))), sh = sw * 1.42, ss = sw * 0.56;
@@ -326,7 +346,5 @@ function bjSyncUI() {
   }
   if (det) det.textContent = bjMsg || (bjPhase === 'play'
     ? (bjHintOn ? 'The marked button is the best play.' : 'Hint marks the best play, free and as often as you like.')
-    : 'Blackjack pays 3:2, the dealer stands on soft 17, and there is no insurance. ' +
-      'Playing every hand the way Hint says returns ' + BJ_RETURN.marked + '%; going by feel, about ' +
-      BJ_RETURN.feel + '%.');
+    : 'Blackjack pays 3:2, the dealer stands on soft 17, and there is no insurance.');
 }

@@ -1599,6 +1599,18 @@ function paintCard(g, card, x, y, w, h, faceUp) {
   const court = card.r >= 10;
   if (court) {
     const tone = sk.metal[card.r - 10];
+    // The frame used to run straight behind the corner ranks, which made the
+    // letter hard to pick out. It is now cut at both rank corners: the two
+    // boxes are punched out of the clip with evenodd, so the rule simply
+    // stops either side of the text instead of crossing it.
+    g.save();
+    g.beginPath();
+    g.rect(x - 2, y - 2, w + 4, h + 4);
+    // sized for the glyph, not for "10": a court card is always one letter,
+    // and a cut wide enough for two broke the frame into L-shapes
+    g.rect(x + w * .045, y + h * .020, w * .225, h * .195);
+    g.rect(x + w * .730, y + h * .785, w * .225, h * .195);
+    g.clip('evenodd');
     g.strokeStyle = tone;
     g.lineWidth = Math.max(1.4, w * .030);
     cardRoundRect(g, x + w * .105, y + h * .072, w * .79, h * .856, r * .62);
@@ -1606,6 +1618,7 @@ function paintCard(g, card, x, y, w, h, faceUp) {
     g.lineWidth = Math.max(0.8, w * .014);
     cardRoundRect(g, x + w * .155, y + h * .106, w * .69, h * .788, r * .45);
     g.stroke();
+    g.restore();
   }
 
   g.save();
@@ -1614,15 +1627,19 @@ function paintCard(g, card, x, y, w, h, faceUp) {
     drawSymbol(g, card.s, x + w / 2, y + h * .54, w * (court ? .60 : .66));
   } else {
     // pips: the rank is readable from the face as well as the corner
+    // The pip field has to sit BETWEEN the two ranks, not across them. The
+    // rank occupies roughly the top 21% and the rotated one the bottom 21%,
+    // so the pips live in the middle half and the four-row layouts get a
+    // smaller pip so adjacent rows do not touch.
     const pips = CARD_PIPS[card.r];
-    const cx = x + w * .50, cy = y + h * .525;
-    const rx = w * .225, ry = h * .295;
-    const size = w * (pips.length >= 9 ? .205 : pips.length >= 6 ? .235 : .295);
+    const cx = x + w * .50, cy = y + h * .50;
+    const rx = w * .205, ry = h * .255;
+    const size = w * (pips.length >= 9 ? .175 : pips.length >= 6 ? .205 : .255);
     for (const [px, py] of pips) drawSymbol(g, card.s, cx + px * rx, cy + py * ry, size);
   }
   g.restore();
 
-  const fs = Math.max(11, Math.round(w * .30));
+  const fs = Math.max(10, Math.round(w * .24));
   g.font = '700 ' + fs + 'px ' + (mat.font || 'system-ui,sans-serif');
   g.textAlign = 'left'; g.textBaseline = 'top';
   g.fillStyle = sk.ink;
