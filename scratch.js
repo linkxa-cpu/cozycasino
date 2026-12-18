@@ -231,7 +231,7 @@ function scOpenTab() {
     return;
   }
   if (won < 0) return;
-  scArmed = 0; scPeel = new Array(CFG.SCRATCH.tab.cells).fill(0);
+  scPeel = new Array(CFG.SCRATCH.tab.cells).fill(0);
   const tier = B.tiers.indexOf(won);
   scratch = {
     kind: 'tab', mult: 0, won: won, fromBox: true, cost: B.price,
@@ -257,14 +257,13 @@ function scBuy() {
     return;
   }
   const spec = CFG.SCRATCH[scType];
-  if (scratch && !scratch.done && !scArmed) {   // same two-tap guard as the other cabinets
-    scArmed = 1; scRender();
-    scSay('Throw this card away? The $' + spec.price.toLocaleString() + ' is already spent.',
-          'Tap again to bin it, or tap anything else to carry on.');
-    setTimeout(scDisarm, 5000);
-    return;
-  }
-  scArmed = 0; scPeel = new Array(CFG.SCRATCH[scType].cells).fill(0);
+  // There used to be a "throw this card away" state here, guarded by a second
+  // tap. It was never worth taking: the money is spent and the prize is
+  // already decided, so binning a card can only lose whatever it says. The
+  // button uncovers the card you are holding instead, and buys the next one
+  // after that -- one tap, nothing to get wrong.
+  if (scratch && !scratch.done) { scRevealAll(); return; }
+  scPeel = new Array(CFG.SCRATCH[scType].cells).fill(0);
   houseStake(spec.price);
   if (BANK.wallet < spec.price) { scSay('Not enough in the wallet for that card.', ''); return; }
   bankSpend(spec.price);
@@ -288,8 +287,6 @@ function scBuy() {
   cabSave();
 }
 
-let scArmed = 0;
-function scDisarm() { if (scArmed) { scArmed = 0; scRender(); } }
 
 /* ---- the foil, and rubbing it off ---- */
 function scBuildFoil() {
@@ -593,15 +590,14 @@ function scRender() {
   // out of a box that is already paid for.
   if (nb && scType === 'tab') {
     const rem = boxRemain();
-    nb.textContent = (live && !scratch.done) ? 'Finish this tab first'
+    nb.textContent = (live && !scratch.done) ? 'Uncover this tab'
       : rem > 0 ? 'Buy a tab \u2014 $' + CFG.PULLBOX.price.toLocaleString() +
                   ' \u00b7 ' + rem + ' left'
-      : 'The box is empty \u2014 a new one tomorrow';
-    nb.disabled = !!(live && !scratch.done) || rem <= 0;
+      : 'Empty \u2014 a new box tomorrow';
+    nb.disabled = !(live && !scratch.done) && rem <= 0;
   } else if (nb) {
     nb.disabled = false;
-    nb.textContent = scArmed ? 'Tap again to bin it'
-      : (live && !scratch.done) ? 'Throw this card away'
+    nb.textContent = (live && !scratch.done) ? 'Uncover this card'
       : 'Buy a ' + spec.name.toLowerCase() + ' \u2014 $' + spec.price.toLocaleString();
   }
   const rb = document.getElementById('screveal');
@@ -666,7 +662,7 @@ function scBuildPanel() {
 function scSetKind(k) {
   if (!CFG.SCRATCH[k]) return;
   if (scratch && !scratch.done) { scSay('Finish or bin this card first.', ''); return; }
-  scType = k; scratch = null; scArmed = 0;
+  scType = k; scratch = null;
   scPeel = new Array(CFG.SCRATCH[k].cells).fill(0);
   scBuildPanel(); scRender(); scBuildFoil();
   const f = document.getElementById('scfoil');

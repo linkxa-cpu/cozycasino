@@ -448,8 +448,10 @@ button:active{transform:translateY(1px)}
     <button data-sckind="tab" aria-pressed="false">Pull tab &middot; $100</button>
   </div>
   <div id="sccard"><canvas id="sccv"></canvas><canvas id="scfoil"></canvas></div>
-  <button id="scnew">Buy a scratch card &mdash; $500</button>
-  <button id="screveal" disabled>Uncover it all</button>
+  <div id="scbtns">
+    <button id="scnew">Buy a scratch card &mdash; $500</button>
+    <button id="screveal" disabled>Uncover it all</button>
+  </div>
   <div class="info" id="scpanel">
     <h3>WHAT THIS CARD PAYS</h3>
     <table id="sctable"></table>
@@ -565,7 +567,10 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #sccard{position:relative;width:100%;max-width:420px;aspect-ratio:1/1;margin:2px 0 4px}
 #sccv,#scfoil{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;display:block}
 #scfoil{touch-action:none;cursor:crosshair}
-#scnew,#screveal{width:100%;max-width:420px;min-height:52px;font-size:19px;font-weight:700;margin-bottom:8px}
+/* side by side: buying the next one and uncovering this one are the two
+   halves of one decision, and stacked they pushed the panel off the screen */
+#scbtns{width:100%;max-width:420px;display:flex;gap:8px;margin-bottom:8px}
+#scnew,#screveal{flex:1 1 0;min-width:0;min-height:52px;font-size:19px;font-weight:700}
 #screveal{font-weight:600}
 /* fixed, like the other two: a box that grows with its copy shifts every
    control below it between one tap and the next */

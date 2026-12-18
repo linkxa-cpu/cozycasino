@@ -1587,5 +1587,38 @@ console.log('\n-- cards, the carried spin, and the animations --');
 }
 
 
+/* --- the throw-away that went, and the previews --- */
+console.log('\n-- a dominated action removed, and a shop you can see --');
+{
+  const sc = fs.readFileSync(__dirname + '/../scratch.js', 'utf8');
+  // Binning a card could only ever lose what the card already said: the
+  // money was spent and the prize was decided. A choice with one sane answer
+  // is not a choice.
+  t('there is no throw-away state     ', /Throw this card away/.test(sc), false);
+  t('...and no armed flag guarding it ', /scArmed/.test(sc), false);
+  t('the button uncovers instead      ',
+    /if \(scratch && !scratch\.done\) \{ scRevealAll\(\); return; \}/.test(sc), true);
+
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  t('buy and uncover sit side by side ', /#scbtns\{[^}]*display:flex/.test(html), true);
+
+  // A die that wobbles while showing its answer is nodding, not rolling.
+  const dj = fs.readFileSync(__dirname + '/../dice.js', 'utf8');
+  t('the faces change while they roll ', /function diceFaceRoll/.test(dj), true);
+  t('...and land on what was decided  ', /if \(n >= 5\) \{ diceRender\(\); return; \}/.test(dj), true);
+  t('a new roll cancels the old one   ', /tok !== diceSpinTok/.test(dj), true);
+  t('and reduced motion skips it      ', /prefers-reduced-motion: reduce/.test(dj), true);
+
+  // The shop sells looks, so it has to show them.
+  const art = fs.readFileSync(__dirname + '/../art.js', 'utf8');
+  t('palettes show their colours      ', /function palettePreview/.test(art), true);
+  t('symbol sets show their symbols   ', /function symbolPreview/.test(art), true);
+  t('...drawn by the board\u2019s own code ',
+    /function symbolPreview[\s\S]{0,900}drawSymbol\(g, i,/.test(art), true);
+  t('and the active set is put back   ',
+    /function symbolPreview[\s\S]{0,900}finally \{\s*theme\.symbols = was;/.test(art), true);
+}
+
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

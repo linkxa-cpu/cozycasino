@@ -137,6 +137,7 @@ function diceRoll() {
   // perfectly still is how you read that it was held
   dice.tumble = [];
   for (let i = 0; i < 5; i++) if (!dice.held[i]) { dice.vals[i] = 1 + rnd(6); dice.tumble.push(i); }
+  const rolled = dice.tumble.slice();
   diceArmed = 0;
   dice.rolls--;
   cabSave();
@@ -145,9 +146,38 @@ function diceRoll() {
   diceSay(left ? left + (left === 1 ? ' roll left.' : ' rolls left.') : 'No rolls left — pick a box.',
           left ? 'Hold what you want to keep, or score it now.' : 'Every box is open to you, even for nothing.');
   diceRender();
+  diceFaceRoll(rolled);
+}
+
+// A die that wobbles while showing its answer the whole time is not rolling,
+// it is nodding. The faces cycle through other numbers for the length of the
+// tumble and land on the one already decided -- the value was picked above,
+// this only withholds it for four tenths of a second.
+let diceSpinTok = 0;
+function diceFaceRoll(which) {
+  if (!which || !which.length) return;
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce) return;                       // the tumble is off too; so is this
+  const row = document.getElementById('dicerow');
+  if (!row) return;
+  const tok = ++diceSpinTok;
+  let n = 0;
+  const tick = () => {
+    // a new roll, a new card, or leaving the screen all cancel this one
+    if (tok !== diceSpinTok || !dice || dice.over) return;
+    if (n >= 5) { diceRender(); return; }   // land on what was decided
+    for (const i of which) {
+      const b = row.children[i];
+      if (b) b.innerHTML = dieSvg(1 + rnd(6), false);
+    }
+    n++;
+    setTimeout(tick, 72);
+  };
+  setTimeout(tick, 40);
 }
 
 function diceHold(i) {
+  diceSpinTok++;
   if (!dice || dice.over || dice.rolls === dice.per) return;   // nothing to hold before the first roll
   dice.held[i] = !dice.held[i];
   SFX.swap();

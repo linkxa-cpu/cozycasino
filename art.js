@@ -1074,6 +1074,46 @@ function buildMotionToggle() {
 // Looks live INSIDE the shop, not in a panel of their own. They are bought with
 // the same chips as everything else, and two separate places to spend one
 // currency was a division with nothing behind it.
+// Four bands of a palette, in the order the eye meets them on the board:
+// the room behind everything, the table on it, the gold it is trimmed with
+// and the ink it is written in.
+function palettePreview(id) {
+  const p = PALETTES[id] || PALETTES.classic;
+  const box = document.createElement('span');
+  box.style.cssText = 'display:inline-flex;border-radius:5px;overflow:hidden;' +
+    'flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.22)';
+  for (const c of [p.felt, p.table, p.gold, p.ink]) {
+    const sw = document.createElement('span');
+    sw.style.cssText = 'width:10px;height:26px;background:' + c;
+    box.appendChild(sw);
+  }
+  box.setAttribute('aria-hidden', 'true');
+  return box;
+}
+
+// Three symbols of the set, drawn by the board's own drawSymbol so a preview
+// can never show something the board would not. The active set is swapped in
+// for the duration and put straight back: drawSymbol reads it off `theme`,
+// and there is no version of it that takes a set.
+function symbolPreview(id) {
+  const cv = document.createElement('canvas');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = 84, H = 28;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.cssText = 'width:' + W + 'px;height:' + H + 'px;flex:none';
+  cv.setAttribute('aria-hidden', 'true');
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const was = theme.symbols;
+  theme.symbols = SYMBOLSETS[id] ? id : was;
+  try {
+    for (let i = 0; i < 3; i++) drawSymbol(g, i, 14 + i * 28, H / 2, 24);
+  } finally {
+    theme.symbols = was;              // put it back even if a symbol throws
+  }
+  return cv;
+}
+
 function buildThemePicker() {
   const host = document.getElementById('lookhost');
   if (!host || document.getElementById('themePick')) return;
@@ -1091,10 +1131,16 @@ function buildThemePicker() {
       const have = owns(key, id);
       const price = THEME_PRICE[key][id] || 0;
       const b = document.createElement('button');
-      b.style.cssText = 'min-height:44px;font-size:18px;padding:8px 11px';
+      b.style.cssText = 'min-height:44px;font-size:18px;padding:8px 11px;' +
+        'display:flex;align-items:center;gap:9px';
+      // A name is not a look. Every option carries a sample of the thing it
+      // sells: a palette shows its colours, a symbol set shows three of its
+      // symbols, drawn by the same code the board uses rather than by a
+      // picture of them that could drift.
+      b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
       if (have) {
         const on = theme[key] === id;
-        b.textContent = table[id].name;
+        b.appendChild(document.createTextNode(table[id].name));
         if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18);font-weight:700';
         b.setAttribute('aria-pressed', String(on));
         b.onclick = () => {
@@ -1105,7 +1151,8 @@ function buildThemePicker() {
         };
       } else {
         const afford = BANK.chips >= price;
-        b.textContent = table[id].name + ' · ' + price + (price === 1 ? ' chip' : ' chips');
+        b.appendChild(document.createTextNode(table[id].name + ' \u00b7 ' + price +
+          (price === 1 ? ' chip' : ' chips')));
         b.style.opacity = afford ? '.85' : '.45';
         b.setAttribute('aria-label', table[id].name + ', locked, costs ' + price + ' chips');
         b.onclick = () => {
