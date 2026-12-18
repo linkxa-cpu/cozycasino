@@ -45,20 +45,20 @@ const cashed= r => r.pot * mult(r.level, S, 0);
 const baseD = mean(runs.map(died)), baseC = mean(runs.map(cashed));
 
 const CASES = [
-  ['pockets',   4, r => r.pot * mult(r.level, S, 0) * .45,      r => r.pot * mult(r.level, S, 0)],
-  ['steady',    5, r => r.pot * mult(r.level, .35, 0) * K,      r => r.pot * mult(r.level, .35, 0)],
-  ['headstart', 4, r => r.pot * mult(r.level, S, 1) * K,        r => r.pot * mult(r.level, S, 1)],
+  ['pockets',   100000, r => r.pot * mult(r.level, S, 0) * .45,      r => r.pot * mult(r.level, S, 0)],
+  ['steady',    125000, r => r.pot * mult(r.level, .35, 0) * K,      r => r.pot * mult(r.level, .35, 0)],
+  ['headstart', 100000, r => r.pot * mult(r.level, S, 1) * K,        r => r.pot * mult(r.level, S, 1)],
 ];
 console.log('\nWHAT THE PAYOUT UPGRADES ARE WORTH  (exact, over ' + N + ' baseline runs)');
 console.log('  mean level ' + mean(runs.map(r=>r.level)).toFixed(2) + '\n');
-console.log('  ' + 'upgrade'.padEnd(12) + 'chips'.padStart(6) + '   if the board kills you' + '   if you cash out');
-console.log('  ' + '(nothing)'.padEnd(12) + '0'.padStart(6) + ('$'+Math.round(baseD).toLocaleString()).padStart(23) + ('$'+Math.round(baseC).toLocaleString()).padStart(18));
-for (const [id, chips, fd, fc] of CASES) {
+console.log('  ' + 'upgrade'.padEnd(12) + 'cost'.padStart(10) + '   if the board kills you' + '   if you cash out');
+console.log('  ' + '(nothing)'.padEnd(12) + '—'.padStart(10) + ('$'+Math.round(baseD).toLocaleString()).padStart(23) + ('$'+Math.round(baseC).toLocaleString()).padStart(18));
+for (const [id, cost, fd, fc] of CASES) {
   const d = mean(runs.map(fd)), c = mean(runs.map(fc));
-  console.log('  ' + id.padEnd(12) + String(chips).padStart(6) +
+  console.log('  ' + id.padEnd(12) + ('$'+cost.toLocaleString()).padStart(10) +
     (('$'+Math.round(d).toLocaleString()) + '  ' + (d>=baseD?'+':'') + ((d/baseD-1)*100).toFixed(0) + '%').padStart(23) +
     (('$'+Math.round(c).toLocaleString()) + '  ' + (c>=baseC?'+':'') + ((c/baseC-1)*100).toFixed(0) + '%').padStart(18));
 }
-console.log('\n  per chip spent, on a dead board:');
-for (const [id, chips, fd] of CASES)
-  console.log('    ' + id.padEnd(12) + '+' + (((mean(runs.map(fd))/baseD-1)*100)/chips).toFixed(1) + '% per chip');
+console.log('\n  per $10,000 spent, on a dead board:');
+for (const [id, cost, fd] of CASES)
+  console.log('    ' + id.padEnd(12) + '+' + (((mean(runs.map(fd))/baseD-1)*100)/(cost/10000)).toFixed(1) + '% per $10k');

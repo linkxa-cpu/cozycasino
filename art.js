@@ -959,9 +959,13 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 
 // A palette is five colour values; a symbol set is six painters. The prices
 // follow that, so the cheap half is what you collect first.
+// Cash, like everything else on the floor. The first of each is what the
+// game ships wearing, so it costs nothing.
 const THEME_PRICE = {
-  palette: { classic: 0, midnight: 2, sunset: 2, cardroom: 2, candle: 2, grey: 2, storm: 2, loden: 2 },
-  symbols: { classic: 0, dreamy: 5, desert: 5, casino: 5, tarot: 5, rainbow: 5, element: 5, german: 5 }
+  palette: { classic: 0, midnight: CFG.LOOK_PRICE, sunset: CFG.LOOK_PRICE, cardroom: CFG.LOOK_PRICE,
+             candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE },
+  symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
+             tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'auto',
@@ -1010,21 +1014,15 @@ function loadTheme() {
   } catch (e) {}
 }
 
-// Buying is the only chip sink in the game, so it is also the only reason the
+// Buying is the only sink for cash in the game, so it is also the only reason the
 // cash a cabinet pays out matters beyond the next spin.
 function buyTheme(key, id) {
   const price = THEME_PRICE[key][id] || 0;
   if (owns(key, id)) return true;
-  if (!bankSpendChips(price)) return false;
+  if (!bankSpend(price)) return false;
   theme.owned[key].push(id);
   saveTheme();
   SFX.made('bar2');
-  return true;
-}
-function bankSpendChips(n) {
-  if (!n) return true;
-  if (BANK.chips < n) return false;
-  BANK.chips -= n; bankSave(); syncBar();
   return true;
 }
 
@@ -1072,7 +1070,7 @@ function buildMotionToggle() {
 }
 
 // Looks live INSIDE the shop, not in a panel of their own. They are bought with
-// the same chips as everything else, and two separate places to spend one
+// the same cash as everything else, and two separate places to spend one
 // currency was a division with nothing behind it.
 // Four bands of a palette, in the order the eye meets them on the board:
 // the room behind everything, the table on it, the gold it is trimmed with
@@ -1116,7 +1114,7 @@ function symbolPreview(id) {
 
 // Every price in the shop is written here, so what a look is priced in can
 // change in one place rather than in a dozen strings.
-const themeCost = n => n + (n === 1 ? ' chip' : ' chips');
+const themeCost = n => '$' + n.toLocaleString();
 
 function buildThemePicker() {
   const host = document.getElementById('lookhost');
@@ -1186,13 +1184,13 @@ function buildThemePicker() {
           buildThemePickerRefresh();
         };
       } else {
-        const afford = BANK.chips >= price;
+        const afford = BANK.wallet >= price;
         b.style.opacity = afford ? '.9' : '.5';
         b.setAttribute('aria-label', table[id].name + ', locked, costs ' + themeCost(price));
         b.onclick = () => {
           // buying equips it straight away: nobody buys a look to not wear it
           if (buyTheme(key, id)) { theme[key] = id; applyPalette(); saveTheme(); syncBar(); }
-          else say2('Not enough chips \u2014 buy chips with cash on the bar above.');
+          else say2('Not enough in the wallet for that \u2014 the match board is free, and it pays.');
           buildThemePickerRefresh();
         };
       }

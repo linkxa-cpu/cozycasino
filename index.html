@@ -27,7 +27,6 @@ button:active{transform:translateY(1px)}
 #topbar .pill{display:flex;flex-direction:column;line-height:1.1;padding-right:9px;border-right:1px solid rgba(255,255,255,.12)}
 #topbar .lab{font-size:18px;letter-spacing:.04em;color:var(--dim)}
 #topbar .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold);letter-spacing:-.02em}
-#topbar .val.chips{color:#9fd8ff}
 #topbar .sp{flex:1}
 .tbtn{min-height:44px;min-width:44px;font-size:18px;padding:8px 11px}
 /* There was no disabled style for these at all, so every disabled .tbtn in
@@ -77,10 +76,6 @@ button:active{transform:translateY(1px)}
 #looksScreen,#upgradesScreen{justify-content:flex-start;gap:12px;padding:4px 0 14px;overflow-y:auto}
 #looksScreen>*,#upgradesScreen>*{flex:0 0 auto}
 #looksScreen h1,#upgradesScreen h1{margin:0;font-size:26px;letter-spacing:.1em;color:var(--gold);font-weight:700}
-.chipstrip{width:100%;max-width:460px}
-.chipnote{margin:0 0 8px;font-size:18px;color:var(--dim);line-height:1.45}
-.chipstrip .ctl{flex-wrap:nowrap}
-.chipstrip .ctl button{flex:1 1 0}
 #lookhost,#shoplist{width:100%;max-width:460px}
 .cab{width:100%;max-width:460px;min-height:92px;display:flex;flex-direction:column;align-items:flex-start;
   gap:3px;text-align:left;padding:14px 16px;border-radius:12px;font-size:18px}
@@ -312,8 +307,7 @@ button:active{transform:translateY(1px)}
 <div id="topbar">
   <button class="tbtn" id="toFloor" aria-label="Back to the floor">&#8592; Floor</button>
   <span class="pill"><span class="lab">WALLET</span><span class="val" id="tbWallet">$0</span></span>
-  <span class="pill"><span class="lab">CHIPS</span><span class="val chips" id="tbChips">0</span></span>
-  <span class="sp"></span>
+    <span class="sp"></span>
   <button class="tbtn" id="audiot" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="13" cy="7" r="2.1"/><circle cx="9" cy="12" r="2.1"/><circle cx="15" cy="17" r="2.1"/></svg></button>
 </div>
 <div id="houseline"></div>
@@ -346,27 +340,13 @@ button:active{transform:translateY(1px)}
 
 <div id="looksScreen" class="screen">
   <h1>LOOKS</h1>
-  <p class="sub">Bought with chips. Nothing here changes what anything pays.</p>
-  <div class="info chipstrip">
-    <p class="chipnote"></p>
-    <div class="ctl" style="justify-content:center">
-      <button class="tbtn buychip">Buy a chip</button>
-      <button class="tbtn sellchip">Sell a chip</button>
-    </div>
-  </div>
+  <p class="sub">Bought with the cash you win. Nothing here changes what anything pays.</p>
   <div id="lookhost"></div>
 </div>
 
 <div id="upgradesScreen" class="screen">
   <h1>UPGRADES</h1>
   <p id="shopnote" class="sub"></p>
-  <div class="info chipstrip">
-    <p class="chipnote"></p>
-    <div class="ctl" style="justify-content:center">
-      <button class="tbtn buychip">Buy a chip</button>
-      <button class="tbtn sellchip">Sell a chip</button>
-    </div>
-  </div>
   <div id="shoplist"></div>
 </div>
 

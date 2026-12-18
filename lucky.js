@@ -14,11 +14,11 @@
    exists to avoid, and the difference between them is one design decision.
 
    The prize is a CHIP, not cash, which keeps it out of the money economy
-   entirely: chips buy looks and upgrades, so the draw feeds the collection --
+   entirely: the draw feeds the collection --
    the thing the research section says actually brings this player back -- and
    cannot be farmed, because tomorrow is the earliest it happens again. */
 
-let lucky = null;              // { day, pick, drawn, won, chip }
+let lucky = null;              // { day, pick, drawn, won, hit }
 
 const LUCKY_KEY = () => SAVE_KEY + '.lucky';
 
@@ -55,10 +55,12 @@ function luckyPick(n) {
   if (luckyPlayed()) return;
   const day = luckyDay(), drawn = luckyDrawn(day);
   const gap = Math.abs(drawn - n);
-  const chip = gap === 0;
-  const won = chip ? 0 : (gap === 1 ? CFG.LUCKY_NEAR : 0);
-  lucky = { day: day, pick: n, drawn: drawn, won: won, chip: chip };
-  if (chip) { BANK.chips++; bankSave(); SFX.jackpot && SFX.jackpot(); }
+  // The prize used to be a chip. Chips are gone, so it is the cash a chip
+  // was worth -- the same money, one step fewer.
+  const hit = gap === 0;
+  const won = hit ? CFG.LUCKY_HIT : (gap === 1 ? CFG.LUCKY_NEAR : 0);
+  lucky = { day: day, pick: n, drawn: drawn, won: won, hit: hit };
+  if (hit) { bankEarn(won); SFX.jackpot && SFX.jackpot(); }
   else if (won) { bankEarn(won); SFX.coins && SFX.coins(1); }
   else { SFX.thud && SFX.thud(); }
   luckySave(); syncBar(); luckyRender();
@@ -84,16 +86,16 @@ function luckyRender() {
     b.disabled = played;
     b.classList.toggle('drawn', played && n === drawn);
     b.classList.toggle('mine', played && n === lucky.pick);
-    b.classList.toggle('paid', played && n === lucky.pick && (lucky.chip || !!lucky.won));
+    b.classList.toggle('paid', played && n === lucky.pick && !!lucky.won);
   }
   const h = document.getElementById('lknet'), d = document.getElementById('lkdet');
   if (!played) {
     h.textContent = 'Pick a number.'; h.className = '';
     d.textContent = 'One draw a day, free, and the same number for everyone — whoever you know ' +
       'playing today is looking at the same draw you are.';
-  } else if (lucky.chip) {
+  } else if (lucky.hit) {
     h.textContent = 'You got it. Today was ' + drawn + '.'; h.className = 'up';
-    d.textContent = 'A chip, straight to the wallet. Chips buy looks and upgrades, never anything you could have bought with money.';
+    d.textContent = '$' + lucky.won.toLocaleString() + ', straight to the wallet.';
   } else if (lucky.won) {
     h.textContent = 'One away. Today was ' + drawn + '.'; h.className = '';
     d.textContent = '$' + lucky.won.toLocaleString() + ' for landing next to it.';
@@ -111,8 +113,8 @@ function luckyBuildPanel() {
   const p = document.getElementById('lkrtp');
   if (!p) return;
   const hi = CFG.LUCKY_HIGH;
-  p.textContent = 'One number in ' + hi + '. Guess it and you get a chip, worth $' +
-    CFG.CHIP_PRICE.toLocaleString() + ' — about once every ' + hi + ' days. Land either side of it ' +
+  p.textContent = 'One number in ' + hi + '. Guess it and you get $' +
+    CFG.LUCKY_HIT.toLocaleString() + ' — about once every ' + hi + ' days. Land either side of it ' +
     'and you get $' + CFG.LUCKY_NEAR.toLocaleString() + ', about one day in ' + Math.round(hi / 2) + '. ' +
     'Everything else pays nothing, which is most days.';
   document.getElementById('lkfair').textContent =

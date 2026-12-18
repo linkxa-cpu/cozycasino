@@ -49,18 +49,18 @@ for (const id of SETS) {
   for (let i = 0; i < N; i++) r.push(run());
   const lv = r.map(x => x.level), cash = r.map(x => x.cash);
   out.push({ id: id || '(nothing)', lv: mean(lv), mlv: med(lv), cash: mean(cash), mcash: med(cash),
-             chips: id ? G.upgradeById(id).chips : 0 });
+             cost: id ? G.upgradeById(id).cost : 0 });
 }
 const base = out[0];
 // SE of the mean level, so a difference can be read against the noise
 const se = 4.2 / Math.sqrt(N);
 console.log('\nWHAT EACH BOARD UPGRADE IS WORTH  (' + N + ' runs each, random play)\n');
-console.log('  ' + 'upgrade'.padEnd(12) + 'chips'.padStart(6) + 'mean lvl'.padStart(10) +
+console.log('  ' + 'upgrade'.padEnd(12) + 'cost'.padStart(9) + 'mean lvl'.padStart(10) +
             'vs base'.padStart(9) + 'mean cash'.padStart(12) + 'vs base'.padStart(10));
 for (const o of out) {
   const dl = o.lv - base.lv, dc = (o.cash / base.cash - 1) * 100;
   const sig = Math.abs(dl) > 2 * se || Math.abs(dc) > 6;
-  console.log('  ' + o.id.padEnd(12) + String(o.chips).padStart(6) +
+  console.log('  ' + o.id.padEnd(12) + ('$'+o.cost.toLocaleString()).padStart(9) +
     o.lv.toFixed(2).padStart(10) +
     (o.id === '(nothing)' ? '—' : (dl >= 0 ? '+' : '') + dl.toFixed(2)).padStart(9) +
     ('$' + Math.round(o.cash).toLocaleString()).padStart(12) +

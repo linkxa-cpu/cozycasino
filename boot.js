@@ -65,16 +65,6 @@ function wireFloor() {
   document.querySelectorAll('[data-go]').forEach(b =>
     b.addEventListener('click', () => { initAudio(); showScreen(b.dataset.go); }));
   document.getElementById('toFloor').addEventListener('click', () => showScreen('floor'));
-  // one chip line per shop screen, so the same pair of handlers is bound twice
-  for (const el of document.querySelectorAll('.buychip')) el.addEventListener('click', () => {
-    if (!bankSpend(CFG.CHIP_PRICE)) return;
-    BANK.chips++; SFX.coins(1); syncBar(); bankSave();
-  });
-  for (const el of document.querySelectorAll('.sellchip')) el.addEventListener('click', () => {
-    if (BANK.chips < 1) return;
-    BANK.chips--; BANK.wallet += CFG.CHIP_PRICE;   // the same price back, never a spread
-    SFX.coins(0); syncBar(); bankSave();
-  });
   document.getElementById('audiot').addEventListener('click', () =>
     document.getElementById('audio').classList.toggle('on'));
   document.getElementById('sfxVol').addEventListener('input', e => {

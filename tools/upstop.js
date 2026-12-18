@@ -71,19 +71,19 @@ rows.push(['Deep pockets',  4, best(base, S,   0, .45)]);
 rows.push(['Steady climb',  5, best(base, .35, 0, K)]);
 rows.push(['Head start',    4, best(base, S,   1, K)]);
 // play-changing: their own runs
-for (const [id, name, chips] of [['third','Third rescue',4], ['slowburn','Slow burn',5]])
-  rows.push([name, chips, best(soak([id], R), S, 0, K)]);
+for (const [id, name, cost] of [['third','Third rescue',100000], ['slowburn','Slow burn',125000]])
+  rows.push([name, cost, best(soak([id], R), S, 0, K)]);
 
 console.log('\nTHE UPGRADES, AGAINST A PLAYER WHO STOPS  (' + R + ' runs each)\n');
 console.log('  baseline: stop at level ' + b0.n + ', banking $' + Math.round(b0.v).toLocaleString() + '\n');
-console.log('  ' + 'upgrade'.padEnd(15) + 'chips'.padStart(6) + 'best stop'.padStart(11) +
-            'banked'.padStart(12) + 'gain'.padStart(8) + 'per chip'.padStart(10));
-for (const [name, chips, b] of rows) {
+console.log('  ' + 'upgrade'.padEnd(15) + 'cost'.padStart(10) + 'best stop'.padStart(11) +
+            'banked'.padStart(12) + 'gain'.padStart(8) + 'per $10k'.padStart(10));
+for (const [name, cost, b] of rows) {
   const g = (b.v / b0.v - 1) * 100;
-  console.log('  ' + name.padEnd(15) + String(chips).padStart(6) + ('L' + b.n).padStart(11) +
+  console.log('  ' + name.padEnd(15) + ('$'+cost.toLocaleString()).padStart(10) + ('L' + b.n).padStart(11) +
     ('$' + Math.round(b.v).toLocaleString()).padStart(12) +
     ((g >= 0 ? '+' : '') + g.toFixed(0) + '%').padStart(8) +
-    ((g / chips >= 0 ? '+' : '') + (g / chips).toFixed(1) + '%').padStart(10));
+    ((g / (cost/10000) >= 0 ? '+' : '') + (g / (cost/10000)).toFixed(1) + '%').padStart(10));
 }
 console.log('\n  (Light start, Thin covers and Lucky opener were already measured as having');
 console.log('   no detectable effect on how deep a run goes, so they cannot help a stopper either.)');

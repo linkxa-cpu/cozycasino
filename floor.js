@@ -56,7 +56,6 @@ const RUN_KEY  = 'slotmatch.run.v3';
 const BANK = {
   earned: 0,          // never decreases: every dollar any cabinet has ever paid out
   wallet: 0,          // earned minus spent
-  chips: 0,           // the upgrade currency, bought with cash
   sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
   stake: 500, lines: 5, rchip: 500,
   dens: null,         // a player-built slot strip, or null for the shipped one
@@ -79,7 +78,9 @@ function bankLoad() {
     const pick = (v, list, d) => list.indexOf(v) >= 0 ? v : d;
     BANK.earned = num(o.earned, 0);
     BANK.wallet = num(o.wallet, 0);
-    BANK.chips  = num(o.chips, 0);
+    // A save from before the chips went: hand the money back rather than
+    // quietly deleting what someone paid for.
+    if (num(o.chips, 0) > 0) BANK.wallet += num(o.chips, 0) * CFG.OLD_CHIP_PRICE;
     BANK.sfx    = Math.min(100, num(o.sfx, 70));
     BANK.mus    = Math.min(100, num(o.mus, 35));
     BANK.muted  = !!o.muted;
@@ -133,13 +134,8 @@ function houseStake(minBet) {
 
 function syncBar() {
   document.getElementById('tbWallet').textContent = '$' + Math.round(BANK.wallet).toLocaleString();
-  document.getElementById('tbChips').textContent = Math.round(BANK.chips).toLocaleString();
   const fn = document.getElementById('floorNote');
   if (fn) fn.textContent = 'Earned across every session: $' + Math.round(BANK.earned).toLocaleString() + '.';
-  // one chip line per shop screen, so you can buy a chip where you spend it
-  for (const cn of document.querySelectorAll('.chipnote'))
-    cn.textContent = 'A chip costs $' + CFG.CHIP_PRICE.toLocaleString() +
-      ' and sells back for the same, so holding chips never costs you anything.';
   // the floor quotes the machine as it stands, not as it shipped: a built
   // strip changes the number and the card must not go on claiming the old one
   const sc2 = document.getElementById('slotCab');
@@ -149,14 +145,6 @@ function syncBar() {
       CFG.SLOT_RTP_NOW.toFixed(2) + '% over time' + (BANK.dens ? ', on the strip you built.' : '.');
   }
   buildShop();
-  for (const bc of document.querySelectorAll('.buychip')) {
-    bc.textContent = 'Buy a chip \u2014 $' + CFG.CHIP_PRICE.toLocaleString();
-    bc.disabled = BANK.wallet < CFG.CHIP_PRICE;
-  }
-  for (const sc of document.querySelectorAll('.sellchip')) {
-    sc.textContent = 'Sell a chip \u2014 +$' + CFG.CHIP_PRICE.toLocaleString();
-    sc.disabled = BANK.chips < 1;
-  }
 }
 
 /* ---------- the upgrade shop ---------- */
@@ -174,7 +162,7 @@ function buildShop() {
   const carried = BANK.loadout.length;
   const note = document.getElementById('shopnote');
   if (note) note.textContent =
-    'Everything here is bought with chips, and nothing here can be bought with money. ' +
+    'Everything here is bought with the cash you win, and nothing here can be bought with real money. ' +
     'Board upgrades are a loadout: you carry ' + CFG.LOADOUT_MAX + ' at a time into a run — ' +
     carried + ' picked' + (carried ? '' : ' yet') + ' — so owning more widens the choice rather ' +
     'than stacking it, and changes apply to your next run. Cabinet upgrades are simply on once bought.';
@@ -216,12 +204,12 @@ function buildShop() {
     t.querySelector('.ub').textContent = u.blurb;
     const b = document.createElement('button');
     if (!own) {
-      b.textContent = u.chips + (u.chips === 1 ? ' chip' : ' chips');
-      b.disabled = BANK.chips < u.chips;
-      b.setAttribute('aria-label', 'Buy ' + u.name + ' for ' + u.chips + ' chips');
+      b.textContent = '$' + u.cost.toLocaleString();
+      b.disabled = BANK.wallet < u.cost;
+      b.setAttribute('aria-label', 'Buy ' + u.name + ' for $' + u.cost.toLocaleString());
       b.addEventListener('click', () => {
-        if (BANK.chips < u.chips) return;
-        BANK.chips -= u.chips; BANK.owned.push(u.id);
+        if (!bankSpend(u.cost)) return;
+        BANK.owned.push(u.id);
         if (isLoadoutUp(u) && BANK.loadout.length < CFG.LOADOUT_MAX) BANK.loadout.push(u.id);
         SFX.coins(2); bankSave(); syncBar(); buildShop();
         if (typeof slotBuildStrip === 'function') slotBuildStrip();

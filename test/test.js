@@ -389,7 +389,7 @@ G.theme.symbols = 'classic';
 
 console.log('\n-- upgrades: a pool you own, a loadout you carry --');
 t('every upgrade has a unique id ', new Set(G.UPGRADES.map(u => u.id)).size, G.UPGRADES.length);
-t('every upgrade costs chips     ', G.UPGRADES.every(u => u.chips > 0), true);
+t('every upgrade costs cash      ', G.UPGRADES.every(u => u.cost > 0), true);
 t('every upgrade says what it does', G.UPGRADES.every(u => u.name && u.blurb), true);
 t('the loadout is capped at two  ', G.CFG.LOADOUT_MAX, 2);
 G.loadout = [];
@@ -918,18 +918,17 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   t('the draw uses the whole range', lo === 1 && hi === CFG.LUCKY_HIGH, true);
 
   const today = luckyDay(), drawn = luckyDrawn(today);
-  const chips0 = BANK.chips, wallet0 = BANK.wallet;
+  const wallet0 = BANK.wallet;
 
   luckyLoad();
   t('nothing is played before the first pick', luckyPlayed(), false);
   luckyPick(drawn);
-  t('an exact match pays a chip', BANK.chips, chips0 + 1);
-  t('and no cash with it', BANK.wallet, wallet0);
+  t('an exact match pays cash  ', BANK.wallet, wallet0 + G.CFG.LUCKY_HIT);
   t('the day is now played', luckyPlayed(), true);
 
   // The one that matters: a second go cannot be had by tapping again.
   luckyPick(drawn);
-  t('a second pick the same day does nothing', BANK.chips, chips0 + 1);
+  t('a second pick the same day does nothing', BANK.wallet, wallet0 + G.CFG.LUCKY_HIT);
 
   // Nor by reloading, which is how the pot bug got through the first time.
   G.lucky = null; luckyLoad();
@@ -939,23 +938,24 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   delete store[LUCKY_KEY()];
   G.lucky = null; luckyLoad();
   const near = drawn === CFG.LUCKY_HIGH ? drawn - 1 : drawn + 1;
+  const beforeNear = BANK.wallet;
   luckyPick(near);
-  t('one either side pays the small cash', BANK.wallet, wallet0 + CFG.LUCKY_NEAR);
-  t('and no chip for a near miss', BANK.chips, chips0 + 1);
+  t('one either side pays the small cash', BANK.wallet, beforeNear + CFG.LUCKY_NEAR);
+  t('...which is less than hitting it   ', CFG.LUCKY_NEAR < G.CFG.LUCKY_HIT, true);
 
   delete store[LUCKY_KEY()];
   G.lucky = null; luckyLoad();
   const far = ((drawn + 5) % CFG.LUCKY_HIGH) + 1;
-  const w = BANK.wallet, c = BANK.chips;
+  const w = BANK.wallet;
   luckyPick(far);
-  t('a miss pays nothing at all', BANK.wallet === w && BANK.chips === c, true);
+  t('a miss pays nothing at all', BANK.wallet, w);
 
   // No streak, by construction: the saved record holds one day and nothing
   // that could accumulate across days. If this ever fails, something has
   // started counting -- which is the exact thing this cabinet refuses to do.
   const saved = JSON.parse(store[LUCKY_KEY()]);
   t('what is saved is one day only', Object.keys(saved).sort().join(),
-    'chip,day,drawn,pick,won');
+    'day,drawn,hit,pick,won');
   t('yesterday is simply gone', (() => {
     store[LUCKY_KEY()] = JSON.stringify({ day: '2020-01-01', pick: 3, drawn: 3, won: 0, chip: true });
     G.lucky = null; luckyLoad(); return luckyPlayed();
@@ -1426,11 +1426,12 @@ console.log('\n-- the floor --');
   t('UPGRADES is its own screen', !!G.SCREENS.upgrades, true);
   t('the old one-panel shop is gone', /id="shopbox"/.test(html), false);
   t('and its chip box with it',       /id="chipbox"/.test(html), false);
-  // one chip line per shop screen, so a chip can be bought where it is spent
-  t('each shop screen has a chip line', (html.match(/class="chipnote"/g) || []).length, 2);
-  t('each has its own buy button',      (html.match(/tbtn buychip/g) || []).length, 2);
-  t('bound by class, not by id',        /getElementById\('buychip'\)/.test(
-    fs.readFileSync(__dirname + '/../boot.js', 'utf8')), false);
+  // the second currency is gone: a chip bought and sold at the same price
+  // was $25,000 wearing a hat, and a token between a player and a price is
+  // the mechanic this game exists to oppose
+  t('there is no CHIPS pill',          /tbChips/.test(html), false);
+  t('nothing buys or sells a chip',    /buychip|sellchip/.test(html), false);
+  t('and the bank holds no chips',     'chips' in G.BANK, false);
 }
 
 

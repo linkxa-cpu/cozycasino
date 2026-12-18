@@ -73,11 +73,21 @@ const CFG = {
   HOUSE_STAKE: 1000,          // the free stake when the wallet cannot cover a minimum bet
   // Priced against a measured median cash-out of $138,775 (150 random-play runs
   // at 1.25 growth; an earlier 80-run sample read $184,650, which was high).
-  // At $25,000 a chip almost everything costs between a third of a run and one
-  // run: a palette (2 chips) $50,000, a symbol set (5) $125,000, a full look (7)
-  // $175,000, the cheap upgrades $50,000 and the dear ones $125,000. The whole
-  // collection, looks and upgrades together, is about nine runs.
-  CHIP_PRICE: 25000,          // cash per chip
+  // Almost everything costs between a third of a run and one run: a palette
+  // $50,000, a symbol set $125,000, a full look $175,000, the cheap upgrades
+  // $50,000 and the dear ones $125,000. The whole collection, looks and
+  // upgrades together, is about nine runs.
+  //
+  // THERE IS NO SECOND CURRENCY. Chips used to sit between the player and
+  // these prices, bought and sold at exactly $25,000 with no spread -- which
+  // made a chip $25,000 wearing a hat. An extra token between a player and a
+  // price is the mechanic this game exists to oppose, even when it is
+  // lossless, so it went and the prices below are simply what things cost.
+  LOOK_PRICE: 50000,          // a palette
+  SET_PRICE: 125000,          // a symbol set
+  // what a chip was worth, kept only to refund anyone who still holds some
+  OLD_CHIP_PRICE: 25000,
+  LUCKY_HIT: 25000,           // the daily number, hit exactly — what a chip used to be worth
   // A rescue is paid out of the pot, and the share DOUBLES each time it is used
   // in a run: a quarter, then a half, then three quarters. If the share were
   // flat at a quarter while a dead board keeps a quarter, rescuing would always
@@ -299,23 +309,23 @@ const newSpec = k => ({ kind: k, sym: -1, id: pid++, dy: 0, sc: 0 });
    having to be put back. `loadout` is fixed at newRun and does not move while a
    run is in flight. */
 const UPGRADES = [
-  { id: 'light',     name: 'Light start',  chips: 2,
+  { id: 'light',     name: 'Light start',  cost: 50000,
     blurb: 'The board opens with one cover instead of three.' },
-  { id: 'thin',      name: 'Thin covers',  chips: 2,
+  { id: 'thin',      name: 'Thin covers',  cost: 50000,
     blurb: 'Covers arrive at one layer, so a single match beside one clears it.' },
-  { id: 'opener',    name: 'Lucky opener', chips: 3,
+  { id: 'opener',    name: 'Lucky opener', cost: 75000,
     blurb: 'Every run starts with a Lucky 7 already on the board.' },
-  { id: 'third',     name: 'Third rescue', chips: 4,
+  { id: 'third',     name: 'Third rescue', cost: 100000,
     blurb: 'A run may take three rescues instead of two. They cost a quarter of the pot, then a half, then three quarters.' },
-  { id: 'pockets',   name: 'Deep pockets', chips: 4,
+  { id: 'pockets',   name: 'Deep pockets', cost: 100000,
     blurb: 'A dead board hands back twenty points more of the pot, at every level.' },
-  { id: 'headstart', name: 'Head start',   chips: 4,
+  { id: 'headstart', name: 'Head start',   cost: 100000,
     blurb: 'Level 1 pays at the level 2 multiplier, and every level after keeps the lead.' },
-  { id: 'steady',    name: 'Steady climb', chips: 5,
+  { id: 'steady',    name: 'Steady climb', cost: 125000,
     blurb: 'The cash-out multiplier climbs 0.35 a level instead of 0.25.' },
-  { id: 'spin',      name: 'Between levels', chips: 3,
+  { id: 'spin',      name: 'Between levels', cost: 75000,
     blurb: 'Every new level offers a reel spin before play resumes. It pays like any other spin, and the level banner waits for it.' },
-  { id: 'slowburn',  name: 'Slow burn',    chips: 5,
+  { id: 'slowburn',  name: 'Slow burn',    cost: 125000,
     blurb: 'Level targets grow 1.17× instead of 1.25×, so a run goes deeper before it bites.' },
   // The first ABILITY rather than a buff. Every other board upgrade here nudges
   // a constant in the player's favour -- measured, three of them by an amount
@@ -327,7 +337,7 @@ const UPGRADES = [
   // One charge a level, refilled at every level start. No stockpiling, no
   // resource to manage, nothing to forget: if you did not use it this level
   // you simply lost nothing.
-  { id: 'nudge',     name: 'Nudge',        chips: 3, ability: true,
+  { id: 'nudge',     name: 'Nudge',        cost: 75000, ability: true,
     blurb: 'Once a level, swap any two tiles side by side even if it makes no match \u2014 for setting a piece up where you want it. Not for saving a dead board; that is what a rescue is.' },
   // The ability the combo measurement asked for. Two detonating specials are
   // adjacent in 0.13% of idle moments -- one moment in 770 -- and the cause is
@@ -336,20 +346,20 @@ const UPGRADES = [
   //
   // The pocket is that way. Lift a special off the board, put it back where you
   // want it. It does not add power; it adds the thing the player could not do.
-  { id: 'pocket',    name: 'Pocket',       chips: 5, ability: true,
+  { id: 'pocket',    name: 'Pocket',       cost: 125000, ability: true,
     blurb: 'Once a level, lift any special off the board and keep it. Put it back on an empty tile whenever you like, even levels later \u2014 which is the only way to bring two specials together on purpose.' },
   // A slot unlock, not a board one: it is a permanent capability rather than
   // something carried into a run, so it never takes a loadout slot.
-  { id: 'builder',   name: 'Build your own strip', chips: 6, scope: 'slot',
+  { id: 'builder',   name: 'Build your own strip', cost: 150000, scope: 'slot',
     // "The return stays the same" was not true: enumerated over all 26,530
     // layouts the builder accepts, 43% land more than 0.2 points from 93.34%
     // and the full range is 89.06% to 95.95%. None reaches 100%, which is the
     // guarantee that actually matters, and the panel reads the live figure off
     // the strip you built rather than the one that shipped.
     blurb: 'Choose how the twelve stops are shared out on the slot machine. Mostly this changes whether the money arrives often and small or rarely and large — but it moves the return a little too, anywhere from 89.1% to 96.0%. The panel always shows what the strip you built actually pays.' },
-  { id: 'draw',      name: 'Set the bingo draw',   chips: 5, scope: 'bingo',
+  { id: 'draw',      name: 'Set the bingo draw',   cost: 125000, scope: 'bingo',
     blurb: 'Choose a 30, 40 or 50 ball draw. A short draw pays rarely and hugely, a long one often and modestly, and all three return the same.' },
-  { id: 'fourth',    name: 'A fourth roll',        chips: 5, scope: 'dice',
+  { id: 'fourth',    name: 'A fourth roll',        cost: 125000, scope: 'dice',
     blurb: 'Take four rolls a round on the dice instead of three. Scores climb, and the paytable climbs with them, so what changes is the shape of the game and not what it pays.' }
 ];
 const upgradeById = id => UPGRADES.find(u => u.id === id) || null;
