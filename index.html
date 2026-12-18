@@ -30,6 +30,9 @@ button:active{transform:translateY(1px)}
 #topbar .val.chips{color:#9fd8ff}
 #topbar .sp{flex:1}
 .tbtn{min-height:44px;min-width:44px;font-size:18px;padding:8px 11px}
+/* There was no disabled style for these at all, so every disabled .tbtn in
+   the game has looked pressable. */
+.tbtn:disabled{opacity:.45;cursor:default}
 .screen{display:none;flex:1;min-height:0;width:100%;flex-direction:column;align-items:center;gap:8px}
 .screen.on{display:flex}
 #houseline{display:none;width:100%;max-width:620px;font-size:18px;line-height:1.4;color:var(--ink);
@@ -342,7 +345,6 @@ button:active{transform:translateY(1px)}
     <button class="tbtn" id="bjsplit">Split</button>
   </div>
   <div class="ctl" id="bjhintrow"><button class="tbtn" id="bjhint">Hint</button></div>
-  <button id="bjdeal">DEAL</button>
   <div class="ctl" id="bjstakes"></div>
 </div>
 
@@ -512,8 +514,8 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #bjnet.up{color:#8ee6a6} #bjnet.dn{color:#f08c8c}
 #bjdet{font-size:18px;color:var(--dim);line-height:1.4}
 #bjhintrow{justify-content:flex-end;width:100%;max-width:620px;margin-top:-2px}
+#bjstakes button{min-height:56px;font-size:20px;font-weight:700}
 #bjhint{opacity:.9}
-#bjdeal{width:100%;max-width:620px;min-height:62px;font-size:22px;font-weight:700;letter-spacing:.04em}
 #bjacts button.mark{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:800}
 #bjstakes button.on{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
 #bjScreen{justify-content:flex-start;gap:5px;overflow-y:auto;padding-bottom:12px}

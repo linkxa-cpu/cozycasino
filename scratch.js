@@ -124,6 +124,15 @@ function scBuildFoil() {
   const g = f.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, r.width, r.height);
+  // Foil over the PANELS only, not the whole card. Covering the lot hid the
+  // printed face as well as the prizes, so the card looked like a grey slab
+  // instead of a scratchcard with nine silvered windows.
+  const panels = scPanels();
+  g.save();
+  g.beginPath();
+  for (const p of panels) addRoundRect(g, p.x, p.y, p.w, p.h, 8);
+  g.clip();
   const gr = g.createLinearGradient(0, 0, r.width, r.height);
   gr.addColorStop(0, '#b9c3cc'); gr.addColorStop(.45, '#8f9aa5'); gr.addColorStop(1, '#6f7a86');
   g.fillStyle = gr;
@@ -133,10 +142,42 @@ function scBuildFoil() {
     const x = Math.random() * r.width, y = Math.random() * r.height;
     g.fillRect(x, y, 2 + Math.random() * 16, 1.5);
   }
-  g.fillStyle = 'rgba(20,28,34,.34)';
-  g.font = '700 ' + Math.round(r.width * .055) + 'px ui-sans-serif,system-ui,sans-serif';
-  g.textAlign = 'center';
-  g.fillText('SCRATCH HERE', r.width / 2, r.height / 2);
+  // No "SCRATCH HERE" across the card any more: with the foil clipped to the
+  // panels the words came out in fragments with the gaps showing through,
+  // which reads as a glitch. The message box already says to drag across the
+  // panels, and that was always the better place for an instruction.
+  g.restore();
+}
+
+// roundRect() in art.js begins its own path, so calling it in a loop leaves
+// only the LAST shape -- which clipped the foil to one square and left the
+// other eight bare. This adds a rounded rect as a subpath instead.
+function addRoundRect(g, x, y, w, h, r) {
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y,     x + w, y + h, r);
+  g.arcTo(x + w, y + h, x,     y + h, r);
+  g.arcTo(x,     y + h, x,     y,     r);
+  g.arcTo(x,     y,     x + w, y,     r);
+  g.closePath();
+}
+
+// The panels, in CSS pixels of the card. Both the face and the foil need
+// these; computing them twice is how two lists drift apart.
+function scPanels() {
+  const c = document.getElementById('sccv');
+  const spec = CFG.SCRATCH[scType];
+  if (!c || !spec) return [];
+  const r = c.getBoundingClientRect();
+  const cols = spec.cols, rows = Math.ceil(spec.cells / cols);
+  const padX = r.width * .05, padY = r.height * .07;
+  const cw = (r.width - padX * 2) / cols, ch = (r.height - padY * 2) / rows;
+  const out = [];
+  for (let i = 0; i < spec.cells; i++) {
+    const cx = padX + (i % cols) * cw + cw / 2;
+    const cy = padY + ((i / cols) | 0) * ch + ch / 2;
+    out.push({ x: cx - cw * .44, y: cy - ch * .42, w: cw * .88, h: ch * .84 });
+  }
+  return out;
 }
 
 function scRub(x, y) {
@@ -159,10 +200,21 @@ function scCleared() {
   const f = document.getElementById('scfoil');
   if (!f) return 0;
   const g = f.getContext('2d');
-  // sample a grid rather than every pixel: this runs on every pointer move
+  // Sample a grid rather than every pixel: this runs on every pointer move.
+  // Only count samples INSIDE a panel. Measuring against the whole card was
+  // fine while the whole card was foil; now that only the panels are, the
+  // bare margins would read as already-scratched and the auto-reveal would
+  // fire before the first rub.
+  const dpr = f.width / Math.max(1, f.clientWidth);
+  const panels = scPanels();
   const step = 11, d = g.getImageData(0, 0, f.width, f.height).data;
   let clear = 0, seen = 0;
   for (let y = 0; y < f.height; y += step) for (let x = 0; x < f.width; x += step) {
+    const cx = x / dpr, cy = y / dpr;
+    let inside = false;
+    for (const p of panels)
+      if (cx >= p.x && cx <= p.x + p.w && cy >= p.y && cy <= p.y + p.h) { inside = true; break; }
+    if (!inside) continue;
     seen++;
     if (d[(y * f.width + x) * 4 + 3] < 40) clear++;
   }

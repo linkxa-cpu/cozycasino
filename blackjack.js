@@ -226,7 +226,8 @@ function bjBuild() {
       b.addEventListener('click', () => {
         initAudio();
         if (bjPhase === 'play') return;          // not mid-hand
-        bjStake = v; bjSync();
+        bjStake = v;                              // the stake button deals
+        bjDeal();
       });
       stk.appendChild(b);
     }
@@ -235,7 +236,7 @@ function bjBuild() {
     bjBuilt = true;
     const on = (id, fn) => { const e = document.getElementById(id);
       if (e) e.addEventListener('click', () => { initAudio(); fn(); }); };
-    on('bjdeal', bjDeal); on('bjhit', bjHit); on('bjstand', bjStand);
+    on('bjhit', bjHit); on('bjstand', bjStand);
     on('bjdouble', bjDouble); on('bjsplit', bjSplit);
     on('bjhint', () => {
       if (bjPhase !== 'play') return;
@@ -278,19 +279,34 @@ function bjRender() {
       x += step;
     }
   };
-  g.font = '700 15px system-ui,sans-serif'; g.textAlign = 'left'; g.fillStyle = P.dim;
+  // The total is what the player reads off the table, so it is set at twice
+  // the size of the word beside it rather than the same size.
+  const stack = (name, total, ty, lit) => {
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.font = '700 14px system-ui,sans-serif';
+    g.fillStyle = P.dim;
+    g.fillText(name, 10, ty);
+    if (total === null) return;
+    g.font = '800 30px system-ui,sans-serif';
+    g.fillStyle = lit ? P.ink : P.dim;
+    g.fillText(String(total), 10, ty + 28);
+  };
   const dt = bjTotal(bjDealer).total;
-  g.fillText(bjDealer.length ? (bjHole ? 'Dealer' : 'Dealer ' + dt) : 'Dealer', 10, 16);
+  stack('Dealer', bjDealer.length && !bjHole ? dt : null, 18, false);
   if (bjDealer.length) row(bjDealer, 26, bjHole);
 
   const y = 26 + ch + 22;
   const label = (h, i, lx) => {
     const t = bjTotal(h.cards);
     const act = bjPhase === 'play' && i === bjActive;
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.font = '700 14px system-ui,sans-serif';
     g.fillStyle = act ? P.ink : P.dim;
-    g.font = (act ? '800 ' : '700 ') + '15px system-ui,sans-serif';
     g.fillText((bjHands.length > 1 ? (act ? '\u25b8 ' : '') + 'Hand ' + (i + 1) : 'You') +
-      ' \u00b7 ' + t.total + (t.soft && t.total !== 21 ? ' soft' : ''), lx, y - 9);
+      (t.soft && t.total !== 21 ? ' \u00b7 soft' : ''), lx, y - 38);
+    g.font = '800 30px system-ui,sans-serif';
+    g.fillStyle = act ? P.ink : P.dim;
+    g.fillText(String(t.total), lx, y - 10);
   };
   if (bjHands.length === 1) { label(bjHands[0], 0, 10); row(bjHands[0].cards, y, false); }
   else if (bjHands.length) {
@@ -327,14 +343,11 @@ function bjSyncUI() {
   set('bjsplit',  live && bjCanSplit(h),     show && adv === 'P');
   const hb = document.getElementById('bjhint');
   if (hb) { hb.disabled = !live; hb.classList.toggle('mark', show && live); }
-  const d = document.getElementById('bjdeal');
-  if (d) {
-    d.disabled = bjPhase === 'play';
-    d.textContent = bjPhase === 'play' ? 'IN PLAY' : 'DEAL $' + bjStake.toLocaleString();
-  }
   const stk = document.getElementById('bjstakes');
-  if (stk) [...stk.children].forEach((b, i) =>
-    b.classList.toggle('on', CFG.SLOT_STAKES[i] === bjStake));
+  if (stk) [...stk.children].forEach((b, i) => {
+    b.disabled = bjPhase === 'play';
+    b.classList.toggle('on', CFG.SLOT_STAKES[i] === bjStake && bjPhase !== 'play');
+  });
   const net = document.getElementById('bjnet'), det = document.getElementById('bjdet');
   if (net) {
     if (bjPhase === 'done') {
@@ -346,5 +359,6 @@ function bjSyncUI() {
   }
   if (det) det.textContent = bjMsg || (bjPhase === 'play'
     ? (bjHintOn ? 'The marked button is the best play.' : 'Hint marks the best play, free and as often as you like.')
-    : 'Blackjack pays 3:2, the dealer stands on soft 17, and there is no insurance.');
+    : 'Tap a stake to deal. Blackjack pays 3:2, the dealer stands on soft 17, ' +
+      'and there is no insurance.');
 }
