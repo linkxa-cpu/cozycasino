@@ -1496,15 +1496,24 @@ GP[5] = (g, u) => {                      // shields -- the Swiss Schilten
    than decorative: a dark card on the Desert Sunset table measures 1.04:1,
    which is the same colour to the eye. With the edge it is 9.61:1 against
    every table on the floor. */
-const CARD_PARCHMENT = { face: '#f4efe2', edge: '#1a1f1e', ink: '#141817',
-                         metal: ['#8a5a22', '#7d868a', '#9c7312'] };   // 5.13 / 3.24 / 3.75
-const CARD_DARK      = { face: '#343b3a', edge: '#f4efe2', ink: '#ffffff',
-                         metal: ['#b07a3a', '#aab2b6', '#d9ab3e'] };   // 3.11 / 5.32 / 5.37
-const CARD_FACE_OF = {
-  casino: CARD_PARCHMENT, tarot: CARD_PARCHMENT, rainbow: CARD_PARCHMENT, german: CARD_PARCHMENT,
-  classic: CARD_DARK, dreamy: CARD_DARK, desert: CARD_DARK, element: CARD_DARK
-};
-const cardSkin = () => CARD_FACE_OF[theme.symbols] || CARD_DARK;
+/* One card face for every set: paper.
+
+   It was two for a while. Four sets failed a parchment card on the first
+   sweep -- Fruit Machine peaked at 3.8:1 there with too little of the symbol
+   clearing, because those symbols were drawn to glow against something dark
+   -- so they were given a dark card instead. Playing it, the answer was that
+   half the decks looked black and the paper one looked like a playing card.
+
+   The contour fixed it rather than a compromise face. With a dark edge drawn
+   round the symbol the same four sets measure 13.2, 9.3, 14.0 and 13.7
+   against parchment, where they managed 3.8, 2.6, 3.3 and 5.0 bare. The
+   worst set of the eight is now 9.3:1, better than any of them were on
+   either face before. The room still changes with the palette, through the
+   card's back. */
+const CARD_SKIN = { face: '#f4efe2', edge: '#1a1f1e', ink: '#141817',
+                    edgeSym: 'rgba(16,20,19,.95)',
+                    metal: ['#8a5a22', '#7d868a', '#9c7312'] };   // 5.13 / 3.24 / 3.75
+const cardSkin = () => CARD_SKIN;
 
 function cardRoundRect(g, x, y, w, h, r) {
   g.beginPath();
@@ -1579,6 +1588,27 @@ function paintCardBack(g, x, y, w, h, r) {
   g.globalAlpha = 1;
 }
 
+/* On a parchment face the pale symbols have plenty of CONTRAST and not enough
+   of it: the gold bell and the yellow triangle peak above 3:1 but only a sliver
+   of them clears, which is why four sets were put on a dark card instead.
+
+   The fix is the house rule read backwards. A dark symbol needs a bright edge;
+   a bright symbol on a light card needs a dark one. Drawing the symbol a few
+   times with a tight dark shadow builds a contour around whatever shape it
+   happens to be, without touching the symbol's own colours -- so every set can
+   have the paper card, and the ones that were banished to the dark face come
+   back looking like the preview. */
+function drawSymbolEdged(g, s, cx, cy, size, edge) {
+  if (edge) {
+    g.save();
+    g.shadowColor = edge;
+    g.shadowBlur = Math.max(1.6, size * .085);
+    for (let i = 0; i < 3; i++) drawSymbol(g, s, cx, cy, size);
+    g.restore();
+  }
+  drawSymbol(g, s, cx, cy, size);
+}
+
 function paintCard(g, card, x, y, w, h, faceUp) {
   const sk = cardSkin();
   const r = Math.max(3, w * 0.09);
@@ -1623,8 +1653,9 @@ function paintCard(g, card, x, y, w, h, faceUp) {
 
   g.save();
   g.beginPath(); cardRoundRect(g, x, y, w, h, r); g.clip();
+  const edge = sk.edgeSym;
   if (court || card.r === 0) {
-    drawSymbol(g, card.s, x + w / 2, y + h * .54, w * (court ? .60 : .66));
+    drawSymbolEdged(g, card.s, x + w / 2, y + h * .54, w * (court ? .60 : .66), edge);
   } else {
     // pips: the rank is readable from the face as well as the corner
     // The pip field has to sit BETWEEN the two ranks, not across them. The
@@ -1635,7 +1666,7 @@ function paintCard(g, card, x, y, w, h, faceUp) {
     const cx = x + w * .50, cy = y + h * .50;
     const rx = w * .205, ry = h * .255;
     const size = w * (pips.length >= 9 ? .175 : pips.length >= 6 ? .205 : .255);
-    for (const [px, py] of pips) drawSymbol(g, card.s, cx + px * rx, cy + py * ry, size);
+    for (const [px, py] of pips) drawSymbolEdged(g, card.s, cx + px * rx, cy + py * ry, size, edge);
   }
   g.restore();
 
