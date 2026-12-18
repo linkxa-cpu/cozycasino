@@ -39,7 +39,7 @@ function run(useRescues) {
   // no multiplier. Reporting cashValue() instead credited it with a cash-out it
   // never took, and overstated its earnings about sixteen-fold.
   return { level: G.level, pot: G.pot, moves,
-           banked: Math.round(G.pot * G.upDeathKeep()),
+           banked: Math.round(G.pot * G.upDeathKeep(G.level)),
            ifStopped: G.cashValue() };
 }
 

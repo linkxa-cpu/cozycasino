@@ -23,7 +23,24 @@ const CFG = {
   // only ever grows by a decision: cashing out, or the consolation on a dead
   // board. Surviving a level raises the multiplier the pot cashes out at.
   POT_MULT_STEP: .25,         // multiplier = 1 + (level - 1) * this
-  DEATH_KEEP: .25,            // a dead board banks this share of the pot, multiplied as usual
+  // A dead board banks this share of the pot, multiplied as usual -- but the
+  // share TAPERS. Up to DEATH_KEEP_FROM it is the full DEATH_KEEP; from there
+  // it falls in a straight line to DEATH_KEEP_LOW at DEATH_KEEP_TO.
+  //
+  // Why: a run ends one way only, when the board has no legal move, and
+  // nothing done to the BOARD moves that. Measured: covers scaled with the
+  // pot did nothing (1.6-1.8x against a 1.7x baseline, inside the noise
+  // floor) because covers are cleared inside the level they arrive in; a
+  // seventh symbol type was a cliff at any rate, cutting reaching level 10
+  // from 55% to 17%. The payout is the lever that works. Tapering the share
+  // from 25% to 15% over levels 8-14 takes the gap between stopping well and
+  // playing to death from 1.8x to 2.6x, and changes no difficulty at all --
+  // same board, same runs, only what a dead board hands back.
+  DEATH_KEEP: .25,
+  DEATH_KEEP_LOW: .15,
+  DEATH_KEEP_FROM: 8,
+  DEATH_KEEP_TO: 14,
+  DEATH_KEEP_POCKETS: .20,    // Deep pockets adds this many points to the tapered share
 
   COVERS_START: 3,
   COVERS_PER_LEVEL: 1,
@@ -321,7 +338,21 @@ const hasUp = id => loadout.indexOf(id) >= 0;
 const upCoversStart = () => hasUp('light')     ? 1    : CFG.COVERS_START;
 const upCoverLayers = () => hasUp('thin')      ? 1    : CFG.COVER_LAYERS;
 const upRescueMax   = () => hasUp('third')     ? 3    : CFG.RESCUE_MAX;
-const upDeathKeep   = () => hasUp('pockets')   ? .45  : CFG.DEATH_KEEP;
+// The share a dead board hands back AT THIS LEVEL. The level is required, not
+// defaulted: several analysis tools used to read this once and cache it, and a
+// silent default would have let them keep reporting a flat share against a
+// tapered game.
+function deathKeepAt(lv) {
+  if (typeof lv !== 'number' || !isFinite(lv)) throw new Error('deathKeepAt needs a level');
+  const a = CFG.DEATH_KEEP, b = CFG.DEATH_KEEP_LOW;
+  const from = CFG.DEATH_KEEP_FROM, to = CFG.DEATH_KEEP_TO;
+  if (lv <= from) return a;
+  if (lv >= to) return b;
+  return a + (b - a) * (lv - from) / (to - from);
+}
+// Deep pockets adds points on top of the taper rather than replacing it with a
+// flat share, so the upgrade stays worth having without cancelling the taper.
+const upDeathKeep = lv => deathKeepAt(lv) + (hasUp('pockets') ? CFG.DEATH_KEEP_POCKETS : 0);
 const upMultStep    = () => hasUp('steady')    ? .35  : CFG.POT_MULT_STEP;
 const upMultLead    = () => hasUp('headstart') ? 1    : 0;
 const upReqGrowth   = () => hasUp('slowburn')  ? 1.17 : CFG.REQ_GROWTH;

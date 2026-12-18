@@ -16,7 +16,7 @@ eval(FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n') + `
   get gameOver(){return gameOver}, set gameOver(v){gameOver=v} };`);
 const G = global.__g;
 const settle = () => { let n=0; while (G.phase!=='idle' && G.phase!=='over' && n++<4000) { CLOCK+=50; G.frame(CLOCK); } };
-const KEEP = G.upDeathKeep();
+const KEEP = lv => G.upDeathKeep(lv);
 
 function run(holdMoves) {        // null = walk away at the first stuck board
   G.newRun(); G.gameOver = false; settle();
@@ -27,7 +27,7 @@ function run(holdMoves) {        // null = walk away at the first stuck board
     const all = G.findMoves(true, true);
     if (!all.length || (G.phase==='over' && !G.hasVisibleMove())) {
       if (holdMoves === null || paid >= 1 || G.rescueCost() >= G.pot)
-        return { banked: G.pot * KEEP, paidOff: false, took: paid > 0 };
+        return { banked: G.pot * KEEP(G.level), paidOff: false, took: paid > 0 };
       G.pot = Math.max(0, G.pot - G.rescueCost());
       G.rescues++; paid++; owed = holdMoves;
       G.closeOver(); G.setPhase('idle'); settle();
@@ -38,7 +38,7 @@ function run(holdMoves) {        // null = walk away at the first stuck board
     const m = all[(Math.random()*all.length)|0];
     G.tryMove(m[0], m[1]); moves++; if (owed > 0) owed--; settle();
   }
-  return { banked: G.pot * KEEP, paidOff: false, took: paid > 0 };
+  return { banked: G.pot * KEEP(G.level), paidOff: false, took: paid > 0 };
 }
 const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
 const R = +process.argv[2] || 300;

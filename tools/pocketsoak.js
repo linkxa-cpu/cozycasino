@@ -80,7 +80,7 @@ function run(usePocket) {
     const m = all[(Math.random() * all.length) | 0];
     G.tryMove(m[0], m[1]); moves++; settle();
   }
-  return { level: G.level, banked: G.pot * G.upDeathKeep() };
+  return { level: G.level, banked: G.pot * G.upDeathKeep(G.level) };
 }
 
 const mean = a => a.reduce((x,y)=>x+y,0)/a.length;

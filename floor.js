@@ -12,8 +12,12 @@ function syncHud() {
   document.getElementById('prog').textContent = '$' + Math.min(prog, levelReq).toLocaleString() + ' / $' + levelReq.toLocaleString() + ' to clear';
   // the figure moved to the button, which is far harder to miss; this line
   // would only be saying it twice
+  // The share a dead board hands back falls as you climb, so it is stated
+  // here, continuously, beside the cash-out figure -- not sprung on you in
+  // the box that tells you the run is over.
   document.getElementById('cov').textContent =
-    'covers ' + coverCount() + '/' + CFG.COVER_CAP;
+    'covers ' + coverCount() + '/' + CFG.COVER_CAP +
+    ' \u00b7 dead board keeps ' + Math.round(upDeathKeep(level) * 100) + '%';
   document.getElementById('fill').style.width = Math.min(100, prog / levelReq * 100) + '%';
   const cs = document.getElementById('cashb');
   // closed on a dead board: the consolation is the only way out there

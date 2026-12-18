@@ -23,7 +23,7 @@ eval(FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n') + `
   get gameOver(){return gameOver}, set gameOver(v){gameOver=v} };`);
 const G = global.__g;
 const settle = () => { let n = 0; while (G.phase !== 'idle' && G.phase !== 'over' && n++ < 4000) { CLOCK += 50; G.frame(CLOCK); } };
-const KEEP = G.upDeathKeep();
+const KEEP = lv => G.upDeathKeep(lv);
 
 // Play on until either the level is cleared (cash allowed) or stuck again.
 // `maxRescues` is how many times this policy is willing to pay.
@@ -40,7 +40,7 @@ function run(policy) {
     if (stuckNow) {
       // the decision
       if (policy === 'walk' || !G.canRescue() || paid >= 2)
-        return { banked: G.pot * KEEP, how: 'walked', paid, cleared };
+        return { banked: G.pot * KEEP(G.level), how: 'walked', paid, cleared };
       const cost = G.rescueCost();
       G.rescueOwed = G.pot;                 // play it off
       G.pot = Math.max(0, G.pot - cost);
@@ -58,7 +58,7 @@ function run(policy) {
     const m = all[(Math.random() * all.length) | 0];
     G.tryMove(m[0], m[1]); moves++; settle();
   }
-  return { banked: G.pot * KEEP, how: 'ran out', paid, cleared };
+  return { banked: G.pot * KEEP(G.level), how: 'ran out', paid, cleared };
 }
 
 const mean = a => a.reduce((x,y)=>x+y,0)/a.length;

@@ -737,9 +737,9 @@ function offerRescue() {
   const cost = rescueCost();
   const rb = document.getElementById('rescue');
   const cb = document.getElementById('cashout');
-  const walkPay = Math.round(pot * upDeathKeep() * potMult(level));
+  const walkPay = Math.round(pot * upDeathKeep(level) * potMult(level));
   const tail = 'Level ' + level + ' · the pot holds $' + pot.toLocaleString() +
-    '. Walking away banks ' + Math.round(upDeathKeep() * 100) + '% of it at ×' + potMult(level).toFixed(2) +
+    '. Walking away banks ' + Math.round(upDeathKeep(level) * 100) + '% of it at ×' + potMult(level).toFixed(2) +
     ', which is $' + walkPay.toLocaleString() + '.';
   if (canRescue()) {
     document.getElementById('ovt').textContent = 'STUCK';
@@ -827,7 +827,7 @@ function cashOut() {
 // in the run loop is real. It is simply no longer a cliff.
 function walkAway() {
   if (gameOver) return;
-  const kept = Math.round(pot * upDeathKeep() * potMult(level));
+  const kept = Math.round(pot * upDeathKeep(level) * potMult(level));
   const held = pot;
   gameOver = true;
   bankEarn(kept);
@@ -835,7 +835,7 @@ function walkAway() {
   runSnap();
   document.getElementById('ovt').textContent = 'RUN OVER';
   document.getElementById('ovp').textContent =
-    'The pot held $' + held.toLocaleString() + '. ' + Math.round(upDeathKeep()*100) + '% of it at ×' +
+    'The pot held $' + held.toLocaleString() + '. ' + Math.round(upDeathKeep(level)*100) + '% of it at ×' +
     potMult(level).toFixed(2) + ' for reaching level ' + level + ' — $' + kept.toLocaleString() +
     ' — goes to the wallet. Stopping while you were ahead would have paid the whole pot at that ' +
     'multiplier. Nothing you had already banked was ever at risk. A new run is free.';

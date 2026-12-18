@@ -72,7 +72,7 @@ eval(src + `
   get floaters(){return floaters}, set floaters(v){floaters=v},
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
-  UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep,
+  UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt,
   slotTableFor, slotDensValid, slotStripFrom, slotHitOf, slotApplyDens,
   musHz, SONGS, musForScreen,
   SLOT_DEFAULT_DENS, SLOT_WEIGHT, SLOT_KEYS, SLOT_MAXD, SLOT_STOPS, SLOT_RTP_CEIL,
@@ -288,9 +288,9 @@ G.walkAway();
 // Flat, this was 1000 whatever level you died on, and forfeiting the
 // multiplier is what made declining a rescue cost 92% of the pot's worth.
 t('a dead board keeps a quarter, multiplied', Math.round(G.BANK.wallet - w1),
-  Math.round(4000 * G.CFG.DEATH_KEEP * G.potMult(5)));
+  Math.round(4000 * G.upDeathKeep(5) * G.potMult(5)));
 t('which is still a quarter of what stopping paid',
-  Math.round(G.BANK.wallet - w1), Math.round(couldHaveHad * G.CFG.DEATH_KEEP));
+  Math.round(G.BANK.wallet - w1), Math.round(couldHaveHad * G.upDeathKeep(5)));
 t('...and gets no multiplier       ', Math.round(G.BANK.wallet - w1) < couldHaveHad, true);
 t('...and the pot is emptied       ', G.pot, 0);
 
@@ -342,7 +342,7 @@ t('second rescue is a half   ', G.rescueCost(), 3750);
 t('second rescue is offered  ', G.canRescue(), true);
 G.pot = 3750; G.rescues = 2;
 t('third rescue is not offered', G.canRescue(), false);
-t('two rescues beat dying     ', 0.375 > G.CFG.DEATH_KEEP, true);
+t('two rescues beat dying     ', 0.375 > G.upDeathKeep(1), true);
 const wr = G.BANK.wallet; G.pot = 5000; G.rescues = 0;
 t('a rescue never touches the wallet', G.BANK.wallet, wr);
 
@@ -389,7 +389,7 @@ G.loadout = [];
 t('with nothing carried, covers start at the base', G.upCoversStart(), G.CFG.COVERS_START);
 t('...layers at the base                        ', G.upCoverLayers(), G.CFG.COVER_LAYERS);
 t('...rescues at the base                       ', G.upRescueMax(), G.CFG.RESCUE_MAX);
-t('...a dead board keeps the base share         ', G.upDeathKeep(), G.CFG.DEATH_KEEP);
+t('...a dead board keeps the base share         ', G.upDeathKeep(1), G.CFG.DEATH_KEEP);
 t('...the multiplier steps at the base          ', G.upMultStep(), G.CFG.POT_MULT_STEP);
 t('...targets grow at the base                  ', G.upReqGrowth(), G.CFG.REQ_GROWTH);
 const base1 = G.levelReqFor(6), baseM = G.potMult(6);
@@ -399,8 +399,8 @@ t('Thin covers cut the layers         ', G.upCoverLayers(), 1);
 t('...and nothing else moved          ', G.upRescueMax(), G.CFG.RESCUE_MAX);
 G.loadout = ['third','pockets'];
 t('Third rescue raises the cap        ', G.upRescueMax(), 3);
-t('Deep pockets keeps more on a death ', G.upDeathKeep(), .45);
-t('...and is better than dying plain  ', G.upDeathKeep() > G.CFG.DEATH_KEEP, true);
+t('Deep pockets keeps more on a death ', G.upDeathKeep(1), .45);
+t('...and is better than dying plain  ', G.upDeathKeep(1) > G.CFG.DEATH_KEEP, true);
 G.loadout = ['slowburn'];
 t('Slow burn makes level 6 cheaper    ', G.levelReqFor(6) < base1, true);
 G.loadout = ['steady'];
@@ -1180,7 +1180,7 @@ console.log('\n-- the scratchers, and the trick they refuse --');
 
 /* ---------- a dead board keeps the multiplier ---------- */
 {
-  const { BANK, CFG, newRun, potMult } = G;
+  const { BANK, CFG, newRun, potMult, upDeathKeep } = G;
   BANK.owned = []; BANK.loadout = [];
   newRun();
   G.pot = 40000; G.level = 8;        // level 1 has a multiplier of 1, which hides the point
@@ -1191,11 +1191,42 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   // of the change is that the level you reached now counts for something even
   // when the board beats you.
   t('a dead board pays the share AT the multiplier',
-    paid, Math.round(40000 * CFG.DEATH_KEEP * potMult(lv)));
-  t('and that is more than the flat share was', paid > 40000 * CFG.DEATH_KEEP, true);
+    paid, Math.round(40000 * upDeathKeep(lv) * potMult(lv)));
+  t('and that is more than the flat share was', paid > 40000 * upDeathKeep(lv), true);
   // and it is still a real loss: three quarters of the pot, not a free pass
   t('but still only a quarter of what stopping would have paid',
-    Math.abs(paid / Math.round(40000 * potMult(lv)) - CFG.DEATH_KEEP) < 0.01, true);
+    Math.abs(paid / Math.round(40000 * potMult(lv)) - upDeathKeep(lv)) < 0.01, true);
+
+  // THE TAPER. A run ends only when the board runs out of moves, and nothing
+  // done to the board moved that -- covers scaled with the pot stayed inside
+  // the noise floor, a seventh symbol was a cliff. So the share a dead board
+  // hands back falls as the pot grows instead. Difficulty is untouched.
+  const { deathKeepAt } = G;
+  t('the share is flat up to the taper  ', deathKeepAt(1), CFG.DEATH_KEEP);
+  t('...and still flat where it starts  ', deathKeepAt(CFG.DEATH_KEEP_FROM), CFG.DEATH_KEEP);
+  t('...reaches the floor where it ends ', deathKeepAt(CFG.DEATH_KEEP_TO), CFG.DEATH_KEEP_LOW);
+  t('...and stays there past it         ', deathKeepAt(40), CFG.DEATH_KEEP_LOW);
+  t('halfway down is halfway between    ',
+    Math.abs(deathKeepAt((CFG.DEATH_KEEP_FROM + CFG.DEATH_KEEP_TO) / 2)
+             - (CFG.DEATH_KEEP + CFG.DEATH_KEEP_LOW) / 2) < 1e-9, true);
+  let falls = true;
+  for (let i = 1; i < 30; i++) if (deathKeepAt(i + 1) > deathKeepAt(i)) falls = false;
+  t('it never goes back up             ', falls, true);
+  t('the floor is a real loss, not a trap', CFG.DEATH_KEEP_LOW > 0, true);
+
+  // The level is required. Several harnesses used to read the share once and
+  // cache it; a silent default would let them report a flat share forever.
+  let threw = false;
+  try { deathKeepAt(); } catch (e) { threw = true; }
+  t('and a share with no level throws  ', threw, true);
+
+  // Deep pockets adds points on top of the taper rather than flattening it.
+  G.loadout = ['pockets'];
+  t('Deep pockets still beats going without',
+    upDeathKeep(CFG.DEATH_KEEP_TO) > deathKeepAt(CFG.DEATH_KEEP_TO), true);
+  t('...but does not cancel the taper      ',
+    upDeathKeep(CFG.DEATH_KEEP_TO) < upDeathKeep(1), true);
+  G.loadout = [];
 }
 
 

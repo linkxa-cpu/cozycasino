@@ -50,7 +50,7 @@ function run(useNudge) {
     G.tryMove(m[0], m[1]); moves++; settle();
   }
   // banked for real: this bot dies, and a dead board pays the flat share
-  return { level: G.level, cash: Math.round(G.pot * G.upDeathKeep()) };
+  return { level: G.level, cash: Math.round(G.pot * G.upDeathKeep(G.level)) };
 }
 
 const med = a => { const s = [...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };

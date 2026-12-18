@@ -21,7 +21,7 @@ eval(FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n') + `
   get gameOver(){return gameOver}, set gameOver(v){gameOver=v} };`);
 const G = global.__g;
 const settle = () => { let n=0; while (G.phase!=='idle' && G.phase!=='over' && n++<4000) { CLOCK+=50; G.frame(CLOCK); } };
-const KEEP = G.upDeathKeep();
+const KEEP = lv => G.upDeathKeep(lv);
 
 function run(share) {           // share===null means walk away instead
   G.newRun(); G.gameOver = false; settle();
@@ -33,7 +33,7 @@ function run(share) {           // share===null means walk away instead
     if (!all.length || (G.phase==='over' && !G.hasVisibleMove())) {
       const cost = Math.ceil(G.levelReq * share);
       if (share === null || paid >= 1 || cost >= G.pot)
-        return { banked: G.pot * KEEP, paidOff: false, paid };
+        return { banked: G.pot * KEEP(G.level), paidOff: false, paid };
       G.rescueOwed = G.pot;
       G.pot = Math.max(0, G.pot - cost);
       G.rescues++; paid++;
@@ -45,7 +45,7 @@ function run(share) {           // share===null means walk away instead
     const m = all[(Math.random()*all.length)|0];
     G.tryMove(m[0], m[1]); moves++; settle();
   }
-  return { banked: G.pot * KEEP, paidOff: false, paid };
+  return { banked: G.pot * KEEP(G.level), paidOff: false, paid };
 }
 
 const mean = a => a.reduce((x,y)=>x+y,0)/a.length;

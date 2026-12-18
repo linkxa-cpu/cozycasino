@@ -44,7 +44,7 @@ function trace() {
   return { at, diedAt: G.level, diedPot: G.pot };
 }
 
-const KEEP = G.upDeathKeep();
+const KEEP = lv => G.upDeathKeep(lv);
 const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
 const med  = a => { const s=[...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
 
@@ -56,12 +56,14 @@ for (let i = 0; i < R; i++) runs.push(trace());
 function policy(N) {
   return runs.map(r => r.at[N] !== undefined
     ? r.at[N] * G.potMult(N)              // got there, stopped, multiplied
-    : r.diedPot * KEEP * G.potMult(r.diedAt));   // board got them: share at their multiplier
+    : r.diedPot * KEEP(r.diedAt) * G.potMult(r.diedAt));   // board got them: share at their multiplier
 }
-const never = runs.map(r => r.diedPot * KEEP * G.potMult(r.diedAt));
+const never = runs.map(r => r.diedPot * KEEP(r.diedAt) * G.potMult(r.diedAt));
 
 console.log('\nWHEN TO STOP  (' + R + ' runs, random play, every policy from the same runs)');
-console.log('  a dead board banks ' + Math.round(KEEP*100) + '% of the pot, stopping banks all of it \u2014 same multiplier either way.\n');
+console.log('  a dead board banks ' + Math.round(KEEP(G.CFG.DEATH_KEEP_FROM)*100) + '% of the pot early and '
+  + Math.round(KEEP(G.CFG.DEATH_KEEP_TO)*100) + '% from level ' + G.CFG.DEATH_KEEP_TO +
+  '; stopping banks all of it \u2014 same multiplier either way.\n');
 console.log('  ' + 'stop at'.padEnd(10) + 'reached it'.padStart(11) + 'mean banked'.padStart(14) + 'median'.padStart(12));
 let best = { n: 0, v: mean(never) };
 const rows = [];
