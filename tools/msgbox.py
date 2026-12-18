@@ -52,6 +52,13 @@ SC = [("Ready when you are.", "Scratch card, $500 a card."),
       ("Tab 7 of 50.", "Drag each strip right, or use Uncover it all. Fixed when the box opened."),
       ("Not enough in the wallet for a box.", "A box is $5,000. The board is always free.")]
 
+BG = [("One card, forty balls.", "Buy a card to start."),
+      ("3 cards. 40 balls.", "Numbers daub themselves \u2014 nothing to keep up with."),
+      ("No line this time.", "Anything you were called stayed daubable to the end, so nothing was missed."),
+      ("4 lines across 3 cards \u2014 $9,000", "Up $6,000 on the buy-in."),
+      ("3 cards, one draw.", "Each is a separate $1,000 buy-in, paid on its own."),
+      ("Wallet is short.", "3 cards are $3,000. The match board is free.")]
+
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -60,6 +67,7 @@ async def main():
         bad  = await check(pg, 'bjScreen',   'bjres',   'bjnet',   'bjdet',   BJ)
         bad += await check(pg, 'slotScreen', 'slotres', 'slotnet', 'slotdet', SLOT)
         bad += await check(pg, 'scScreen',   'scres',   'scnet',   'scdet',   SC)
+        bad += await check(pg, 'bingoScreen','bingores','bingonet','bingodet', BG)
         await b.close()
     print("MESSAGE BOXES:", "all fixed, nothing overflows" if not bad else f"{bad} OVERFLOW")
     sys.exit(1 if bad else 0)

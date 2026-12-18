@@ -160,9 +160,22 @@ button:active{transform:translateY(1px)}
 #dicenet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 #dicenet.up{color:#8ee6a6}#dicenet.down{color:#e8d7a8}
 #dicedet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
-#dicerow{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+/* the 5px of padding is for the tumble: a die scales past its cell at the
+   top of the roll AND rotates past its corners, and without the room the
+   row clipped it mid-turn */
+#dicerow{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:9px 0}
 .die{padding:0;aspect-ratio:1;min-height:60px;background:none;border:none;border-radius:12px}
 .die:disabled{opacity:.55}
+/* A roll tumbles. Held dice do not move at all, which is how you read that
+   they were held. */
+@keyframes dtumble{
+  0%{transform:rotate(0) scale(1)}
+  25%{transform:rotate(-20deg) scale(1.06)}
+  55%{transform:rotate(19deg) scale(.94)}
+  80%{transform:rotate(-7deg) scale(1.02)}
+  100%{transform:rotate(0) scale(1)}}
+.die.tumble{animation:dtumble .42s cubic-bezier(.35,.9,.4,1) both}
+@media (prefers-reduced-motion:reduce){.die.tumble{animation:none}}
 .die svg{display:block;width:100%;height:100%}
 #diceroll{width:100%;max-width:620px;min-height:62px;font-size:22px;font-weight:700;letter-spacing:.04em}
 #dicesheet{width:100%;max-width:620px;background:var(--panel);border-radius:10px;padding:6px 10px}
@@ -181,7 +194,8 @@ button:active{transform:translateY(1px)}
 #dicesheet tr.tot td{font-size:21px;font-weight:700;border-bottom:none}
 #dicesheet tr.tot td.m b{color:var(--gold);font-size:25px}
 /* ---- Bingo ---- */
-#bingores{width:100%;max-width:620px;min-height:74px;flex:none;border-radius:10px;padding:9px 12px;
+/* fixed, like the others: a growing box pushes the card down the screen */
+#bingores{width:100%;max-width:620px;height:132px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
   background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12)}
 #bingonet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 #bingonet.up{color:#8ee6a6}#bingonet.down{color:#e8d7a8}
@@ -190,7 +204,22 @@ button:active{transform:translateY(1px)}
 #bingoball{font-size:40px;font-weight:700;color:var(--gold);letter-spacing:.04em;
   font-variant-numeric:tabular-nums;min-width:140px}
 #bingocount{font-size:18px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
-#bingogrid{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+/* One grid per card, stacked. Side by side on a phone would put the cells
+   under the 18px floor this game keeps, and auto-daub means a card off the
+   bottom of the screen misses nothing -- the point of a second card is more
+   chances at the same draw, not watching both at once. */
+#bingogrid{width:100%;max-width:620px;display:flex;flex-direction:column;gap:14px}
+.bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.bcap{grid-column:1 / -1;font-size:18px;letter-spacing:.07em;color:var(--dim);margin-top:2px}
+#bingocards{justify-content:flex-start}
+#bingocards button{min-width:56px}
+/* the ball drops in rather than appearing */
+@keyframes bdrop{0%{transform:translateY(-38%) scale(.78);opacity:0}
+  58%{transform:translateY(6%) scale(1.07);opacity:1}
+  100%{transform:translateY(0) scale(1);opacity:1}}
+#bingoball{display:inline-block;transform-origin:center bottom}
+#bingoball.drop{animation:bdrop .34s cubic-bezier(.3,1.5,.5,1)}
+@media (prefers-reduced-motion:reduce){#bingoball.drop{animation:none}}
 #bingogrid .bh{text-align:center;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:.08em;padding:2px 0}
 .bc{min-height:58px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;
   border-radius:9px;padding:2px}
@@ -452,6 +481,8 @@ button:active{transform:translateY(1px)}
 <div id="bingoScreen" class="screen">
   <div id="bingores"><div id="bingonet">One card, forty balls.</div><div id="bingodet">Buy a card to start.</div></div>
   <div id="bingohead"><span id="bingoball">&mdash;</span><span id="bingocount"></span></div>
+  <div class="ctl" id="bingocards"><span class="lab">CARDS</span>
+    <button data-bcards="1" aria-pressed="true">1</button><button data-bcards="2" aria-pressed="false">2</button><button data-bcards="3" aria-pressed="false">3</button></div>
   <div id="bingogrid"></div>
   <div class="ctl"><button class="tbtn" id="bingonew">New card</button><button class="tbtn" id="bingopause" style="display:none">Pause the draw</button></div>
   <div id="bingocalled"></div>

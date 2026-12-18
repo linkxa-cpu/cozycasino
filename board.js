@@ -859,6 +859,7 @@ function levelUp() {
   levelReq = levelReqFor(level);
   bannerText = 'LEVEL ' + level;
   bannerT = 0;
+  levelSpun = false;      // a new level, so the carried spin is owed again
   setPhase('banner');
   SFX.level();
   // covers go on BEFORE the legality check, or a new cover can land on the only

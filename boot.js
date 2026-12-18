@@ -106,6 +106,8 @@ function wireFloor() {
 
   document.getElementById('diceroll').addEventListener('click', diceRoll);
   document.getElementById('dicenew').addEventListener('click', diceNew);
+  document.querySelectorAll('#bingocards button').forEach(x =>
+    x.addEventListener('click', () => bingoSetCards(+x.dataset.bcards)));
   document.getElementById('bingonew').addEventListener('click', bingoNew);
   document.getElementById('bingopause').addEventListener('click', () => {
     if (!bingo || bingo.over) return;
@@ -170,7 +172,11 @@ function cabRestore() {
     if (typeof dice.per !== 'number') dice.per = dice.rolls;
     diceBuildPaytable(); diceRender();
   }
-  if (o.bingo && Array.isArray(o.bingo.cells) && o.bingo.cells.length === 25) {
+  // validates CARDS, not cells: the one-card shape is gone, and a guard left
+  // pointing at the old field would quietly never restore anything
+  if (o.bingo && Array.isArray(o.bingo.cards) && o.bingo.cards.length &&
+      o.bingo.cards.every(c => c && Array.isArray(c.cells) && c.cells.length === 25 &&
+                               Array.isArray(c.daub) && c.daub.length === 25)) {
     bingo = o.bingo;
     bingo.running = false;                  // it comes back paused, never mid-draw
     bingoRender();

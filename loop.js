@@ -58,6 +58,16 @@ function frame(now) {
       // carries the live value and is one tap away at any moment, so a player
       // can bank when the board turns rather than when the game next asks.
       // That is a better push-your-luck loop, not a weaker one.
+      //
+      // The spin came back as something you CHOOSE to carry. It fires here,
+      // after the banner has run, rather than inside levelUp: offering it
+      // there set the phase to 'spin' while the banner was still the phase,
+      // so the banner never ticked and the spin silently never happened.
+      if (hasUp('spin') && !levelSpun) {
+        levelSpun = true;
+        beginSpin('Level ' + level + ' \u2014 tap each reel to stop it.');
+        return;
+      }
       endChain();
     }
   } else if (phase === 'spin') {

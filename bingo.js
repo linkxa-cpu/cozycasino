@@ -38,10 +38,16 @@ function bingoCard() {
   return cells;
 }
 
-function bingoLinesDone() {
+function bingoLinesDone(card) {
   let n = 0;
-  for (const L of BINGO_LINES) if (L.every(i => bingo.daub[i])) n++;
+  for (const L of BINGO_LINES) if (L.every(i => card.daub[i])) n++;
   return n;
+}
+// Lines across every card in play. Each card is paid on its own, so the
+// published return per card is unchanged by buying more of them -- expected
+// value is linear, and only the spread of a session moves.
+function bingoLinesAll() {
+  return bingo ? bingo.cards.reduce((a, c) => a + bingoLinesDone(c), 0) : 0;
 }
 // The draw length is a choice once unlocked, so everything that depends on it
 // reads through these rather than off a constant.
@@ -54,7 +60,12 @@ function bingoPayMult(lines) {
   return pays[Math.min(lines, top)] || 0;
 }
 
-function bingoCanAfford() { return BANK.wallet >= CFG.BINGO_BUYIN; }
+function bingoCanAfford(n) { return BANK.wallet >= CFG.BINGO_BUYIN * (n || bingoCards()); }
+// How many cards the next purchase buys. One card is still the default and
+// every extra is a separate buy-in, so nothing about a card changes by
+// having two of them.
+const bingoCards = () => Math.min(CFG.BINGO_CARDS_MAX,
+  Math.max(1, BANK.bcards | 0 || 1));
 
 // As with the dice: one tap used to abandon the card and buy another.
 let bingoArmed = 0;
@@ -71,27 +82,35 @@ function bingoNew() {
     return;
   }
   bingoArmed = 0;
-  houseStake(CFG.BINGO_BUYIN);
-  if (!bingoCanAfford()) {
-    bingoSay('A card costs $' + CFG.BINGO_BUYIN.toLocaleString() + ', which is more than the wallet holds.',
-             'The match board is always free, and it pays.');
+  const nc = bingoCards(), cost = CFG.BINGO_BUYIN * nc;
+  houseStake(cost);
+  if (!bingoCanAfford(nc)) {
+    bingoSay('Wallet is short.',
+             (nc === 1 ? 'A card is $' : nc + ' cards are $') + cost.toLocaleString() +
+             '. The match board is free.');
     return;
   }
-  if (!bingoSpendOk()) return;
-  const cells = bingoCard();
-  const daub = new Array(25).fill(false);
-  daub[bIdx(2, 2)] = true;
+  if (!bingoSpendOk(nc)) return;
+  const cards = [];
+  for (let k = 0; k < nc; k++) {
+    const cells = bingoCard();
+    const daub = new Array(25).fill(false);
+    daub[bIdx(2, 2)] = true;
+    cards.push({ cells: cells, daub: daub, lines: 0 });
+  }
   const pool = [];
   for (let n = 1; n <= 75; n++) pool.push(n);
   for (let i = pool.length - 1; i > 0; i--) { const j = rnd(i + 1); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   // the draw length is fixed at purchase, so changing it mid-card cannot reach it
-  bingo = { cells: cells, daub: daub, pool: pool, drawn: [], at: 0, t: 0, over: false,
-            lines: 0, running: true, balls: bingoBalls() };
+  bingo = { cards: cards, pool: pool, drawn: [], at: 0, t: 0, over: false,
+            lines: 0, running: true, balls: bingoBalls(), stake: cost,
+            ball: null, ballT: 0 };
   SFX.swap();
-  bingoSay('Card bought. ' + bingoBalls() + ' balls.', 'Numbers daub themselves as they are called — nothing to keep up with.');
+  bingoSay((nc === 1 ? 'Card bought. ' : nc + ' cards. ') + bingoBalls() + ' balls.',
+           'Numbers daub themselves — nothing to keep up with.');
   bingoRender();
 }
-function bingoSpendOk() { return bankSpend(CFG.BINGO_BUYIN); }
+function bingoSpendOk(n) { return bankSpend(CFG.BINGO_BUYIN * (n || 1)); }
 
 // Driven from the frame loop, like every other cabinet, so pausing is free.
 function bingoStep(dt) {
@@ -108,21 +127,23 @@ function bingoStep(dt) {
 }
 
 function bingoDaubNumber(n) {
-  for (let i = 0; i < 25; i++) if (bingo.cells[i] === n) bingo.daub[i] = true;
+  for (const c of bingo.cards)
+    for (let i = 0; i < 25; i++) if (c.cells[i] === n) c.daub[i] = true;
   cabSave();
 }
 
 // A cell can be daubed whenever its number has been called, however long ago.
-function bingoTap(i) {
+function bingoTap(ci, i) {
   if (!bingo || bingo.over) return;
-  if (bingo.daub[i]) return;
-  if (bingo.drawn.indexOf(bingo.cells[i]) < 0) { SFX.refuse(); return; }
+  const card = bingo.cards[ci];
+  if (!card || card.daub[i]) return;
+  if (bingo.drawn.indexOf(card.cells[i]) < 0) { SFX.refuse(); return; }
   bingoArmed = 0;
-  bingo.daub[i] = true;
+  card.daub[i] = true;
   cabSave();
   const was = bingo.lines;
-  bingo.lines = bingoLinesDone();
-  if (bingo.lines > was) { SFX.seven(); bingoSay('Line ' + bingo.lines + '.', 'Keep going — every line adds.'); }
+  bingo.lines = bingoLinesAll();
+  if (bingo.lines > was) { SFX.seven(); bingoSay('Line ' + bingo.lines + '.', 'Keep going \u2014 every line adds.'); }
   else SFX.swap();
   bingoRender();
 }
@@ -130,18 +151,27 @@ function bingoTap(i) {
 function bingoFinish() {
   // nothing is lost to a missed tap: everything called is daubed at the end
   for (const n of bingo.drawn) bingoDaubNumber(n);
-  bingo.lines = bingoLinesDone();
   bingo.over = true; bingo.running = false;
+  // EACH CARD IS PAID ON ITS OWN LADDER. Pooling the lines across cards and
+  // paying the total once would quietly change the return: the ladder is
+  // steep, so three cards with one line each are not one card with three.
+  let won = 0, total = 0;
+  for (const c of bingo.cards) {
+    c.lines = bingoLinesDone(c);
+    total += c.lines;
+    won += Math.round(CFG.BINGO_BUYIN * bingoPayMult(c.lines));
+  }
+  bingo.lines = total;
   cabSave();
-  const mult = bingoPayMult(bingo.lines);
-  const won = Math.round(CFG.BINGO_BUYIN * mult);
   if (won > 0) { bankEarn(won); SFX.coins(2); } else SFX.wear();
-  const net = won - CFG.BINGO_BUYIN;
-  bingoSay(bingo.lines ? bingo.lines + (bingo.lines === 1 ? ' line' : ' lines') +
-             ' — $' + won.toLocaleString() + ' at ' + mult + '×'
+  const n = bingo.cards.length, stake = bingo.stake || CFG.BINGO_BUYIN * n;
+  const net = won - stake;
+  const per = n > 1 ? ' across ' + n + ' cards' : '';
+  bingoSay(total ? total + (total === 1 ? ' line' : ' lines') + per +
+             ' \u2014 $' + won.toLocaleString()
            : 'No line this time.',
-           won ? (net > 0 ? 'Up $' + net.toLocaleString() + ' on the card.'
-                          : 'Back $' + won.toLocaleString() + ' of a $' + CFG.BINGO_BUYIN.toLocaleString() + ' card.')
+           won ? (net > 0 ? 'Up $' + net.toLocaleString() + ' on the buy-in.'
+                          : 'Back $' + won.toLocaleString() + ' of a $' + stake.toLocaleString() + ' buy-in.')
                : 'Anything you were called stayed daubable to the end, so nothing was missed.',
            net > 0);
   bingoRender();
@@ -155,46 +185,87 @@ function bingoSay(a, b, up) {
 }
 
 function bingoRender() {
-  const grid = document.getElementById('bingogrid');
-  if (!grid.childElementCount) {
+  const host = document.getElementById('bingogrid');
+  const n = bingo ? bingo.cards.length : 1;
+  // one grid per card, rebuilt only when the COUNT changes
+  if (host.childElementCount !== n) {
     let html = '';
-    for (const c of BINGO_COLS) html += '<div class="bh">' + c + '</div>';
-    for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++)
-      html += '<button class="bc" data-bi="' + bIdx(col, row) + '"></button>';
-    grid.innerHTML = html;
-    grid.querySelectorAll('[data-bi]').forEach(b =>
-      b.addEventListener('click', () => bingoTap(+b.dataset.bi)));
+    for (let k = 0; k < n; k++) {
+      html += '<div class="bgrid" data-card="' + k + '">';
+      if (n > 1) html += '<div class="bcap">Card ' + (k + 1) + '</div>';
+      for (const c of BINGO_COLS) html += '<div class="bh">' + c + '</div>';
+      for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++)
+        html += '<button class="bc" data-bi="' + bIdx(col, row) + '"></button>';
+      html += '</div>';
+    }
+    host.innerHTML = html;
+    host.querySelectorAll('.bgrid').forEach(g => {
+      const ci = +g.dataset.card;
+      g.querySelectorAll('[data-bi]').forEach(b =>
+        b.addEventListener('click', () => bingoTap(ci, +b.dataset.bi)));
+    });
   }
-  // the grid is laid out row-major in the DOM; the cells are column-major
-  grid.querySelectorAll('[data-bi]').forEach(b => {
-    const i = +b.dataset.bi;
-    const free = bingo ? bingo.cells[i] === 0 : i === bIdx(2, 2);
-    const called = bingo && bingo.drawn.indexOf(bingo.cells[i]) >= 0;
-    b.textContent = !bingo ? '' : free ? 'FREE' : String(bingo.cells[i]);
-    b.className = 'bc' + (bingo && bingo.daub[i] ? ' on' : '') +
-                  (called && bingo && !bingo.daub[i] ? ' ready' : '') + (free ? ' free' : '');
-    // A daub is a blot, not a filled square -- the same shape the scratchers
-    // use, seeded off the cell so no two sit identically.
-    if (bingo && bingo.daub[i]) b.style.setProperty('--daub', daubMask(i % 8));
-    b.disabled = !bingo || bingo.over || bingo.daub[i];
-    b.setAttribute('aria-label', !bingo ? 'empty' :
-      (free ? 'Free centre' : 'Number ' + bingo.cells[i]) +
-      (bingo.daub[i] ? ', daubed' : called ? ', called — tap to daub' : ', not called'));
+  host.querySelectorAll('.bgrid').forEach(g => {
+    const ci = +g.dataset.card, card = bingo ? bingo.cards[ci] : null;
+    // the grid is laid out row-major in the DOM; the cells are column-major
+    g.querySelectorAll('[data-bi]').forEach(b => {
+      const i = +b.dataset.bi;
+      const free = card ? card.cells[i] === 0 : i === bIdx(2, 2);
+      const called = bingo && bingo.drawn.indexOf(card.cells[i]) >= 0;
+      b.textContent = !card ? '' : free ? 'FREE' : String(card.cells[i]);
+      b.className = 'bc' + (card && card.daub[i] ? ' on' : '') +
+                    (called && card && !card.daub[i] ? ' ready' : '') + (free ? ' free' : '');
+      // A daub is a blot, not a filled square -- the same shape the scratchers
+      // use, seeded off the cell so no two sit identically.
+      if (card && card.daub[i]) b.style.setProperty('--daub', daubMask((i + ci * 3) % 8));
+      b.disabled = !card || bingo.over || card.daub[i];
+      b.setAttribute('aria-label', !card ? 'empty' :
+        'Card ' + (ci + 1) + ', ' + (free ? 'free centre' : 'number ' + card.cells[i]) +
+        (card.daub[i] ? ', daubed' : called ? ', called' : ', not called'));
+    });
   });
   const last = bingo && bingo.drawn.length ? bingo.drawn[bingo.drawn.length - 1] : null;
-  document.getElementById('bingoball').textContent = last === null ? '—' :
+  const ball = document.getElementById('bingoball');
+  ball.textContent = last === null ? '\u2014' :
     BINGO_COLS[Math.floor((last - 1) / 15)] + ' ' + last;
+  // THE BALL DROPS rather than appearing. One class, removed and re-added, so
+  // a number that is called twice in a row still plays -- without the reflow
+  // in between the browser coalesces the two and nothing moves.
+  if (bingo && bingo.ball !== last) {
+    bingo.ball = last;
+    ball.classList.remove('drop');
+    void ball.offsetWidth;
+    if (last !== null) ball.classList.add('drop');
+  }
   document.getElementById('bingocount').textContent = bingo ?
-    bingo.drawn.length + ' / ' + bingo.balls + ' balls · ' +
-    (bingo.over ? bingo.lines : bingoLinesDone()) + ' lines' : '';
+    bingo.drawn.length + ' / ' + bingo.balls + ' balls \u00b7 ' +
+    (bingo.over ? bingo.lines : bingoLinesAll()) + ' lines' : '';
   const called = document.getElementById('bingocalled');
   called.textContent = bingo ? bingo.drawn.slice().sort((a, b) => a - b).join('  ') : '';
+  const want = bingoCards();
   document.getElementById('bingonew').textContent =
     bingoArmed ? 'Tap again to abandon' :
-    bingo && !bingo.over ? 'Abandon this card' : 'New card — $' + CFG.BINGO_BUYIN.toLocaleString();
+    bingo && !bingo.over ? (bingo.cards.length > 1 ? 'Abandon these cards' : 'Abandon this card')
+    : (want === 1 ? 'New card \u2014 $' : want + ' new cards \u2014 $') +
+      (CFG.BINGO_BUYIN * want).toLocaleString();
   const pb = document.getElementById('bingopause');
   pb.style.display = bingo && !bingo.over ? '' : 'none';
   pb.textContent = bingo && bingo.running ? 'Pause the draw' : 'Resume';
+  for (const b of document.querySelectorAll('#bingocards button'))
+    b.setAttribute('aria-pressed', String(+b.dataset.bcards === want));
+}
+
+// How many cards the next buy-in gets. Changing it never reaches a game
+// already running, the same way the draw length cannot.
+function bingoSetCards(n) {
+  n = Math.min(CFG.BINGO_CARDS_MAX, Math.max(1, n | 0));
+  BANK.bcards = n; bankSave();
+  bingoRender();
+  if (!bingo || bingo.over)
+    bingoSay(n === 1 ? 'One card.' : n + ' cards, one draw.',
+             n === 1 ? 'A card is $' + CFG.BINGO_BUYIN.toLocaleString() + '.'
+                     : 'Each is a separate $' + CFG.BINGO_BUYIN.toLocaleString() +
+                       ' buy-in, paid on its own.');
 }
 
 function bingoBuildPaytable() {

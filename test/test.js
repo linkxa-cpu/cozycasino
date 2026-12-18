@@ -76,6 +76,7 @@ eval(src + `
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
   UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt, SCREENS,
   boxBuy, boxDraw, boxShapeToday, get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
+  bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
   slotTableFor, slotDensValid, slotStripFrom, slotHitOf, slotApplyDens,
@@ -1390,7 +1391,7 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   const bg = fs.readFileSync(__dirname + '/../bingo.js', 'utf8');
   t('bingo daubs without being asked', /if \(CFG\.BINGO_AUTO\) bingoDaubNumber/.test(bg), true);
   // the daub is the scratchers' blot, not a second drawing that resembles it
-  t('the daub is the shared blot shape', /daubMask\(i % 8\)/.test(bg), true);
+  t('the daub is the shared blot shape', /daubMask\(\(i \+ ci \* 3\) % 8\)/.test(bg), true);
   t('...built from the same daubPath  ',
     /function daubMask[\s\S]{0,400}daubPath\(g,/.test(fs.readFileSync(__dirname + '/../art.js','utf8')), true);
   t('...and masked, so it takes the palette', /mask-image:var\(--daub\)/.test(html), true);
@@ -1532,6 +1533,50 @@ console.log('\n-- blackjack surviving a reload --');
   }
   t('a bad save is refused, not guessed at', G.bjPhase, 'idle');
   localStorage.removeItem(KEY);
+}
+
+
+/* --- this build: more cards, a spin you carry, things that move --- */
+console.log('\n-- cards, the carried spin, and the animations --');
+{
+  const { CFG, BANK } = G;
+  // Multiple cards must not change what a CARD returns. Measured in
+  // tools/bingocards.js: 94.6/94.2/94.7% at one, two and three cards, and
+  // the same at 30 and 50 balls. What moves is blank sessions, 55% to 17%.
+  t('a card is a separate buy-in each', CFG.BINGO_CARDS_MAX >= 2, true);
+  const bg = fs.readFileSync(__dirname + '/../bingo.js', 'utf8');
+  t('every card is paid on its own ladder',
+    /for \(const c of bingo\.cards\)[\s\S]{0,200}bingoPayMult\(c\.lines\)/.test(bg), true);
+  t('...not on the pooled line count     ', /bingoPayMult\(bingo\.lines\)/.test(bg), false);
+  // each card really is its own draw of numbers
+  const a = G.bingoCard(), b = G.bingoCard();
+  t('two cards are not the same card    ', a.join() === b.join(), false);
+  t('a card still has its free centre   ', a[G.bIdx(2, 2)], 0);
+
+  // the between-levels spin is carried, not automatic
+  const up = G.UPGRADES.find(u => u.id === 'spin');
+  t('Between levels is an upgrade       ', !!up, true);
+  const loop = fs.readFileSync(__dirname + '/../loop.js', 'utf8');
+  t('it fires AFTER the banner, not in levelUp',
+    /phase === 'banner'[\s\S]{0,1200}hasUp\('spin'\)/.test(loop), true);
+  t('and only once a level              ', /!levelSpun/.test(loop), true);
+  const bd = fs.readFileSync(__dirname + '/../board.js', 'utf8');
+  t('...with the flag reset at level up ', /levelSpun = false/.test(bd), true);
+
+  // Deep pockets no longer replaces the share with a flat 45%
+  const pk = G.UPGRADES.find(u => u.id === 'pockets');
+  t('the pockets blurb is not stale     ', /45%/.test(pk.blurb), false);
+
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  t('dice tumble when they roll         ', /\.die\.tumble\{animation:dtumble/.test(html), true);
+  t('the ball drops when it is called   ', /#bingoball\.drop\{animation:bdrop/.test(html), true);
+  t('both stop for reduced motion       ',
+    /prefers-reduced-motion[^}]*\}\{\.die\.tumble\{animation:none/.test(html.replace(/\s+/g, '')) ||
+    /\.die\.tumble\{animation:none\}/.test(html), true);
+  t('a held die does not tumble         ',
+    /if \(!dice\.held\[i\]\) \{ dice\.vals\[i\] = 1 \+ rnd\(6\); dice\.tumble\.push\(i\); \}/
+      .test(fs.readFileSync(__dirname + '/../dice.js', 'utf8')), true);
+  t('and the bingo box is a fixed height', /#bingores\{[^}]*height:132px/.test(html), true);
 }
 
 

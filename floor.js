@@ -61,6 +61,7 @@ const BANK = {
   stake: 500, lines: 5, rchip: 500,
   dens: null,         // a player-built slot strip, or null for the shipped one
   balls: 40,          // bingo draw length, once that unlock is bought
+  bcards: 1,          // bingo cards per buy-in
   rolls: 3,           // dice rolls a round, once that unlock is bought
   owned: [],          // upgrade ids bought for good
   loadout: []         // the ones carried into the next run, up to LOADOUT_MAX
@@ -86,6 +87,7 @@ function bankLoad() {
     BANK.lines  = (o.lines >= 1 && o.lines <= CFG.SLOT_LINES.length) ? (o.lines | 0) : 5;
     BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 500);
     BANK.dens   = (o.dens && typeof o.dens === 'object') ? o.dens : null;
+    BANK.bcards = Math.min(CFG.BINGO_CARDS_MAX, Math.max(1, o.bcards | 0 || 1));
     BANK.balls  = pick(o.balls, CFG.BINGO_BALL_CHOICES, 40);
     BANK.rolls  = pick(o.rolls, CFG.DICE_ROLL_CHOICES, 3);
     const ids = UPGRADES.map(u => u.id);

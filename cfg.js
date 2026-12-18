@@ -144,6 +144,7 @@ const CFG = {
   DICE_ROLL_CHOICES: [3, 4],
 
   /* --- Bingo --- */
+  BINGO_CARDS_MAX: 3,        // cards one draw may be played against
   BINGO_BUYIN: 1000,
   BINGO_BALLS: 40,
   BINGO_BALL_MS: 1100,
@@ -249,6 +250,7 @@ const barStripes = k => k === 'bar1' ? 1 : k === 'bar2' ? 2 : k === 'bar3' ? 3 :
 
 let board, covers, score, level, levelFloor, levelReq;
 let pot = 0;        // at-risk money this run; the only figure a dead board can take
+let levelSpun = false;  // has the carried Between-levels spin already fired this level
 let rescues = 0;    // rescues taken this run, which is what prices the next one
 let stuck = false;  // the board has no visible move: cashing out is closed
 let phase, sel, cascade, pivot, msgText, gameOver;
@@ -297,11 +299,13 @@ const UPGRADES = [
   { id: 'third',     name: 'Third rescue', chips: 4,
     blurb: 'A run may take three rescues instead of two. They cost a quarter of the pot, then a half, then three quarters.' },
   { id: 'pockets',   name: 'Deep pockets', chips: 4,
-    blurb: 'A dead board keeps 45% of the pot instead of a quarter, at the same multiplier.' },
+    blurb: 'A dead board hands back twenty points more of the pot, at every level.' },
   { id: 'headstart', name: 'Head start',   chips: 4,
     blurb: 'Level 1 pays at the level 2 multiplier, and every level after keeps the lead.' },
   { id: 'steady',    name: 'Steady climb', chips: 5,
     blurb: 'The cash-out multiplier climbs 0.35 a level instead of 0.25.' },
+  { id: 'spin',      name: 'Between levels', chips: 3,
+    blurb: 'Every new level offers a reel spin before play resumes. It pays like any other spin, and the level banner waits for it.' },
   { id: 'slowburn',  name: 'Slow burn',    chips: 5,
     blurb: 'Level targets grow 1.17× instead of 1.25×, so a run goes deeper before it bites.' },
   // The first ABILITY rather than a buff. Every other board upgrade here nudges

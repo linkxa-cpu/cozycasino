@@ -133,7 +133,10 @@ function diceNew() {
 function diceRoll() {
   if (!dice || dice.over || dice.rolls <= 0) return;
   initAudio();
-  for (let i = 0; i < 5; i++) if (!dice.held[i]) dice.vals[i] = 1 + rnd(6);
+  // which dice actually moved, so only those tumble: a held die staying
+  // perfectly still is how you read that it was held
+  dice.tumble = [];
+  for (let i = 0; i < 5; i++) if (!dice.held[i]) { dice.vals[i] = 1 + rnd(6); dice.tumble.push(i); }
   diceArmed = 0;
   dice.rolls--;
   cabSave();
@@ -202,7 +205,10 @@ function diceRender() {
   row.innerHTML = '';
   for (let i = 0; i < 5; i++) {
     const b = document.createElement('button');
-    b.className = 'die' + (dice && dice.held[i] ? ' held' : '');
+    const rolled = dice && dice.tumble && dice.tumble.indexOf(i) >= 0;
+    b.className = 'die' + (dice && dice.held[i] ? ' held' : '') + (rolled ? ' tumble' : '');
+    // staggered, so five dice do not move as one object
+    if (rolled) b.style.animationDelay = (i * 45) + 'ms';
     // `rolls` counts rolls REMAINING, so holds are locked only before the
     // first roll of a round. Hardcoded to 3, a four-roll card had its holds
     // disabled from the second roll on -- the upgrade made the game worse.
@@ -214,6 +220,8 @@ function diceRender() {
     b.addEventListener('click', () => diceHold(i));
     row.appendChild(b);
   }
+  // the tumble is spent: a later render for a hold or a score must not replay it
+  if (dice) dice.tumble = null;
   const rb = document.getElementById('diceroll');
   rb.disabled = !playing || dice.rolls <= 0;
   rb.textContent = !dice ? 'ROLL' : dice.rolls === dice.per ? 'ROLL' : 'ROLL AGAIN (' + dice.rolls + ')';
