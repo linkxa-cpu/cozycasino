@@ -1114,35 +1114,71 @@ function symbolPreview(id) {
   return cv;
 }
 
+// Every price in the shop is written here, so what a look is priced in can
+// change in one place rather than in a dozen strings.
+const themeCost = n => n + (n === 1 ? ' chip' : ' chips');
+
 function buildThemePicker() {
   const host = document.getElementById('lookhost');
   if (!host || document.getElementById('themePick')) return;
   const wrap = document.createElement('div');
   wrap.id = 'themePick';
   wrap.style.cssText = 'font-size:18px';
+  // One option a row. They used to sit in a wrapping flex, so two short names
+  // would pair up on one line and everything else stood alone -- a ragged
+  // list that read as a mistake, because it was one.
+  //
+  // The price sits in a fixed column on the LEFT, so the costs line up and
+  // can be read down. Once something is owned the price is gone -- it is not
+  // a price any more -- and a pip takes the slot: filled for the one being
+  // worn, hollow for the rest.
   const row = (label, table, key) => {
-    const line = document.createElement('div');
-    line.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0';
-    const lab = document.createElement('span');
+    const block = document.createElement('div');
+    block.style.cssText = 'margin:10px 0';
+    const lab = document.createElement('div');
     lab.textContent = label;
-    lab.style.cssText = 'min-width:84px;color:var(--dim)';
-    line.appendChild(lab);
+    lab.style.cssText = 'color:var(--dim);margin-bottom:5px';
+    block.appendChild(lab);
     for (const id of Object.keys(table)) {
       const have = owns(key, id);
       const price = THEME_PRICE[key][id] || 0;
+      const on = have && theme[key] === id;
       const b = document.createElement('button');
-      b.style.cssText = 'min-height:44px;font-size:18px;padding:8px 11px;' +
-        'display:flex;align-items:center;gap:9px';
+      b.style.cssText = 'width:100%;min-height:52px;font-size:18px;padding:7px 11px;' +
+        'display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:6px';
+
+      // the fixed left column: a price while it is for sale, a pip once it is not
+      const slot = document.createElement('span');
+      slot.style.cssText = 'flex:none;width:76px;display:flex;align-items:center;' +
+        (have ? 'justify-content:center' : 'justify-content:flex-start');
+      if (have) {
+        const pip = document.createElement('span');
+        pip.style.cssText = 'width:13px;height:13px;border-radius:50%;' +
+          (on ? 'background:var(--gold);box-shadow:0 0 0 4px rgba(232,191,90,.22)'
+              : 'background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.34)');
+        slot.appendChild(pip);
+      } else {
+        slot.textContent = themeCost(price);
+        slot.style.cssText += ';font-weight:700;color:var(--gold);' +
+          'font-variant-numeric:tabular-nums';
+      }
+      b.appendChild(slot);
+
       // A name is not a look. Every option carries a sample of the thing it
       // sells: a palette shows its colours, a symbol set shows three of its
       // symbols, drawn by the same code the board uses rather than by a
       // picture of them that could drift.
       b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
+      const nm = document.createElement('span');
+      nm.textContent = table[id].name;
+      nm.style.cssText = 'flex:1 1 auto;min-width:0';
+      if (on) nm.style.cssText += ';font-weight:700';
+      b.appendChild(nm);
+
       if (have) {
-        const on = theme[key] === id;
-        b.appendChild(document.createTextNode(table[id].name));
-        if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18);font-weight:700';
+        if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18)';
         b.setAttribute('aria-pressed', String(on));
+        b.setAttribute('aria-label', table[id].name + (on ? ', worn now' : ', owned, tap to wear'));
         b.onclick = () => {
           theme[key] = id; applyPalette(); saveTheme();
           // the paytable's little canvases are drawn once, so redraw them
@@ -1151,20 +1187,18 @@ function buildThemePicker() {
         };
       } else {
         const afford = BANK.chips >= price;
-        b.appendChild(document.createTextNode(table[id].name + ' \u00b7 ' + price +
-          (price === 1 ? ' chip' : ' chips')));
-        b.style.opacity = afford ? '.85' : '.45';
-        b.setAttribute('aria-label', table[id].name + ', locked, costs ' + price + ' chips');
+        b.style.opacity = afford ? '.9' : '.5';
+        b.setAttribute('aria-label', table[id].name + ', locked, costs ' + themeCost(price));
         b.onclick = () => {
           // buying equips it straight away: nobody buys a look to not wear it
           if (buyTheme(key, id)) { theme[key] = id; applyPalette(); saveTheme(); syncBar(); }
-          else say2('Not enough chips — buy chips with cash on the bar above.');
+          else say2('Not enough chips \u2014 buy chips with cash on the bar above.');
           buildThemePickerRefresh();
         };
       }
-      line.appendChild(b);
+      block.appendChild(b);
     }
-    return line;
+    return block;
   };
   const say2 = msg => {
     const n = document.getElementById('themeMsg');

@@ -1617,6 +1617,15 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
     /function symbolPreview[\s\S]{0,900}drawSymbol\(g, i,/.test(art), true);
   t('and the active set is put back   ',
     /function symbolPreview[\s\S]{0,900}finally \{\s*theme\.symbols = was;/.test(art), true);
+  // one option a row: a wrapping flex paired up the short names and left the
+  // rest alone, which read as a mistake because it was one
+  t('one option a row, not a wrap     ', /flex-wrap:wrap;margin:6px 0/.test(art), false);
+  t('the price sits in a fixed column ', /flex:none;width:76px/.test(art), true);
+  t('...and is gone once it is owned  ', /if \(have\) \{\s*const pip/.test(art), true);
+  t('a pip marks what is worn         ', /on \? 'background:var\(--gold\)/.test(art), true);
+  // every price goes through one function, so what a look costs in is a
+  // single edit rather than a hunt through strings
+  t('prices are written in one place  ', /const themeCost = n =>/.test(art), true);
 }
 
 
