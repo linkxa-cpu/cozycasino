@@ -127,7 +127,7 @@ const PALETTES = {
   // right: every other one can separate a symbol from the table by hue, and
   // this one has only lightness. The table is deliberately mid — dark enough
   // that pale symbols read, light enough that the Classic Casino spade does.
-  grey:     { name: 'Newsprint',     felt: '#16181a', felt2: '#0b0c0d', table: '#303438', table2: '#1d2023', gold: '#dfe4e8', ink: '#f6f8f9', dim: '#a3abb2' },
+  grey:     { name: 'Rainbow',       felt: '#16181a', felt2: '#0b0c0d', table: '#303438', table2: '#1d2023', gold: '#dfe4e8', ink: '#f6f8f9', dim: '#a3abb2' },
   // For the elements: sky, water and wet stone. Blue-grey rather than the
   // violet Dreamy Nights already owns.
   storm:    { name: 'Elements',       felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' },
@@ -1477,26 +1477,33 @@ EP[5] = (g, u) => {                      // fire -- a flame
 const GP = SYMBOLSETS.german.paint;
 
 GP[0] = (g, u) => {                      // leaves -- the German Laub, pointed
+  // Tilted. Upright it was the narrowest thing in the set at 57% of its
+  // square, leaving the corners empty; on the diagonal it fills the cell and
+  // the lean is a second thing telling it from the acorn beside it.
+  g.save();
+  g.rotate(-0.44);
   const gr = g.createLinearGradient(-u * .25, -u * .35, u * .25, u * .35);
   gr.addColorStop(0, '#8fd870'); gr.addColorStop(1, '#3f8f34');
   g.fillStyle = gr; g.strokeStyle = '#1e4d1a'; g.lineWidth = u * .026;
   g.beginPath();
-  g.moveTo(0, -u * .44);
-  g.bezierCurveTo(u * .40, -u * .14, u * .32, u * .30, 0, u * .40);
-  g.bezierCurveTo(-u * .32, u * .30, -u * .40, -u * .14, 0, -u * .44);
+  g.moveTo(0, -u * .46);
+  g.bezierCurveTo(u * .42, -u * .15, u * .34, u * .31, 0, u * .42);
+  g.bezierCurveTo(-u * .34, u * .31, -u * .42, -u * .15, 0, -u * .46);
   g.closePath(); g.fill(); g.stroke();
   g.strokeStyle = 'rgba(20,62,16,.65)'; g.lineWidth = u * .024;
-  g.beginPath(); g.moveTo(0, -u * .36); g.lineTo(0, u * .44); g.stroke();
+  g.beginPath(); g.moveTo(0, -u * .38); g.lineTo(0, u * .46); g.stroke();
   g.lineWidth = u * .014;
   for (const t of [-.16, .02, .20]) {    // the vein, which is half of what
     g.beginPath(); g.moveTo(0, t * u);   // separates it from the acorn
-    g.lineTo(u * .20, t * u - u * .11); g.stroke();
+    g.lineTo(u * .21, t * u - u * .11); g.stroke();
     g.beginPath(); g.moveTo(0, t * u);
-    g.lineTo(-u * .20, t * u - u * .11); g.stroke();
+    g.lineTo(-u * .21, t * u - u * .11); g.stroke();
   }
+  g.restore();
 };
 
 GP[1] = (g, u) => {                      // acorns
+  g.save(); g.translate(0, u * .023);    // measured, with the longer stalk on
   const body = g.createLinearGradient(-u * .2, 0, u * .25, u * .3);
   body.addColorStop(0, '#e0ad63'); body.addColorStop(1, '#9c6526');
   g.fillStyle = body; g.strokeStyle = '#4e2f0c'; g.lineWidth = u * .026;
@@ -1506,83 +1513,144 @@ GP[1] = (g, u) => {                      // acorns
   g.bezierCurveTo(u * .12, u * .46, u * .34, u * .28, u * .30, -u * .14);
   g.closePath(); g.fill(); g.stroke();
   const cap = g.createLinearGradient(0, -u * .46, 0, -u * .08);
-  cap.addColorStop(0, '#a87a3e'); cap.addColorStop(1, '#6b4414');
+  cap.addColorStop(0, '#b3843f'); cap.addColorStop(1, '#5e3a0f');
   g.fillStyle = cap;
   g.beginPath();                         // the cap, the other half of it
   g.moveTo(-u * .38, -u * .12);
   g.bezierCurveTo(-u * .40, -u * .50, u * .40, -u * .50, u * .38, -u * .12);
   g.closePath(); g.fill(); g.stroke();
-  g.beginPath();                         // the little stalk
-  g.moveTo(0, -u * .40); g.lineTo(0, -u * .50); g.stroke();
-  g.strokeStyle = 'rgba(78,47,12,.45)'; g.lineWidth = u * .013;
-  for (const x of [-.18, 0, .18]) {      // cap texture
-    g.beginPath(); g.moveTo(x * u, -u * .40); g.lineTo(x * u, -u * .14); g.stroke();
+  // The cap is scaled, not striped. Three straight lines read as a smooth
+  // dome with scratches; a real cupule is rows of overlapping scales, and
+  // at cell size the rows are what the eye picks up.
+  g.save();
+  g.clip();
+  g.strokeStyle = 'rgba(62,36,8,.55)'; g.lineWidth = u * .016;
+  for (const row of [-.34, -.25, -.16]) {
+    for (let k = -3; k <= 3; k++) {
+      g.beginPath();
+      g.arc(k * u * .135, row * u, u * .085, Math.PI * 1.05, Math.PI * 1.95);
+      g.stroke();
+    }
   }
+  g.strokeStyle = 'rgba(255,230,190,.22)'; g.lineWidth = u * .012;
+  for (const row of [-.34, -.25, -.16]) {
+    for (let k = -3; k <= 3; k++) {
+      g.beginPath();
+      g.arc(k * u * .135, row * u - u * .012, u * .085, Math.PI * 1.1, Math.PI * 1.9);
+      g.stroke();
+    }
+  }
+  g.restore();
+  g.strokeStyle = '#4e2f0c'; g.lineWidth = u * .026;
+  g.beginPath();                         // the little stalk
+  g.moveTo(0, -u * .40); g.lineTo(0, -u * .52); g.stroke();
+  g.restore();
 };
 
-GP[2] = (g, u) => {                      // roses -- the Swiss Rosen
-  g.strokeStyle = '#8c2f52'; g.lineWidth = u * .024;
-  for (let k = 0; k < 6; k++) {
-    const t = -Math.PI / 2 + k * Math.PI / 3;
-    const px = Math.cos(t) * u * .23, py = Math.sin(t) * u * .23;
-    const pg2 = g.createRadialGradient(px, py - u * .05, u * .02, px, py, u * .21);
-    pg2.addColorStop(0, '#ffc2d8'); pg2.addColorStop(1, '#e8699a');
-    g.fillStyle = pg2;
-    g.beginPath(); g.arc(px, py, u * .205, 0, 7); g.fill(); g.stroke();
-  }
-  const c = g.createRadialGradient(-u * .04, -u * .05, u * .01, 0, 0, u * .17);
+GP[2] = (g, u) => {                      // roses -- the Swiss Rosen, as a rosette
+  // Pointed petals in two offset rings rather than six plain circles: the
+  // circles read as a cluster of bubbles at cell size, and a rosette is
+  // what the Swiss suit actually is.
+  const petal = (n, rOut, rIn, turn, fill, line) => {
+    g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = u * .02;
+    for (let k = 0; k < n; k++) {
+      const t = -Math.PI / 2 + turn + k * 2 * Math.PI / n;
+      const w = Math.PI / n * .92;
+      g.beginPath();
+      g.moveTo(Math.cos(t - w) * rIn, Math.sin(t - w) * rIn);
+      g.quadraticCurveTo(Math.cos(t - w * .5) * rOut * 1.04, Math.sin(t - w * .5) * rOut * 1.04,
+                         Math.cos(t) * rOut, Math.sin(t) * rOut);
+      g.quadraticCurveTo(Math.cos(t + w * .5) * rOut * 1.04, Math.sin(t + w * .5) * rOut * 1.04,
+                         Math.cos(t + w) * rIn, Math.sin(t + w) * rIn);
+      g.quadraticCurveTo(0, 0, Math.cos(t - w) * rIn, Math.sin(t - w) * rIn);
+      g.closePath(); g.fill(); g.stroke();
+    }
+  };
+  petal(8, u * .46, u * .20, 0, '#e8699a', '#8c2f52');                    // outer ring
+  petal(8, u * .30, u * .12, Math.PI / 8, '#ffb3d0', '#9c3a5e');          // inner, offset
+  const c = g.createRadialGradient(-u * .03, -u * .04, u * .01, 0, 0, u * .14);
   c.addColorStop(0, '#fff1c9'); c.addColorStop(1, '#e0a23a');
-  g.fillStyle = c;
-  g.beginPath(); g.arc(0, 0, u * .155, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = c; g.strokeStyle = '#8c2f52'; g.lineWidth = u * .022;
+  g.beginPath(); g.arc(0, 0, u * .125, 0, 7); g.fill(); g.stroke();
 };
 
 GP[3] = (g, u) => {                      // hearts
-  const gr = g.createLinearGradient(-u * .2, -u * .3, u * .2, u * .35);
+  // It used to sit 8.5% of the square low and fill only 64% of it against
+  // 77-81% for the rest, so it read as a smaller, sunken thing. Measured
+  // back to centre and up to the set's size.
+  g.save(); g.translate(0, -u * .055);   // measured 5.5% of the square low
+  const gr = g.createLinearGradient(-u * .24, -u * .36, u * .24, u * .40);
   gr.addColorStop(0, '#ff9aa2'); gr.addColorStop(1, '#de3d4b');
   g.fillStyle = gr; g.strokeStyle = '#7d1118'; g.lineWidth = u * .026;
   g.beginPath();
-  g.moveTo(0, u * .42);
-  g.bezierCurveTo(-u * .52, u * .04, -u * .28, -u * .42, 0, -u * .14);
-  g.bezierCurveTo(u * .28, -u * .42, u * .52, u * .04, 0, u * .42);
+  g.moveTo(0, u * .44);
+  g.bezierCurveTo(-u * .62, -u * .02, -u * .33, -u * .54, 0, -u * .20);
+  g.bezierCurveTo(u * .33, -u * .54, u * .62, -u * .02, 0, u * .44);
   g.closePath(); g.fill(); g.stroke();
   g.fillStyle = 'rgba(255,255,255,.42)';
-  g.beginPath(); g.ellipse(-u * .16, -u * .13, u * .085, u * .05, -.5, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(-u * .19, -u * .18, u * .10, u * .06, -.5, 0, 7); g.fill();
+  g.restore();
 };
 
-GP[4] = (g, u) => {                      // bells -- the German Schellen
-  const gr = g.createLinearGradient(0, -u * .4, 0, u * .3);
-  gr.addColorStop(0, '#ffe79a'); gr.addColorStop(1, '#d1a115');
-  g.fillStyle = gr; g.strokeStyle = '#6d5008'; g.lineWidth = u * .026;
-  g.beginPath();
-  g.moveTo(-u * .40, u * .25);
-  g.bezierCurveTo(-u * .33, -u * .20, -u * .17, -u * .42, 0, -u * .42);
-  g.bezierCurveTo(u * .17, -u * .42, u * .33, -u * .20, u * .40, u * .25);
+GP[4] = (g, u) => {                      // bells -- a silver hand bell
+  // Silver, and with a handle: the gold dome was a sleigh bell, and a
+  // handle gives the suit a silhouette nothing else here has.
+  g.save(); g.translate(0, u * .02);     // measured, handle and clapper on
+  g.strokeStyle = '#4c5358'; g.lineWidth = u * .026;
+  const grip = g.createLinearGradient(-u * .07, 0, u * .07, 0);
+  grip.addColorStop(0, '#6e777d'); grip.addColorStop(.45, '#d7dee2'); grip.addColorStop(1, '#79828a');
+  g.fillStyle = grip;
+  g.beginPath();                         // the handle
+  g.moveTo(-u * .075, -u * .18);
+  g.bezierCurveTo(-u * .115, -u * .40, -u * .10, -u * .50, 0, -u * .50);
+  g.bezierCurveTo(u * .10, -u * .50, u * .115, -u * .40, u * .075, -u * .18);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // the collar under it
+  g.ellipse(0, -u * .17, u * .115, u * .045, 0, 0, 7); g.fill(); g.stroke();
+  const gr = g.createLinearGradient(-u * .30, -u * .14, u * .30, u * .26);
+  gr.addColorStop(0, '#f2f6f8'); gr.addColorStop(.42, '#b9c3ca');
+  gr.addColorStop(.72, '#7f8a92'); gr.addColorStop(1, '#cfd8dd');
+  g.fillStyle = gr;
+  g.beginPath();                         // the body
+  g.moveTo(-u * .40, u * .22);
+  g.bezierCurveTo(-u * .34, -u * .10, -u * .18, -u * .18, 0, -u * .18);
+  g.bezierCurveTo(u * .18, -u * .18, u * .34, -u * .10, u * .40, u * .22);
   g.closePath(); g.fill(); g.stroke();
   g.beginPath();                         // the rim
-  g.ellipse(0, u * .25, u * .40, u * .095, 0, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#8a6505';
-  g.beginPath(); g.arc(0, u * .37, u * .105, 0, 7); g.fill();   // clapper
-  g.fillStyle = 'rgba(255,255,255,.45)';
-  g.beginPath(); g.ellipse(-u * .14, -u * .14, u * .055, u * .11, .25, 0, 7); g.fill();
+  g.ellipse(0, u * .22, u * .40, u * .09, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#6b757c';
+  g.beginPath(); g.arc(0, u * .36, u * .10, 0, 7); g.fill(); g.stroke();  // clapper
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.ellipse(-u * .15, u * .02, u * .05, u * .10, .22, 0, 7); g.fill();
+  g.restore();
 };
 
 GP[5] = (g, u) => {                      // shields -- the Swiss Schilten
-  const gr = g.createLinearGradient(-u * .3, -u * .4, u * .3, u * .4);
+  // Measured 2.3% of the square low, so the plate starts a little higher.
+  const gr = g.createLinearGradient(-u * .3, -u * .42, u * .3, u * .38);
   gr.addColorStop(0, '#9ccaf0'); gr.addColorStop(1, '#3c7fbe');
   g.fillStyle = gr; g.strokeStyle = '#17395c'; g.lineWidth = u * .028;
   g.beginPath();
-  g.moveTo(-u * .36, -u * .40);
-  g.lineTo(u * .36, -u * .40);
-  g.lineTo(u * .36, u * .02);
-  g.bezierCurveTo(u * .36, u * .32, u * .15, u * .42, 0, u * .46);
-  g.bezierCurveTo(-u * .15, u * .42, -u * .36, u * .32, -u * .36, u * .02);
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.26)';
-  g.beginPath();                         // a heraldic band, so it is not a blank plate
-  g.moveTo(-u * .36, -u * .14); g.lineTo(u * .36, -u * .14);
-  g.lineTo(u * .36, u * .04); g.lineTo(-u * .36, u * .04); g.closePath(); g.fill();
+  g.moveTo(-u * .36, -u * .44);
+  g.lineTo(u * .36, -u * .44);
+  g.lineTo(u * .36, -u * .02);
+  g.bezierCurveTo(u * .36, u * .28, u * .15, u * .38, 0, u * .42);
+  g.bezierCurveTo(-u * .15, u * .38, -u * .36, u * .28, -u * .36, -u * .02);
+  g.closePath();
+  g.fill(); g.stroke();
+  // A cross, not a band. One bar across was just a stripe; with the upright
+  // it is the charge the Swiss shield actually carries.
+  g.save();
+  g.clip();                              // so the arms stop at the shield
+  g.fillStyle = 'rgba(255,255,255,.30)';
+  g.fillRect(-u * .40, -u * .17, u * .80, u * .17);
+  g.fillRect(-u * .085, -u * .48, u * .17, u * .95);
+  g.strokeStyle = 'rgba(23,57,92,.38)'; g.lineWidth = u * .016;
+  g.strokeRect(-u * .40, -u * .17, u * .80, u * .17);
+  g.strokeRect(-u * .085, -u * .48, u * .17, u * .95);
+  g.restore();
   g.fillStyle = 'rgba(255,255,255,.4)';
-  g.beginPath(); g.ellipse(-u * .17, -u * .28, u * .075, u * .045, -.3, 0, 7); g.fill();
+  g.beginPath(); g.ellipse(-u * .20, -u * .32, u * .07, u * .04, -.3, 0, 7); g.fill();
 };
 
 

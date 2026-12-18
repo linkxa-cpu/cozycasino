@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cozy Casino &mdash; art sheet</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:18px 14px 60px;background:#0d140f;color:#e8efe6;
+       font:16px/1.5 ui-sans-serif,system-ui,-apple-system,sans-serif}
+  h1{font-size:24px;margin:0 0 4px;letter-spacing:.06em;color:#e8bf5a}
+  .lede{margin:0 0 18px;color:#9fb3a3;max-width:70ch}
+  h2{font-size:21px;margin:30px 0 2px;color:#e8bf5a;letter-spacing:.04em}
+  .pal{margin:0 0 12px;color:#9fb3a3;font-size:15px}
+  .swatches{display:inline-flex;border-radius:5px;overflow:hidden;vertical-align:-4px;
+            margin-right:8px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+  .swatches span{width:16px;height:18px}
+  .block{background:#15201a;border:1px solid rgba(255,255,255,.1);border-radius:12px;
+         padding:12px;margin:10px 0}
+  .block h3{margin:0 0 9px;font-size:14px;letter-spacing:.13em;color:#9fb3a3;font-weight:700}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .cell{text-align:center}
+  .cell small{display:block;margin-top:3px;color:#89a08f;font-size:12px}
+  canvas{display:block;border-radius:8px}
+  .dice{display:flex;gap:8px;flex-wrap:wrap}
+  .dice>div{width:52px;height:52px}
+  .dice svg{width:100%;height:100%}
+  nav{position:sticky;top:0;background:#0d140fe8;backdrop-filter:blur(6px);
+      padding:8px 0;margin:-18px -14px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+  nav a{display:inline-block;margin:2px 10px;color:#e8bf5a;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Cozy Casino &mdash; art sheet</h1>
+<p class="lede">Every theme, drawn by the game&rsquo;s own code. This page loads the same
+  <code>art.js</code> the game does and walks whatever sets and palettes it finds, so it
+  cannot fall out of date: add a set or change a symbol and it shows up here with no
+  edit to this file. Dice faces come from <code>dice.js</code>, cards from
+  <code>paintCard</code>, specials from <code>drawSpecial</code>.</p>
+<!-- art.js takes the board canvas at load, so the sheet provides one. It is
+     never drawn into: the sheet makes its own canvases for everything. -->
+<canvas id="cv" width="8" height="8" style="display:none"></canvas>
+<nav id="nav"></nav>
+<div id="sheet"></div>
+
+<script src="cfg.js"></script>
+<script src="board.js"></script>
+<script src="audio.js"></script>
+<script src="music.js"></script>
+<script src="art.js"></script>
+<script src="dice.js"></script>
+<script>
+/* The sheet is generated, never written out by hand: it reads SYMBOLSETS and
+   PALETTES at run time. Nothing below names a single set or colour. */
+(function () {
+  const DPR = Math.min(2, window.devicePixelRatio || 1);
+  const sheet = document.getElementById('sheet'), nav = document.getElementById('nav');
+
+  function mkcv(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w * DPR; c.height = h * DPR;
+    c.style.width = w + 'px'; c.style.height = h + 'px';
+    const g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    return [c, g];
+  }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function block(parent, title) {
+    const b = el('div', 'block');
+    b.appendChild(el('h3', null, title));
+    const r = el('div', 'row');
+    b.appendChild(r); parent.appendChild(b);
+    return r;
+  }
+  // the table colour of the palette in play, so a symbol is seen on its own ground
+  function ground(g, w, h) {
+    const p = PALETTES[theme.palette] || PALETTES.classic;
+    g.fillStyle = p.table || '#15201a';
+    g.fillRect(0, 0, w, h);
+  }
+
+  function diceFor() {
+    const d = el('div', 'dice');
+    for (let v = 1; v <= 6; v++) {
+      const h = el('div'); h.innerHTML = dieSvg(v, false); d.appendChild(h);
+    }
+    const held = el('div'); held.innerHTML = dieSvg(5, true); d.appendChild(held);
+    return d;
+  }
+  // do the dice change with the set at all? asked, not assumed
+  let diceVary = false, diceSeen = null;
+  for (const setId of Object.keys(SYMBOLSETS)) {
+    theme.symbols = setId;
+    const sig = [1, 6].map(v => dieSvg(v, false)).join('|') + dieSvg(5, true);
+    if (diceSeen === null) diceSeen = sig; else if (sig !== diceSeen) diceVary = true;
+  }
+
+  for (const setId of Object.keys(SYMBOLSETS)) {
+    const set = SYMBOLSETS[setId];
+    // A set and a palette with the same NAME were made for each other -- the
+    // ids differ (german/loden), so the pairing is by what they are called.
+    theme.symbols = setId;
+    theme.palette = Object.keys(PALETTES).find(p => PALETTES[p].name === set.name) || 'classic';
+    const pal = PALETTES[theme.palette];
+
+    const a = el('a'); a.href = '#' + setId; a.textContent = set.name;
+    nav.appendChild(a);
+
+    const head = el('h2', null, set.name); head.id = setId;
+    sheet.appendChild(head);
+    const sub = el('p', 'pal');
+    const sw = el('span', 'swatches');
+    for (const k of ['felt', 'table', 'gold', 'ink']) {
+      const s = el('span'); s.style.background = pal[k]; sw.appendChild(s);
+    }
+    sub.appendChild(sw);
+    sub.appendChild(document.createTextNode('palette: ' + (pal.name || theme.palette)));
+    sheet.appendChild(sub);
+
+    // --- the six board symbols ---
+    let row = block(sheet, 'SYMBOLS');
+    for (let i = 0; i < 6; i++) {
+      const [c, g] = mkcv(74, 74);
+      ground(g, 74, 74);
+      drawSymbol(g, i, 37, 37, 66);
+      const d = el('div', 'cell'); d.appendChild(c);
+      d.appendChild(el('small', null, (set.names && set.names[i]) || ('#' + i)));
+      row.appendChild(d);
+    }
+
+    // --- the specials, which are set-aware through SPECIALMAT ---
+    row = block(sheet, 'SPECIALS');
+    for (const kind of ['bar1', 'bar2', 'bar3', 'seven', 'bomb']) {
+      const [c, g] = mkcv(74, 74);
+      ground(g, 74, 74);
+      try { drawSpecial(g, kind, 37, 37, 66); } catch (e) { /* skip */ }
+      const d = el('div', 'cell'); d.appendChild(c);
+      d.appendChild(el('small', null, kind));
+      row.appendChild(d);
+    }
+
+    // --- cards: one of each suit, a court, a ten, and the back ---
+    row = block(sheet, 'CARDS');
+    const want = [{ r: 0, s: 0 }, { r: 9, s: 1 }, { r: 10, s: 2 },
+                  { r: 11, s: 3 }, { r: 12, s: 4 }, { r: 4, s: 5 }];
+    for (const card of want) {
+      const [c, g] = mkcv(64, 92);
+      ground(g, 64, 92);
+      try { paintCard(g, card, 2, 2, 60, 88, true); } catch (e) { /* skip */ }
+      const d = el('div', 'cell'); d.appendChild(c);
+      d.appendChild(el('small', null, (set.names && set.names[card.s]) || ''));
+      row.appendChild(d);
+    }
+    const [cb, gb] = mkcv(64, 92);
+    ground(gb, 64, 92);
+    try { paintCard(gb, { r: 0, s: 0 }, 2, 2, 60, 88, false); } catch (e) { /* skip */ }
+    const back = el('div', 'cell'); back.appendChild(cb);
+    back.appendChild(el('small', null, 'back'));
+    row.appendChild(back);
+
+    // --- dice, which are SVG rather than canvas ---
+    // Drawn per set only if they actually differ per set. Today they do not,
+    // so they collapse into one section below -- and if they are ever themed,
+    // they reappear here with no edit to this file.
+    const dice = diceFor();
+    if (diceVary) {
+      row = block(sheet, 'DICE');
+      row.appendChild(dice);
+      row.appendChild(el('small', null, 'the last one is held'));
+    }
+  }
+
+  if (!diceVary) {
+    sheet.appendChild(el('h2', null, 'Shared by every set'));
+    const row = block(sheet, 'DICE');
+    row.appendChild(diceFor());
+    row.appendChild(el('small', null, 'the last one is held; the dice are not themed'));
+  }
+
+  // palettes that no set is named after still deserve a look
+  const paired = Object.keys(SYMBOLSETS).map(s => SYMBOLSETS[s].name);
+  const extra = Object.keys(PALETTES).filter(p => paired.indexOf(PALETTES[p].name) < 0);
+  if (extra.length) {
+    sheet.appendChild(el('h2', null, 'Palettes with no set of their own'));
+    const row = block(sheet, 'PALETTES');
+    for (const id of extra) {
+      const p = PALETTES[id];
+      const d = el('div', 'cell');
+      const sw = el('span', 'swatches');
+      for (const k of ['felt', 'table', 'gold', 'ink']) {
+        const s = el('span'); s.style.background = p[k]; s.style.width = '22px';
+        s.style.height = '42px'; sw.appendChild(s);
+      }
+      d.appendChild(sw);
+      d.appendChild(el('small', null, p.name || id));
+      row.appendChild(d);
+    }
+  }
+})();
+</script>
+</body>
+</html>
