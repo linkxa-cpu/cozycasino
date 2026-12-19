@@ -46,7 +46,7 @@ eval(src + `
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
-  owns, unlockAllSet,
+  owns, unlockAllSet, loadTheme, saveTheme, buyTheme,
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
   hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
@@ -1724,6 +1724,46 @@ console.log('\n-- whole lines, and the published return being true --');
   G.theme.symbols = 'desert';                         // something it DOES own
   G.unlockAllSet(true); G.unlockAllSet(false);
   t('a bought look survives the trip', G.theme.symbols, 'desert');
+
+  // THE RELOAD. Everything above is an in-page toggle, and that is exactly the
+  // gap that let the real hazard sit undefended: loadTheme merges the saved
+  // owned-list, and for a long time it only worked because unlockAll happened
+  // to be assigned AFTER the merge. Set it before, and owns() says yes to
+  // everything, the merge finds nothing to add, the next save writes
+  // ['classic'], and the player's purchases are gone for good.
+  G.theme.owned.symbols = ['classic', 'desert', 'goth'];
+  G.theme.owned.palette = ['classic', 'onyx'];
+  G.theme.symbols = 'goth'; G.theme.palette = 'onyx';
+  G.unlockAllSet(true);
+  G.theme.symbols = 'hanafuda';                       // worn, not owned
+  G.saveTheme();
+  const saved = JSON.stringify(G.theme.owned);
+
+  G.theme.owned.symbols = ['classic'];                // a fresh page
+  G.theme.owned.palette = ['classic'];
+  G.theme.symbols = 'classic'; G.theme.palette = 'classic';
+  G.theme.unlockAll = false;
+  G.loadTheme();
+
+  t('reload: purchases come back  ', JSON.stringify(G.theme.owned), saved);
+  t('reload: the switch comes back', G.theme.unlockAll, true);
+  t('reload: a look worn under the switch is kept',
+      G.theme.symbols, 'hanafuda');
+
+  G.saveTheme();                                      // the write that used to wipe them
+  G.theme.owned.symbols = ['classic']; G.theme.owned.palette = ['classic'];
+  G.loadTheme();
+  t('reload twice: still there   ', JSON.stringify(G.theme.owned), saved);
+
+  // and with the switch OFF the unowned look must not survive
+  G.unlockAllSet(false);
+  G.saveTheme();
+  G.theme.owned.symbols = ['classic']; G.theme.owned.palette = ['classic'];
+  G.theme.symbols = 'classic';
+  G.loadTheme();
+  t('switch off: purchases intact ', G.theme.owned.symbols.indexOf('goth') >= 0, true);
+  t('switch off: wearing only what is owned',
+      G.owns('symbols', G.theme.symbols), true);
 }
 
 // The page's own description of itself is read by search engines and by

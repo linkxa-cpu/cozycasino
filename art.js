@@ -9,7 +9,7 @@ let bgCache = null;
 // Symbol order, by index, and every set paints all six:
 //   0 cherries    1 lemon       2 clover    3 grapes      4 horseshoe  5 diamond
 //   0 crescent    1 full moon   2 stars     3 star        4 comet      5 planet
-//   0 cactus      1 setting sun 2 badge     3 cow skull   4 two shoes  5 arrowhead
+//   0 cactus      1 setting sun 2 badge     3 cow skull   4 wagon wheel 5 arrowhead
 //   0 hearts      1 diamonds    2 clubs     3 spades      4 bell       5 chip
 // Six, fixed. The count was briefly a player setting; a five-reel machine wants
 // fewer symbols than a board does, and one number both can live with beats two
@@ -185,9 +185,9 @@ const SYMBOLSETS = {
              dice: { face: '#d4283c', pip: '#fff4f4', rim: 'rgba(0,0,0,.5)',   held: '#ff5a66', heldPip: '#ffffff', heldRim: '#ffd0d4' },
              names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] },
   // Index order IS the pay ladder -- 6, 15, 15, 60, 70, 95 -- so the set is
-  // ordered by material: skin, paper, wood, silver, gold, money. Money on top,
+  // ordered by material: glass, paper, wood, silver, gold, money. Money on top,
   // in a casino. Index 0 also carries the two-of-a-kind rule, which here reads
-  // "two hands".
+  // "two eyes".
   tarot:   { name: 'The Reading',    paint: {},
              dice: { face: '#f1e3c4', pip: '#4a1420', rim: 'rgba(0,0,0,.45)',  held: '#f6d79a', heldPip: '#3a0e18', heldRim: '#c9a44c' },
              names: ['Eye', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] },
@@ -237,14 +237,20 @@ const SYMBOLSETS = {
   //
   // Measured AGAINST EACH OTHER, which is the test for a set and which the
   // first pass skipped: widths 86% to 111% of the set's own average, closest
-  // silhouette pair 61.0%.
+  // silhouette pair 62.5% (Hourglass/Crystal), measured with the rim excluded.
   goth:    { name: 'Goth',           paint: {},
              dice: { face: '#ece6ea', pip: '#241a2c', rim: 'rgba(0,0,0,.5)',   held: '#c9b26a', heldPip: '#241a2c', heldRim: '#e4d49a' },
              // The iron key and the moth are the two dark bodies here, and
              // they are the two that go hunting for an edge on a dark table.
-             // The key measured 141 pixels clearing 3:1 at its worst and the
-             // moth 217, against the candle's 433 and the orb's 599.
-             halo: { 1: 'rgba(206,216,228,.95)', 4: 'rgba(214,190,232,.95)' },
+             // Measured as a share of each symbol's OWN ink clearing 3:1 at its
+             // worst table, which is the only form of this that survives a change
+             // of size: raven 8.5%, key 15.2%, moth 15.2%, hourglass 28.3%,
+             // candle 30.8%, orb 36.8%. The raven was left out of this map once on
+             // the grounds that the count punished a small symbol; normalised for
+             // that it is still last by nearly two to one, and on a rendered board
+             // it is the hardest of the six on every table. It gets a rim.
+             halo: { 1: 'rgba(206,216,228,.95)', 2: 'rgba(202,212,226,.95)',
+                     4: 'rgba(214,190,232,.95)' },
              names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] },
   // The MUSHROOM is not a vegetable, and it is here for silhouette. Every
   // other candidate for the sixth -- beet, pepper, aubergine, onion -- is
@@ -912,7 +918,7 @@ CP[5] = (g, u) => {                      // a casino chip, from directly above
 /* ---------- The Reading: the tarot set ----------
    Ordered by material so the pay ladder reads as one, and built for a 44px
    cell on a phone: six silhouettes that differ before any colour is read --
-   hand, rectangle, X, cross, cup, circle. That spread is the whole point of
+   lashed oval, rectangle, X, cross, cup, circle. That spread is the whole point of
    the set, and it is a better one than the fruit machine manages with three
    roundish symbols. */
 const TP = SYMBOLSETS.tarot.paint;
@@ -1235,16 +1241,30 @@ function loadTheme() {
     const raw = localStorage.getItem('slotmatch.theme');
     if (!raw) return;
     const t = JSON.parse(raw);
+    // THE ORDER HERE USED TO BE LOAD-BEARING AND UNDEFENDED. unlockAll was set
+    // last, which kept owns() honest while the merge ran. Moving that one line
+    // up -- an obvious tidy -- made owns() say yes to everything, so the merge
+    // found nothing to merge, the next saveTheme() wrote ['classic'], and every
+    // purchase was gone for good. Nothing caught it: the owned-list tests are
+    // in-page toggles, not a reload.
+    //
+    // So the merge no longer asks owns() anything. It tests the owned list
+    // DIRECTLY, which unlockAll cannot affect, and the order below is now a
+    // preference rather than a tripwire.
+    theme.unlockAll = !!(t && t.unlockAll);
     for (const key of ['palette', 'symbols']) {
       const have = key === 'palette' ? PALETTES : SYMBOLSETS;
       if (t && Array.isArray(t.owned && t.owned[key])) {
-        for (const id of t.owned[key]) if (have[id] && !owns(key, id)) theme.owned[key].push(id);
+        for (const id of t.owned[key]) {
+          if (have[id] && theme.owned[key].indexOf(id) < 0) theme.owned[key].push(id);
+        }
       }
+      // owns() is right for this one: with the switch on, a look you do not own
+      // is a look you are legitimately wearing, and it should come back.
       if (t && have[t[key]] && owns(key, t[key])) theme[key] = t[key];
     }
     // 'auto' was the old phone-following value; anyone holding it gets Full
     if (t && ['full', 'calm'].indexOf(t.motion) >= 0) theme.motion = t.motion;
-    theme.unlockAll = !!(t && t.unlockAll);
   } catch (e) {}
 }
 
@@ -1534,9 +1554,14 @@ function unlockAllSet(on) {
     b.textContent = theme.unlockAll ? 'Unlock everything \u2014 ON' : 'Unlock everything';
     b.setAttribute('aria-pressed', theme.unlockAll ? 'true' : 'false');
   }
-  const n2 = document.getElementById('unlockNote');
-  if (n2 && dropped) n2.textContent = 'Back to what you bought. You were wearing ' + dropped +
-    ', which you do not own, so the look went back to Fruit Machine.';
+  // This used to overwrite unlockNote, which is the control's OWN description
+  // in the markup -- so once the message had been shown, the switch never
+  // explained itself again for the life of the page. Its own line now.
+  const n2 = document.getElementById('unlockDrop');
+  if (n2) n2.textContent = dropped
+    ? 'Back to what you bought. You were wearing ' + dropped +
+      ', which you do not own, so the look went back to Fruit Machine.'
+    : '';
   buildThemePickerRefresh();
 }
 
@@ -1919,10 +1944,17 @@ GP[0] = (g, u) => {                      // leaves -- the German Laub, pointed
 
 GP[1] = (g, u) => {                      // acorns
   // Tilted the OTHER way to the leaf beside it, the same trick the carrot
-  // and the pea pod use in Veggie Garden. These two are the closest pair in
-  // the set and always have been -- both a rounded body on a stem, both
-  // upright -- and a lean each way is a difference the eye gets before it
-  // has looked at either properly.
+  // and the pea pod use in Veggie Garden.
+  //
+  // This said acorn and leaf were "the closest pair in the set and always have
+  // been". They are not, and were not: as drawn the set's closest pairs are
+  // Acorns/Shields 74.3%, Acorns/Hearts 72.8%, Acorns/Roses 72.7%, and
+  // Acorns/Leaves does not make the top eight. The claim came from a
+  // pre-drawing measurement of a different quantity and was carried over.
+  // The tilt is still worth keeping -- it moves the set's closest pair from
+  // 77.0% to 74.3% as drawn, and 77.8% to 75.7% with position discounted, so
+  // it is not an artefact of where the shapes sit -- but it is helping the
+  // acorn against the SHIELD, which is what it is actually near.
   g.save(); g.translate(-u * .035, 0); g.rotate(.38);
   g.translate(0, u * .023);              // measured, with the longer stalk on
   const body = g.createLinearGradient(-u * .2, 0, u * .25, u * .3);
@@ -2313,7 +2345,9 @@ HP[5] = (g, u) => {                      // the crane -- January's bright card
    126% of their own average -- worse than Desert Sunset, which this document
    holds up as the warning. Six good drawings at wildly different sizes do
    not read as one set. They now run 86% to 111%, which is tighter than
-   tarot, with the closest pair at 61.0%.
+   tarot, with the closest pair at 62.5%, Hourglass against Crystal. (This
+   read 61.0% while the measurement counted the bright rim as part of the
+   outline, which flattered it and named a different pair.)
 
    Ash in the hourglass rather than sand, and iron for the key. Four of six
    were carrying brass, which made the set read warm; gold is an accent here

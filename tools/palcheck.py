@@ -105,10 +105,20 @@ for k, v in PAL.items():
 for de, nm, ik, gd, dm, flags in sorted(rows):
     print('%-16s %8.1f %6.1f %6.1f %6.1f  %s' % (nm, de, ik, gd, dm, ', '.join(flags)))
 
-print('\nnear twins -- room and table sharing a hue AND a lightness:')
+# THIS GATE IS NOT CALIBRATED, unlike the delta-E 8 and the WCAG lines above,
+# and it should be read as a prompt to look rather than a result. The numbers
+# 25 degrees and 7 percent were invented in the same hour as the tool. Two
+# pairs clear it only just: Fruit Machine against The Reading misses on table
+# hue alone (28 against 25), and Card Room against Hanafuda on table lightness
+# alone (9.6 against 7). 'No twins at all' is three degrees of slack, so the
+# honest report is the margin, not the verdict.
+near = []
+print('\nnear twins -- room and table sharing a hue AND a lightness')
+print('(threshold uncalibrated: the two closest misses are printed whatever it says)')
 rows = []
 for a, c in itertools.combinations(PAL.keys(), 2):
     (fh, fl), (th, tl) = twinness(PAL[a], PAL[c])
+    near.append((max(fh/25, th/25, fl/7, tl/7), a, c, fh, th, fl, tl))
     if fh < 25 and th < 25 and fl < 7 and tl < 7:
         rows.append((fh + th, PAL[a]['name'], PAL[c]['name'], fh, th, fl, tl))
 rows.sort()
@@ -117,5 +127,10 @@ if rows:
         print('  %-32s felt %2.0f deg / %.0f%% L,  table %2.0f deg / %.0f%% L'
               % (a + ' / ' + c, fh, fl, th, tl))
 else:
-    print('  none -- every palette has a room or a table of its own')
+    print('  none under the threshold -- but see the margins below')
+near.sort()
+print('  closest two, as a fraction of the (uncalibrated) threshold:')
+for m, a, c, fh, th, fl, tl in near[:2]:
+    print('    %-32s %.2fx  (felt %2.0f deg / %.0f%% L, table %2.0f deg / %.0f%% L)'
+          % (PAL[a]['name'] + ' / ' + PAL[c]['name'], m, fh, fl, th, tl))
 print('\n%d palettes, %d with a failing job\n' % (len(PAL), len(bad)))
