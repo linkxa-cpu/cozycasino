@@ -162,7 +162,7 @@ const SYMBOLSETS = {
   // "two hands".
   tarot:   { name: 'The Reading',    paint: {},
              dice: { face: '#f1e3c4', pip: '#4a1420', rim: 'rgba(0,0,0,.45)',  held: '#f6d79a', heldPip: '#3a0e18', heldRim: '#c9a44c' },
-             names: ['Hand', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] },
+             names: ['Eye', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] },
   // Six shapes carrying six colours. A set told apart by colour ALONE would be
   // the one set here that fails a colour-blind player, and red and green sit
   // next to each other in it -- so each hue gets a silhouette of its own and
@@ -809,53 +809,55 @@ CP[5] = (g, u) => {                      // a casino chip, from directly above
    roundish symbols. */
 const TP = SYMBOLSETS.tarot.paint;
 
-TP[0] = (g, u) => {                      // the reader's hand
-  // Built to the reference: rounded fingertips, four digits graduated with
-  // the middle longest, a thumb at the side that starts well below them, and
-  // a palm that closes in a U. The squared version read as a mitten -- the
-  // flat tops and the flat tab of a thumb were the two things wrong with it.
+TP[0] = (g, u) => {                      // the eye -- plainest, pays least
+  // This slot was a hand for three rebuilds and never came right. Five
+  // digits inside 44 pixels is the most detail of any symbol in the game at
+  // the smallest size it is ever drawn: the fingers comb into one blob, and
+  // squaring them, rounding them and regrowing the thumb each fixed one
+  // thing and broke another. The eye carries the same reading -- it is the
+  // divination symbol -- in a shape that survives being small.
   //
-  // Fingers stay short, fat and generously gapped. Five slim fingers at this
-  // size comb into one blob; the gaps are what make it a hand.
-  const gr = g.createLinearGradient(0, -u * .42, 0, u * .42);
-  gr.addColorStop(0, '#f8b6bf'); gr.addColorStop(1, '#d46f80');
-  g.fillStyle = gr;
-  g.strokeStyle = 'rgba(92,30,44,.6)'; g.lineWidth = u * .024;
-  g.lineJoin = 'round';
-  const digit = (x, top, bottom, w) => {   // a capsule: round at the tip only
+  // The lashes are the point. They put spikes on the outline, which is what
+  // nothing else in the set has; the almond alone would be close to the
+  // pentacle's coin. Measured at 55.9% against Pentacles, its nearest.
+  //
+  // Teal, with the Card moving off light blue to make room. Of the three
+  // colours free here it is the one the evil eye actually carries, and it
+  // balances a set that otherwise runs gold, copper and silver.
+  const IRIS = ['#b6f0ef', '#3fb2b8'], DARK = '#144a52', LASH = '#3fb2b8';
+  g.strokeStyle = LASH; g.lineCap = 'round'; g.lineWidth = u * .040;
+  for (let k = 0; k < 12; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 6;
     g.beginPath();
-    g.moveTo(x - w, bottom);
-    g.lineTo(x - w, top + w);
-    g.arc(x, top + w, w, Math.PI, 0);
-    g.lineTo(x + w, bottom);
-    g.closePath(); g.fill(); g.stroke();
-  };
-  g.save(); g.translate(-u * .025, 0);     // the thumb pulls the ink right
-  g.save();                                // the thumb, drawn first so the
-  g.translate(u * .12, u * .16);           // palm covers where it joins
-  g.rotate(.52);                           // its base has to START inside the
-  digit(0, -u * .30, u * .26, u * .060);   // palm, or it floats beside it
-  g.restore();
-  for (const [fx, ftop] of [[-.235, -.17], [-.118, -.345], [-.001, -.405], [.116, -.345]]) {
-    digit(fx * u, ftop * u, u * .12, u * .054);
+    g.moveTo(Math.cos(a) * u * .375, Math.sin(a) * u * .25);
+    g.lineTo(Math.cos(a) * u * .464, Math.sin(a) * u * .455); g.stroke();
   }
-  g.beginPath();                           // the palm, closing in a U
-  g.moveTo(-u * .29, -u * .04);
-  g.lineTo(u * .172, -u * .04);
-  g.lineTo(u * .172, u * .16);
-  g.bezierCurveTo(u * .172, u * .37, u * .06, u * .43, -u * .059, u * .43);
-  g.bezierCurveTo(-u * .178, u * .43, -u * .29, u * .37, -u * .29, u * .16);
-  g.closePath(); g.fill(); g.stroke();
-  g.lineJoin = 'miter';
-  // The eye is gone, at J's word. Two creases keep the palm from being a
-  // blank slab, and they are what a reader would be looking at anyway.
-  g.strokeStyle = 'rgba(122,48,64,.5)'; g.lineWidth = u * .020; g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(-u * .20, u * .05); g.quadraticCurveTo(-u * .03, u * .13, u * .11, u * .09); g.stroke();
-  g.beginPath();
-  g.moveTo(-u * .20, u * .18); g.quadraticCurveTo(-u * .05, u * .25, u * .09, u * .20); g.stroke();
-  g.lineCap = 'butt';
+  const lens = () => {                   // the opening: a pointed oval
+    g.beginPath();
+    g.moveTo(-u * .40, 0);
+    g.bezierCurveTo(-u * .22, -u * .25, u * .22, -u * .25, u * .40, 0);
+    g.bezierCurveTo(u * .22, u * .25, -u * .22, u * .25, -u * .40, 0);
+    g.closePath();
+  };
+  const sc = g.createLinearGradient(0, -u * .22, 0, u * .22);
+  sc.addColorStop(0, '#fdfaf2'); sc.addColorStop(1, '#ddd3c2');
+  g.fillStyle = sc; g.strokeStyle = DARK; g.lineWidth = u * .034;
+  lens(); g.fill(); g.stroke();
+  g.save(); lens(); g.clip();            // iris and pupil, cut to the opening
+  const ir = g.createRadialGradient(-u * .04, -u * .04, u * .02, 0, 0, u * .19);
+  ir.addColorStop(0, IRIS[0]); ir.addColorStop(1, IRIS[1]);
+  g.fillStyle = ir;
+  g.beginPath(); g.arc(0, 0, u * .185, 0, 7); g.fill();
+  g.strokeStyle = DARK; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, u * .185, 0, 7); g.stroke();
+  g.fillStyle = '#17110f';
+  g.beginPath(); g.arc(0, 0, u * .082, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  g.beginPath(); g.ellipse(-u * .075, -u * .075, u * .045, u * .030, -.5, 0, 7); g.fill();
   g.restore();
+  g.strokeStyle = DARK; g.lineWidth = u * .034;
+  lens(); g.stroke();                    // the rim again, over the iris
+  g.lineCap = 'butt';
 };
 
 TP[1] = (g, u) => {                      // a card, face down
@@ -871,24 +873,32 @@ TP[1] = (g, u) => {                      // a card, face down
   // occupies. The gold border and pip stay either way: they are what say
   // "card back" rather than "coloured rectangle".
   //
-  // LIGHT blue, because the binding palette is Desert Sunset rather than
-  // Candlelight as the teal would suggest: #3580bd fails there at 2.61 and
-  // slate blue at 2.29. These two measure 7.01 and 4.24 at worst.
+  // DEEP indigo now, where it was light blue. The eye that replaced the hand
+  // is teal, and light blue beside teal read as two of a kind in a set where
+  // everything else is its own thing. Dark also suits a card BACK: a back is
+  // dark stock with a bright device on it, which is what stops it reading as
+  // a coloured tile.
+  //
+  // It was light for a measured reason -- #3580bd fails on Desert Sunset at
+  // 2.61 -- and that reason has not gone away: the FILL no longer carries
+  // this symbol. The gold does, which is the same answer as the pentacle's
+  // rim and the spade's edge, and it is brighter than the old brass because
+  // it is now doing the work rather than decorating a light card.
   const gr = g.createLinearGradient(-W, -H, W, H);
-  gr.addColorStop(0, '#a8d4f0'); gr.addColorStop(1, '#5aa8dc');
+  gr.addColorStop(0, '#6b7bc9'); gr.addColorStop(1, '#2a3272');
   g.fillStyle = gr;
-  g.strokeStyle = '#1b4466'; g.lineWidth = u * .030;
+  g.strokeStyle = '#141a3f'; g.lineWidth = u * .030;
   g.beginPath();
   g.moveTo(-W + R, -H); g.lineTo(W - R, -H); g.quadraticCurveTo(W, -H, W, -H + R);
   g.lineTo(W, H - R); g.quadraticCurveTo(W, H, W - R, H);
   g.lineTo(-W + R, H); g.quadraticCurveTo(-W, H, -W, H - R);
   g.lineTo(-W, -H + R); g.quadraticCurveTo(-W, -H, -W + R, -H);
   g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(201,164,76,.9)'; g.lineWidth = u * .020;
+  g.strokeStyle = '#eac874'; g.lineWidth = u * .024;
   g.beginPath();                         // an inset border, as a card back has
   g.rect(-W + u * .062, -H + u * .062, (W - u * .062) * 2, (H - u * .062) * 2);
   g.stroke();
-  g.fillStyle = 'rgba(201,164,76,.95)';  // one diamond, centred
+  g.fillStyle = '#f2d485';               // one diamond, centred
   g.beginPath();
   g.moveTo(0, -u * .115); g.lineTo(u * .082, 0); g.lineTo(0, u * .115); g.lineTo(-u * .082, 0);
   g.closePath(); g.fill();
