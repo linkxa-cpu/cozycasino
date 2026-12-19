@@ -1306,9 +1306,12 @@ function palettePreview(id) {
   const box = document.createElement('span');
   box.style.cssText = 'display:inline-flex;border-radius:5px;overflow:hidden;' +
     'flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.22)';
+  // Widened to sit beside the symbol sample in the column next to it. At
+  // 10px a swatch the palette looked like a footnote against six drawn
+  // symbols, and the two halves of the shop are meant to be equals.
   for (const c of [p.felt, p.table, p.gold, p.ink]) {
     const sw = document.createElement('span');
-    sw.style.cssText = 'width:10px;height:26px;background:' + c;
+    sw.style.cssText = 'width:21px;height:28px;background:' + c;
     box.appendChild(sw);
   }
   box.setAttribute('aria-hidden', 'true');
@@ -1338,6 +1341,43 @@ function symbolPreview(id) {
   return cv;
 }
 
+// What you are wearing, shown as the board would show it: all six symbols of
+// the active set on the active palette's own table colour, inside the room
+// colour. The shop used to open straight into two lists of things to buy with
+// no sight of what you already had on, so there was nothing to compare an
+// option TO -- which is most of what choosing a look is.
+function activeLookCard() {
+  const p = PALETTES[theme.palette] || PALETTES.classic;
+  const card = document.createElement('div');
+  card.style.cssText = 'margin:0 0 12px;padding:9px;border-radius:12px;background:' +
+    p.felt + ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)';
+  const strip = document.createElement('div');
+  strip.style.cssText = 'display:flex;gap:4px;justify-content:center';
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  for (let i = 0; i < CFG.SYMS; i++) {
+    const S = 42;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S * dpr;
+    cv.style.cssText = 'width:' + S + 'px;height:' + S + 'px;flex:0 1 auto;' +
+      'border-radius:7px;background:' + p.table;
+    cv.setAttribute('aria-hidden', 'true');
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawSymbol(g, i, S / 2, S / 2, S * 0.92);
+    strip.appendChild(cv);
+  }
+  card.appendChild(strip);
+  const cap = document.createElement('div');
+  const sn = (SYMBOLSETS[theme.symbols] || {}).name;
+  // "Veggie Garden on Veggie Garden" is what the obvious line produces for
+  // the pairing the shop is actually recommending, which reads as a bug.
+  cap.textContent = sn === p.name ? sn + ' \u2014 the matched pair'
+                                  : sn + ' on ' + p.name;
+  cap.style.cssText = 'margin-top:7px;text-align:center;font-size:18px;color:' + p.dim;
+  card.appendChild(cap);
+  return card;
+}
+
 // Every price in the shop is written here, so what a look is priced in can
 // change in one place rather than in a dozen strings.
 const themeCost = n => '$' + n.toLocaleString();
@@ -1348,33 +1388,47 @@ function buildThemePicker() {
   const wrap = document.createElement('div');
   wrap.id = 'themePick';
   wrap.style.cssText = 'font-size:18px';
-  // One option a row. They used to sit in a wrapping flex, so two short names
-  // would pair up on one line and everything else stood alone -- a ragged
-  // list that read as a mistake, because it was one.
+  // The two lists sit SIDE BY SIDE, one column each. Stacked, choosing a
+  // palette meant scrolling past every symbol set to reach it and back again
+  // to compare -- and the two halves are a pair, so they belong in view
+  // together. Two columns also halve the scroll: eleven rows instead of
+  // twenty-two.
   //
-  // The price sits in a fixed column on the LEFT, so the costs line up and
-  // can be read down. Once something is owned the price is gone -- it is not
-  // a price any more -- and a pip takes the slot: filled for the one being
+  // Each cell stacks its parts rather than laying them in a line, because a
+  // column is about 175px on a phone and a price, a sample and a name do not
+  // fit across that. The price is gone once something is owned -- it is not
+  // a price any more -- and a pip takes its place: filled for the one being
   // worn, hollow for the rest.
-  const row = (label, table, key) => {
+  const col = (label, table, key, order) => {
     const block = document.createElement('div');
-    block.style.cssText = 'margin:10px 0';
+    block.style.cssText = 'flex:1 1 0;min-width:0';
     const lab = document.createElement('div');
     lab.textContent = label;
-    lab.style.cssText = 'color:var(--dim);margin-bottom:5px';
+    lab.style.cssText = 'color:var(--dim);margin-bottom:5px;font-size:18px';
     block.appendChild(lab);
-    for (const id of Object.keys(table)) {
+    for (const id of order) {
       const have = owns(key, id);
       const price = THEME_PRICE[key][id] || 0;
       const on = have && theme[key] === id;
       const b = document.createElement('button');
-      b.style.cssText = 'width:100%;min-height:52px;font-size:18px;padding:7px 11px;' +
-        'display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:6px';
+      b.style.cssText = 'width:100%;min-height:44px;font-size:18px;padding:7px 6px;' +
+        'display:flex;flex-direction:column;align-items:center;gap:4px;' +
+        'margin-bottom:6px;text-align:center';
 
-      // the fixed left column: a price while it is for sale, a pip once it is not
+      // A name is not a look. Every option carries a sample of the thing it
+      // sells, drawn by the same code the board uses rather than by a picture
+      // of it that could drift.
+      b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
+
+      const nm = document.createElement('span');
+      nm.textContent = table[id].name;
+      nm.style.cssText = 'width:100%;min-width:0;overflow-wrap:break-word;line-height:1.25';
+      if (on) nm.style.cssText += ';font-weight:700';
+      b.appendChild(nm);
+
       const slot = document.createElement('span');
-      slot.style.cssText = 'flex:none;width:76px;display:flex;align-items:center;' +
-        (have ? 'justify-content:center' : 'justify-content:flex-start');
+      slot.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
+        'min-height:20px';
       if (have) {
         const pip = document.createElement('span');
         pip.style.cssText = 'width:13px;height:13px;border-radius:50%;' +
@@ -1383,21 +1437,10 @@ function buildThemePicker() {
         slot.appendChild(pip);
       } else {
         slot.textContent = themeCost(price);
-        slot.style.cssText += ';font-weight:700;color:var(--gold);' +
+        slot.style.cssText += ';font-weight:700;color:var(--gold);font-size:18px;' +
           'font-variant-numeric:tabular-nums';
       }
       b.appendChild(slot);
-
-      // A name is not a look. Every option carries a sample of the thing it
-      // sells: a palette shows its colours, a symbol set shows three of its
-      // symbols, drawn by the same code the board uses rather than by a
-      // picture of them that could drift.
-      b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
-      const nm = document.createElement('span');
-      nm.textContent = table[id].name;
-      nm.style.cssText = 'flex:1 1 auto;min-width:0';
-      if (on) nm.style.cssText += ';font-weight:700';
-      b.appendChild(nm);
 
       if (have) {
         if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18)';
@@ -1428,11 +1471,29 @@ function buildThemePicker() {
     const n = document.getElementById('themeMsg');
     if (n) n.textContent = msg;
   };
-  wrap.appendChild(row('Palette', PALETTES, 'palette'));
-  wrap.appendChild(row('Symbols', SYMBOLSETS, 'symbols'));
+  // The two columns are ORDERED so a matched pair sits on the same row. The
+  // shop's own advice is that a palette and a set of the same name were made
+  // for each other, and in key order they landed on different rows --
+  // Hanafuda's palette beside The Reading's symbols -- which quietly argued
+  // the opposite. The sets lead and the palettes follow them by name; any
+  // palette with no set of its name goes last, so nothing can fall out of
+  // the list if that ever stops being true.
+  wrap.appendChild(activeLookCard());
+  const setOrder = Object.keys(SYMBOLSETS);
+  const palOrder = [];
+  for (const k of setOrder) {
+    const match = Object.keys(PALETTES).find(q => PALETTES[q].name === SYMBOLSETS[k].name);
+    if (match && palOrder.indexOf(match) < 0) palOrder.push(match);
+  }
+  for (const q of Object.keys(PALETTES)) if (palOrder.indexOf(q) < 0) palOrder.push(q);
+  const cols = document.createElement('div');
+  cols.style.cssText = 'display:flex;gap:9px;align-items:flex-start';
+  cols.appendChild(col('Palette', PALETTES, 'palette', palOrder));
+  cols.appendChild(col('Symbols', SYMBOLSETS, 'symbols', setOrder));
+  wrap.appendChild(cols);
   const note = document.createElement('p');
-  note.textContent = 'A palette and a symbol set with the same name were made for each other, ' +
-    'but nothing stops you mixing any two. Nothing here changes how a single game plays — ' +
+  note.textContent = 'Each row is a pair made for each other, but nothing stops you ' +
+    'mixing any palette with any set. Nothing here changes how a single game plays — ' +
     'it only changes what it looks like, on every cabinet at once.';
   note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
   wrap.appendChild(note);

@@ -1640,9 +1640,27 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // one option a row: a wrapping flex paired up the short names and left the
   // rest alone, which read as a mistake because it was one
   t('one option a row, not a wrap     ', /flex-wrap:wrap;margin:6px 0/.test(art), false);
-  t('the price sits in a fixed column ', /flex:none;width:76px/.test(art), true);
+  // The price used to sit in a fixed 76px column on the left. The cells
+  // stack now, because a column is ~175px on a phone and a price, a sample
+  // and a name do not fit across that -- but the invariant is the same one:
+  // the slot is always there, so owned and unowned cells are the same height
+  // and the column does not jag as things are bought.
+  t('the price slot is always there   ', /min-height:20px/.test(art), true);
   t('...and is gone once it is owned  ', /if \(have\) \{\s*const pip/.test(art), true);
   t('a pip marks what is worn         ', /on \? 'background:var\(--gold\)/.test(art), true);
+  // The shop's advice is that a palette and a set of the same name were made
+  // for each other. In key order they landed on different rows, which argued
+  // the opposite; the columns are ordered so a pair shares a row.
+  t('the two lists sit side by side   ',
+    /cols\.style\.cssText = 'display:flex/.test(art), true);
+  t('and a matched pair shares a row  ',
+    /PALETTES\[q\]\.name === SYMBOLSETS\[k\]\.name/.test(art), true);
+  t('nothing drops out if one is odd  ',
+    /if \(palOrder\.indexOf\(q\) < 0\) palOrder\.push\(q\)/.test(art), true);
+  // what you are wearing, at the top, so an option has something to be
+  // compared against
+  t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
+  t('...and does not say X on X       ', /the matched pair/.test(art), true);
   // every price goes through one function, so what a look costs in is a
   // single edit rather than a hunt through strings
   t('prices are written in one place  ', /const themeCost = n =>/.test(art), true);
