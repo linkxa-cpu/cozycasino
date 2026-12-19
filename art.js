@@ -116,6 +116,13 @@ const PALETTES = {
   // and it has to stay legible here as much as anywhere, because any palette
   // can be worn with any set.
   cardroom: { name: 'Card Room',      felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' },
+  // Hanafuda is played on black lacquer, and the cards' own ground is that
+  // same black behind vermilion and gold. So the ROOM takes the vermilion and
+  // the TABLE takes the lacquer, which is the reverse of every other palette
+  // here and the reason this one does not read as Card Room in another key.
+  // The table stays off true black on purpose: any palette can be worn with
+  // any set, and black would swallow the spade and the pentacle.
+  lacquer:  { name: 'Hanafuda',       felt: '#431318', felt2: '#230a0c', table: '#241a1b', table2: '#130d0e', gold: '#e8b84a', ink: '#faf2e4', dim: '#c09a8e' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -187,7 +194,20 @@ const SYMBOLSETS = {
   // closest (acorn against leaf), and both variants tried were worse.
   german:  { name: 'Acorns & Bells', paint: {},
              dice: { face: '#f0e7d0', pip: '#3b2a10', rim: 'rgba(0,0,0,.42)',  held: '#e0c98a', heldPip: '#2e1f06', heldRim: '#b3843f' },
-             names: ['Leaves', 'Acorns', 'Roses', 'Hearts', 'Bells', 'Shields'] }
+             names: ['Leaves', 'Acorns', 'Roses', 'Hearts', 'Bells', 'Shields'] },
+  // The flower cards: a real deck family, like Acorns & Bells, so the six go
+  // together without the coherence having to be invented. Six of the twelve
+  // months, chosen for silhouette rather than fame.
+  //
+  // The CRANE, not the moon, although the moon card is the better known
+  // image: Dreamy Nights already owns a moon and a crescent, and a player
+  // collecting sets would meet the same picture twice. Nothing else in the
+  // game is a bird. Cherry is in and plum is out for the same reason in
+  // miniature -- at 44px a five-petal plum and a five-petal cherry are one
+  // symbol drawn twice, so the set keeps the one with notched petals.
+  hanafuda:{ name: 'Hanafuda',       paint: {},
+             dice: { face: '#f7efdc', pip: '#8c1a16', rim: 'rgba(0,0,0,.5)',   held: '#e8b84a', heldPip: '#2a1008', heldRim: '#f7d78a' },
+             names: ['Pine', 'Cherry', 'Wisteria', 'Iris', 'Maple', 'Crane'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1079,9 +1099,11 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 // game ships wearing, so it costs nothing.
 const THEME_PRICE = {
   palette: { classic: 0, midnight: CFG.LOOK_PRICE, sunset: CFG.LOOK_PRICE, cardroom: CFG.LOOK_PRICE,
-             candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE },
+             candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE,
+             lacquer: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
-             tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE }
+             tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
+             hanafuda: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'full',
@@ -1852,6 +1874,229 @@ GP[5] = (g, u) => {                      // shields -- the Swiss Schilten
 };
 
 
+
+/* ---------- Hanafuda: the flower cards ----------
+   Six of the twelve months. Hanafuda art is flat, graphic and high-contrast
+   by tradition -- the cards are block-printed -- so these carry less of the
+   soft gradient work the rest of the game uses and lean on shape and a dark
+   outline, which is also what survives 44 pixels best.
+
+   Wisteria and iris are both purple in a real deck. They are kept apart by
+   silhouette rather than hue, which is the project's rule anyway: one hangs
+   and one stands. The hue difference is reinforcement, not the signal. */
+const HP = SYMBOLSETS.hanafuda.paint;
+
+HP[0] = (g, u) => {                      // pine -- January
+  g.fillStyle = '#8a5f2c'; g.strokeStyle = '#3a2410'; g.lineWidth = u * .024;
+  g.beginPath();                         // the trunk, seen between the tiers
+  g.moveTo(-u * .055, u * .44); g.lineTo(-u * .035, -u * .10);
+  g.lineTo(u * .035, -u * .10); g.lineTo(u * .055, u * .44);
+  g.closePath(); g.fill(); g.stroke();
+  // Lightened from #4e9d5c/#1b5c33, which measured 3.00:1 on Desert Sunset
+  // with ZERO pixels clearing 3:1 -- a dark green pine on a dark table is
+  // the spade problem in another colour. A real hanafuda pine is darker
+  // than this, but a symbol nobody can find is not worth being right about.
+  const gr = g.createLinearGradient(0, -u * .46, 0, u * .34);
+  gr.addColorStop(0, '#9ce89f'); gr.addColorStop(1, '#3c9b57');
+  g.fillStyle = gr; g.strokeStyle = '#134a26'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  // Three tiers, each a fan of angular tufts rather than a smooth triangle:
+  // a smooth triangle is a fir, and the whole point of the hanafuda pine is
+  // that it is drawn in clumps.
+  for (const [cy, w, h] of [[-.30, .25, .20], [-.08, .33, .22], [.16, .40, .24]]) {
+    g.beginPath();
+    g.moveTo(-u * w, u * cy + u * h * .5);
+    for (let k = 0; k <= 6; k++) {       // the zigzag along the top
+      const t = k / 6, x = -w + 2 * w * t;
+      g.lineTo(u * x, u * cy + u * h * (k % 2 ? .06 : -.5));
+    }
+    g.lineTo(u * w, u * cy + u * h * .5);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.lineJoin = 'miter';
+};
+
+HP[1] = (g, u) => {                      // cherry blossom -- March
+  const gr = g.createRadialGradient(0, -u * .05, u * .04, 0, 0, u * .42);
+  gr.addColorStop(0, '#ffe3ee'); gr.addColorStop(1, '#f07aa8');
+  g.fillStyle = gr; g.strokeStyle = '#9c2a55'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  for (let k = 0; k < 5; k++) {          // five petals, notched at the tip
+    const t = -Math.PI / 2 + k * Math.PI * 2 / 5;
+    const c = Math.cos(t), sn = Math.sin(t), px = -sn, py = c;   // along, across
+    const at = (a, b) => [u * (c * a + px * b), u * (sn * a + py * b)];
+    g.beginPath();
+    let p = at(.10, 0); g.moveTo(p[0], p[1]);
+    p = at(.30, .20); const q = at(.44, .09);
+    g.quadraticCurveTo(p[0], p[1], q[0], q[1]);
+    p = at(.38, 0);                      // THE NOTCH -- what makes it cherry
+    g.lineTo(p[0], p[1]);
+    p = at(.44, -.09); g.lineTo(p[0], p[1]);
+    p = at(.30, -.20); const r = at(.10, 0);
+    g.quadraticCurveTo(p[0], p[1], r[0], r[1]);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.fillStyle = '#e8b84a'; g.strokeStyle = '#8a5a10'; g.lineWidth = u * .018;
+  g.beginPath(); g.arc(0, 0, u * .085, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = '#c4901c'; g.lineWidth = u * .020; g.lineCap = 'round';
+  for (let k = 0; k < 6; k++) {          // stamens
+    const t = k * Math.PI / 3;
+    g.beginPath(); g.moveTo(0, 0);
+    g.lineTo(Math.cos(t) * u * .14, Math.sin(t) * u * .14); g.stroke();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+HP[2] = (g, u) => {                      // wisteria -- April, and it HANGS
+  // Round beads in a fat bunch came out as GRAPES, which Fruit Machine
+  // already owns. A wisteria raceme is narrower, longer and looser, and its
+  // florets are pea flowers -- a broad upper petal with a small keel under
+  // it -- not spheres. Drawn as little fans, with gaps left between them.
+  // Shifted right and widened: the vine ran out to -.42u while the cascade
+  // hung at centre, which put the ink 9.3% of the square to the left, and
+  // the raceme measured the narrowest thing in the set at 63.5%.
+  g.save(); g.translate(u * .055, 0);
+  g.strokeStyle = '#3f6b2c'; g.lineWidth = u * .030; g.lineCap = 'round';
+  g.beginPath();                         // the vine it falls from
+  g.moveTo(-u * .44, -u * .40);
+  g.quadraticCurveTo(-u * .12, -u * .46, u * .06, -u * .36); g.stroke();
+  g.fillStyle = '#3f6b2c'; g.strokeStyle = '#1e3d14'; g.lineWidth = u * .020;
+  for (const [lx, ly, r] of [[-.31, -.31, -.55], [-.13, -.37, .25]]) {
+    g.save(); g.translate(u * lx, u * ly); g.rotate(r);
+    g.beginPath(); g.ellipse(0, 0, u * .105, u * .05, 0, 0, 7); g.fill(); g.stroke();
+    g.restore();
+  }
+  g.strokeStyle = '#4a1f7a'; g.lineWidth = u * .018;
+  const floret = (x, y, w, up) => {      // a pea flower, not a bead
+    const gr = g.createLinearGradient(u * x, u * (y - w), u * x, u * (y + w));
+    gr.addColorStop(0, up ? '#e4caf7' : '#c79ced'); gr.addColorStop(1, up ? '#9a62d4' : '#6b3aa8');
+    g.fillStyle = gr;
+    g.beginPath();                       // the broad upper petal
+    g.moveTo(u * (x - w), u * y);
+    g.quadraticCurveTo(u * x, u * (y - w * 1.5), u * (x + w), u * y);
+    g.quadraticCurveTo(u * x, u * (y + w * .35), u * (x - w), u * y);
+    g.closePath(); g.fill(); g.stroke();
+    g.beginPath();                       // the keel beneath it
+    g.moveTo(u * (x - w * .55), u * (y + w * .18));
+    g.quadraticCurveTo(u * x, u * (y + w * 1.15), u * (x + w * .55), u * (y + w * .18));
+    g.closePath(); g.fill(); g.stroke();
+  };
+  // Narrow and tapering, and staggered rather than gridded, so it hangs
+  // rather than bunching. Open at the top, still in bud at the tip, which
+  // is the order a real raceme opens in.
+  const rows = [[-.25, [-.160, .125], .118], [-.12, [-.140, .150], .110],
+                [-.00, [-.115, .105], .098], [.11, [-.085, .085], .085],
+                [.21, [-.050], .072], [.29, [.035], .062], [.37, [-.012], .048]];
+  for (const [y, xs, w] of rows) for (const x of xs) floret(x, y, w, y < 0);
+  g.lineCap = 'butt';
+  g.restore();
+};
+
+HP[3] = (g, u) => {                      // iris -- May, and it STANDS
+  const lf = g.createLinearGradient(0, u * .44, 0, -u * .46);
+  lf.addColorStop(0, '#2f6b35'); lf.addColorStop(1, '#58a85a');
+  g.fillStyle = lf; g.strokeStyle = '#16401c'; g.lineWidth = u * .022;
+  for (const [bx, tx] of [[-.10, -.34], [.10, .34], [-.04, -.12]]) {
+    g.beginPath();                       // blade leaves, which say "iris"
+    g.moveTo(u * bx, u * .46);
+    g.quadraticCurveTo(u * (bx + tx) * .5, u * .05, u * tx, -u * .44);
+    g.quadraticCurveTo(u * (bx + tx) * .5 + u * .055, u * .08, u * bx + u * .055, u * .46);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const gr = g.createLinearGradient(0, -u * .34, 0, u * .22);
+  gr.addColorStop(0, '#8fb6f0'); gr.addColorStop(.5, '#4a63c8'); gr.addColorStop(1, '#2a2f8c');
+  g.fillStyle = gr; g.strokeStyle = '#191b5c'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  for (const sx of [-1, 1]) {            // the falls, hanging outward
+    g.beginPath();
+    g.moveTo(sx * u * .03, -u * .10);
+    g.bezierCurveTo(sx * u * .30, -u * .10, sx * u * .34, u * .14, sx * u * .20, u * .25);
+    g.bezierCurveTo(sx * u * .12, u * .31, sx * u * .03, u * .18, sx * u * .03, u * .04);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.beginPath();                         // the standards, upright
+  g.moveTo(0, u * .02);
+  g.bezierCurveTo(-u * .20, -u * .06, -u * .18, -u * .34, 0, -u * .38);
+  g.bezierCurveTo(u * .18, -u * .34, u * .20, -u * .06, 0, u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f0d060';
+  g.beginPath(); g.ellipse(0, -u * .03, u * .045, u * .085, 0, 0, 7); g.fill();
+  g.lineJoin = 'miter';
+};
+
+HP[4] = (g, u) => {                      // maple -- October
+  // Five lobes and a STEM. Seventeen points of even length came out an
+  // eight-pointed star: what stops a maple reading as a star is that the
+  // lobes differ in length, the notches cut deep between them rather than
+  // all round, and a leaf hangs off something.
+  g.strokeStyle = '#6a3a10'; g.lineWidth = u * .030; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, u * .22); g.lineTo(-u * .05, u * .46); g.stroke();
+  const gr = g.createLinearGradient(0, -u * .44, 0, u * .28);
+  gr.addColorStop(0, '#ff9a3c'); gr.addColorStop(.5, '#e8441f'); gr.addColorStop(1, '#a81a12');
+  g.fillStyle = gr; g.strokeStyle = '#6a0f08'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  // lobe tips, longest at the top, shortest at the base; the pairs between
+  // them are the notches the lobes are cut to
+  const tip = [[0, -.46], [.33, -.26], [.44, .07], [.24, .28], [-.24, .28], [-.44, .07], [-.33, -.26]];
+  const notch = [[.10, -.16], [.21, .00], [.17, .14], [0, .18], [-.17, .14], [-.21, .00], [-.10, -.16]];
+  g.beginPath();
+  g.moveTo(u * tip[0][0], u * tip[0][1]);
+  for (let k = 0; k < tip.length; k++) {
+    const nx = notch[k], nt = tip[(k + 1) % tip.length];
+    g.quadraticCurveTo(u * (tip[k][0] + nx[0]) * .5, u * (tip[k][1] + nx[1]) * .5, u * nx[0], u * nx[1]);
+    g.quadraticCurveTo(u * (nx[0] + nt[0]) * .5, u * (nx[1] + nt[1]) * .5, u * nt[0], u * nt[1]);
+  }
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(106,15,8,.5)'; g.lineWidth = u * .018;
+  for (const [x, y] of tip) {            // ribs, one to each lobe
+    g.beginPath(); g.moveTo(0, u * .20); g.lineTo(u * x * .78, u * y * .78); g.stroke();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+HP[5] = (g, u) => {                      // the crane -- January's bright card
+  // Drawn as separate parts rather than one outline. Traced in a single
+  // line the neck fused into the body and it came out a sock: what makes a
+  // crane is that the neck is THIN and the body is round, and the join has
+  // to be visible for the eye to read two things.
+  g.lineJoin = 'round';
+  g.strokeStyle = '#2a2a28'; g.lineWidth = u * .026; g.lineCap = 'round';
+  g.beginPath();                         // legs, trailing behind as it stands
+  g.moveTo(-u * .02, u * .22); g.lineTo(u * .02, u * .44);
+  g.moveTo(u * .12, u * .22); g.lineTo(u * .17, u * .44); g.stroke();
+  const wh = g.createLinearGradient(-u * .25, -u * .10, u * .20, u * .30);
+  wh.addColorStop(0, '#ffffff'); wh.addColorStop(1, '#cfc6bb'.replace('f', 'd'));
+  g.fillStyle = '#f4f0e6'; g.strokeStyle = '#2a2a28'; g.lineWidth = u * .026;
+  g.beginPath();                         // the body
+  g.ellipse(u * .02, u * .12, u * .30, u * .20, -.18, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#24241f';
+  g.beginPath();                         // the black bustle at the tail
+  g.moveTo(-u * .44, u * .24);
+  g.bezierCurveTo(-u * .34, u * .02, -u * .20, -u * .02, -u * .12, u * .02);
+  g.bezierCurveTo(-u * .16, u * .18, -u * .26, u * .28, -u * .44, u * .24);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f4f0e6';
+  g.beginPath();                         // the neck: thin, and an S
+  g.moveTo(u * .08, -u * .02);
+  g.bezierCurveTo(u * .26, -u * .06, u * .30, -u * .22, u * .22, -u * .32);
+  g.lineTo(u * .33, -u * .37);
+  g.bezierCurveTo(u * .42, -u * .22, u * .36, u * .02, u * .18, u * .08);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // the head
+  g.ellipse(u * .285, -u * .385, u * .095, u * .072, -.35, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#e8b84a';
+  g.beginPath();                         // the beak
+  g.moveTo(u * .35, -u * .42); g.lineTo(u * .49, -u * .455);
+  g.lineTo(u * .35, -u * .355); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#d4261c';
+  g.beginPath();                         // the crown, the crane's one mark
+  g.ellipse(u * .245, -u * .435, u * .062, u * .038, -.42, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#2a2a28';
+  g.beginPath(); g.arc(u * .315, -u * .375, u * .026, 0, 7); g.fill();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -2127,7 +2372,13 @@ const SPECIALMAT = {
              plate: '#20240f', plateRim: 'rgba(199,163,90,.7)',
              stripe: '#f0ead2', stripeInk: '#2a2a10',
              disc: ['#fbf2cd', '#c79a2e'], discRim: 'rgba(255,245,205,.7)', numeral: '#9c1f22',
-             bomb: ['#62604a', '#2b2a1c', '#111108'], collar: '#3e3c2a', fuse: '#c7a35a' }
+             bomb: ['#62604a', '#2b2a1c', '#111108'], collar: '#3e3c2a', fuse: '#c7a35a' },
+  // black lacquer and gold leaf, with the cards' vermilion for the numeral
+  hanafuda:{ font: 'ui-serif,Georgia,\"Times New Roman\",serif',
+             plate: '#191113', plateRim: 'rgba(232,184,74,.75)',
+             stripe: '#f7efdc', stripeInk: '#241416',
+             disc: ['#fdf3d4', '#d9a42a'], discRim: 'rgba(255,243,210,.75)', numeral: '#b81f1a',
+             bomb: ['#5c5450', '#272022', '#0f0b0c'], collar: '#3b3234', fuse: '#d9a42a' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 
