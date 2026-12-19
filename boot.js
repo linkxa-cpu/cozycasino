@@ -97,6 +97,9 @@ function wireFloor() {
   }));
   document.getElementById('rouspin').addEventListener('click', rouSpinStart);
 
+  document.getElementById('pseat').addEventListener('click', pcabSit);
+  document.getElementById('pdrop').addEventListener('click', pcabDrop);
+  document.getElementById('pleave').addEventListener('click', () => { pcabLeave(); showScreen('floor'); });
   document.getElementById('diceroll').addEventListener('click', diceRoll);
   document.getElementById('dicenew').addEventListener('click', diceNew);
   // The stake rows are BUILT from the config rather than written into the

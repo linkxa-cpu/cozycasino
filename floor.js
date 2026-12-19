@@ -276,7 +276,8 @@ function buildShop() {
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
-                  blackjack: 'bjScreen', looks: 'looksScreen', upgrades: 'upgradesScreen' };
+                  blackjack: 'bjScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
+                  pusher: 'pusherScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
   screenNow = n;
@@ -291,6 +292,16 @@ function showScreen(n) {
   if (n === 'bingo'){ houseStake(CFG.BINGO_BUYIN); bingoBuildPaytable(); bingoBuildDraw(); bingoRender(); bingoSyncCtl(); }
   if (n === 'blackjack'){ bjBuild(); }
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
+  // The pusher's entry is its stake, so the house tops up to THAT, not to a
+  // drop -- walking in with $100 and being unable to sit down is the failure
+  // houseStake exists to prevent.
+  // Top up to the entry AND a handful of drops. Staking exactly the entry let
+  // the player sit down into an empty wallet and then be unable to drop
+  // anything, which is precisely the stranded state houseStake exists to stop.
+  if (n === 'pusher') { houseStake(CFG.PUSHER_ENTRY + 20 * CFG.PUSHER_DROP);
+                        pcabBuildPanel(); pcabSync(); pcabStart(); }
+  // leaving the cabinet ends the visit: the bed does not persist, by design
+  if (n !== 'pusher' && typeof pcabSeated === 'function' && pcabSeated()) pcabLeave();
   if (n === 'looks')  { buildThemePicker(); }
   if (n === 'upgrades') { buildShop(); }
   if (n === 'scratch'){ houseStake(CFG.SCRATCH[scType].price); scBuildPanel(); scRender();

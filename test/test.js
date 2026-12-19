@@ -3,7 +3,8 @@
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js','bjstrategy.js','blackjack.js','boot.js'];
+               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
+               'pusher.js','pushercab.js','bjstrategy.js','blackjack.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -1419,8 +1420,8 @@ console.log('\n-- the floor --');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
   t('the subtitle counts them right',
-    new RegExp('>Eight cabinets, one wallet').test(html), true);
-  t('and so does the page description', /floor of eight cabinets/.test(html), true);
+    new RegExp('>Nine cabinets, one wallet').test(html), true);
+  t('and so does the page description', /floor of nine cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1784,7 +1785,7 @@ console.log('\n-- whole lines, and the published return being true --');
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
   const cabs = (grid.match(/data-go=/g) || []).length;
-  t('cabinets on the floor           ', cabs, 8);
+  t('cabinets on the floor           ', cabs, 9);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);

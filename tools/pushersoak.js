@@ -98,9 +98,21 @@ for (const L of [5, 10, 20, 40, 80, 160, 320]) {
   const row = fees.map(f => (100 * banked / (f + L)).toFixed(1).padStart(8) + '%').join('');
   console.log('    ' + String(L).padStart(5) + row);
 }
+// The real exploit value is NOT the intercept of the long-run line: that
+// understates it badly. Sit down, drop nothing, and let the pushers work the
+// whole tray over a minute with nothing replacing it -- measured directly.
+let harvest = 0;
+for (let k = 0; k < 80; k++) {
+  const h = P.pusherMake(40000 + k);
+  P.pusherRun(h, 60);
+  harvest += h.banked;
+}
+harvest /= 80;
+console.log(`\n  sit down, drop nothing, wait a minute: ${harvest.toFixed(1)} coins come off the tray`);
+console.log('  (the entry must exceed THIS, not the fitted intercept, or the visit farms itself)');
 console.log('\n  sit-down-and-leave (seed harvested, no drops) nets:');
 for (const f of fees) {
-  const net = seedWorth - f;
+  const net = harvest - f;
   console.log(`    fee ${String(f).padStart(2)} coins: ${net >= 0 ? '+' : ''}${net.toFixed(1)} coins`
             + (net >= 0 ? '   <-- still free money, raise the fee' : '   priced out'));
 }

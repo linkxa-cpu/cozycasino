@@ -98,9 +98,9 @@ const PUSHERCFG = {
   // --- the tray a visit starts with. A pusher with an empty tray pays nothing
   // for the first several drops because there is no mass to shove; a real one
   // is always already loaded. Seeding is what makes the entry fee necessary.
-  SEED_TG: 14,
-  SEED_G1: 14,
-  SEED_G2: 14,
+  SEED_TG: 8,
+  SEED_G1: 8,
+  SEED_G2: 8,
 };
 PUSHERCFG.TOTAL_H = PUSHERCFG.FIELD_H + PUSHERCFG.RAMP_H;
 PUSHERCFG.LEDGE_Y = PUSHERCFG.FIELD_H - PUSHERCFG.LEDGE_OFF;
@@ -212,10 +212,18 @@ function pusherMake(seed) {
     _buckets: null,
     _touched: [],
   };
+  // Seed ON THE DECK, not across the cabinet. This scattered over the full
+  // width at first, which put half the tray in mid-air above the gutters: 22
+  // of 42 coins fell straight through before the player had done anything,
+  // and the tray looked half empty at a glance. The soak measured that
+  // faithfully -- it was consistent, just wrong -- so every figure taken
+  // before this was re-measured after it.
   const band = (n, yLo, yHi, stage) => {
     for (let i = 0; i < n; i++) {
-      const x = C.WALL + C.COIN_R + rnd() * (C.FIELD_W - 2 * (C.WALL + C.COIN_R));
-      s.coins.push(pusherCoin(x, yLo + rnd() * (yHi - yLo), stage, rnd));
+      const y = yLo + rnd() * (yHi - yLo);
+      const hw = Math.max(C.COIN_R, deckHalfWidthAt(y) - C.COIN_R);
+      const x = C.FIELD_W / 2 + (rnd() * 2 - 1) * hw;
+      s.coins.push(pusherCoin(x, y, stage, rnd));
     }
   };
   band(C.SEED_TG, 40, 120, 'TG');

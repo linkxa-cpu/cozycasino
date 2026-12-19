@@ -156,6 +156,35 @@ const CFG = {
   /* --- Bingo --- */
   BINGO_CARDS_MAX: 3,        // cards one draw may be played against
   BINGO_BUYIN: 100,
+
+  /* ---- the coin pusher ----
+     The only cabinet whose return is MEASURED rather than computed. There is
+     no paytable here: coins go over a ledge or off the side, and which of
+     those happens comes out of geometry and friction. tools/pushersoak.js
+     runs the real physics headless and reads the result, and every figure
+     below comes from it at n >= 100 visits.
+
+     Two numbers get published, not one blended one. A per-visit return would
+     need an assumed visit length, and visits vary enormously -- the same entry
+     spread over four drops and over two hundred give wildly different answers
+     from identical physics. The slot publishes per spin, the scratch card per
+     card; "per visit" is not a real unit. So: the entry is a stated cost, and
+     the return is per drop. */
+  // $600 is measured, not chosen. The loaded tray empties itself over about a
+  // minute whether or not you drop anything, and what comes off it is 20.8
+  // coins. Price the entry below that and the cabinet farms itself: sit down,
+  // touch nothing, collect, leave, repeat. The entry has to clear the tray's
+  // own worth, and the tray and the entry are therefore ONE decision -- a
+  // loaded tray is the thing the entry buys.
+  PUSHER_ENTRY: 600,         // sit down; the tray is loaded for you
+  PUSHER_DROP: 25,           // one coin in
+  PUSHER_PAY: 25,            // one coin over the ledge, out
+  PUSHER_RETURN: 92.1,       // measured, per drop, at the long end of the curve
+  PUSHER_SEEDWORTH: 20.8,    // coins the loaded tray gives up on its own, over ~60s
+  // What a whole visit returns once the entry is counted in -- the honest
+  // shape of it, which is that a SHORT visit is poor value because the entry
+  // is spread over fewer drops. Measured, same soak. [drops, percent]
+  PUSHER_VISIT: [[5, 37.6], [10, 45.6], [20, 55.2], [40, 64.4], [80, 75.6], [160, 83.0], [320, 86.9]],
   BINGO_BALLS: 40,
   BINGO_BALL_MS: 1100,
   BINGO_AUTO: true,           // the auto-daub option is offered at all
