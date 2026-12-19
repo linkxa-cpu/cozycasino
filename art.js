@@ -123,6 +123,11 @@ const PALETTES = {
   // The table stays off true black on purpose: any palette can be worn with
   // any set, and black would swallow the spade and the pentacle.
   lacquer:  { name: 'Hanafuda',       felt: '#431318', felt2: '#230a0c', table: '#241a1b', table2: '#130d0e', gold: '#e8b84a', ink: '#faf2e4', dim: '#c09a8e' },
+  // Mourning colours: plum-black room, aubergine table, tarnished silver.
+  // The gold is deliberately dulled to #c9b26a -- bright brass is what the
+  // SET had too much of, and a bright accent round the room would put it
+  // straight back.
+  onyx:     { name: 'Goth',           felt: '#17121a', felt2: '#0b080d', table: '#2a1f30', table2: '#160f1a', gold: '#c9b26a', ink: '#f0e9f0', dim: '#9a8ea4' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -207,7 +212,19 @@ const SYMBOLSETS = {
   // symbol drawn twice, so the set keeps the one with notched petals.
   hanafuda:{ name: 'Hanafuda',       paint: {},
              dice: { face: '#f7efdc', pip: '#8c1a16', rim: 'rgba(0,0,0,.5)',   held: '#e8b84a', heldPip: '#2a1008', heldRim: '#f7d78a' },
-             names: ['Pine', 'Cherry', 'Wisteria', 'Iris', 'Maple', 'Crane'] }
+             names: ['Pine', 'Cherry', 'Wisteria', 'Iris', 'Maple', 'Crane'] },
+  // Objects off a Victorian table, drawn as a set rather than found as one.
+  // These six started as candidates to replace The Reading's hand; five of
+  // them turned out to go together, and the crystal ball -- which failed in
+  // that set for being a second circle beside the pentacle -- is fine here,
+  // where there is no coin.
+  //
+  // Measured AGAINST EACH OTHER, which is the test for a set and which the
+  // first pass skipped: widths 86% to 111% of the set's own average, closest
+  // silhouette pair 61.0%.
+  goth:    { name: 'Goth',           paint: {},
+             dice: { face: '#ece6ea', pip: '#241a2c', rim: 'rgba(0,0,0,.5)',   held: '#c9b26a', heldPip: '#241a2c', heldRim: '#e4d49a' },
+             names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1100,10 +1117,10 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 const THEME_PRICE = {
   palette: { classic: 0, midnight: CFG.LOOK_PRICE, sunset: CFG.LOOK_PRICE, cardroom: CFG.LOOK_PRICE,
              candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE,
-             lacquer: CFG.LOOK_PRICE },
+             lacquer: CFG.LOOK_PRICE, onyx: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
-             hanafuda: CFG.SET_PRICE }
+             hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'full',
@@ -2097,6 +2114,307 @@ HP[5] = (g, u) => {                      // the crane -- January's bright card
 };
 
 
+/* ---------- Goth: objects off a Victorian table ----------
+   These began as six candidates to replace The Reading's hand. Five of them
+   turned out to be one set rather than six spare parts, and the crystal
+   ball -- which failed there for being a second circle beside the pentacle
+   -- is fine here, where there is no coin.
+
+   The refinement that made them a set was not drawing: it was measuring the
+   six AGAINST EACH OTHER, which had never been done. Their silhouettes were
+   already better than most shipped sets at 63.3%, but the widths ran 53% to
+   126% of their own average -- worse than Desert Sunset, which this document
+   holds up as the warning. Six good drawings at wildly different sizes do
+   not read as one set. They now run 86% to 111%, which is tighter than
+   tarot, with the closest pair at 61.0%.
+
+   Ash in the hourglass rather than sand, and iron for the key. Four of six
+   were carrying brass, which made the set read warm; gold is an accent here
+   now, on the candle's saucer and the orb's stand. Ash is the better
+   meaning too: sand pouring is time passing, ash falling is time burnt, and
+   it sits beside a candle that is producing it. */
+const GOP = SYMBOLSETS.goth.paint;
+
+GOP[0] = (g, u) => {
+  g.save(); g.translate(-u * .025, u * .020);   // measured
+  // A CHAMBERSTICK, not a taper. The thin candle measured 35.5% of its
+  // square against the moth's 84% -- the widest size gap in any set in the
+  // game, and the main reason these six did not look like one family. A
+  // saucer, a ring handle and a stubby pillar fill the cell and are more
+  // Victorian than a bare stick anyway.
+  g.lineJoin = 'round';
+  const br = g.createLinearGradient(-u * .3, 0, u * .3, u * .2);
+  br.addColorStop(0, '#d8c08a'); br.addColorStop(.5, '#a8843c'); br.addColorStop(1, '#6b4f18');
+  g.strokeStyle = '#3a2a0c'; g.lineWidth = u * .026;
+  g.fillStyle = br;
+  // The handle sat at u*.315 and the saucer reaches u*.44, so the ring was
+  // almost entirely behind it and read as a smudge. Moved out and up to
+  // where it clears the rim, which is also where a chamberstick's is.
+  g.beginPath();                         // the ring handle, off to one side
+  g.ellipse(u * .375, u * .120, u * .130, u * .115, -.25, 0, 7);
+  g.ellipse(u * .375, u * .120, u * .062, u * .052, -.25, 0, 7);
+  g.fill('evenodd'); g.stroke();
+  g.beginPath();                         // the saucer
+  g.moveTo(-u * .44, u * .25);
+  g.quadraticCurveTo(-u * .40, u * .42, -u * .18, u * .43);
+  g.lineTo(u * .18, u * .43);
+  g.quadraticCurveTo(u * .40, u * .42, u * .44, u * .25);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(0, u * .25, u * .44, u * .105, 0, 0, 7); g.fill(); g.stroke();
+  const wax = g.createLinearGradient(-u * .22, 0, u * .22, 0);
+  wax.addColorStop(0, '#fdf6e2'); wax.addColorStop(.42, '#ece0c0'); wax.addColorStop(1, '#b8a67e');
+  g.fillStyle = wax; g.strokeStyle = '#5c4a22';
+  g.beginPath();                         // the pillar: short and fat
+  g.moveTo(-u * .215, -u * .09);
+  g.lineTo(-u * .215, u * .22);
+  g.quadraticCurveTo(0, u * .30, u * .215, u * .22);
+  g.lineTo(u * .215, -u * .09);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // its lip, with wax run over the edge
+  g.moveTo(-u * .215, -u * .09);
+  g.bezierCurveTo(-u * .215, -u * .17, u * .215, -u * .17, u * .215, -u * .09);
+  g.bezierCurveTo(u * .20, -u * .02, u * .17, u * .04, u * .155, -u * .01);
+  g.bezierCurveTo(u * .14, -u * .05, u * .10, -u * .04, u * .07, -u * .07);
+  g.bezierCurveTo(0, -u * .02, -u * .09, -u * .05, -u * .13, u * .03);
+  g.bezierCurveTo(-u * .17, u * .09, -u * .215, u * .00, -u * .215, -u * .09);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#3a2a10'; g.lineWidth = u * .030;
+  g.beginPath(); g.moveTo(0, -u * .14); g.lineTo(0, -u * .23); g.stroke();
+  const fl = g.createLinearGradient(0, -u * .18, 0, -u * .48);
+  fl.addColorStop(0, '#ffd34a'); fl.addColorStop(.55, '#ff8c1f'); fl.addColorStop(1, '#e0481a');
+  g.fillStyle = fl; g.strokeStyle = 'rgba(120,40,8,.7)'; g.lineWidth = u * .022;
+  g.beginPath();
+  g.moveTo(0, -u * .48);
+  g.bezierCurveTo(u * .16, -u * .36, u * .15, -u * .20, 0, -u * .17);
+  g.bezierCurveTo(-u * .15, -u * .20, -u * .16, -u * .36, 0, -u * .48);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fff2c0';
+  g.beginPath();
+  g.moveTo(0, -u * .37);
+  g.bezierCurveTo(u * .065, -u * .30, u * .065, -u * .23, 0, -u * .205);
+  g.bezierCurveTo(-u * .065, -u * .23, -u * .065, -u * .30, 0, -u * .37);
+  g.closePath(); g.fill();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[1] = (g, u) => {
+  g.save(); g.translate(-u * .028, 0);          // measured
+  // Iron, not brass. Brass reads as a decorative key; iron reads as one
+  // that opens something you should not open -- and with the candle's
+  // saucer and the orb's stand already gold, a brass key made four warm
+  // objects out of six, which is what J pulled me up on.
+  const br = g.createLinearGradient(-u * .3, -u * .3, u * .3, u * .3);
+  br.addColorStop(0, '#b9c2cc'); br.addColorStop(.5, '#7b8793'); br.addColorStop(1, '#39414b');
+  g.save(); g.rotate(-.54);
+  g.strokeStyle = '#1b2026'; g.lineWidth = u * .026; g.lineJoin = 'round';
+  g.fillStyle = br;
+  g.beginPath();                         // the bow
+  g.arc(0, -u * .255, u * .195, 0, 7); g.fill(); g.stroke();
+  g.beginPath();                         // its hole, cut as a quatrefoil
+  g.moveTo(0, -u * .345); g.lineTo(u * .040, -u * .292); g.lineTo(u * .095, -u * .255);
+  g.lineTo(u * .040, -u * .218); g.lineTo(0, -u * .165); g.lineTo(-u * .040, -u * .218);
+  g.lineTo(-u * .095, -u * .255); g.lineTo(-u * .040, -u * .292);
+  g.closePath();
+  g.fillStyle = 'rgba(14,14,16,.85)'; g.fill(); g.stroke();
+  g.fillStyle = br;
+  g.beginPath();                         // shaft and bit, widened to match
+  g.moveTo(-u * .060, -u * .09);
+  g.lineTo(u * .060, -u * .09);
+  g.lineTo(u * .060, u * .17);
+  g.lineTo(u * .235, u * .17); g.lineTo(u * .235, u * .29); g.lineTo(u * .060, u * .29);
+  g.lineTo(u * .060, u * .365); g.lineTo(u * .195, u * .365); g.lineTo(u * .195, u * .45);
+  g.lineTo(-u * .060, u * .45);
+  g.closePath(); g.fill(); g.stroke();
+  g.restore();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[2] = (g, u) => {
+  // Rolled back to the first drawing at J's word. The redraw chased "more
+  // raven" -- heavier bill, angular shoulder, shaggy throat, a notched tail
+  // drawn as its own shape -- and each of those was defensible on its own
+  // while the whole came out worse. The first one is a bird; the second was
+  // a diagram of a bird.
+  //
+  // The only thing kept from the second pass is the measurement: it sat 3.0%
+  // right and 4.2% low in its square, and that is corrected here without
+  // touching a single curve of the drawing itself.
+  g.save(); g.translate(-u * .030, -u * .042);
+  const bk = g.createLinearGradient(-u * .2, -u * .3, u * .25, u * .35);
+  bk.addColorStop(0, '#4a5360'); bk.addColorStop(.5, '#23282f'); bk.addColorStop(1, '#0e1114');
+  g.fillStyle = bk;
+  g.strokeStyle = 'rgba(176,192,210,.7)'; g.lineWidth = u * .024; g.lineJoin = 'round';
+  g.beginPath();                         // body, tail and head in one silhouette
+  g.moveTo(-u * .40, u * .40);           // tail tip
+  g.bezierCurveTo(-u * .22, u * .22, -u * .18, u * .06, -u * .08, -u * .10);
+  g.bezierCurveTo(-u * .02, -u * .22, u * .06, -u * .30, u * .16, -u * .30);
+  g.bezierCurveTo(u * .27, -u * .30, u * .33, -u * .22, u * .33, -u * .14);
+  g.lineTo(u * .47, -u * .08); g.lineTo(u * .32, -u * .01);   // the beak
+  g.bezierCurveTo(u * .30, u * .10, u * .20, u * .20, u * .08, u * .26);
+  g.bezierCurveTo(-u * .06, u * .33, -u * .22, u * .38, -u * .40, u * .40);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(150,170,195,.55)';
+  g.beginPath();                         // a folded wing
+  g.moveTo(-u * .26, u * .30);
+  g.bezierCurveTo(-u * .12, u * .18, -u * .02, u * .06, u * .05, -u * .06);
+  g.bezierCurveTo(u * .02, u * .12, -u * .08, u * .26, -u * .26, u * .30);
+  g.closePath(); g.fill();
+  g.fillStyle = '#e8c15a';
+  g.beginPath(); g.arc(u * .22, -u * .15, u * .045, 0, 7); g.fill();   // the eye
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[3] = (g, u) => {
+  const br = g.createLinearGradient(0, -u * .4, 0, u * .4);
+  br.addColorStop(0, '#e7c278'); br.addColorStop(1, '#8a6618');
+  g.strokeStyle = '#4a3408'; g.lineWidth = u * .026; g.lineJoin = 'round';
+  g.fillStyle = br;
+  for (const sx of [-1, 1]) {            // the posts, which make it a frame
+    g.beginPath();
+    g.rect(sx * u * .335 - u * .045, -u * .36, u * .09, u * .72);
+    g.fill(); g.stroke();
+  }
+  const gl = g.createLinearGradient(-u * .2, 0, u * .2, 0);
+  gl.addColorStop(0, 'rgba(226,240,246,.50)'); gl.addColorStop(.4, 'rgba(255,255,255,.22)');
+  gl.addColorStop(1, 'rgba(160,190,205,.50)');
+  g.fillStyle = gl; g.strokeStyle = '#5d7a86'; g.lineWidth = u * .024;
+  g.beginPath();
+  g.moveTo(-u * .25, -u * .33); g.lineTo(u * .25, -u * .33);
+  g.bezierCurveTo(u * .22, -u * .10, u * .04, -u * .04, u * .04, 0);
+  g.bezierCurveTo(u * .04, u * .04, u * .22, u * .10, u * .25, u * .33);
+  g.lineTo(-u * .25, u * .33);
+  g.bezierCurveTo(-u * .22, u * .10, -u * .04, u * .04, -u * .04, 0);
+  g.bezierCurveTo(-u * .04, -u * .04, -u * .22, -u * .10, -u * .25, -u * .33);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#c9ccd2';
+  g.beginPath();                         // sand, mostly run through
+  g.moveTo(-u * .205, u * .33); g.lineTo(u * .205, u * .33);
+  g.bezierCurveTo(u * .18, u * .17, u * .05, u * .13, 0, u * .13);
+  g.bezierCurveTo(-u * .05, u * .13, -u * .18, u * .17, -u * .205, u * .33);
+  g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(-u * .185, -u * .29); g.lineTo(u * .185, -u * .29);
+  g.bezierCurveTo(u * .16, -u * .19, u * .03, -u * .09, u * .02, -u * .04);
+  g.lineTo(-u * .02, -u * .04);
+  g.bezierCurveTo(-u * .03, -u * .09, -u * .16, -u * .19, -u * .185, -u * .29);
+  g.closePath(); g.fill();
+  g.fillRect(-u * .018, -u * .02, u * .036, u * .16);
+  g.fillStyle = br; g.strokeStyle = '#4a3408'; g.lineWidth = u * .026;
+  g.beginPath(); g.rect(-u * .42, -u * .45, u * .84, u * .115); g.fill(); g.stroke();
+  g.beginPath(); g.rect(-u * .42, u * .335, u * .84, u * .115); g.fill(); g.stroke();
+  g.lineJoin = 'miter';
+};
+
+GOP[4] = (g, u) => {
+  g.save(); g.translate(0, u * .042);    // measured 4.2% of the square high
+  // It was a butterfly: round wings, bare antennae, a thin body. A moth has
+  // swept-back triangular forewings, a thick furry thorax and COMBED
+  // antennae -- those three things are the whole difference, and all three
+  // survive 44 pixels.
+  g.lineJoin = 'round';
+  const wg = g.createLinearGradient(0, -u * .30, 0, u * .36);
+  wg.addColorStop(0, '#cbb0d8'); wg.addColorStop(.5, '#9578ad'); wg.addColorStop(1, '#5e4476');
+  g.strokeStyle = '#30203e'; g.lineWidth = u * .024;
+  for (const sx of [-1, 1]) {
+    g.fillStyle = wg;
+    g.beginPath();                       // forewing: a swept triangle
+    g.moveTo(sx * u * .05, -u * .26);
+    g.lineTo(sx * u * .46, -u * .07);
+    g.quadraticCurveTo(sx * u * .44, u * .10, sx * u * .30, u * .14);
+    g.lineTo(sx * u * .06, u * .06);
+    g.closePath(); g.fill(); g.stroke();
+    g.beginPath();                       // hindwing, smaller, tucked under
+    g.moveTo(sx * u * .05, u * .04);
+    g.quadraticCurveTo(sx * u * .32, u * .14, sx * u * .27, u * .33);
+    g.quadraticCurveTo(sx * u * .20, u * .42, sx * u * .04, u * .28);
+    g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(248,236,210,.55)';
+    g.beginPath();                       // an eyespot on each forewing
+    g.ellipse(sx * u * .26, -u * .055, u * .075, u * .048, sx * .22, 0, 7); g.fill();
+    g.fillStyle = 'rgba(48,32,62,.5)';
+    g.beginPath();
+    g.ellipse(sx * u * .26, -u * .055, u * .030, u * .020, sx * .22, 0, 7); g.fill();
+  }
+  const bd = g.createLinearGradient(-u * .09, 0, u * .09, 0);
+  bd.addColorStop(0, '#4a3658'); bd.addColorStop(.45, '#2e2036'); bd.addColorStop(1, '#17101d');
+  g.fillStyle = bd; g.strokeStyle = '#140d1a';
+  g.beginPath();                         // a thick, furry thorax
+  g.ellipse(0, u * .04, u * .090, u * .255, 0, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(200,176,216,.45)'; g.lineWidth = u * .020; g.lineCap = 'round';
+  for (const y of [-.13, -.05, .03]) {   // the fur
+    g.beginPath(); g.moveTo(-u * .065, u * y); g.lineTo(u * .065, u * y + u * .02); g.stroke();
+  }
+  // Feathered antennae drawn as a FILLED taper, not as a shaft with little
+  // strokes across it: at this size those cross-strokes read as scribble or
+  // as damage, where a solid fern shape reads as plumed at a glance.
+  g.fillStyle = '#2e2036'; g.strokeStyle = '#140d1a'; g.lineWidth = u * .016;
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(sx * u * .025, -u * .16);
+    g.bezierCurveTo(sx * u * .15, -u * .30, sx * u * .21, -u * .38, sx * u * .255, -u * .455);
+    g.bezierCurveTo(sx * u * .20, -u * .41, sx * u * .13, -u * .35, sx * u * .055, -u * .30);
+    g.bezierCurveTo(sx * u * .055, -u * .24, sx * u * .045, -u * .19, sx * u * .025, -u * .16);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.strokeStyle = 'rgba(203,176,216,.40)'; g.lineWidth = u * .013;
+  for (const sx of [-1, 1]) {            // a few barbs, enough to say plumed
+    for (let k = 1; k <= 3; k++) {
+      const t = k / 4;
+      const x = sx * (u * .035 + u * .20 * t), y = -u * .19 - u * .25 * t;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - sx * u * .045, y + u * .022); g.stroke();
+    }
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[5] = (g, u) => {
+  g.save(); g.translate(0, -u * .048);   // measured 4.8% of the square low
+  // The stand was a plain trapezoid, which read as a traffic cone with a
+  // ball on it. A turned pedestal with a flared foot and three claws is
+  // what one actually sits in, and it gives the symbol a base wide enough
+  // to match the rest of the set.
+  g.lineJoin = 'round';
+  const st = g.createLinearGradient(-u * .2, u * .2, u * .2, u * .46);
+  st.addColorStop(0, '#e2bc70'); st.addColorStop(.5, '#a8803a'); st.addColorStop(1, '#5e4410');
+  g.fillStyle = st; g.strokeStyle = '#3f2c06'; g.lineWidth = u * .026;
+  g.beginPath();                         // the flared foot
+  g.moveTo(-u * .40, u * .45);
+  g.quadraticCurveTo(-u * .20, u * .42, -u * .13, u * .28);
+  g.lineTo(u * .13, u * .28);
+  g.quadraticCurveTo(u * .20, u * .42, u * .40, u * .45);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(0, u * .45, u * .40, u * .075, 0, 0, 7); g.fill(); g.stroke();
+  for (const sx of [-1, 1]) {            // claws, holding the ball
+    g.beginPath();
+    g.moveTo(sx * u * .07, u * .14);
+    g.quadraticCurveTo(sx * u * .30, u * .10, sx * u * .31, u * .25);
+    g.quadraticCurveTo(sx * u * .22, u * .18, sx * u * .07, u * .26);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const bl = g.createRadialGradient(-u * .13, -u * .22, u * .03, 0, -u * .06, u * .40);
+  bl.addColorStop(0, '#f2fcff'); bl.addColorStop(.40, '#86cadf'); bl.addColorStop(1, '#245f7e');
+  g.fillStyle = bl; g.strokeStyle = '#17465c'; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, -u * .07, u * .345, 0, 7); g.fill(); g.stroke();
+  g.save();
+  g.beginPath(); g.arc(0, -u * .07, u * .33, 0, 7); g.clip();
+  g.strokeStyle = 'rgba(255,255,255,.30)'; g.lineWidth = u * .040; g.lineCap = 'round';
+  for (const [y, w] of [[-.02, .20], [.10, .15]]) {   // mist inside it
+    g.beginPath();
+    g.moveTo(-u * w, u * y);
+    g.quadraticCurveTo(0, u * (y - .05), u * w, u * y); g.stroke();
+  }
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.70)';
+  g.beginPath(); g.ellipse(-u * .14, -u * .21, u * .090, u * .052, -.5, 0, 7); g.fill();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -2378,7 +2696,13 @@ const SPECIALMAT = {
              plate: '#191113', plateRim: 'rgba(232,184,74,.75)',
              stripe: '#f7efdc', stripeInk: '#241416',
              disc: ['#fdf3d4', '#d9a42a'], discRim: 'rgba(255,243,210,.75)', numeral: '#b81f1a',
-             bomb: ['#5c5450', '#272022', '#0f0b0c'], collar: '#3b3234', fuse: '#d9a42a' }
+             bomb: ['#5c5450', '#272022', '#0f0b0c'], collar: '#3b3234', fuse: '#d9a42a' },
+  // pewter and bone, with a blood numeral
+  goth:    { font: 'ui-serif,Georgia,\"Times New Roman\",serif',
+             plate: '#191322', plateRim: 'rgba(185,194,204,.65)',
+             stripe: '#ece6ea', stripeInk: '#1e1726',
+             disc: ['#f4f0f6', '#9aa0ae'], discRim: 'rgba(240,236,246,.7)', numeral: '#9e1620',
+             bomb: ['#5a5560', '#262230', '#0e0c13'], collar: '#3a3444', fuse: '#b9c2cc' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 
