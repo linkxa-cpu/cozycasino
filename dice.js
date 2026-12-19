@@ -84,10 +84,22 @@ const PIPS = { 1: [[.5,.5]], 2: [[.27,.27],[.73,.73]], 3: [[.27,.27],[.5,.5],[.7
                4: [[.27,.27],[.73,.27],[.27,.73],[.73,.73]],
                5: [[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]],
                6: [[.27,.25],[.73,.25],[.27,.5],[.73,.5],[.27,.75],[.73,.75]] };
+// The dice follow the set, like everything else on the floor. They were the
+// one thing in the game that stayed the same in all eight themes -- the art
+// sheet is what made that obvious, because it draws every theme in a row and
+// the dice were the only identical cell down the whole page.
+//
+// Card Room's are the real thing: casino dice are translucent red with white
+// pips, which is the one set here where the face is dark and the pips light.
+function diceSkin() {
+  const set = SYMBOLSETS[theme.symbols] || SYMBOLSETS.classic;
+  return set.dice || SYMBOLSETS.classic.dice;
+}
 function dieSvg(v, held) {
-  const face = held ? '#f6e3b0' : '#f3f1ea', ink = held ? '#5a3d05' : '#1b2a22';
+  const d = diceSkin();
+  const face = held ? d.held : d.face, ink = held ? d.heldPip : d.pip;
   let s = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="18" fill="' +
-          face + '" stroke="' + (held ? '#e8bf5a' : 'rgba(0,0,0,.35)') + '" stroke-width="4"/>';
+          face + '" stroke="' + (held ? d.heldRim : d.rim) + '" stroke-width="4"/>';
   for (const [x, y] of (PIPS[v] || [])) s += '<circle cx="' + (x*100) + '" cy="' + (y*100) + '" r="9" fill="' + ink + '"/>';
   return s + '</svg>';
 }
