@@ -76,6 +76,9 @@ function wireFloor() {
   document.getElementById('muteb').addEventListener('click', () => {
     BANK.muted = !BANK.muted; audioSync();
   });
+  document.getElementById('unlockb').addEventListener('click', () => {
+    unlockAllSet(!theme.unlockAll); SFX.tick();
+  });
 
   document.querySelectorAll('[data-stake]').forEach(b => b.addEventListener('click', () => {
     if (slot) return;
@@ -216,6 +219,7 @@ if (!runRestore()) newRun();
 cabRestore();
 wireFloor();
 themeTheReels();
+unlockAllSet(theme.unlockAll);   // paints the button to match what was saved
 buildThemePicker();
 buildMotionToggle();
 showScreen('floor');

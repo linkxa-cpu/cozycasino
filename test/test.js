@@ -46,6 +46,7 @@ eval(src + `
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
+  owns, unlockAllSet,
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
   hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
@@ -1676,6 +1677,36 @@ console.log('\n-- whole lines, and the published return being true --');
   t('...so nothing is lost to rounding', r.staked <= 100, true);
 }
 
+
+// The debug switch answers owns() rather than writing to theme.owned, which
+// is the whole reason it is safe. If it ever starts granting ownership for
+// real, turning it off would wipe what the player bought -- so the test that
+// matters is that their list is byte-identical on the other side.
+{
+  console.log('\n-- the unlock-everything switch --');
+  const sets = Object.keys(G.SYMBOLSETS), pals = Object.keys(G.PALETTES);
+  const every = () => sets.every(k => G.owns('symbols', k)) && pals.every(k => G.owns('palette', k));
+  G.theme.owned.symbols = ['classic', 'desert'];      // stand in for real purchases
+  G.theme.owned.palette = ['classic'];
+  const before = JSON.stringify(G.theme.owned);
+
+  t('off: not everything is owned ', every(), false);
+  G.unlockAllSet(true);
+  t('on: everything is owned      ', every(), true);
+  t('on: purchases are untouched  ', JSON.stringify(G.theme.owned), before);
+
+  G.theme.symbols = sets[sets.length - 1];            // wear something unbought
+  G.theme.palette = pals[pals.length - 1];
+  G.unlockAllSet(false);
+  t('off again: not everything    ', every(), false);
+  t('off again: purchases intact  ', JSON.stringify(G.theme.owned), before);
+  t('and it is not wearing what it cannot', G.owns('symbols', G.theme.symbols)
+     && G.owns('palette', G.theme.palette), true);
+
+  G.theme.symbols = 'desert';                         // something it DOES own
+  G.unlockAllSet(true); G.unlockAllSet(false);
+  t('a bought look survives the trip', G.theme.symbols, 'desert');
+}
 
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

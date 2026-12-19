@@ -128,6 +128,18 @@ const PALETTES = {
   // SET had too much of, and a bright accent round the room would put it
   // straight back.
   onyx:     { name: 'Goth',           felt: '#17121a', felt2: '#0b080d', table: '#2a1f30', table2: '#160f1a', gold: '#c9b26a', ink: '#f0e9f0', dim: '#9a8ea4' },
+  // Turned soil for the room, leaf green for the table. Green tables are
+  // Fruit Machine's territory, so this one is the OTHER green -- cooler and
+  // greyer, a garden rather than a card room -- and the room below it is
+  // brown, which is the pairing Fruit Machine does not have.
+  //
+  // The TABLE had to go a long way dark, from #2f4a2c to #1f3720. A leaf
+  // green that looks right under vegetables is too light to carry the
+  // Elements log or the Hanafuda maple, which cleared 3:1 on a handful of
+  // pixels each. Any palette can be worn with any set, so a palette has to
+  // clear the sixty symbols it was NOT designed for, not the six it was --
+  // and the table is what a symbol sits on, so the table is what decides.
+  soil:     { name: 'Veggie Garden',  felt: '#221808', felt2: '#110c04', table: '#1f3720', table2: '#122014', gold: '#f0c04a', ink: '#f4f1e2', dim: '#a8b79c' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -224,7 +236,16 @@ const SYMBOLSETS = {
   // silhouette pair 61.0%.
   goth:    { name: 'Goth',           paint: {},
              dice: { face: '#ece6ea', pip: '#241a2c', rim: 'rgba(0,0,0,.5)',   held: '#c9b26a', heldPip: '#241a2c', heldRim: '#e4d49a' },
-             names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] }
+             names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] },
+  // The MUSHROOM is not a vegetable, and it is here for silhouette. Every
+  // other candidate for the sixth -- beet, pepper, aubergine, onion -- is
+  // another round thing, and the set already spends two slots on round with
+  // the tomato and the pumpkin, which separate on aspect rather than shape.
+  // A cap on a stem is the one outline in the running that nothing else
+  // here approaches.
+  veg:     { name: 'Veggie Garden',  paint: {},
+             dice: { face: '#f4efdc', pip: '#2f4a2c', rim: 'rgba(0,0,0,.42)',  held: '#f0c04a', heldPip: '#2a3d18', heldRim: '#ffd97a' },
+             names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Pumpkin', 'Mushroom'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1117,13 +1138,13 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 const THEME_PRICE = {
   palette: { classic: 0, midnight: CFG.LOOK_PRICE, sunset: CFG.LOOK_PRICE, cardroom: CFG.LOOK_PRICE,
              candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE,
-             lacquer: CFG.LOOK_PRICE, onyx: CFG.LOOK_PRICE },
+             lacquer: CFG.LOOK_PRICE, onyx: CFG.LOOK_PRICE, soil: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
-             hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE }
+             hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE }
 };
 const theme = {
-  palette: 'classic', symbols: 'classic', motion: 'full',
+  palette: 'classic', symbols: 'classic', motion: 'full', unlockAll: false,
   owned: { palette: ['classic'], symbols: ['classic'] }
 };
 // Reduced motion should REDUCE motion, not freeze a game about spinning things.
@@ -1134,7 +1155,10 @@ const theme = {
 // when set to 'auto', which meant a system-wide preference silently
 // turned off a game about spinning things with nothing on screen to say so.
 const calmMotion = () => theme.motion === 'calm';
-const owns = (key, id) => theme.owned[key].indexOf(id) >= 0;
+// The debug switch answers here rather than by writing to theme.owned, so
+// what the player actually bought is never touched: turning it off restores
+// their real list exactly, because their real list was never changed.
+const owns = (key, id) => theme.unlockAll || theme.owned[key].indexOf(id) >= 0;
 
 // Everything painted on canvas asks for its colours here, so a palette reaches
 // the playfield and not just the page chrome.
@@ -1170,6 +1194,7 @@ function loadTheme() {
     }
     // 'auto' was the old phone-following value; anyone holding it gets Full
     if (t && ['full', 'calm'].indexOf(t.motion) >= 0) theme.motion = t.motion;
+    theme.unlockAll = !!(t && t.unlockAll);
   } catch (e) {}
 }
 
@@ -1375,6 +1400,35 @@ function buildThemePicker() {
   wrap.appendChild(msg);
   host.appendChild(wrap);
 }
+// Turning the switch off can leave the player WEARING something they do not
+// own. Rather than refuse, it falls back to the default, which they always
+// have -- silently dropping them to a look they did not choose would be
+// worse, so the picker says so.
+function unlockAllSet(on) {
+  theme.unlockAll = !!on;
+  let dropped = '';
+  if (!theme.unlockAll) {
+    for (const key of ['palette', 'symbols']) {
+      if (!owns(key, theme[key])) {
+        const table = key === 'palette' ? PALETTES : SYMBOLSETS;
+        dropped = (table[theme[key]] || {}).name || theme[key];
+        theme[key] = 'classic';
+      }
+    }
+    if (dropped) applyPalette();
+  }
+  saveTheme();
+  const b = document.getElementById('unlockb');
+  if (b) {
+    b.textContent = theme.unlockAll ? 'Unlock everything \u2014 ON' : 'Unlock everything';
+    b.setAttribute('aria-pressed', theme.unlockAll ? 'true' : 'false');
+  }
+  const n2 = document.getElementById('unlockNote');
+  if (n2 && dropped) n2.textContent = 'Back to what you bought. You were wearing ' + dropped +
+    ', which you do not own, so the look went back to Fruit Machine.';
+  buildThemePickerRefresh();
+}
+
 function buildThemePickerRefresh() {
   const old = document.getElementById('themePick');
   if (old) old.remove();
@@ -2415,6 +2469,227 @@ GOP[5] = (g, u) => {
 };
 
 
+/* ---------- Veggie Garden ----------
+   Six things out of the ground. The set spends two of its slots on round
+   -- tomato and pumpkin -- which separate on ASPECT rather than shape, so
+   the other four are chosen to be as unlike each other as possible: a long
+   taper, a tall husk, a crescent and a cap on a stem.
+
+   Everything here is warm except the peas, which is deliberate: a vegetable
+   patch IS warm, and the one cool thing in it reads as the odd one out the
+   way a green pod does in a basket. */
+const VP = SYMBOLSETS.veg.paint;
+
+VP[0] = (g, u) => {                      // carrot
+  const fr = g.createLinearGradient(0, -u * .46, 0, -u * .08);
+  fr.addColorStop(0, '#8fdc7c'); fr.addColorStop(1, '#2f7c38');
+  g.fillStyle = fr; g.strokeStyle = '#17491f'; g.lineWidth = u * .022;
+  g.lineJoin = 'round';
+  // The fronds set this symbol's width, and at +-.26u the carrot measured
+  // 52.5% of its square -- the narrowest thing in the set by a wide margin.
+  for (const [tx, ty, bx] of [[-.37, -.38, -.07], [0, -.48, 0], [.37, -.37, .07]]) {
+    g.beginPath();                       // the fronds, three of them
+    g.moveTo(u * bx, -u * .10);
+    g.quadraticCurveTo(u * (tx * .7), u * (ty * .55), u * tx, u * ty);
+    g.quadraticCurveTo(u * (tx * .35), u * (ty * .5), u * bx + u * .085, -u * .09);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const rt = g.createLinearGradient(-u * .2, 0, u * .2, u * .2);
+  rt.addColorStop(0, '#ffb257'); rt.addColorStop(.5, '#f07d1c'); rt.addColorStop(1, '#b24e08');
+  g.fillStyle = rt; g.strokeStyle = '#6d2c04'; g.lineWidth = u * .026;
+  g.beginPath();                         // the root: a long taper
+  g.moveTo(-u * .215, -u * .14);
+  g.quadraticCurveTo(-u * .24, -u * .02, -u * .085, u * .26);
+  g.quadraticCurveTo(-u * .02, u * .44, 0, u * .47);
+  g.quadraticCurveTo(u * .02, u * .44, u * .085, u * .26);
+  g.quadraticCurveTo(u * .24, -u * .02, u * .215, -u * .14);
+  g.quadraticCurveTo(0, -u * .23, -u * .215, -u * .14);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(109,44,4,.5)'; g.lineWidth = u * .018; g.lineCap = 'round';
+  for (const [y, w] of [[-.03, .15], [.10, .115], [.22, .075]]) {
+    g.beginPath(); g.moveTo(-u * w, u * y); g.lineTo(u * w, u * (y - .035)); g.stroke();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+VP[1] = (g, u) => {                      // tomato
+  g.save(); g.translate(0, u * .028);   // measured
+
+  g.fillStyle = '#3f8f34'; g.strokeStyle = '#174a1e'; g.lineWidth = u * .022;
+  g.beginPath();                         // the stem
+  g.moveTo(-u * .035, -u * .28); g.lineTo(u * .035, -u * .28);
+  g.lineTo(u * .030, -u * .42); g.lineTo(-u * .030, -u * .42);
+  g.closePath(); g.fill(); g.stroke();
+  const gr = g.createRadialGradient(-u * .12, -u * .14, u * .04, 0, u * .02, u * .44);
+  gr.addColorStop(0, '#ff8a72'); gr.addColorStop(.5, '#e23a28'); gr.addColorStop(1, '#9c1408');
+  g.fillStyle = gr; g.strokeStyle = '#6b0d04'; g.lineWidth = u * .026;
+  // SMALLER than the pumpkin, which is the honest difference and the one
+  // the measurement actually responds to. Lobing the pumpkin only took the
+  // pair from 80.9% to 79.0%, because two ovals of near-equal AREA overlap
+  // heavily however their edges are shaped. A tomato is a small thing.
+  g.beginPath();
+  g.ellipse(0, u * .09, u * .315, u * .285, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#3f8f34'; g.strokeStyle = '#174a1e'; g.lineWidth = u * .022;
+  g.lineJoin = 'round';
+  // The calyx reaches well past the fruit on purpose: it puts five points
+  // on the top of the outline, which is the other half of telling it from
+  // a pumpkin -- that one has a single stalk and a smooth shoulder.
+  for (let k = 0; k < 5; k++) {
+    const t = -Math.PI / 2 + k * Math.PI * 2 / 5;
+    g.beginPath();
+    g.moveTo(0, -u * .22);
+    g.quadraticCurveTo(Math.cos(t) * u * .17, -u * .22 + Math.sin(t) * u * .13,
+                       Math.cos(t) * u * .285, -u * .22 + Math.sin(t) * u * .225);
+    g.quadraticCurveTo(Math.cos(t) * u * .12, -u * .22 + Math.sin(t) * u * .03, 0, -u * .22);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.fillStyle = 'rgba(255,255,255,.40)';
+  g.beginPath(); g.ellipse(-u * .12, -u * .02, u * .082, u * .050, -.5, 0, 7); g.fill();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[2] = (g, u) => {                      // corn
+  g.save(); g.translate(0, u * .023);   // measured
+
+  const hu = g.createLinearGradient(-u * .3, 0, u * .3, 0);
+  hu.addColorStop(0, '#2f7c38'); hu.addColorStop(.5, '#6fc157'); hu.addColorStop(1, '#2a6b33');
+  g.fillStyle = hu; g.strokeStyle = '#16451d'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  for (const sx of [-1, 1]) {
+    g.beginPath();                       // husk leaves, peeled back
+    g.moveTo(sx * u * .06, u * .40);
+    g.quadraticCurveTo(sx * u * .36, u * .14, sx * u * .33, -u * .30);
+    g.quadraticCurveTo(sx * u * .20, u * .02, sx * u * .05, u * .14);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const cb = g.createLinearGradient(-u * .17, 0, u * .17, 0);
+  cb.addColorStop(0, '#ffe徐8a'.replace('徐','d')); cb.addColorStop(.45, '#f5c232'); cb.addColorStop(1, '#b9820d');
+  g.fillStyle = cb; g.strokeStyle = '#6d4a05'; g.lineWidth = u * .026;
+  g.beginPath();                         // the cob
+  g.moveTo(-u * .175, u * .22);
+  g.quadraticCurveTo(-u * .20, -u * .18, 0, -u * .44);
+  g.quadraticCurveTo(u * .20, -u * .18, u * .175, u * .22);
+  g.quadraticCurveTo(0, u * .34, -u * .175, u * .22);
+  g.closePath(); g.fill(); g.stroke();
+  g.save();
+  g.beginPath();                         // the kernels, clipped to the cob
+  g.moveTo(-u * .175, u * .22);
+  g.quadraticCurveTo(-u * .20, -u * .18, 0, -u * .44);
+  g.quadraticCurveTo(u * .20, -u * .18, u * .175, u * .22);
+  g.quadraticCurveTo(0, u * .34, -u * .175, u * .22);
+  g.closePath(); g.clip();
+  g.strokeStyle = 'rgba(109,74,5,.45)'; g.lineWidth = u * .018;
+  for (let r = -4; r <= 3; r++) {
+    g.beginPath(); g.moveTo(-u * .22, u * r * .082 + u * .02);
+    g.lineTo(u * .22, u * r * .082 + u * .02); g.stroke();
+  }
+  for (const x of [-.115, -.038, .038, .115]) {
+    g.beginPath(); g.moveTo(u * x, -u * .46); g.lineTo(u * x, u * .34); g.stroke();
+  }
+  g.restore();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[3] = (g, u) => {                      // peas -- the one cool thing here
+  g.save(); g.translate(u * .043, u * .023);   // measured
+  const gr = g.createLinearGradient(-u * .1, -u * .3, u * .2, u * .3);
+  gr.addColorStop(0, '#a8e86a'); gr.addColorStop(.5, '#5aaf36'); gr.addColorStop(1, '#2a6b1e');
+  g.fillStyle = gr; g.strokeStyle = '#16400f'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  // Turned further and made deeper. At -.38 radians with a shallow pod it
+  // came out 84% wide by 47.5% tall -- a bar lying across the cell, and
+  // 8% off centre because the stalk hung off one end with nothing opposite.
+  g.save(); g.rotate(-.72); g.translate(u * .045, u * .045);
+  g.beginPath();                         // the pod: a crescent, open along one edge
+  g.moveTo(-u * .40, -u * .07);
+  g.bezierCurveTo(-u * .20, -u * .34, u * .20, -u * .34, u * .40, -u * .07);
+  g.bezierCurveTo(u * .33, u * .25, -u * .33, u * .25, -u * .40, -u * .07);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#86d14c'; g.strokeStyle = '#1d5316'; g.lineWidth = u * .022;
+  for (const x of [-.215, 0, .215]) {    // three peas showing
+    g.beginPath(); g.arc(u * x, u * .005, u * .135, 0, 7); g.fill(); g.stroke();
+  }
+  g.strokeStyle = '#16400f'; g.lineWidth = u * .026; g.lineCap = 'round';
+  g.beginPath();                         // the stalk and its curl
+  g.moveTo(-u * .40, -u * .07);
+  g.quadraticCurveTo(-u * .52, -u * .20, -u * .42, -u * .31); g.stroke();
+  g.restore();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[4] = (g, u) => {                      // pumpkin -- round, but WIDE
+  g.save(); g.translate(0, u * .030);   // measured
+  g.strokeStyle = '#3f6b2c'; g.lineWidth = u * .030; g.lineCap = 'round';
+  g.fillStyle = '#4e8c35';
+  g.beginPath();                         // the stalk
+  g.moveTo(-u * .045, -u * .30); g.lineTo(-u * .035, -u * .42);
+  g.quadraticCurveTo(u * .02, -u * .50, u * .10, -u * .45);
+  g.lineTo(u * .06, -u * .37);
+  g.quadraticCurveTo(u * .03, -u * .41, u * .035, -u * .30);
+  g.closePath(); g.fill(); g.stroke();
+  const gr = g.createRadialGradient(-u * .14, -u * .10, u * .04, 0, u * .04, u * .50);
+  gr.addColorStop(0, '#ffc063'); gr.addColorStop(.5, '#f08a1c'); gr.addColorStop(1, '#a84f06');
+  g.fillStyle = gr; g.strokeStyle = '#6d2f04'; g.lineWidth = u * .026;
+  // Scalloped, not elliptical. Against the tomato a wide smooth ellipse
+  // measured 80.9% -- over the 78% line -- because aspect alone is not a
+  // silhouette: both were ovals, one squatter. Lobes put bumps on the
+  // outline, which is a difference the eye gets without comparing.
+  g.beginPath();
+  const LOB = 5, RX = u * .450, RY = u * .330;
+  for (let k = 0; k <= 64; k++) {
+    const t = -Math.PI / 2 + k / 64 * Math.PI * 2;
+    const bulge = 1 + .085 * Math.cos(LOB * (t + Math.PI / 2));
+    const x = Math.cos(t) * RX * bulge, y = u * .09 + Math.sin(t) * RY * bulge;
+    k ? g.lineTo(x, y) : g.moveTo(x, y);
+  }
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(109,47,4,.5)'; g.lineWidth = u * .022;
+  for (const x of [-.28, -.10, .10, .28]) {   // ribs
+    g.beginPath();
+    g.moveTo(u * x, -u * .215);
+    g.quadraticCurveTo(u * x * 1.22, u * .09, u * x, u * .395);
+    g.stroke();
+  }
+  g.fillStyle = 'rgba(255,255,255,.34)';
+  g.beginPath(); g.ellipse(-u * .22, -u * .08, u * .085, u * .050, -.4, 0, 7); g.fill();
+  g.lineCap = 'butt';
+  g.restore();
+};
+
+VP[5] = (g, u) => {                      // mushroom -- a cap on a stem
+  g.save(); g.translate(0, u * .025);   // measured
+
+  const st = g.createLinearGradient(-u * .13, 0, u * .13, 0);
+  st.addColorStop(0, '#f6eedb'); st.addColorStop(.45, '#e4d8bc'); st.addColorStop(1, '#b3a384');
+  g.fillStyle = st; g.strokeStyle = '#5e4f32'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  g.beginPath();                         // the stem, flaring to a foot
+  g.moveTo(-u * .115, -u * .04);
+  g.bezierCurveTo(-u * .125, u * .20, -u * .185, u * .30, -u * .185, u * .40);
+  g.lineTo(u * .185, u * .40);
+  g.bezierCurveTo(u * .185, u * .30, u * .125, u * .20, u * .115, -u * .04);
+  g.closePath(); g.fill(); g.stroke();
+  const cp = g.createLinearGradient(0, -u * .42, 0, u * .02);
+  cp.addColorStop(0, '#f05a4a'); cp.addColorStop(1, '#a81f16');
+  g.fillStyle = cp; g.strokeStyle = '#6b0f08'; g.lineWidth = u * .026;
+  g.beginPath();                         // the cap
+  g.moveTo(-u * .44, u * .02);
+  g.bezierCurveTo(-u * .44, -u * .34, -u * .22, -u * .45, 0, -u * .45);
+  g.bezierCurveTo(u * .22, -u * .45, u * .44, -u * .34, u * .44, u * .02);
+  g.quadraticCurveTo(0, u * .12, -u * .44, u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(252,246,232,.92)';
+  for (const [x, y, r] of [[-.25, -.14, .072], [-.02, -.27, .085], [.24, -.16, .066],
+                           [.10, -.04, .052], [-.12, -.02, .045]]) {
+    g.beginPath(); g.ellipse(u * x, u * y, u * r, u * r * .82, 0, 0, 7); g.fill();
+  }
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -2702,7 +2977,13 @@ const SPECIALMAT = {
              plate: '#191322', plateRim: 'rgba(185,194,204,.65)',
              stripe: '#ece6ea', stripeInk: '#1e1726',
              disc: ['#f4f0f6', '#9aa0ae'], discRim: 'rgba(240,236,246,.7)', numeral: '#9e1620',
-             bomb: ['#5a5560', '#262230', '#0e0c13'], collar: '#3a3444', fuse: '#b9c2cc' }
+             bomb: ['#5a5560', '#262230', '#0e0c13'], collar: '#3a3444', fuse: '#b9c2cc' },
+  // painted wood and enamel, the way a seed packet or a market sign is
+  veg:     { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#20301c', plateRim: 'rgba(240,192,74,.7)',
+             stripe: '#f6f2de', stripeInk: '#22311c',
+             disc: ['#fff6cf', '#e0a420'], discRim: 'rgba(255,250,220,.7)', numeral: '#c8321f',
+             bomb: ['#5f6356', '#2a2d24', '#101209'], collar: '#3c4034', fuse: '#c8a24a' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 

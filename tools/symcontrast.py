@@ -39,10 +39,13 @@ with sync_playwright() as p:
       return out;
     }""")
     b.close()
-# a symbol is legible if some meaningful area of it clears 3:1 against the felt
+# A symbol is legible if some meaningful area of it clears 3:1 against the
+# TABLE -- the playfield it is drawn on. Not the felt: the felt is the room
+# behind the table, and no symbol is ever drawn on it. This said 'felt' for
+# a long time and sent one palette fix to the wrong colour.
 bad = [r for r in res if r['best'] < 3.0 or r['lit'] < 120]
 print('symbol/palette pairs measured:', len(res))
-print('WCAG 1.4.11 non-text contrast, best pixel vs felt, and px clearing 3:1')
+print('WCAG 1.4.11 non-text contrast, best pixel vs the TABLE, and px clearing 3:1')
 print('failures (best < 3.0 or fewer than 120 px clearing 3:1):', len(bad))
 for r in bad: print('   ', r)
 worst = sorted(res, key=lambda r: r['best'])[:6]
