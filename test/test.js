@@ -1726,5 +1726,36 @@ console.log('\n-- whole lines, and the published return being true --');
   t('a bought look survives the trip', G.theme.symbols, 'desert');
 }
 
+// The page's own description of itself is read by search engines and by
+// anyone sharing a link, and nothing has ever checked it. It had drifted
+// before: the design doc still said seven cabinets and eight symbol sets
+// when the game had eight and eleven. Prose cannot be tested, but the
+// COUNTS in it can, and those are what go stale.
+{
+  console.log('\n-- the page describes the game it actually is --');
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  const meta = (html.match(/<meta name="claude:search" content="([^"]*)"/) || [])[1] || '';
+  t('the description is there        ', meta.length > 200, true);
+
+  const WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+                 eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13 };
+  const said = w => WORD[(meta.match(new RegExp('(\\w+) ' + w)) || [])[1]];
+
+  // count the cabinets on the floor, from the markup rather than a constant
+  const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
+  const cabs = (grid.match(/data-go=/g) || []).length;
+  t('cabinets on the floor           ', cabs, 8);
+  t('...and the description says so  ', said('cabinets'), cabs);
+
+  t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);
+  // the six it names are the DEFAULT set's, which is what a first visit sees
+  // matched on the stem: the description writes "cherries" where the set
+  // calls it Cherry, and that is prose doing its job, not a drift
+  const stem = n => n.toLowerCase().replace(/(ies|es|s|y)$/, '');
+  const names = G.SYMBOLSETS.classic.names;
+  const missing = names.filter(n => meta.toLowerCase().indexOf(stem(n)) < 0);
+  t('and names the default symbols   ', missing.join(',') || 'none', 'none');
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

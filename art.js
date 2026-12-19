@@ -244,9 +244,8 @@ const SYMBOLSETS = {
   // The MUSHROOM is not a vegetable, and it is here for silhouette. Every
   // other candidate for the sixth -- beet, pepper, aubergine, onion -- is
   // another round thing, and the set already spends two slots on round with
-  // the tomato and the pumpkin, which separate on aspect rather than shape.
-  // A cap on a stem is the one outline in the running that nothing else
-  // here approaches.
+  // the tomato and the potato. A cap on a stem is the one outline in the
+  // running that nothing else here approaches.
   veg:     { name: 'Veggie Garden',  paint: {},
              dice: { face: '#f4efdc', pip: '#2f4a2c', rim: 'rgba(0,0,0,.42)',  held: '#f0c04a', heldPip: '#2a3d18', heldRim: '#ffd97a' },
              names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Potato', 'Mushroom'] }
@@ -2577,14 +2576,16 @@ GOP[5] = (g, u) => {
 
 
 /* ---------- Veggie Garden ----------
-   Six things out of the ground. The set spends two of its slots on round
-   -- tomato and pumpkin -- which separate on ASPECT rather than shape, so
-   the other four are chosen to be as unlike each other as possible: a long
-   taper, a tall husk, a crescent and a cap on a stem.
+   Six things out of the ground. The set spends two of its slots on round --
+   tomato and potato -- which separate on SIZE, the tomato being much the
+   smaller; the other four are chosen to be as unlike each other as
+   possible: a tilted taper, a tall husk, a crescent and a cap on a stem.
 
-   Everything here is warm except the peas, which is deliberate: a vegetable
-   patch IS warm, and the one cool thing in it reads as the odd one out the
-   way a green pod does in a basket. */
+   Six hues, no two in the same family. The set shipped with a pumpkin and
+   a red-capped mushroom and had two oranges and two reds in it, which only
+   shows with all six in a row. The potato brought the earth brown and the
+   button mushroom brought the pale, and neither was visible as a problem
+   one symbol at a time. */
 const VP = SYMBOLSETS.veg.paint;
 
 VP[0] = (g, u) => {                      // carrot
@@ -2639,17 +2640,17 @@ VP[1] = (g, u) => {                      // tomato
   const gr = g.createRadialGradient(-u * .12, -u * .14, u * .04, 0, u * .02, u * .44);
   gr.addColorStop(0, '#ff8a72'); gr.addColorStop(.5, '#e23a28'); gr.addColorStop(1, '#9c1408');
   g.fillStyle = gr; g.strokeStyle = '#6b0d04'; g.lineWidth = u * .026;
-  // SMALLER than the pumpkin, which is the honest difference and the one
-  // the measurement actually responds to. Lobing the pumpkin only took the
-  // pair from 80.9% to 79.0%, because two ovals of near-equal AREA overlap
-  // heavily however their edges are shaped. A tomato is a small thing.
+  // SMALL. Against the pumpkin that stood here before the potato, a tomato
+  // of similar size measured 80.9%, and lobing the pumpkin's outline took
+  // that only to 79.0% -- two ovals of near-equal AREA overlap heavily
+  // however their edges are shaped. Size was the fix, and it still is:
+  // a tomato is a small thing, and the potato it now sits beside is not.
   g.beginPath();
   g.ellipse(0, u * .09, u * .315, u * .285, 0, 0, 7); g.fill(); g.stroke();
   g.fillStyle = '#3f8f34'; g.strokeStyle = '#174a1e'; g.lineWidth = u * .022;
   g.lineJoin = 'round';
   // The calyx reaches well past the fruit on purpose: it puts five points
-  // on the top of the outline, which is the other half of telling it from
-  // a pumpkin -- that one has a single stalk and a smooth shoulder.
+  // on the top of the outline, which no other symbol here has.
   // Each leaf is built with a WIDTH rather than as two curves meeting at a
   // point: drawn as slivers they came out a spider sitting on the fruit.
   // A calyx leaf is broad at the shoulder and tapers, and it lies down over
