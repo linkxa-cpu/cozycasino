@@ -176,7 +176,7 @@ const SYMBOLSETS = {
              names: ['Crescent', 'Moon', 'Constellation', 'Star', 'Comet', 'Planet'] },
   desert:  { name: 'Desert Sunset',  paint: {},
              dice: { face: '#fbe9d2', pip: '#7a3a18', rim: 'rgba(0,0,0,.42)',  held: '#ffd0a0', heldPip: '#6a2a0c', heldRim: '#e8a05a' },
-             names: ['Cactus', 'Sunset', 'Badge', 'Skull', 'Horseshoes', 'Arrowhead'] },
+             names: ['Cactus', 'Sunset', 'Badge', 'Skull', 'Wheel', 'Arrowhead'] },
   casino:  { name: 'Card Room',      paint: {},
              dice: { face: '#d4283c', pip: '#fff4f4', rim: 'rgba(0,0,0,.5)',   held: '#ff5a66', heldPip: '#ffffff', heldRim: '#ffd0d4' },
              names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] },
@@ -532,8 +532,13 @@ DP[5] = (g, u) => {                      // ringed planet, deeper purple
 };
 
 /* ---------- Desert Sunset ---------- */
-// The wagon wheel is gone, and the single horseshoe became a pair, so index 4
-// is not the same silhouette as the Fruit Machine's horseshoe at index 4.
+// Index 4 was a wagon wheel, then a pair of horseshoes, and is a wagon wheel
+// again -- so it is not the same silhouette as the Fruit Machine's horseshoe
+// at the same index, which is the thing that matters here.
+//
+// The horseshoes were the weakest symbol in the set by measurement. The
+// wheel comes back at 39.1% against its nearest neighbour where they sat at
+// 57.1%, and it brings the one shape the set never had: something round.
 const SP = SYMBOLSETS.desert.paint;
 SP[0] = (g, u) => {                      // saguaro cactus
   g.strokeStyle = '#62ab5c'; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -626,34 +631,71 @@ SP[3] = (g, u) => {                      // cow skull
   g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
   g.beginPath(); g.ellipse(0, u * .20, u * .028, u * .045, 0, 0, 7); g.fill();
 };
-SP[4] = (g, u) => {                      // two horseshoes, overlapping
-  // Overlapping was tried once and abandoned: the separation came from a dark
-  // outline laid under the FRONT shoe only, which left the pair mismatched,
-  // one ringed in black and the other not. The fix is to give both shoes the
-  // same dark edge, built into how each is drawn, so the front one occludes
-  // the back one and they still look like two of the same object.
-  const shoe = (dx, dy, rot) => {
-    g.save(); g.translate(u * dx, u * dy); g.rotate(rot); g.scale(.50, .50);
-    g.lineCap = 'butt';
-    const band = (w, col) => {
-      g.strokeStyle = col; g.lineWidth = w;
-      g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
+SP[4] = (g, u) => {                      // a wagon wheel
+  // Three primitives -- a ring, a hub and spokes -- which is the point. The
+  // snake, the boot and the tumbleweed tried before this all failed the same
+  // way: too many parts for 44 pixels. The symbols that work in this set are
+  // a cactus, a star and a point.
+  //
+  // The wood is browner than it first was. Drawn in tan-gold it read as a
+  // second gold object beside the badge at cell size, even though their
+  // outlines are nothing alike -- silhouette is the rule here, but two
+  // objects of the same metal in a six-symbol set still look like a pair.
+  g.lineCap = 'butt'; g.lineJoin = 'round';
+  const wd = g.createLinearGradient(-u * .3, -u * .3, u * .3, u * .3);
+  wd.addColorStop(0, '#b4863f');
+  wd.addColorStop(.5, '#8a5a28'); wd.addColorStop(1, '#53320f');
+  const TAU = Math.PI * 2;
+  // The felloe is TWO closed circles with a moveTo between them, not two
+  // arcs run together: without the moveTo the path draws a straight line
+  // from the end of the outer circle to the start of the inner one, and
+  // that line fills and strokes as a notch through the rim. Sweeping to 7
+  // radians rather than TAU put a second seam where the overlap ended.
+  g.fillStyle = wd;
+  g.beginPath();
+  g.arc(0, 0, u * .455, 0, TAU);
+  g.moveTo(u * .330, 0);
+  g.arc(0, 0, u * .330, 0, TAU, true);
+  g.fill('evenodd');
+  g.strokeStyle = '#2e1a06'; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, u * .455, 0, TAU); g.stroke();
+  g.beginPath(); g.arc(0, 0, u * .330, 0, TAU); g.stroke();
+  // The tyre is BRIGHT steel, not mid grey. Browning the wood to get it off
+  // the badge's gold walked it straight into Desert Sunset's own table,
+  // which is a mid brown: 3.25:1 with 74 pixels clearing, a fail. The
+  // answer is the one this project keeps arriving at -- a dark symbol needs
+  // a bright EDGE, not a different dark colour -- and a wagon wheel's iron
+  // tyre is an edge that runs the whole way round it.
+  g.strokeStyle = '#b9c4cd'; g.lineWidth = u * .056;
+  g.beginPath(); g.arc(0, 0, u * .426, 0, TAU); g.stroke();   // the iron tyre
+  g.strokeStyle = '#1f2327'; g.lineWidth = u * .018;
+  g.beginPath(); g.arc(0, 0, u * .455, 0, TAU); g.stroke();
+  g.strokeStyle = wd; g.lineWidth = u * .074;                 // the spokes
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4 + Math.PI / 8;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * u * .10, Math.sin(a) * u * .10);
+    g.lineTo(Math.cos(a) * u * .345, Math.sin(a) * u * .345); g.stroke();
+  }
+  g.strokeStyle = '#2e1a06'; g.lineWidth = u * .020;
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4 + Math.PI / 8, p = a + Math.PI / 2;
+    for (const sd of [-1, 1]) {
       g.beginPath();
-      g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .28);
-      g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .28); g.stroke();
-    };
-    band(u * .27, '#4a2d18');            // the edge, on BOTH shoes
-    band(u * .21, '#c08d5e');            // rusted iron: #9c6a44 measured 2.4:1 on sunset
-    band(u * .085, '#dfb184');           // a bevel, so it reads as forged metal
-    g.fillStyle = 'rgba(46,28,15,.80)';
-    for (const p of [[-.27,.17],[.27,.17],[-.20,-.25],[.20,-.25]]) {
-      g.beginPath(); g.arc(p[0] * u, p[1] * u, u * .048, 0, 7); g.fill();
+      g.moveTo(Math.cos(a) * u * .10 + Math.cos(p) * sd * u * .037,
+               Math.sin(a) * u * .10 + Math.sin(p) * sd * u * .037);
+      g.lineTo(Math.cos(a) * u * .345 + Math.cos(p) * sd * u * .037,
+               Math.sin(a) * u * .345 + Math.sin(p) * sd * u * .037);
+      g.stroke();
     }
-    g.restore();
-  };
-  shoe(-.17, -.15, -.32);                // behind
-  shoe(.17, .13, .30);                   // in front, overlapping it
+  }
+  g.fillStyle = wd; g.strokeStyle = '#2e1a06'; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, u * .148, 0, TAU); g.fill(); g.stroke();   // the hub
+  g.fillStyle = '#9aa5ae';
+  g.beginPath(); g.arc(0, 0, u * .060, 0, TAU); g.fill(); g.stroke();
+  g.lineJoin = 'miter';
 };
+
 SP[5] = (g, u) => {                      // arrowhead
   // Same teal, more stone. A knapped point is not a smooth blade: it is a
   // fan of flake scars struck from each edge toward the spine, and the
