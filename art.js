@@ -249,7 +249,14 @@ const SYMBOLSETS = {
              // the grounds that the count punished a small symbol; normalised for
              // that it is still last by nearly two to one, and on a rendered board
              // it is the hardest of the six on every table. It gets a rim.
-             halo: { 1: 'rgba(206,216,228,.95)', 2: 'rgba(202,212,226,.95)',
+             // The raven's is much weaker than the other two ON PURPOSE. The
+             // rim is laid in three compounding passes, so .95 on a near-black
+             // body against a dark table builds a diffuse cloud rather than an
+             // edge -- it was the glow you noticed, not the bird. At .20 the
+             // three passes land as a tight bright line, which is what the
+             // house rule actually asks for. The key and the moth are lighter
+             // objects and their rims do not pile up the same way.
+             halo: { 1: 'rgba(206,216,228,.95)', 2: 'rgba(202,212,226,.20)',
                      4: 'rgba(214,190,232,.95)' },
              names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] },
   // The MUSHROOM is not a vegetable, and it is here for silhouette. Every
@@ -2357,63 +2364,50 @@ HP[5] = (g, u) => {                      // the crane -- January's bright card
 const GOP = SYMBOLSETS.goth.paint;
 
 GOP[0] = (g, u) => {
-  g.save(); g.translate(-u * .025, u * .020);   // measured
-  // A CHAMBERSTICK, not a taper. The thin candle measured 35.5% of its
-  // square against the moth's 84% -- the widest size gap in any set in the
-  // game, and the main reason these six did not look like one family. A
-  // saucer, a ring handle and a stubby pillar fill the cell and are more
-  // Victorian than a bare stick anyway.
+  g.save(); g.translate(0, u * .040);
+  // A PILLAR, standing on its own.
+  //
+  // This had a saucer and a ring handle -- a chamberstick -- added because the
+  // original thin taper filled only 35.5% of its square against the moth's
+  // 84%, the widest size gap in any set in the game. That fix worked and
+  // created a worse problem: a wide flared base under a tall body is ALSO
+  // what the hourglass is, and at a cell the two read as the same object on
+  // a full board. The tray is gone. The fill is held by making the pillar
+  // itself stout -- which is what the taper should have been -- rather than
+  // by standing furniture underneath it.
   g.lineJoin = 'round';
-  const br = g.createLinearGradient(-u * .3, 0, u * .3, u * .2);
-  br.addColorStop(0, '#d8c08a'); br.addColorStop(.5, '#a8843c'); br.addColorStop(1, '#6b4f18');
-  g.strokeStyle = '#3a2a0c'; g.lineWidth = u * .026;
-  g.fillStyle = br;
-  // The handle sat at u*.315 and the saucer reaches u*.44, so the ring was
-  // almost entirely behind it and read as a smudge. Moved out and up to
-  // where it clears the rim, which is also where a chamberstick's is.
-  g.beginPath();                         // the ring handle, off to one side
-  g.ellipse(u * .375, u * .120, u * .130, u * .115, -.25, 0, 7);
-  g.ellipse(u * .375, u * .120, u * .062, u * .052, -.25, 0, 7);
-  g.fill('evenodd'); g.stroke();
-  g.beginPath();                         // the saucer
-  g.moveTo(-u * .44, u * .25);
-  g.quadraticCurveTo(-u * .40, u * .42, -u * .18, u * .43);
-  g.lineTo(u * .18, u * .43);
-  g.quadraticCurveTo(u * .40, u * .42, u * .44, u * .25);
-  g.closePath(); g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(0, u * .25, u * .44, u * .105, 0, 0, 7); g.fill(); g.stroke();
-  const wax = g.createLinearGradient(-u * .22, 0, u * .22, 0);
+  const wax = g.createLinearGradient(-u * .26, 0, u * .26, 0);
   wax.addColorStop(0, '#fdf6e2'); wax.addColorStop(.42, '#ece0c0'); wax.addColorStop(1, '#b8a67e');
-  g.fillStyle = wax; g.strokeStyle = '#5c4a22';
-  g.beginPath();                         // the pillar: short and fat
-  g.moveTo(-u * .215, -u * .09);
-  g.lineTo(-u * .215, u * .22);
-  g.quadraticCurveTo(0, u * .30, u * .215, u * .22);
-  g.lineTo(u * .215, -u * .09);
+  g.fillStyle = wax; g.strokeStyle = '#5c4a22'; g.lineWidth = u * .026;
+  g.beginPath();                         // the body: a stout pillar
+  g.moveTo(-u * .255, -u * .10);
+  g.lineTo(-u * .255, u * .32);
+  g.quadraticCurveTo(0, u * .43, u * .255, u * .32);
+  g.lineTo(u * .255, -u * .10);
   g.closePath(); g.fill(); g.stroke();
   g.beginPath();                         // its lip, with wax run over the edge
-  g.moveTo(-u * .215, -u * .09);
-  g.bezierCurveTo(-u * .215, -u * .17, u * .215, -u * .17, u * .215, -u * .09);
-  g.bezierCurveTo(u * .20, -u * .02, u * .17, u * .04, u * .155, -u * .01);
-  g.bezierCurveTo(u * .14, -u * .05, u * .10, -u * .04, u * .07, -u * .07);
-  g.bezierCurveTo(0, -u * .02, -u * .09, -u * .05, -u * .13, u * .03);
-  g.bezierCurveTo(-u * .17, u * .09, -u * .215, u * .00, -u * .215, -u * .09);
+  g.moveTo(-u * .255, -u * .10);
+  g.bezierCurveTo(-u * .255, -u * .19, u * .255, -u * .19, u * .255, -u * .10);
+  g.bezierCurveTo(u * .235, -u * .02, u * .200, u * .05, u * .180, -u * .01);
+  g.bezierCurveTo(u * .165, -u * .06, u * .120, -u * .045, u * .080, -u * .08);
+  g.bezierCurveTo(0, -u * .02, -u * .105, -u * .055, -u * .150, u * .035);
+  g.bezierCurveTo(-u * .200, u * .10, -u * .255, u * .00, -u * .255, -u * .10);
   g.closePath(); g.fill(); g.stroke();
   g.strokeStyle = '#3a2a10'; g.lineWidth = u * .030;
-  g.beginPath(); g.moveTo(0, -u * .14); g.lineTo(0, -u * .23); g.stroke();
-  const fl = g.createLinearGradient(0, -u * .18, 0, -u * .48);
+  g.beginPath(); g.moveTo(0, -u * .17); g.lineTo(0, -u * .26); g.stroke();
+  const fl = g.createLinearGradient(0, -u * .21, 0, -u * .51);
   fl.addColorStop(0, '#ffd34a'); fl.addColorStop(.55, '#ff8c1f'); fl.addColorStop(1, '#e0481a');
   g.fillStyle = fl; g.strokeStyle = 'rgba(120,40,8,.7)'; g.lineWidth = u * .022;
   g.beginPath();
-  g.moveTo(0, -u * .48);
-  g.bezierCurveTo(u * .16, -u * .36, u * .15, -u * .20, 0, -u * .17);
-  g.bezierCurveTo(-u * .15, -u * .20, -u * .16, -u * .36, 0, -u * .48);
+  g.moveTo(0, -u * .51);
+  g.bezierCurveTo(u * .16, -u * .39, u * .15, -u * .23, 0, -u * .20);
+  g.bezierCurveTo(-u * .15, -u * .23, -u * .16, -u * .39, 0, -u * .51);
   g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#fff2c0';
   g.beginPath();
-  g.moveTo(0, -u * .37);
-  g.bezierCurveTo(u * .065, -u * .30, u * .065, -u * .23, 0, -u * .205);
-  g.bezierCurveTo(-u * .065, -u * .23, -u * .065, -u * .30, 0, -u * .37);
+  g.moveTo(0, -u * .40);
+  g.bezierCurveTo(u * .065, -u * .33, u * .065, -u * .26, 0, -u * .235);
+  g.bezierCurveTo(-u * .065, -u * .26, -u * .065, -u * .33, 0, -u * .40);
   g.closePath(); g.fill();
   g.lineJoin = 'miter';
   g.restore();
