@@ -245,7 +245,7 @@ const SYMBOLSETS = {
   // here approaches.
   veg:     { name: 'Veggie Garden',  paint: {},
              dice: { face: '#f4efdc', pip: '#2f4a2c', rim: 'rgba(0,0,0,.42)',  held: '#f0c04a', heldPip: '#2a3d18', heldRim: '#ffd97a' },
-             names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Pumpkin', 'Mushroom'] }
+             names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Potato', 'Mushroom'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -2527,13 +2527,15 @@ VP[0] = (g, u) => {                      // carrot
   fr.addColorStop(0, '#8fdc7c'); fr.addColorStop(1, '#2f7c38');
   g.fillStyle = fr; g.strokeStyle = '#17491f'; g.lineWidth = u * .022;
   g.lineJoin = 'round';
-  // The fronds set this symbol's width, and at +-.26u the carrot measured
-  // 52.5% of its square -- the narrowest thing in the set by a wide margin.
-  for (const [tx, ty, bx] of [[-.37, -.38, -.07], [0, -.48, 0], [.37, -.37, .07]]) {
-    g.beginPath();                       // the fronds, three of them
-    g.moveTo(u * bx, -u * .10);
-    g.quadraticCurveTo(u * (tx * .7), u * (ty * .55), u * tx, u * ty);
-    g.quadraticCurveTo(u * (tx * .35), u * (ty * .5), u * bx + u * .085, -u * .09);
+  // Five fronds, and fat ones. Three thin ones read as stray grass: the
+  // fronds are half the reason a carrot is a carrot, and at this size a
+  // leaf has to have a body or it is just a line.
+  for (const [tx, ty, w] of [[-.40, -.30, .105], [-.21, -.45, .100], [0, -.50, .095],
+                             [.21, -.44, .100], [.40, -.29, .105]]) {
+    g.beginPath();
+    g.moveTo(-u * .055, -u * .11);
+    g.quadraticCurveTo(u * (tx * .62), u * (ty * .50), u * tx, u * ty);
+    g.quadraticCurveTo(u * (tx * .52 + w * .5), u * (ty * .60), u * .055, -u * .11);
     g.closePath(); g.fill(); g.stroke();
   }
   const rt = g.createLinearGradient(-u * .2, 0, u * .2, u * .2);
@@ -2555,7 +2557,7 @@ VP[0] = (g, u) => {                      // carrot
 };
 
 VP[1] = (g, u) => {                      // tomato
-  g.save(); g.translate(0, u * .028);   // measured
+  g.save(); g.translate(0, u * .051);   // measured, re-taken after the calyx grew
 
   g.fillStyle = '#3f8f34'; g.strokeStyle = '#174a1e'; g.lineWidth = u * .022;
   g.beginPath();                         // the stem
@@ -2576,15 +2578,26 @@ VP[1] = (g, u) => {                      // tomato
   // The calyx reaches well past the fruit on purpose: it puts five points
   // on the top of the outline, which is the other half of telling it from
   // a pumpkin -- that one has a single stalk and a smooth shoulder.
+  // Each leaf is built with a WIDTH rather than as two curves meeting at a
+  // point: drawn as slivers they came out a spider sitting on the fruit.
+  // A calyx leaf is broad at the shoulder and tapers, and it lies down over
+  // the tomato rather than sticking out from it.
+  const CY = -u * .20;
   for (let k = 0; k < 5; k++) {
     const t = -Math.PI / 2 + k * Math.PI * 2 / 5;
+    const c = Math.cos(t), sn = Math.sin(t) * .92;
+    const px = -Math.sin(t), py = Math.cos(t) * .92;      // across the leaf
+    const tipX = c * u * .355, tipY = CY + sn * u * .310;
+    const bw = u * .105, mw = u * .115, ml = .58;
     g.beginPath();
-    g.moveTo(0, -u * .22);
-    g.quadraticCurveTo(Math.cos(t) * u * .17, -u * .22 + Math.sin(t) * u * .13,
-                       Math.cos(t) * u * .285, -u * .22 + Math.sin(t) * u * .225);
-    g.quadraticCurveTo(Math.cos(t) * u * .12, -u * .22 + Math.sin(t) * u * .03, 0, -u * .22);
+    g.moveTo(px * bw, CY + py * bw);
+    g.quadraticCurveTo(c * u * .20 + px * mw, CY + sn * u * .20 + py * mw, tipX, tipY);
+    g.quadraticCurveTo(c * u * .20 - px * mw, CY + sn * u * .20 - py * mw, -px * bw, CY - py * bw);
+    g.quadraticCurveTo(0, CY, px * bw, CY + py * bw);
     g.closePath(); g.fill(); g.stroke();
   }
+  g.fillStyle = '#2f6b28';
+  g.beginPath(); g.arc(0, CY, u * .075, 0, 7); g.fill(); g.stroke();
   g.fillStyle = 'rgba(255,255,255,.40)';
   g.beginPath(); g.ellipse(-u * .12, -u * .02, u * .082, u * .050, -.5, 0, 7); g.fill();
   g.lineJoin = 'miter';
@@ -2598,13 +2611,14 @@ VP[2] = (g, u) => {                      // corn
   hu.addColorStop(0, '#2f7c38'); hu.addColorStop(.5, '#6fc157'); hu.addColorStop(1, '#2a6b33');
   g.fillStyle = hu; g.strokeStyle = '#16451d'; g.lineWidth = u * .024;
   g.lineJoin = 'round';
-  for (const sx of [-1, 1]) {
-    g.beginPath();                       // husk leaves, peeled back
+  const husk = (sx) => {
+    g.beginPath();
     g.moveTo(sx * u * .06, u * .40);
     g.quadraticCurveTo(sx * u * .36, u * .14, sx * u * .33, -u * .30);
     g.quadraticCurveTo(sx * u * .20, u * .02, sx * u * .05, u * .14);
     g.closePath(); g.fill(); g.stroke();
-  }
+  };
+  husk(-1); husk(1);                     // the two behind the cob
   const cb = g.createLinearGradient(-u * .17, 0, u * .17, 0);
   cb.addColorStop(0, '#ffe徐8a'.replace('徐','d')); cb.addColorStop(.45, '#f5c232'); cb.addColorStop(1, '#b9820d');
   g.fillStyle = cb; g.strokeStyle = '#6d4a05'; g.lineWidth = u * .026;
@@ -2630,6 +2644,16 @@ VP[2] = (g, u) => {                      // corn
     g.beginPath(); g.moveTo(u * x, -u * .46); g.lineTo(u * x, u * .34); g.stroke();
   }
   g.restore();
+  // One husk IN FRONT of the cob. With both behind it, the leaves left a
+  // notch of bare table between their bases and the cob's foot, and the
+  // symbol read as three separate pieces rather than one ear of corn. A
+  // leaf crossing the front closes it, and is what a husk actually does.
+  g.fillStyle = hu; g.strokeStyle = '#16451d'; g.lineWidth = u * .024;
+  g.beginPath();                         // narrow, and low, so the cob shows
+  g.moveTo(-u * .02, u * .40);
+  g.quadraticCurveTo(-u * .265, u * .27, -u * .235, u * .01);
+  g.quadraticCurveTo(-u * .165, u * .17, u * .045, u * .25);
+  g.closePath(); g.fill(); g.stroke();
   g.lineJoin = 'miter';
   g.restore();
 };
@@ -2662,42 +2686,47 @@ VP[3] = (g, u) => {                      // peas -- the one cool thing here
   g.restore();
 };
 
-VP[4] = (g, u) => {                      // pumpkin -- round, but WIDE
-  g.save(); g.translate(0, u * .030);   // measured
-  g.strokeStyle = '#3f6b2c'; g.lineWidth = u * .030; g.lineCap = 'round';
-  g.fillStyle = '#4e8c35';
-  g.beginPath();                         // the stalk
-  g.moveTo(-u * .045, -u * .30); g.lineTo(-u * .035, -u * .42);
-  g.quadraticCurveTo(u * .02, -u * .50, u * .10, -u * .45);
-  g.lineTo(u * .06, -u * .37);
-  g.quadraticCurveTo(u * .03, -u * .41, u * .035, -u * .30);
-  g.closePath(); g.fill(); g.stroke();
-  const gr = g.createRadialGradient(-u * .14, -u * .10, u * .04, 0, u * .04, u * .50);
-  gr.addColorStop(0, '#ffc063'); gr.addColorStop(.5, '#f08a1c'); gr.addColorStop(1, '#a84f06');
-  g.fillStyle = gr; g.strokeStyle = '#6d2f04'; g.lineWidth = u * .026;
-  // Scalloped, not elliptical. Against the tomato a wide smooth ellipse
-  // measured 80.9% -- over the 78% line -- because aspect alone is not a
-  // silhouette: both were ovals, one squatter. Lobes put bumps on the
-  // outline, which is a difference the eye gets without comparing.
+VP[4] = (g, u) => {                      // potato
+  // A potato, where there was a pumpkin. The set had TWO orange things in
+  // six, which is the kind of thing you only see with the whole set in a
+  // row -- the carrot and the pumpkin were the same family, and a potato
+  // puts an earthy brown in a set that had none. Six hues now, not five.
+  //
+  // It keeps the pumpkin's job as the set's wide shape: a lumpy horizontal
+  // oval against the tomato's small round one and the mushroom's cap.
+  g.save(); g.translate(0, u * .002);   // measured
+  g.lineJoin = 'round';
+  const sk = g.createLinearGradient(-u * .3, -u * .25, u * .3, u * .3);
+  sk.addColorStop(0, '#dcb176'); sk.addColorStop(.45, '#b4844a');
+  sk.addColorStop(1, '#7a5526');
+  g.fillStyle = sk; g.strokeStyle = '#432c0e'; g.lineWidth = u * .028;
+  // The outline wobbles. A clean ellipse is an egg; the lumps are the
+  // whole difference, and they have to be big enough to survive 44px.
   g.beginPath();
-  const LOB = 5, RX = u * .450, RY = u * .330;
-  for (let k = 0; k <= 64; k++) {
-    const t = -Math.PI / 2 + k / 64 * Math.PI * 2;
-    const bulge = 1 + .085 * Math.cos(LOB * (t + Math.PI / 2));
-    const x = Math.cos(t) * RX * bulge, y = u * .09 + Math.sin(t) * RY * bulge;
-    k ? g.lineTo(x, y) : g.moveTo(x, y);
+  const LUMP = [[-.46, .02], [-.40, -.17], [-.22, -.28], [.02, -.31],
+                [.26, -.27], [.44, -.13], [.47, .06], [.36, .24],
+                [.14, .31], [-.12, .30], [-.34, .23]];
+  g.moveTo(u * LUMP[0][0], u * LUMP[0][1]);
+  for (let k = 1; k <= LUMP.length; k++) {
+    const p = LUMP[k % LUMP.length], q = LUMP[(k + 1) % LUMP.length];
+    g.quadraticCurveTo(u * p[0], u * p[1], u * (p[0] + q[0]) / 2, u * (p[1] + q[1]) / 2);
   }
   g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(109,47,4,.5)'; g.lineWidth = u * .022;
-  for (const x of [-.28, -.10, .10, .28]) {   // ribs
-    g.beginPath();
-    g.moveTo(u * x, -u * .215);
-    g.quadraticCurveTo(u * x * 1.22, u * .09, u * x, u * .395);
-    g.stroke();
+  g.fillStyle = 'rgba(67,44,14,.55)';
+  for (const [x, y, r] of [[-.21, -.09, .052], [.06, .09, .046], [.24, -.10, .040],
+                           [-.05, -.16, .034], [.13, -.19, .030]]) {
+    g.beginPath();                       // the eyes
+    g.ellipse(u * x, u * y, u * r, u * r * .72, .4, 0, 7); g.fill();
   }
-  g.fillStyle = 'rgba(255,255,255,.34)';
-  g.beginPath(); g.ellipse(-u * .22, -u * .08, u * .085, u * .050, -.4, 0, 7); g.fill();
-  g.lineCap = 'butt';
+  g.strokeStyle = 'rgba(67,44,14,.45)'; g.lineWidth = u * .018; g.lineCap = 'round';
+  for (const [x, y] of [[-.21, -.09], [.06, .09], [.24, -.10]]) {
+    g.beginPath();
+    g.moveTo(u * x - u * .055, u * y - u * .030);
+    g.lineTo(u * x + u * .055, u * y - u * .042); g.stroke();
+  }
+  g.fillStyle = 'rgba(255,240,210,.30)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .17, u * .105, u * .058, -.35, 0, 7); g.fill();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
   g.restore();
 };
 
