@@ -240,6 +240,11 @@ const SYMBOLSETS = {
   // silhouette pair 61.0%.
   goth:    { name: 'Goth',           paint: {},
              dice: { face: '#ece6ea', pip: '#241a2c', rim: 'rgba(0,0,0,.5)',   held: '#c9b26a', heldPip: '#241a2c', heldRim: '#e4d49a' },
+             // The iron key and the moth are the two dark bodies here, and
+             // they are the two that go hunting for an edge on a dark table.
+             // The key measured 141 pixels clearing 3:1 at its worst and the
+             // moth 217, against the candle's 433 and the orb's 599.
+             halo: { 1: 'rgba(206,216,228,.95)', 4: 'rgba(214,190,232,.95)' },
              names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] },
   // The MUSHROOM is not a vegetable, and it is here for silhouette. Every
   // other candidate for the sixth -- beet, pepper, aubergine, onion -- is
@@ -1583,6 +1588,22 @@ function drawSymbol(g, s, cx, cy, u) {
   if (!paint) return;                    // never throw over a bad index
   g.save(); g.translate(cx, cy);
   g.lineJoin = 'round'; g.lineCap = 'round';
+  // A set may ask for a BRIGHT rim on particular symbols. The dark halo
+  // below keeps a light symbol off a light table; it does nothing for a
+  // dark symbol on a dark table, which is the case this project keeps
+  // meeting -- the spade, the pentacle, the wagon wheel's tyre. Those were
+  // each solved by hand inside the painter. This does it from the set, so
+  // a dark symbol can be given an edge without its art being rewritten.
+  //
+  // Laid first and WIDER than the dark halo, so what survives is a bright
+  // outer ring with the dark one tight inside it. Three passes because a
+  // single shadow is too faint to carry at 44px.
+  const halo = set.halo && set.halo[s];
+  if (halo) {
+    g.shadowColor = halo;
+    g.shadowBlur = u * .11;
+    for (let i = 0; i < 3; i++) paint(g, u);
+  }
   g.shadowColor = 'rgba(0,0,0,.8)';
   g.shadowBlur = u * .05;
   paint(g, u);
@@ -1897,7 +1918,13 @@ GP[0] = (g, u) => {                      // leaves -- the German Laub, pointed
 };
 
 GP[1] = (g, u) => {                      // acorns
-  g.save(); g.translate(0, u * .023);    // measured, with the longer stalk on
+  // Tilted the OTHER way to the leaf beside it, the same trick the carrot
+  // and the pea pod use in Veggie Garden. These two are the closest pair in
+  // the set and always have been -- both a rounded body on a stem, both
+  // upright -- and a lean each way is a difference the eye gets before it
+  // has looked at either properly.
+  g.save(); g.translate(-u * .035, 0); g.rotate(.38);
+  g.translate(0, u * .023);              // measured, with the longer stalk on
   const body = g.createLinearGradient(-u * .2, 0, u * .25, u * .3);
   body.addColorStop(0, '#e0ad63'); body.addColorStop(1, '#9c6526');
   g.fillStyle = body; g.strokeStyle = '#4e2f0c'; g.lineWidth = u * .026;
