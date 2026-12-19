@@ -295,14 +295,13 @@ function pcabBuildPanel() {
     rows + '</tbody></table>';
 
   document.getElementById('pfair').textContent =
-    'The tray you sit down to is loaded, and it empties itself over about a minute whether or ' +
-    'not you drop anything \u2014 that is what the sit-down buys, and it is why a short visit is ' +
-    'the expensive way to play: you walk away leaving coins on the deck, and they do not keep. ' +
-    'The table above is measured, not estimated. Every drop after that is slightly in the ' +
-    'house\u2019s favour, and the channels down each side are the whole reason why: coins that ' +
-    'fall into them are gone, you can watch it happen, and nothing else is taking a cut behind ' +
-    'it. The deck is cleared and reloaded every time you sit down, so nothing builds up here ' +
-    'while you are away and nothing is lost by leaving. A pusher has no paytable, so this ' +
-    'figure was not worked out on paper \u2014 it came from running the cabinet\u2019s own ' +
-    'physics for tens of thousands of coins.';
+    'Read that table before you sit down, because it is steep at the top and it is measured, ' +
+    'not estimated. The deck you sit down to is loaded, and whatever is still on it when you ' +
+    'walk away stays with the house \u2014 so a short visit here is genuinely poor value, and ' +
+    'the honest thing is to say so in the open rather than let you find out. Each individual ' +
+    'drop is close to fair; almost the whole cost of playing is the sit-down and the deck you ' +
+    'leave behind. The deck is cleared and reloaded every time you sit down, so nothing builds ' +
+    'up here while you are away. A pusher has no paytable, so none of this was worked out on ' +
+    'paper \u2014 it came from running the cabinet\u2019s own physics for tens of thousands of ' +
+    'coins. This balance is still being worked on and these numbers will move.';
 }

@@ -179,12 +179,12 @@ const CFG = {
   PUSHER_ENTRY: 600,         // sit down; the tray is loaded for you
   PUSHER_DROP: 25,           // one coin in
   PUSHER_PAY: 25,            // one coin over the ledge, out
-  PUSHER_RETURN: 92.1,       // measured, per drop, at the long end of the curve
-  PUSHER_SEEDWORTH: 20.8,    // coins the loaded tray gives up on its own, over ~60s
+  PUSHER_RETURN: 99.8,       // measured, per drop, at the long end of the curve
+  PUSHER_SEEDWORTH: 16.8,    // coins the loaded tray gives up on its own, over ~90s
   // What a whole visit returns once the entry is counted in -- the honest
   // shape of it, which is that a SHORT visit is poor value because the entry
   // is spread over fewer drops. Measured, same soak. [drops, percent]
-  PUSHER_VISIT: [[5, 37.6], [10, 45.6], [20, 55.2], [40, 64.4], [80, 75.6], [160, 83.0], [320, 86.9]],
+  PUSHER_VISIT: [[5, 1.4], [10, 7.0], [20, 42.1], [40, 58.8], [80, 75.8], [160, 85.8], [320, 92.9]],
   BINGO_BALLS: 40,
   BINGO_BALL_MS: 1100,
   BINGO_AUTO: true,           // the auto-daub option is offered at all

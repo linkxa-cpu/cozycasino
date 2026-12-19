@@ -42,7 +42,12 @@ const PUSHERCFG = {
   P1_BACK: 20,  P1_STROKE: 100, P1_LEN: 115,
   P2_BACK: 250, P2_STROKE: 100, P2_LEN: 115,
   P3_BACK: 490, P3_STROKE: 100, P3_LEN: 130,
-  CYCLE: 3.5,                // seconds for a full stroke
+  // A real pusher is SLOW. 3.5s came from an arcade score-attack game where
+  // the whole run was 60 seconds; here there is no clock, and the pleasure is
+  // watching a loaded pile creep toward the edge rather than coins racing
+  // through. Slower also means a coin spends longer in the interesting state,
+  // which is teetering.
+  CYCLE: 6.0,                // seconds for a full stroke
   SPLIT: true,               // left and right run in antiphase
   PICKUP_REACH: 30,          // how far an advancing back wall reaches behind it
 
@@ -50,7 +55,10 @@ const PUSHERCFG = {
   COIN_R: 20,
   CR_RATIO: 0.62,            // collision radius / visual radius; coins overlap
   RESTITUTION: 0.15,
-  DAMPING: 2.2,
+  // Higher than the source's 2.2: coins slide less and the pile behaves more
+  // like a mass being shoved than like loose discs skating. This is most of
+  // what makes it feel like a pusher rather than a marble run.
+  DAMPING: 3.4,
   WALL_REST: 0.3,
   WALL_NUDGE: 5,
   FALL_GRAVITY: 100,
@@ -61,7 +69,7 @@ const PUSHERCFG = {
   // in the order it said to spend them.
   DT: 1 / 120,
   PASSES: 4,
-  COIN_CAP: 120,
+  COIN_CAP: 160,
 
   // --- THE GUTTERS, and why they have to exist.
   //
@@ -79,7 +87,22 @@ const PUSHERCFG = {
   // and it is self-regulating: the more crowded the deck, the more spills.
   // The rate is set by geometry, so it still has to be MEASURED, which is the
   // property that made this cabinet worth building.
-  GUTTER_TOP: 150,           // side walls are open below this y
+  // THE DIAL IS THE GUTTER'S LENGTH, NOT ITS DEPTH. Depth turned out to be a
+  // cliff rather than a dial: with the slower stroke and heavier damping the
+  // pile packs tight against whatever edge it finds, so an inset of 12 loses
+  // nothing at all and 14 loses a third, with 14 through 18 all landing on the
+  // same 70%. Once the edge is inside the pile, moving it further in changes
+  // nothing -- the pile just re-forms against the new edge. How much of the
+  // board's RUN is open, on the other hand, scales smoothly, because it sets
+  // how many pusher strokes get a chance to shove a coin out.
+  GUTTER_TOP: 150,           // no gutter above this y, whatever GUTTER_LEN says
+  // ZERO, deliberately, and the cabinet's edge currently comes from the entry
+  // and from the coins you leave on the deck instead. The gutter turned out
+  // NOT to be tunable once the stroke slowed and the damping rose: measured,
+  // it is a step function, 99.6% at a length of 24 and 76% at 30, with the
+  // whole transition inside a six-pixel window. There is no 92% setting. That
+  // is a real result and the lever is parked rather than fudged.
+  GUTTER_LEN: 0,             // how far UP from the ledge the sides stay open
   // 130 was chosen by measurement, not taste: it is where the marginal return
   // lands at 94.5%, beside the scratch card's 94.00% and bingo's 94.65%. The
   // response is about 0.6 points per pixel, so this is a real dial -- and a
@@ -98,9 +121,9 @@ const PUSHERCFG = {
   // --- the tray a visit starts with. A pusher with an empty tray pays nothing
   // for the first several drops because there is no mass to shove; a real one
   // is always already loaded. Seeding is what makes the entry fee necessary.
-  SEED_TG: 8,
-  SEED_G1: 8,
-  SEED_G2: 8,
+  SEED_TG: 13,
+  SEED_G1: 13,
+  SEED_G2: 13,
 };
 PUSHERCFG.TOTAL_H = PUSHERCFG.FIELD_H + PUSHERCFG.RAMP_H;
 PUSHERCFG.LEDGE_Y = PUSHERCFG.FIELD_H - PUSHERCFG.LEDGE_OFF;
@@ -144,8 +167,25 @@ function halfWidthAt(y) {
 // so a coin shoved past its edge has nothing under it and falls to the house.
 function deckHalfWidthAt(y) {
   const C = PUSHERCFG;
-  if (y < C.GUTTER_TOP) return halfWidthAt(y);
-  return halfWidthAt(y) - C.DECK_INSET;
+  // TAPERED, not stepped. This used to snap the full DECK_INSET on at
+  // GUTTER_TOP, which put a 130px cliff in the deck edge at y=150 -- and the
+  // first pusher spans y 20 to 235, so it crossed that line and its outer
+  // edge jumped mid-slab. The step then slid up and down with the stroke,
+  // which read as a black wedge cutting into the brown and flickering. The
+  // inset now eases in over the run above the gutter, so the edge is one
+  // continuous line and a pusher is one continuous shape.
+  // ANCHORED AT THE LEDGE, and that is the whole trick. A gutter in the middle
+  // of the board loses nothing, because the pile only spreads wide where it is
+  // DENSE -- on the top deck where the drops land, and jammed against the
+  // ledge where everything queues. A band across the quiet middle had coins
+  // travelling straight down the centre past it, and measured zero loss at
+  // every length. So the opening runs UP from the ledge, and its length is
+  // the dial.
+  const top = Math.max(C.GUTTER_TOP, C.LEDGE_Y - C.GUTTER_LEN);
+  if (y < top) return halfWidthAt(y);
+  const t = Math.min(1, (y - top) / 40);
+  const ease = t * t * (3 - 2 * t);
+  return halfWidthAt(y) - C.DECK_INSET * ease;
 }
 
 // Ramp walls: straight for the top 60%, then tapering to meet the board.
@@ -309,9 +349,15 @@ function pusherStep(s, dt) {
       if (c.x < cxHalf - hw + c.cr) { c.x = cxHalf - hw + c.cr; c.vx = Math.abs(c.vx) * C.WALL_REST + C.WALL_NUDGE; }
       if (c.x > cxHalf + hw - c.cr) { c.x = cxHalf + hw - c.cr; c.vx = -Math.abs(c.vx) * C.WALL_REST - C.WALL_NUDGE; }
     } else {
-      // open: past the deck edge there is nothing underneath, and the coin goes
+      // Past the DECK edge there is nothing underneath and the coin goes; the
+      // CABINET wall still bounces. Both were missing before -- there was no
+      // wall at all below the gutter line, so coins leaked out even with the
+      // inset at zero and the dial had no off position.
       const dhw = deckHalfWidthAt(c.y);
+      const hw = halfWidthAt(c.y);
       if (c.x < cxHalf - dhw || c.x > cxHalf + dhw) c.gutter = true;
+      if (c.x < cxHalf - hw + c.cr) { c.x = cxHalf - hw + c.cr; c.vx = Math.abs(c.vx) * C.WALL_REST + C.WALL_NUDGE; }
+      if (c.x > cxHalf + hw - c.cr) { c.x = cxHalf + hw - c.cr; c.vx = -Math.abs(c.vx) * C.WALL_REST - C.WALL_NUDGE; }
     }
     if (c.y - c.cr < -C.RAMP_H) { c.y = -C.RAMP_H + c.cr; c.vy = Math.abs(c.vy) * C.WALL_REST; }
     if (c.falling && c.y - c.cr >= c.dest) { c.falling = false; c.y = Math.max(c.y, c.dest + c.cr - 0.01); }
