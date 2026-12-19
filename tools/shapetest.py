@@ -1,3 +1,14 @@
+# SUPERSEDED by tools/setshapes.py -- run that instead.
+#
+# This measured PROTOTYPE shapes while the rainbow set was being designed,
+# and it still names shapes that were never built or have since been
+# redrawn, so its numbers describe art that is not in the game. Kept
+# only for the record of what was tried.
+#
+#   python3 tools/setshapes.py rainbow
+#
+import sys
+print(__doc__ or "", end="")
 # How alike are two symbols with the colour taken away? Every set in this game
 # is meant to be told apart by silhouette first, and the rainbow set is the one
 # whose premise fights that -- so the shapes have to carry it alone. This fills

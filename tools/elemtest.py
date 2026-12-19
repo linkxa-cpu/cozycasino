@@ -1,3 +1,14 @@
+# SUPERSEDED by tools/setshapes.py -- run that instead.
+#
+# This measured PROTOTYPE shapes while the element set was being designed,
+# and it still names shapes that were never built or have since been
+# redrawn, so its numbers describe art that is not in the game. Kept
+# only for the record of what was tried.
+#
+#   python3 tools/setshapes.py element
+#
+import sys
+print(__doc__ or "", end="")
 # The element set is the one with a real design problem: fire, water and air
 # are all amorphous, and earth, metal and wood all want to be a solid lump. It
 # was flagged weeks ago with nothing to check it against. Now there is.

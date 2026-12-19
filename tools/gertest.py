@@ -1,3 +1,14 @@
+# SUPERSEDED by tools/setshapes.py -- run that instead.
+#
+# This measured PROTOTYPE shapes while the german set was being designed,
+# and it still names shapes that were never built or have since been
+# redrawn, so its numbers describe art that is not in the game. Kept
+# only for the record of what was tried.
+#
+#   python3 tools/setshapes.py german
+#
+import sys
+print(__doc__ or "", end="")
 # The German/Swiss suits, measured before any detail is drawn. This is the set
 # the plan said could not be checked in advance; it can, by testing the bare
 # silhouettes first and only then deciding what to draw.
