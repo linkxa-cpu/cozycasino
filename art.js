@@ -2523,6 +2523,12 @@ GOP[5] = (g, u) => {
 const VP = SYMBOLSETS.veg.paint;
 
 VP[0] = (g, u) => {                      // carrot
+  // Tilted, and leaning the OTHER way to the pea pod. Stood upright it sat
+  // too close to the corn: both are a tall tapering body with green coming
+  // off the top, and on a full board that is one shape twice. The lean is
+  // what separates them, and it runs counter to the peas so the set has one
+  // diagonal each way rather than two parallel ones.
+  g.save(); g.translate(u * .100, 0); g.rotate(-.40); g.translate(0, u * .02);   // measured
   const fr = g.createLinearGradient(0, -u * .46, 0, -u * .08);
   fr.addColorStop(0, '#8fdc7c'); fr.addColorStop(1, '#2f7c38');
   g.fillStyle = fr; g.strokeStyle = '#17491f'; g.lineWidth = u * .022;
@@ -2554,6 +2560,7 @@ VP[0] = (g, u) => {                      // carrot
     g.beginPath(); g.moveTo(-u * w, u * y); g.lineTo(u * w, u * (y - .035)); g.stroke();
   }
   g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
 };
 
 VP[1] = (g, u) => {                      // tomato
@@ -2730,33 +2737,49 @@ VP[4] = (g, u) => {                      // potato
   g.restore();
 };
 
-VP[5] = (g, u) => {                      // mushroom -- a cap on a stem
-  g.save(); g.translate(0, u * .025);   // measured
-
-  const st = g.createLinearGradient(-u * .13, 0, u * .13, 0);
-  st.addColorStop(0, '#f6eedb'); st.addColorStop(.45, '#e4d8bc'); st.addColorStop(1, '#b3a384');
-  g.fillStyle = st; g.strokeStyle = '#5e4f32'; g.lineWidth = u * .026;
+VP[5] = (g, u) => {                      // mushroom -- a white button
+  // A white button, where it was a fly agaric. The red cap put a SECOND
+  // red on the board beside the tomato, and on a full eight-by-eight the
+  // two kept reading as the same piece. A button mushroom is also the one
+  // you would actually grow, and it gives the set its pale value -- six
+  // hues, one of them nearly white, which nothing else here is.
+  g.save(); g.translate(0, u * .025);
   g.lineJoin = 'round';
-  g.beginPath();                         // the stem, flaring to a foot
-  g.moveTo(-u * .115, -u * .04);
-  g.bezierCurveTo(-u * .125, u * .20, -u * .185, u * .30, -u * .185, u * .40);
-  g.lineTo(u * .185, u * .40);
-  g.bezierCurveTo(u * .185, u * .30, u * .125, u * .20, u * .115, -u * .04);
+  const st = g.createLinearGradient(-u * .14, 0, u * .14, 0);
+  st.addColorStop(0, '#fbf7ee'); st.addColorStop(.42, '#ece4d3'); st.addColorStop(1, '#b8ab93');
+  g.fillStyle = st; g.strokeStyle = '#5e5440'; g.lineWidth = u * .026;
+  g.beginPath();                         // the stem, thick and flaring
+  g.moveTo(-u * .125, -u * .02);
+  g.bezierCurveTo(-u * .135, u * .20, -u * .195, u * .30, -u * .195, u * .40);
+  g.lineTo(u * .195, u * .40);
+  g.bezierCurveTo(u * .195, u * .30, u * .135, u * .20, u * .125, -u * .02);
   g.closePath(); g.fill(); g.stroke();
-  const cp = g.createLinearGradient(0, -u * .42, 0, u * .02);
-  cp.addColorStop(0, '#f05a4a'); cp.addColorStop(1, '#a81f16');
-  g.fillStyle = cp; g.strokeStyle = '#6b0f08'; g.lineWidth = u * .026;
-  g.beginPath();                         // the cap
-  g.moveTo(-u * .44, u * .02);
-  g.bezierCurveTo(-u * .44, -u * .34, -u * .22, -u * .45, 0, -u * .45);
-  g.bezierCurveTo(u * .22, -u * .45, u * .44, -u * .34, u * .44, u * .02);
-  g.quadraticCurveTo(0, u * .12, -u * .44, u * .02);
+  g.fillStyle = 'rgba(94,84,64,.28)';
+  g.beginPath();                         // the ring the veil leaves behind
+  g.ellipse(0, u * .07, u * .155, u * .052, 0, 0, 7); g.fill();
+  const gl = g.createLinearGradient(0, -u * .02, 0, u * .08);
+  gl.addColorStop(0, '#c9ab86'); gl.addColorStop(1, '#8e7352');
+  g.fillStyle = gl; g.strokeStyle = '#5e5440'; g.lineWidth = u * .024;
+  g.beginPath();                         // a sliver of gill under the cap
+  g.moveTo(-u * .33, -u * .02);
+  g.quadraticCurveTo(0, u * .12, u * .33, -u * .02);
+  g.quadraticCurveTo(0, u * .02, -u * .33, -u * .02);
   g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(252,246,232,.92)';
-  for (const [x, y, r] of [[-.25, -.14, .072], [-.02, -.27, .085], [.24, -.16, .066],
-                           [.10, -.04, .052], [-.12, -.02, .045]]) {
-    g.beginPath(); g.ellipse(u * x, u * y, u * r, u * r * .82, 0, 0, 7); g.fill();
-  }
+  const cp = g.createLinearGradient(-u * .2, -u * .44, u * .25, u * .04);
+  cp.addColorStop(0, '#fdfaf3'); cp.addColorStop(.5, '#ece2cf'); cp.addColorStop(1, '#bcae92');
+  g.fillStyle = cp; g.strokeStyle = '#5e5440'; g.lineWidth = u * .028;
+  g.beginPath();                         // the cap: a dome, not a parasol
+  g.moveTo(-u * .43, -u * .02);
+  g.bezierCurveTo(-u * .43, -u * .36, -u * .22, -u * .46, 0, -u * .46);
+  g.bezierCurveTo(u * .22, -u * .46, u * .43, -u * .36, u * .43, -u * .02);
+  g.quadraticCurveTo(u * .22, u * .055, 0, u * .055);
+  g.quadraticCurveTo(-u * .22, u * .055, -u * .43, -u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .25, u * .115, u * .062, -.35, 0, 7); g.fill();
+  g.fillStyle = 'rgba(94,84,64,.16)';
+  g.beginPath();                         // a touch of earth on the crown
+  g.ellipse(u * .17, -u * .30, u * .070, u * .040, .35, 0, 7); g.fill();
   g.lineJoin = 'miter';
   g.restore();
 };
