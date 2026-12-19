@@ -107,7 +107,11 @@ const PALETTES = {
   // playfield and the cabinet housings, deliberately a step apart from the room:
   // the board reads as a table because it contrasts with the floor it sits on,
   // and if both took the same colour the playfield would dissolve into it.
-  classic:  { name: 'Fruit Machine',  felt: '#0c2a1e', felt2: '#071b13', table: '#123a2a', table2: '#0a2419', gold: '#e8bf5a', ink: '#f2efe6', dim: '#8fa69a' },
+  // The table lifted from #123a2a to #154330. Measured against the room in
+  // CIELAB it sat at delta-E 7.9, the only palette in the game under the
+  // line, and it is the DEFAULT -- the first table anyone ever sees, and
+  // the one the game is judged by before a single look is bought. 12.3 now.
+  classic:  { name: 'Fruit Machine',  felt: '#0c2a1e', felt2: '#071b13', table: '#154330', table2: '#0c2c1f', gold: '#e8bf5a', ink: '#f2efe6', dim: '#8fa69a' },
   midnight: { name: 'Dreamy Nights', felt: '#1d1b4b', felt2: '#0c0a22', table: '#2b2769', table2: '#15123a', gold: '#cbbce8', ink: '#f1eefa', dim: '#9b95bd' },
   sunset:   { name: 'Desert Sunset', felt: '#3b201a', felt2: '#1d0e0b', table: '#56332b', table2: '#2c1711', gold: '#ffb36b', ink: '#fdf0e4', dim: '#c69b85' },
   // The card room the Classic Casino suits belong in. Wine rather than the
