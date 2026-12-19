@@ -500,10 +500,9 @@ SP[1] = (g, u) => {                      // setting sun
   // the purple still carry the lower two thirds, which is what kept it off
   // the tan family, and the purple end stays light for the same measured
   // reason as before (#8a5ab8 fails at 2.22 on this table; #b47fd4 clears).
-  // The sky's order, not a sunrise's: purple overhead, yellow down at the
-  // horizon where the sun still is. It was the other way up.
-  // The ticks are the same length, moved in so they start on the sun's edge
-  // instead of floating off it.
+  // Yellow, pink, purple, top to bottom -- J's call after seeing both ways
+  // up. The ticks are the same length, moved in so they start on the sun's
+  // edge instead of floating off it.
   g.strokeStyle = '#ffd98a'; g.lineWidth = u * .030; g.lineCap = 'round';
   for (let k = 0; k < 7; k++) {            // short ticks, not long spokes
     const a = Math.PI + k * Math.PI / 6;
@@ -511,9 +510,15 @@ SP[1] = (g, u) => {                      // setting sun
     g.moveTo(Math.cos(a) * u * .285, Math.sin(a) * u * .285 + u * .10);
     g.lineTo(Math.cos(a) * u * .340, Math.sin(a) * u * .340 + u * .10); g.stroke();
   }
-  const gr = g.createLinearGradient(0, -u * .22, 0, u * .12);
-  gr.addColorStop(0, '#b47fd4'); gr.addColorStop(.34, '#ef8fc6');
-  gr.addColorStop(.66, '#ffb57f'); gr.addColorStop(1, '#ffe9a8');
+  // Spanning exactly the dome -- top at .10u-.28u, bottom at .10u -- so the
+  // three get a third each. Run from -.22u the yellow stop fell above the
+  // arc and showed as a sliver.
+  const gr = g.createLinearGradient(0, u * .10 - u * .28, 0, u * .10);
+  // Pink pushed down to .62 rather than the middle: a half-disc is narrow at
+  // the top and wide at the base, so an even three-way split gives yellow
+  // almost no AREA. The split that looks even is not the even one.
+  gr.addColorStop(0, '#ffdd84'); gr.addColorStop(.62, '#ef8fc6');
+  gr.addColorStop(1, '#b47fd4');
   g.fillStyle = gr; g.beginPath(); g.arc(0, u * .10, u * .28, Math.PI, 0); g.closePath(); g.fill();
   g.strokeStyle = '#9a7bb5'; g.lineWidth = u * .055;
   g.beginPath(); g.moveTo(-u * .42, u * .12); g.lineTo(u * .42, u * .12); g.stroke();
