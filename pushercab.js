@@ -295,13 +295,15 @@ function pcabBuildPanel() {
     rows + '</tbody></table>';
 
   document.getElementById('pfair').textContent =
-    'Read that table before you sit down, because it is steep at the top and it is measured, ' +
-    'not estimated. The deck you sit down to is loaded, and whatever is still on it when you ' +
-    'walk away stays with the house \u2014 so a short visit here is genuinely poor value, and ' +
-    'the honest thing is to say so in the open rather than let you find out. Each individual ' +
-    'drop is close to fair; almost the whole cost of playing is the sit-down and the deck you ' +
-    'leave behind. The deck is cleared and reloaded every time you sit down, so nothing builds ' +
-    'up here while you are away. A pusher has no paytable, so none of this was worked out on ' +
-    'paper \u2014 it came from running the cabinet\u2019s own physics for tens of thousands of ' +
-    'coins. This balance is still being worked on and these numbers will move.';
+    'The deck you sit down to is already loaded, with a row queued at the edge \u2014 that is ' +
+    'what the sit-down buys. Whatever is still on the deck when you walk away stays with the ' +
+    'house, so a short visit gets less of it back, and the table above says exactly how much ' +
+    'rather than leaving you to discover it. The drops themselves are very nearly fair: at ' +
+    CFG.PUSHER_RETURN.toFixed(1) + '% per coin, almost the whole cost of playing is the ' +
+    'sit-down and the deck you leave behind, not a cut taken on each drop. Sitting here all ' +
+    'day cannot beat the house either, because that figure is under 100% \u2014 a long visit ' +
+    'gets closer to it and never passes it. The deck is cleared and reloaded every time you ' +
+    'sit down, so nothing builds up here while you are away and nothing is lost by leaving ' +
+    'whenever you like. A pusher has no paytable, so none of this was worked out on paper ' +
+    '\u2014 it came from running the cabinet\u2019s own physics for tens of thousands of coins.';
 }

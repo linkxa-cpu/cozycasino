@@ -176,15 +176,27 @@ const CFG = {
   // touch nothing, collect, leave, repeat. The entry has to clear the tray's
   // own worth, and the tray and the entry are therefore ONE decision -- a
   // loaded tray is the thing the entry buys.
-  PUSHER_ENTRY: 600,         // sit down; the tray is loaded for you
-  PUSHER_DROP: 25,           // one coin in
-  PUSHER_PAY: 25,            // one coin over the ledge, out
+  // A COIN IS $5, NOT $25, and that is what makes the rest of this work. $25
+  // was an arbitrary choice of mine, and it forced the sit-down to $1,175
+  // once the tray was rich enough for a short visit to be worth anything.
+  // At $5 the identical physics lands on a $250 sit-down, and a drop is
+  // cheap enough to tap the way a real machine is played.
+  PUSHER_ENTRY: 250,         // 50 coins; sit down and the tray is loaded for you
+  PUSHER_DROP: 5,            // one coin in
+  PUSHER_PAY: 5,             // one coin over the ledge, out
+  // 99.82% measured. The drops themselves are very nearly fair; the house's
+  // edge is the sit-down and the deck you walk away from. Because it is under
+  // 100% the cabinet can never be farmed by sitting forever -- a long visit
+  // approaches this figure from below and never passes it.
   PUSHER_RETURN: 99.8,       // measured, per drop, at the long end of the curve
-  PUSHER_SEEDWORTH: 16.8,    // coins the loaded tray gives up on its own, over ~90s
+  // The loaded tray gives up 42.6 coins ($213) on its own if you sit and
+  // touch nothing. The entry MUST clear that or the cabinet farms itself;
+  // 50 coins leaves 7.4 of margin.
+  PUSHER_SEEDWORTH: 42.6,    // coins the loaded tray gives up on its own
   // What a whole visit returns once the entry is counted in -- the honest
   // shape of it, which is that a SHORT visit is poor value because the entry
   // is spread over fewer drops. Measured, same soak. [drops, percent]
-  PUSHER_VISIT: [[5, 1.4], [10, 7.0], [20, 42.1], [40, 58.8], [80, 75.8], [160, 85.8], [320, 92.9]],
+  PUSHER_VISIT: [[5, 36.3], [10, 44.8], [20, 63.7], [40, 71.2], [80, 80.9], [160, 87.5], [320, 93.2]],
   BINGO_BALLS: 40,
   BINGO_BALL_MS: 1100,
   BINGO_AUTO: true,           // the auto-daub option is offered at all

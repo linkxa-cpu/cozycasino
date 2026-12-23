@@ -124,6 +124,13 @@ const PUSHERCFG = {
   SEED_TG: 13,
   SEED_G1: 13,
   SEED_G2: 13,
+  // THE FINAL LANE, which had nothing in it at all. The three bands above stop
+  // at the last deck, so a player sat down to a board with no coins queued at
+  // the edge -- nothing was within one stroke of paying, and with the slower
+  // pushers a short visit ended before anything reached the ledge. That is
+  // most of why five drops returned 1.4%. The tray is meant to be a LOADED
+  // machine you walk up to, and a loaded machine always has a row about to go.
+  SEED_FG: 26,
 };
 PUSHERCFG.TOTAL_H = PUSHERCFG.FIELD_H + PUSHERCFG.RAMP_H;
 PUSHERCFG.LEDGE_Y = PUSHERCFG.FIELD_H - PUSHERCFG.LEDGE_OFF;
@@ -269,6 +276,7 @@ function pusherMake(seed) {
   band(C.SEED_TG, 40, 120, 'TG');
   band(C.SEED_G1, C.G1_TOP + 10, C.G1_BOT - 10, 'G1');
   band(C.SEED_G2, C.G2_TOP + 10, C.G2_BOT - 10, 'G2');
+  band(C.SEED_FG, C.G2_BOT + 30, C.LEDGE_Y - C.COIN_R - 6, 'FG');
   return s;
 }
 
