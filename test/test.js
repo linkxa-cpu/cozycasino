@@ -1655,6 +1655,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(art), true);
   // what you are wearing, at the top, so an option has something to be
   // compared against
+  t('what you own is listed first      ', /\[\['Yours', mine\], \['For sale', rest\]\]/.test(art), true);
   t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
   t('...and does not say X on X       ', /the matched pair/.test(art), true);
   // every price goes through one function, so what a look costs in is a

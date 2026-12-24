@@ -288,6 +288,38 @@ function pCup(g, r, tier) {
   if (tier === 0) { g.beginPath(); g.arc(0, 0, .34 * r, 0, PTAU); g.fillStyle = '#b4bfca'; g.fill(); }
 }
 
+/* ---------- Bakery: a paper case, a cupcake, one with its candle lit ---------- */
+function pCake(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,205,90', -.1);
+  const top = tier === 0 ? -.3 : .12;
+  if (tier) {
+    if (tier === 2) {
+      g.beginPath(); g.rect(-.1 * r, -.86 * r, .2 * r, .5 * r); g.fillStyle = '#7fe0ff'; g.fill(); pEdge(g, r, '#ffffff', .05);
+      g.beginPath(); g.moveTo(0, -1.3 * r); g.quadraticCurveTo(.28 * r, -.98 * r, 0, -.82 * r); g.quadraticCurveTo(-.28 * r, -.98 * r, 0, -1.3 * r); g.fillStyle = '#fff3a0'; g.fill(); g.strokeStyle = '#ff8a1e'; g.lineWidth = r * .1; g.stroke();
+    }
+    const y = tier === 2 ? .12 : 0;
+    g.beginPath(); g.moveTo(-.86 * r, .22 * r); g.bezierCurveTo(-1.08 * r, -.24 * r, -.62 * r, -.32 * r, -.55 * r, (-.34 + y) * r); g.bezierCurveTo(-.5 * r, (-.86 + y) * r, .5 * r, (-.86 + y) * r, .55 * r, (-.34 + y) * r);
+    g.bezierCurveTo(.62 * r, -.32 * r, 1.08 * r, -.24 * r, .86 * r, .22 * r); g.closePath();
+    g.fillStyle = tier === 1 ? pFill(g, r, '#ffc4e0', '#ea5a9b') : pFill(g, r, '#fff8c8', '#ffb61f'); g.fill(); pEdge(g, r, tier === 1 ? '#ffe3f0' : '#fffbe6', .09);
+  }
+  pPoly(g, r, [[-.78, top], [.78, top], [.56, .96], [-.56, .96]]);
+  g.fillStyle = tier === 2 ? pFill(g, r, '#ffe28a', '#d98c08') : tier === 1 ? pFill(g, r, '#7fe8dc', '#1b958c') : PGLASS; g.fill(); pEdge(g, r, tier === 2 ? '#fff6d0' : PEDGE, .1);
+  g.strokeStyle = tier ? 'rgba(20,50,50,.5)' : 'rgba(228,239,246,.7)'; g.lineWidth = r * .08;
+  for (const x of [-.4, 0, .4]) { g.beginPath(); g.moveTo(x * r, (top + .1) * r); g.lineTo(x * .74 * r, .88 * r); g.stroke(); }
+}
+
+/* ---------- Valentine's: a sweet paper from above, then with its chocolate ---------- */
+function pSweet(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,196,60');
+  pScallop(g, r, .9, 14, .07); g.fillStyle = tier === 0 ? 'rgba(232,214,220,.28)' : tier === 1 ? '#e8486e' : '#ffd23f'; g.fill(); pEdge(g, r, ['#f0dfe4', '#ffc4d0', '#fff6cc'][tier], .09);
+  g.strokeStyle = tier ? 'rgba(80,10,30,.35)' : 'rgba(240,223,228,.6)'; g.lineWidth = r * .05;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * PTAU; g.beginPath(); g.moveTo(Math.cos(a) * .6 * r, Math.sin(a) * .6 * r); g.lineTo(Math.cos(a) * .84 * r, Math.sin(a) * .84 * r); g.stroke(); }
+  g.beginPath(); g.arc(0, 0, .56 * r, 0, PTAU);
+  if (!tier) { pEdge(g, r, '#f0dfe4', .06); return; }
+  g.fillStyle = tier === 1 ? pFill(g, r * .6, '#a5602e', '#4a1f0a') : pFill(g, r * .6, '#fffbe0', '#f0a400'); g.fill(); g.strokeStyle = tier === 1 ? '#2e1204' : '#8a5000'; g.lineWidth = r * .1; g.stroke();
+  g.fillStyle = tier === 1 ? '#ffd3dc' : '#c2123a'; g.beginPath(); g.moveTo(0, .32 * r); g.bezierCurveTo(-.5 * r, 0, -.36 * r, -.3 * r, -.16 * r, -.3 * r); g.quadraticCurveTo(-.03 * r, -.3 * r, 0, -.14 * r); g.quadraticCurveTo(.03 * r, -.3 * r, .16 * r, -.3 * r); g.bezierCurveTo(.36 * r, -.3 * r, .5 * r, 0, 0, .32 * r); g.fill();
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -304,7 +336,9 @@ const PCOINS = {
   xmas:     { n: ['clear bulb', 'red bulb', 'glowing bulb'],         paint: pThree(pBulb) },
   sewing:   { n: ['empty bobbin', 'threaded bobbin', 'golden bobbin'], paint: pThree(pBobbin) },
   dressup:  { n: ['bare ring', 'pink ring', 'diamond ring'],         paint: pThree(pRing) },
-  office:   { n: ['empty cup', 'full cup', 'golden cup'],            paint: pThree(pCup) }
+  office:   { n: ['empty cup', 'full cup', 'golden cup'],            paint: pThree(pCup) },
+  bakery:   { n: ['empty case', 'cupcake', 'candle cupcake'],        paint: pThree(pCake) },
+  love:     { n: ['empty wrapper', 'chocolate', 'golden chocolate'], paint: pThree(pSweet) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {

@@ -126,6 +126,8 @@ const DMAT = {
   quilt:   s => DLINE('M29 8L8 29M50 8L8 50M71 8L8 71M91 9L14 86M92 29L35 86M92 50L56 86M92 71L77 86M71 8L92 29M50 8L92 50M29 8L92 71M9 9L86 86M8 29L65 86M8 50L44 86M8 71L23 86', s, 1.6, .26),
   // a sticky note: the glued strip along the top, one corner lifting
   note:    s => '<path d="M7 9H93V17H7Z" fill="' + s + '" opacity=".13"/><path d="M93 74L79 88H93Z" fill="' + s + '" opacity=".3"/>' + DLINE('M93 74L79 88', s, 2, .6),
+  // iced, and running down over the cake
+  drip:    s => '<path d="M7 82Q14 92 21 85T35 85T49 85T63 85T77 85T93 82Q92 89 82 89H18Q8 89 7 82Z" fill="' + s + '" opacity=".75"/>' + DLINE('M15 20Q16 13 25 12.5H40', '#ffffff', 3.5, .6),
   leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
 };
 const DPIP = (() => {
@@ -147,6 +149,11 @@ const DPIP = (() => {
     star:  shape(poly(5, 1.32, .62, -Math.PI / 2)),
     spark: shape(poly(4, 1.36, .58, -Math.PI / 2)),
     gem:   shape(poly(2, 1.28, 1.0, -Math.PI / 2)),
+    heart: (x, y, r, c) => {
+      const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(0, 1.2) + 'C' + f(-1.7, .1) + ' ' + f(-1.35, -1.1) + ' ' + f(-.6, -1.1) + 'C' + f(-.25, -1.1) + ' ' + f(-.05, -.85) + ' ' + f(0, -.55) +
+        'C' + f(.05, -.85) + ' ' + f(.25, -1.1) + ' ' + f(.6, -1.1) + 'C' + f(1.35, -1.1) + ' ' + f(1.7, .1) + ' ' + f(0, 1.2) + 'Z" fill="' + c + '"/>';
+    },
     pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
     button: (x, y, r, c, face) => dot(x, y, r * 1.14, c) +
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => dot(x + q[0] * r * .34, y + q[1] * r * .34, r * .19, face)).join(''),
