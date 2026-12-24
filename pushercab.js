@@ -297,7 +297,13 @@ function pcabRender() {
 
 /* ---------- the words ---------- */
 
-function pcabSay(s) { document.getElementById('psay').textContent = s; }
+let pcabSayT = 0;
+function pcabSay(s) {
+  const e = document.getElementById('psay');
+  clearTimeout(pcabSayT);
+  e.textContent = s;
+  if (s) pcabSayT = setTimeout(() => { e.textContent = ''; }, 4500);
+}
 function pcabSync() {
   if (!pcab) return;
   const $ = n => '$' + Math.round(n).toLocaleString(), hand = pcabHand[0] + pcabHand[1];

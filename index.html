@@ -18,7 +18,8 @@
 :root{--felt:#0c2a1e;--felt2:#071b13;--gold:#e8bf5a;--ink:#f2efe6;--dim:#8fa69a;--panel:rgba(0,0,0,.34)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,var(--felt) 0%,var(--felt2) 100%);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#app{height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;overflow-y:auto}
+#app{height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden;
+  padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
 button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid rgba(232,191,90,.35);border-radius:8px;padding:5px 10px;cursor:pointer}
 button:active{transform:translateY(1px)}
 </style>
@@ -27,25 +28,54 @@ button:active{transform:translateY(1px)}
 <div id="app">
 <style>
 /* ---------- floor chrome: the bar and the screens ---------- */
-#topbar{width:100%;max-width:620px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-  background:var(--panel);border:1px solid rgba(232,191,90,.22);border-radius:10px;padding:7px 8px}
-#topbar .pill{display:flex;flex-direction:column;line-height:1.1;padding-right:9px;border-right:1px solid rgba(255,255,255,.12)}
+/* The bar is the last thing in the page and never scrolls: a phone is held in
+   one hand and the top corners are the hardest place on it to reach. */
+#foot{position:relative;flex:none;width:100%;max-width:620px;z-index:20}
+#topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--panel);border:1px solid rgba(232,191,90,.3);border-radius:14px;padding:5px 6px}
+#topbar .pill{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px}
 #topbar .lab{font-size:18px;letter-spacing:.04em;color:var(--dim)}
-#topbar .val{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold);letter-spacing:-.02em}
-#topbar .sp{flex:1}
+/* The wallet rolls like the counter on an old till: one column of digits per
+   place. Up and down roll exactly the same way, so it never cheers a loss. */
+#tbWallet{display:inline-flex;font-size:26px;font-weight:700;color:var(--gold);line-height:1.2;
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#tbWallet .dg{display:inline-block;height:1.2em;overflow:hidden}
+#tbWallet .dg i{display:block;font-style:normal;transition:transform .7s cubic-bezier(.2,.8,.25,1)}
+#tbWallet .dg i b{display:block;height:1.2em;font-weight:inherit}
 .tbtn{min-height:44px;min-width:44px;font-size:18px;padding:8px 11px}
+#toFloor,#audiot{flex:none;min-width:92px;border-radius:10px}
+#audiot{min-width:92px;display:flex;align-items:center;justify-content:center}
 /* There was no disabled style for these at all, so every disabled .tbtn in
    the game has looked pressable. */
 .tbtn:disabled{opacity:.45;cursor:default}
 .screen{display:none;flex:1;min-height:0;width:100%;flex-direction:column;align-items:center;gap:8px}
 .screen.on{display:flex}
+/* One main button, always in the same place: just above the bar, whatever the
+   screen behind it is scrolled to. The gap under it keeps a thumb going for
+   SPIN off the Floor button. */
+.dock{position:sticky;bottom:0;z-index:6;width:100%;max-width:620px;margin-top:auto!important;flex:0 0 auto;
+  display:flex;flex-direction:column;gap:6px;padding:8px 0 8px;
+  background:linear-gradient(180deg,transparent 0,var(--felt2) 8px)}
+.dock>.row{display:flex;gap:8px;width:100%}
+.dock .main{flex:1 1 0;min-width:0;width:100%;min-height:58px;font-size:22px;font-weight:700;letter-spacing:.04em;
+  border-radius:12px;background:linear-gradient(180deg,rgba(232,191,90,.3),rgba(184,134,43,.28));border-color:var(--gold)}
+.dock .main:disabled{opacity:.45;cursor:default}
+.dock .side{flex:none;min-height:58px;min-width:72px;font-size:18px;border-radius:12px}
+.dock .side:disabled{opacity:.45;cursor:default}
+/* the "?" that long explanations sit behind */
+.info h3{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.info h3+h3{margin-top:4px}
+.qm{flex:none;width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;font-weight:700;color:var(--gold)}
+.info.tidy:not(.open) p.more{display:none}
 #houseline{display:none;width:100%;max-width:620px;font-size:18px;line-height:1.4;color:var(--ink);
   background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
 #houseline.on{display:block}
 
 /* ---------- audio panel ---------- */
-#audio{display:none;width:100%;max-width:620px;background:var(--panel);border:1px solid rgba(232,191,90,.22);
-  border-radius:10px;padding:10px 12px;font-size:18px}
+/* opens upward out of the bar, over the game rather than shoving it about */
+#audio{display:none;position:absolute;left:0;right:0;bottom:calc(100% + 6px);max-height:70vh;overflow-y:auto;
+  background:var(--felt2);border:1px solid var(--gold);box-shadow:0 -10px 30px rgba(0,0,0,.6);
+  border-radius:12px;padding:10px 12px;font-size:18px}
 #audio.on{display:block}
 #audio label{display:flex;align-items:center;gap:10px;margin:8px 0}
 #audio label span{min-width:124px}
@@ -53,29 +83,35 @@ button:active{transform:translateY(1px)}
 #audio p{margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.45}
 
 /* ---------- the floor ---------- */
-#floorScreen{justify-content:flex-start;gap:12px;padding:4px 0 12px;overflow-y:auto}
+#floorScreen{justify-content:flex-start;gap:8px;padding:0 0 4px;overflow-y:auto}
 /* the coin pusher: the deck fills the width, and its aspect is the board's own
    (600x850) so nothing has to be re-laid out for a phone */
-#pcv{width:100%;max-width:440px;aspect-ratio:600/850;border-radius:12px;display:block;margin:0 auto;
+/* never taller than the room above the button, so the whole deck is in view */
+#pcv{width:min(100%,440px,calc((100vh - 216px)*.706));width:min(100%,440px,calc((100dvh - 216px)*.706));aspect-ratio:600/850;border-radius:12px;display:block;margin:0 auto;
      box-shadow:0 0 0 2px var(--gold),0 14px 34px rgba(0,0,0,.55);cursor:pointer;touch-action:pan-y;flex:0 0 auto}
 #pres{text-align:center;font-variant-numeric:tabular-nums}
 #pnet{font-size:22px;font-weight:700}
-#pdet,#psay{font-size:18px;color:var(--dim)}
+#pdet{font-size:18px;color:var(--dim)}
+#psay{font-size:18px;color:var(--ink)}
 #pusherScreen>*{flex:0 0 auto}
-#psay{min-height:52px;text-align:center;line-height:1.4}
-#pusherScreen .ctl{justify-content:center}
-#pdrop{min-width:220px}
+/* over the foot of the deck for a few seconds, taking no room of its own */
+#psay{position:absolute;left:0;right:0;bottom:100%;margin:0 auto 4px;width:fit-content;max-width:94%;padding:7px 14px;
+  text-align:center;line-height:1.35;border-radius:12px;background:var(--felt2);border:1px solid var(--gold);pointer-events:none}
+#psay:empty{display:none}
 #ppay td{padding:6px 4px}
 #ppay .pcoin{width:44px;height:44px}
 #ppay .pdim{color:var(--dim)}
-.cab .free{font-size:18px;color:var(--ink);font-weight:600;letter-spacing:.08em}
+.cab .free{position:absolute;top:5px;right:9px;font-size:18px;color:var(--ink);font-weight:600;letter-spacing:.04em}
 #floorScreen>*{flex:0 0 auto}
 #floorScreen h1{margin:0;font-size:26px;letter-spacing:.1em;color:var(--gold);font-weight:700}
 #floorScreen .sub,#looksScreen .sub,#upgradesScreen .sub{margin:0;font-size:18px;color:var(--dim);text-align:center;max-width:460px;line-height:1.45}
 /* The floor is a picker, not a brochure. The per-cabinet blurbs moved into
    the cabinets themselves, where the return each one pays is published
    anyway, so the floor can be scanned in one look instead of read. */
-#cabgrid{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#floorScreen>#cabgrid{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1fr;gap:8px;
+  flex:1 0 auto;grid-auto-rows:minmax(80px,1fr);max-height:640px}
+/* nine cabinets, two to a row: the last one takes the row it is alone on */
+#cabgrid .cab:last-child:nth-child(odd){grid-column:1 / -1}
 /* Equal tiles, two to a row, the two free cabinets first. The match board used to span the row
    and carry a line of text under its name; with the text gone a wide tile is
    mostly empty, and eight of a kind divides evenly with no orphan at the
@@ -90,10 +126,16 @@ button:active{transform:translateY(1px)}
 .boxtab td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--gold)}
 .boxtab tr.gone td{opacity:.42;text-decoration:line-through}
 .boxshape{margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.45}
-#shopgrid{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
-#shopgrid .cab{min-height:84px;align-items:center;justify-content:center;text-align:center}
-#shopgrid .cab b{flex-direction:column;gap:7px;font-size:19px}
-#looksScreen,#upgradesScreen{justify-content:flex-start;gap:12px;padding:4px 0 14px;overflow-y:auto}
+#shopgrid{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#shopgrid .cab{min-height:56px;padding:6px 8px;align-items:center;justify-content:center;text-align:center}
+#shopgrid .cab b{gap:9px;font-size:19px}
+#looksScreen,#upgradesScreen{justify-content:flex-start;gap:10px;padding:0 0 14px;overflow-y:auto}
+/* jump buttons, one per shelf: they stay at the top while the shelves go by */
+#lookjump{position:sticky;top:0;z-index:5;width:100%;max-width:460px;display:flex;gap:7px;overflow-x:auto;
+  padding:4px 0 8px;background:linear-gradient(0deg,transparent 0,var(--felt2) 8px);scrollbar-width:none}
+#lookjump::-webkit-scrollbar{display:none}
+#lookjump button{flex:none;min-height:44px;font-size:18px;padding:6px 12px;border-radius:22px;white-space:nowrap}
+#lookjump button[aria-current=true]{border-color:var(--gold);background:rgba(232,191,90,.26);font-weight:700}
 #looksScreen>*,#upgradesScreen>*{flex:0 0 auto}
 #looksScreen h1,#upgradesScreen h1{margin:0;font-size:26px;letter-spacing:.1em;color:var(--gold);font-weight:700}
 #lookhost,#shoplist{width:100%;max-width:460px}
@@ -103,8 +145,8 @@ button:active{transform:translateY(1px)}
   flex-wrap:wrap;line-height:1.15}
 /* Every tile stacks icon over name and centres both, so a long name like
    SLOT MACHINE wraps without shunting its icon out of line with the rest. */
-#cabgrid .cab{min-height:116px;align-items:center;justify-content:center;gap:4px;text-align:center}
-#cabgrid .cab b{flex-direction:column;justify-content:center;gap:7px}
+#cabgrid .cab{position:relative;min-height:80px;padding:8px 8px;align-items:center;justify-content:center;gap:4px;text-align:center}
+#cabgrid .cab b{flex-direction:column;justify-content:center;gap:5px}
 /* Flat monochrome marks in currentColor, so they take the palette with
    everything else and never need a second asset per theme. Each one is a
    distinct silhouette, which is the whole job: the floor should scan without
@@ -116,8 +158,9 @@ button:active{transform:translateY(1px)}
 /* ---------- board settings ---------- */
 
 /* ---------- slot machine ---------- */
-#slotScreen{justify-content:flex-start;gap:8px;overflow-y:auto;padding-bottom:12px}
-#slotScreen>*,#rouScreen>*{flex:0 0 auto}
+#slotScreen{justify-content:flex-start;gap:8px;overflow-y:auto}
+#slotScreen>*,#rouScreen>*,#diceScreen>*,#bingoScreen>*,#bjScreen>*,#scScreen>*{flex:0 0 auto}
+#diceScreen,#bingoScreen,#pusherScreen{justify-content:flex-start;overflow-y:auto}
 #slotcv{display:block;border-radius:12px;background:#0a1f16;
   box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
 /* Fixed, for the same reason as #bjres: a box that grows with its copy
@@ -146,9 +189,7 @@ button:active{transform:translateY(1px)}
 .ctl .lab{font-size:18px;letter-spacing:.04em;color:var(--dim);min-width:84px}
 .ctl button{min-height:48px;min-width:56px;font-size:18px;font-weight:700}
 .ctl button[aria-pressed=true]{background:rgba(232,191,90,.26);border-color:var(--gold)}
-#spinbtn,#rouspin{width:100%;max-width:620px;min-height:68px;font-size:26px;font-weight:700;letter-spacing:.08em;
-  background:linear-gradient(180deg,rgba(232,191,90,.3),rgba(184,134,43,.28));border-color:var(--gold)}
-#spinbtn:disabled,#rouspin:disabled{opacity:.45;cursor:default}
+
 .info{width:100%;max-width:620px;font-size:18px;color:var(--ink);background:var(--panel);
   border-radius:10px;padding:10px 12px;line-height:1.5}
 .info h3{margin:0 0 6px;font-size:19px;color:var(--gold);letter-spacing:.06em}
@@ -159,10 +200,16 @@ button:active{transform:translateY(1px)}
 .info canvas{display:block}
 
 /* ---------- roulette ---------- */
-#rouScreen{justify-content:flex-start;gap:8px;overflow-y:auto;padding-bottom:12px}
+#rouScreen{justify-content:flex-start;gap:8px;overflow-y:auto}
 #roucv{display:block;border-radius:12px;background:#0a1f16;
   box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
-#roures{width:100%;max-width:620px;min-height:74px;flex:none;border-radius:10px;padding:9px 12px;
+/* The wheel is small while you bet and grows over the table for the spin. It
+   is laid over, not resized, so nothing under a thumb ever moves. */
+#rouwheel{position:relative;width:100%;height:150px;z-index:4;pointer-events:none}
+#rouwheel canvas{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(var(--small,.5));
+  transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.2,.5,1)}
+#rouwheel.big canvas{transform:translateX(-50%) scale(1);pointer-events:auto}
+#roures{width:100%;max-width:620px;height:104px;overflow-y:auto;flex:none;border-radius:10px;padding:9px 12px;
   background:var(--panel);border:1px solid rgba(255,255,255,.1)}
 #roures.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
 #rounet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -190,7 +237,6 @@ button:active{transform:translateY(1px)}
   100%{transform:rotate(0) scale(1)}}
 .die.tumble{animation:dtumble .42s cubic-bezier(.35,.9,.4,1) both}
 .die svg{display:block;width:100%;height:100%}
-#diceroll{width:100%;max-width:620px;min-height:62px;font-size:22px;font-weight:700;letter-spacing:.04em}
 #dicesheet{width:100%;max-width:620px;background:var(--panel);border-radius:10px;padding:6px 10px}
 #dicesheet table{width:100%;border-collapse:collapse;font-size:18px}
 #dicesheet td{padding:7px 5px;border-bottom:1px solid rgba(255,255,255,.07);vertical-align:middle}
@@ -267,7 +313,7 @@ button:active{transform:translateY(1px)}
   #numgrid button{min-height:52px;font-size:20px}
   #numgrid button.grn{grid-row:auto;grid-column:span 4}
 }
-#betpanel{display:none;width:100%;max-width:620px;background:rgba(0,0,0,.5);
+#betpanel{display:none;width:100%;max-height:46vh;overflow-y:auto;background:var(--felt2);
   border:1px solid rgba(232,191,90,.4);border-radius:10px;padding:10px 12px;font-size:18px}
 #betpanel.on{display:block}
 #betpanel h3{margin:0 0 6px;font-size:19px;color:var(--gold)}
@@ -305,42 +351,19 @@ button:active{transform:translateY(1px)}
   border-bottom:1px solid rgba(255,255,255,.07)}
 #slip .b button{min-height:46px;min-width:46px;font-size:18px}
 #slip .tot{font-size:22px;font-weight:700;padding-top:6px}
-#audiot svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
-/* At 390px the bar is 374 wide and its contents came to 424, so it wrapped on
-   to a second row. The wallet is the number that matters, so the savings come
-   from everything around it. */
-@media (max-width:430px){
-  #topbar{gap:5px;padding:6px 7px}
-  #topbar .val{font-size:25px}
-  #topbar .lab{font-size:15px}
-  #topbar .pill{padding-right:7px}
-  #toFloor{font-size:16px;padding:8px 9px}
-}
+#audiot svg{width:30px;height:30px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#audiot svg .f{fill:currentColor}
+#audiot .off,#audiot.muted .on{display:none}
+#audiot.muted .off{display:inline}
+@media (max-width:430px){#topbar .lab{display:none}}
 #hist{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.5}
 #hist b{color:var(--ink);font-variant-numeric:tabular-nums}
 </style>
 
-<div id="topbar">
-  <button class="tbtn" id="toFloor" aria-label="Back to the floor">&#8592; Floor</button>
-  <span class="pill"><span class="lab">WALLET</span><span class="val" id="tbWallet">$0</span></span>
-    <span class="sp"></span>
-  <button class="tbtn" id="audiot" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h7M15 7h5M4 12h3M11 12h9M4 17h9M17 17h3"/><circle cx="13" cy="7" r="2.1"/><circle cx="9" cy="12" r="2.1"/><circle cx="15" cy="17" r="2.1"/></svg></button>
-</div>
 <div id="houseline"></div>
-<div id="audio">
-  <label><span>Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="5"><b id="sfxN">70</b></label>
-  <label><span>Music</span><input type="range" id="musVol" min="0" max="100" step="5"><b id="musN">0</b></label>
-  <button class="tbtn" id="muteb">Mute everything</button>
-  <p>Both sliders are independent, and everything here is free and always available.</p>
-  <button class="tbtn" id="unlockb">Unlock everything</button>
-  <p id="unlockNote">A switch for trying the looks out. It does not spend anything and it does
-    not take anything away &mdash; turn it off and you are back to exactly what you bought.</p>
-  <p id="unlockDrop" class="note"></p>
-</div>
-
 <div id="floorScreen" class="screen">
   <h1>THE FLOOR</h1>
-  <p class="sub">Nine cabinets, one wallet. Nothing here costs real money, and nothing ever will.</p>
+  <p class="sub">Nothing here ever costs real money.</p>
   <div id="cabgrid">
   <button class="cab" data-go="board"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.2"/><rect x="13" y="13" width="8.5" height="8.5" rx="2.2"/><path d="M15.5 6.2h4.2M17.6 4.1l2.1 2.1-2.1 2.1"/><path d="M8.5 17.8H4.3M6.4 19.9l-2.1-2.1 2.1-2.1"/></svg>MATCH BOARD<span class="free">FREE</span></b></button>
   <button class="cab" data-go="pusher"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3" width="17" height="6" rx="1.6"/><path d="M3.5 14h17"/><circle class="f" cx="8" cy="17.4" r="2.2"/><circle class="f" cx="13.4" cy="19.2" r="2.2"/><circle class="f" cx="17.6" cy="16.4" r="2.2"/></svg>COIN PUSHER<span class="free">FREE</span></b></button>
@@ -361,7 +384,8 @@ button:active{transform:translateY(1px)}
 
 <div id="looksScreen" class="screen">
   <h1>LOOKS</h1>
-  <p class="sub">Each look is a symbol set and its palette, bought together with the cash you win. Mix them however you like.</p>
+  <p class="sub">Bought with the cash you win. Mix any set with any palette you own.</p>
+  <div id="lookjump" role="navigation" aria-label="Jump to a shelf"></div>
   <div id="lookhost"></div>
 </div>
 
@@ -374,7 +398,6 @@ button:active{transform:translateY(1px)}
 <div id="slotScreen" class="screen">
   <canvas id="slotcv"></canvas>
   <div id="slotres"><div id="slotnet">Place a stake.</div><div id="slotdet">Stake is per spin. The lines you light split it between them.</div></div>
-  <button id="spinbtn">SPIN</button>
   <div class="ctl betrow" id="slotstakes">
     </div>
   <div class="ctl" id="slotlines"><span class="lab">LINES</span>
@@ -393,33 +416,37 @@ button:active{transform:translateY(1px)}
     <h3>WHAT THIS MACHINE PAYS</h3>
     <table id="paytable"></table>
     <p id="slotrtp"></p>
-    <p>Your stake is per spin, not per line. The lines you light divide that one stake between them, so one line is swingy and five is smoother &mdash; they cost the same and return the same over time.</p>
-    <p id="stripdesc"></p>
+    <p class="more">Your stake is per spin, not per line. The lines you light divide that one stake between them, so one line is swingy and five is smoother &mdash; they cost the same and return the same over time.</p>
+    <p class="more" id="stripdesc"></p>
   </div>
+  <div class="dock"><button id="spinbtn" class="main">SPIN</button></div>
 </div>
 
 <div id="rouScreen" class="screen">
-  <canvas id="roucv"></canvas>
-  <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Tap a number for the bets that cover it, or use the outside bets below.</div></div>
-  <button id="rouspin">SPIN THE WHEEL</button>
+  <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Pick a chip, then tap a bet. Single numbers are further down.</div></div>
+  <div id="rouwheel"><canvas id="roucv"></canvas></div>
   <div class="ctl" id="roubets"></div>
-  <div id="slip"></div>
-  <div id="betpanel"></div>
-  <div id="numgrid"></div>
   <div id="outside"></div>
+  <div id="numgrid"></div>
+  <div id="slip"></div>
   <div id="hist"></div>
   <div class="info">
     <h3>WHAT THE WHEEL PAYS</h3>
     <table id="routable"></table>
     <p id="rourtp"></p>
-    <p>Every bet on the wheel carries the same 2.70% house edge, so the bet type changes the shape of the ride, not the odds.</p>
-    <p>Single zero, 37 pockets, each equally likely. The zero is green and belongs to no colour, column or dozen &mdash; that one pocket is the whole edge.</p>
+    <p class="more">Every bet on the wheel carries the same 2.70% house edge, so the bet type changes the shape of the ride, not the odds.</p>
+    <p class="more">Single zero, 37 pockets, each equally likely. The zero is green and belongs to no colour, column or dozen &mdash; that one pocket is the whole edge.</p>
+  </div>
+  <div class="dock">
+    <div id="betpanel"></div>
+    <div class="row"><button id="rouundo" class="side" aria-label="Take back the last bet">Undo</button><button id="rouspin" class="main">SPIN</button></div>
   </div>
 </div>
 
 <div id="bjScreen" class="screen">
   <div id="bjres"><div id="bjnet">Blackjack pays 3 to 2.</div><div id="bjdet">Pick a stake and deal.</div></div>
   <canvas id="bjtable"></canvas>
+  <div class="dock">
   <div class="ctl" id="bjacts">
     <button class="tbtn" id="bjhit">Hit</button>
     <button class="tbtn" id="bjstand">Stand</button>
@@ -428,6 +455,7 @@ button:active{transform:translateY(1px)}
     <button class="tbtn" id="bjhint">Hint</button>
   </div>
   <div class="ctl betrow" id="bjstakes"></div>
+  </div>
 </div>
 
 <div id="lkScreen" class="screen">
@@ -437,50 +465,47 @@ button:active{transform:translateY(1px)}
   <div class="info">
     <h3>WHAT THE DRAW PAYS</h3>
     <p id="lkrtp"></p>
-    <p id="lkfair"></p>
+    <p class="more" id="lkfair"></p>
   </div>
 </div>
 
 <div id="pusherScreen" class="screen">
   <div id="pres"><div id="pnet"></div><div id="pdet"></div></div>
   <canvas id="pcv" role="img" aria-label="The coin pusher deck. Tap where you want the coin to drop, or use the arrow keys and space."></canvas>
-  <div class="ctl"><button id="pdrop">Drop silver</button></div>
-  <div id="psay" aria-live="polite"></div>
   <div class="info">
     <h3>WHAT EACH COIN PAYS</h3>
     <table id="ppay"></table>
     <p id="pfair"></p>
-    <h3>YOUR DECK</h3>
-    <p id="pkeep"></p>
+    <p class="more" id="pkeep"></p>
   </div>
+  <div class="dock"><div id="psay" aria-live="polite"></div><button id="pdrop" class="main">Drop silver</button></div>
 </div>
 
 <div id="scScreen" class="screen">
-  <div id="scres"><div id="scnet">Ready when you are.</div><div id="scdet">Scratch card, $500 a card.</div></div>
+  <div id="scres"><div id="scnet">Ready when you are.</div><div id="scdet"></div></div>
   <div id="sckind" class="ctl">
-    <button data-sckind="card" aria-pressed="true">Scratch card &middot; $500</button>
-    <button data-sckind="tab" aria-pressed="false">Pull tab &middot; $100</button>
+    <button data-sckind="card" aria-pressed="true">Scratch card</button>
+    <button data-sckind="tab" aria-pressed="false">Pull tab</button>
   </div>
   <div id="sccard"><canvas id="sccv"></canvas><canvas id="scfoil"></canvas></div>
-  <div id="scbtns">
-    <button id="scnew">Buy a scratch card &mdash; $500</button>
-    <button id="screveal" disabled>Uncover it all</button>
-  </div>
   <div class="info" id="scpanel">
     <h3>WHAT THIS CARD PAYS</h3>
     <table id="sctable"></table>
     <p id="scrtp"></p>
-    <p id="scfair"></p>
+    <p class="more" id="scfair"></p>
   </div>
   <div class="info" id="boxleft" style="display:none"></div>
+  <div class="dock"><div id="scbtns">
+    <button id="scnew" class="main">Buy a scratch card</button>
+    <button id="screveal" class="main" disabled>Uncover it all</button>
+  </div></div>
 </div>
 
 <div id="diceScreen" class="screen">
   <div id="diceres"><div id="dicenet">Five dice, thirteen rounds.</div><div id="dicedet">Buy a card to start.</div></div>
   <div id="dicerow"></div>
-  <button id="diceroll" disabled>ROLL</button>
-  <div class="ctl"><button class="tbtn" id="dicenew">New card</button></div>
   <div id="dicesheet"><table id="dicecard"></table></div>
+  <div class="ctl" id="dicemore"></div>
   <div class="info" id="rollbox" style="display:none">
     <h3>ROLLS A ROUND</h3>
     <div class="ctl" id="rollrow"></div>
@@ -490,8 +515,9 @@ button:active{transform:translateY(1px)}
     <h3>WHAT THIS CARD PAYS</h3>
     <table id="dicepay"></table>
     <p id="dicertp"></p>
-    <p>Roll, hold any dice you want to keep, roll again &mdash; three rolls a round, or four once you have bought the fourth. Then spend the result on one of the thirteen boxes, and that box is closed for the rest of the card. Nothing forces you to score well: a bad roll has to go somewhere, and choosing where is most of the game.</p>
+    <p class="more">Roll, hold any dice you want to keep, roll again &mdash; three rolls a round, or four once you have bought the fourth. Then spend the result on one of the thirteen boxes, and that box is closed for the rest of the card. Nothing forces you to score well: a bad roll has to go somewhere, and choosing where is most of the game.</p>
   </div>
+  <div class="dock"><div class="row" id="dicedock"><button id="diceroll" class="main" disabled>ROLL</button><button class="main" id="dicenew">New card</button></div></div>
 </div>
 
 <div id="bingoScreen" class="screen">
@@ -500,7 +526,7 @@ button:active{transform:translateY(1px)}
   <div class="ctl" id="bingocards"><span class="lab">CARDS</span>
     <button data-bcards="1" aria-pressed="true">1</button><button data-bcards="2" aria-pressed="false">2</button><button data-bcards="3" aria-pressed="false">3</button></div>
   <div id="bingogrid"></div>
-  <div class="ctl"><button class="tbtn" id="bingonew">New card</button><button class="tbtn" id="bingopause" style="display:none">Pause the draw</button></div>
+  <div class="ctl" id="bingomore"></div>
   <div id="bingocalled"></div>
   <div class="info" id="drawbox" style="display:none">
     <h3>THE DRAW</h3>
@@ -511,8 +537,9 @@ button:active{transform:translateY(1px)}
     <h3>WHAT THIS CARD PAYS</h3>
     <table id="bingopay"></table>
     <p id="bingortp"></p>
-    <p>A called number stays daubable for the whole game, so a slow tap never costs you a line &mdash; and whatever you miss is daubed for you when the last ball drops. You can pause the draw at any point, nothing refills on a timer, and there is nothing to buy to make it go faster.</p>
+    <p class="more">A called number stays daubable for the whole game, so a slow tap never costs you a line &mdash; and whatever you miss is daubed for you when the last ball drops. You can pause the draw at any point, nothing refills on a timer, and there is nothing to buy to make it go faster.</p>
   </div>
+  <div class="dock"><div class="row" id="bingodock"><button class="main" id="bingonew">New card</button><button class="main" id="bingopause" style="display:none">Pause the draw</button></div></div>
 </div>
 
 <div id="boardScreen" class="screen">
@@ -576,16 +603,16 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 </div>
 
 <style>
-#msg{min-height:24px;font-size:18px;line-height:1.35;color:var(--gold);text-align:center;letter-spacing:.01em;max-width:620px}
+/* two lines always, so the board never changes size with what is said */
+#msg{min-height:49px;font-size:18px;line-height:1.35;color:var(--gold);text-align:center;letter-spacing:.01em;max-width:620px}
 /* the scratch surface: the card beneath, the foil over it, same box */
-#sccard{position:relative;width:100%;max-width:420px;aspect-ratio:1/1;margin:2px 0 4px}
+#sccard{position:relative;width:min(100%,420px,max(280px,calc(100vh - 344px)));width:min(100%,420px,max(280px,calc(100dvh - 344px)));aspect-ratio:1/1;margin:2px 0 4px}
 #sccv,#scfoil{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;display:block}
 #scfoil{touch-action:none;cursor:crosshair}
 /* side by side: buying the next one and uncovering this one are the two
    halves of one decision, and stacked they pushed the panel off the screen */
-#scbtns{width:100%;max-width:420px;display:flex;gap:8px;margin-bottom:8px}
-#scnew,#screveal{flex:1 1 0;min-width:0;min-height:52px;font-size:19px;font-weight:700}
-#screveal{font-weight:600}
+#scbtns{width:100%;display:flex;gap:8px}
+#scbtns .main{font-size:19px;letter-spacing:0;padding:5px 6px;line-height:1.2}
 /* fixed, like the other two: a box that grows with its copy shifts every
    control below it between one tap and the next */
 #scres{width:100%;max-width:620px;height:122px;overflow:hidden;flex:none;background:var(--panel);
@@ -593,7 +620,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #scnet{font-size:21px;font-weight:800;color:var(--ink)}
 #scnet.up{color:#8ee6a6}
 #scdet{font-size:18px;color:var(--dim);line-height:1.4}
-#scScreen{justify-content:flex-start;gap:6px;overflow-y:auto;padding-bottom:12px}
+#scScreen{justify-content:flex-start;gap:6px;overflow-y:auto}
 #sctable{width:100%;max-width:620px;border-collapse:collapse;font-size:18px}
 #sctable td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
 #sctable td.m{text-align:right;font-variant-numeric:tabular-nums}
@@ -610,7 +637,9 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #lkdet{font-size:18px;color:var(--dim);line-height:1.4}
 #lkwhen{font-size:18px;color:var(--dim);margin-bottom:2px}
 #lkScreen{justify-content:flex-start;gap:6px;overflow-y:auto;padding-bottom:12px}
+#boardrow{flex-wrap:wrap}
 #abil{display:contents}
+#abil button{font-size:18px;min-height:58px;padding:8px 10px;border-radius:12px;flex:0 1 auto}
 #abil button.armed{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
 #abil button:disabled{opacity:.4}
 #bjtable{width:100%;max-width:460px;height:286px;flex:none;display:block;margin:2px 0 6px;border-radius:12px}
@@ -641,30 +670,22 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #bjhint{opacity:.9}
 #bjacts button.mark{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:800}
 .betrow button.on,.betrow button[aria-pressed=true]{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
-#bjScreen{justify-content:flex-start;gap:5px;overflow-y:auto;padding-bottom:12px}
+#bjScreen{justify-content:flex-start;gap:5px;overflow-y:auto}
 [hidden]{display:none!important}   /* author display rules outrank the UA's hidden */
-#cashb{width:100%;max-width:620px;min-height:56px;margin:0 0 8px;font-size:20px;font-weight:800;
+#cashb{flex:1 1 170px;min-width:0;min-height:58px;font-size:20px;font-weight:800;
   letter-spacing:.3px;color:#17120a;background:linear-gradient(180deg,var(--gold),#b8912f);
   border:1px solid rgba(255,255,255,.28);border-radius:14px}
 #cashb:disabled{background:none;color:var(--dim);border-color:rgba(255,255,255,.14);font-weight:700}
-#tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;font-size:18px}
-#tools button{padding:10px 16px;font-size:18px;min-height:48px;min-width:48px}
 /* a development panel, shown only with ?debug: exempt from the 18px floor */
 #dbg{display:none;width:100%;max-width:560px;font-size:11px;color:var(--dim);background:var(--panel);border-radius:8px;padding:7px 9px;line-height:1.7}
 #dbg.on{display:block}
 #dbg code{color:var(--ink)}
 </style>
-<div id="msg">Match three or more. Four in a line makes a BAR; a two-by-three block makes a bomb.</div>
-<!-- Cash out is the most consequential thing on this screen and it used to sit
-     in a row of three identical buttons, between Hint and a sound toggle. It
-     is now the primary action, on its own line, carrying the live figure --
-     which also replaces what the level-end card used to tell the player. -->
-<button id="cashb">Cash out</button>
-<div id="tools">
-  <button id="hintb">Hint</button>
-  <span id="abil"></span>
-  <button id="mute">Sound: on</button>
-  <button id="dbgt" hidden>Debug</button>
+<div id="msg">Match three or more. Four in a line makes a BAR, a 2 by 3 block a bomb.</div>
+<div class="dock">
+  <!-- Cash out carries the live figure and stays the widest, brightest thing in
+       the row, or a line of its own once two abilities are carried. -->
+  <div class="row" id="boardrow"><button id="hintb" class="side">Hint</button><span id="abil"></span><button id="cashb">Cash out</button><button id="dbgt" class="side" hidden>Debug</button></div>
 </div>
 <div id="dbg">
   <div id="counts"></div>
@@ -683,6 +704,22 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 
 
 </div><!-- /boardScreen -->
+
+<div id="foot">
+<div id="audio">
+  <label><span>Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="5"><b id="sfxN">70</b></label>
+  <label><span>Music</span><input type="range" id="musVol" min="0" max="100" step="5"><b id="musN">0</b></label>
+  <button class="tbtn" id="muteb">Mute everything</button>
+  <button class="tbtn" id="unlockb">Unlock everything</button>
+  <p id="unlockNote">Try every look for free. Turn it off and you are back to what you bought.</p>
+  <p id="unlockDrop" class="note"></p>
+</div>
+<div id="topbar">
+  <button class="tbtn" id="toFloor" aria-label="Back to the floor">&#8592; Floor</button>
+  <span class="pill" id="wpill" role="img" aria-label="Wallet"><span class="lab">WALLET</span><span id="tbWallet" aria-hidden="true">$0</span></span>
+  <button class="tbtn" id="audiot" aria-label="Sound and settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="f" d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5Z"/><path class="on" d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="m16 9.4 5.2 5.2M21.2 9.4 16 14.6"/></svg></button>
+</div>
+</div>
 
 </div>
 <script src="cfg.js"></script>

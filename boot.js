@@ -66,7 +66,12 @@ function wireFloor() {
     b.addEventListener('click', () => { initAudio(); showScreen(b.dataset.go); }));
   document.getElementById('toFloor').addEventListener('click', () => showScreen('floor'));
   document.getElementById('audiot').addEventListener('click', () =>
-    document.getElementById('audio').classList.toggle('on'));
+    setPanel(!document.getElementById('audio').classList.contains('on')));
+  // a tap anywhere outside the settings closes them
+  document.addEventListener('pointerdown', e => {
+    if (e.target.closest && !e.target.closest('#audio,#audiot')) setPanel(false);
+  });
+  document.querySelectorAll('.info').forEach(infoTidy);
   document.getElementById('sfxVol').addEventListener('input', e => {
     BANK.sfx = +e.target.value; BANK.muted = false; audioSync(); SFX.tick();
   });
@@ -96,6 +101,8 @@ function wireFloor() {
     BANK.rchip = +b.dataset.rbet; bankSave(); rouSyncCtl(); SFX.swap();
   }));
   document.getElementById('rouspin').addEventListener('click', rouSpinStart);
+  document.getElementById('rouundo').addEventListener('click', () => rouClear(rouSlip.length - 1));
+  document.getElementById('roucv').addEventListener('click', () => { if (!rou) rouGrow(false); });
 
   pcabWire();
   document.getElementById('diceroll').addEventListener('click', diceRoll);
@@ -156,13 +163,15 @@ const CAB_KEY = SAVE_KEY + '.cab';
 
 function cabSave() {
   try {
-    const live = !!(dice || bingo || slot || scratch);
+    const live = !!(dice || bingo || slot || scratch || rouSlip.length);
     if (!live) { localStorage.removeItem(CAB_KEY); return; }
     localStorage.setItem(CAB_KEY, JSON.stringify({
       dice: dice, bingo: bingo,
       // the animation state is not worth keeping; the result is
       slot: slot ? { stake: slot.stake, lines: slot.lines, stops: slot.stops } : null,
-      scratch: scratch, scType: scType
+      scratch: scratch, scType: scType,
+      // chips leave the wallet when they go down, so they are saved like a card
+      rou: rouSlip.length ? { slip: rouSlip, pocket: rou ? rou.pocket : null } : null
     }));
   } catch (e) { /* ignore */ }
 }
@@ -194,6 +203,19 @@ function cabRestore() {
     if (scratch.done) { const f = document.getElementById('scfoil');
                         if (f) f.getContext('2d').clearRect(0, 0, f.width, f.height); }
   }
+  // chips still on the table go back where they were; a wheel that was already
+  // turning is settled on the pocket it had drawn
+  if (o.rou && Array.isArray(o.rou.slip)) {
+    rouSlip = o.rou.slip.filter(s => s && s.amount > 0 && s.bet && Array.isArray(s.bet.nums));
+    if (typeof o.rou.pocket === 'number') {
+      const ret = rouReturn(rouSlip, o.rou.pocket);
+      rouSlip = [];
+      if (ret > 0) bankEarn(ret);
+      rouSay('The wheel stopped on ' + o.rou.pocket + '.', ret > 0
+        ? '$' + Math.round(ret).toLocaleString() + ' came back while you were away.'
+        : 'Nothing covered that pocket.', null);
+    }
+  }
   // an interrupted spin: pay what it already landed on
   if (o.slot && Array.isArray(o.slot.stops) && o.slot.stops.length === 3) {
     const r = slotEval(o.slot.stops, o.slot.lines, o.slot.stake);
@@ -222,6 +244,5 @@ wireFloor();
 themeTheReels();
 unlockAllSet(theme.unlockAll);   // paints the button to match what was saved
 buildThemePicker();
-buildMotionToggle();
 showScreen('floor');
 requestAnimationFrame(frame);

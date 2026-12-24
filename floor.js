@@ -168,8 +168,71 @@ function houseStake(minBet) {
   return true;
 }
 
+/* The wallet as a till counter: one column of 0-9 per digit, rolled to place.
+   Same motion either way. A pulse or a colour when money lands would fire on a
+   spin that paid back less than it cost, which is dressing up a loss. */
+let walletWas = '';
+function walletShow(n) {
+  const host = document.getElementById('tbWallet');
+  const txt = '$' + Math.round(n).toLocaleString();
+  if (txt === walletWas) return;
+  const first = !walletWas;
+  walletWas = txt;
+  document.getElementById('wpill').setAttribute('aria-label', 'Wallet ' + txt);
+  const kids = [...host.children].reverse(), want = [...txt].reverse(), out = [];
+  want.forEach((ch, i) => {
+    let el = kids[i];
+    const digit = ch >= '0' && ch <= '9';
+    if (!el || (el.className === 'dg') !== digit) {
+      el = document.createElement('span');
+      if (digit) {
+        el.className = 'dg';
+        el.innerHTML = '<i>' + '0123456789'.replace(/./g, '<b>$&</b>') + '</i>';
+      }
+    }
+    if (!digit) el.textContent = ch;
+    out.push(el);
+  });
+  host.replaceChildren(...out.slice().reverse());
+  if (!first) void host.offsetWidth;             // a new column starts from 0
+  want.forEach((ch, i) => {
+    const strip = out[i].className === 'dg' && out[i].firstChild;
+    if (!strip || !strip.style) return;
+    strip.style.transitionDelay = i * 45 + 'ms';
+    strip.style.transform = 'translateY(-' + ch * 10 + '%)';
+  });
+}
+
+/* Long explanations sit behind a "?" in the panel's own heading. What a
+   cabinet pays is never behind it: the tables and the return stay in view. */
+function infoTidy(box) {
+  const h = box.querySelector('h3');
+  if (!h || !box.querySelector('p.more') || h.querySelector('.qm')) return;
+  box.classList.add('tidy');
+  const b = document.createElement('button'), open = box.classList.contains('open');
+  b.className = 'qm'; b.textContent = '?';
+  b.setAttribute('aria-label', 'Explain this');
+  b.setAttribute('aria-expanded', String(open));
+  b.addEventListener('click', () =>
+    b.setAttribute('aria-expanded', String(box.classList.toggle('open'))));
+  h.appendChild(b);
+}
+
+/* The one main button swaps with the state of the card: buy when there is
+   none, play when there is. Abandoning moves out of the thumb's way. */
+function dockSwap(btn, live, dock, more) {
+  const to = document.getElementById(live ? more : dock);
+  if (btn.parentNode !== to) to.appendChild(btn);
+  btn.className = live ? 'tbtn' : 'main';
+}
+
+function setPanel(on) {
+  document.getElementById('audio').classList.toggle('on', on);
+  document.getElementById('audiot').setAttribute('aria-expanded', String(on));
+}
+
 function syncBar() {
-  document.getElementById('tbWallet').textContent = '$' + Math.round(BANK.wallet).toLocaleString();
+  walletShow(BANK.wallet);
   const fn = document.getElementById('floorNote');
   if (fn) fn.textContent = 'Earned across every session: $' + Math.round(BANK.earned).toLocaleString() + '.';
   // the floor quotes the machine as it stands, not as it shipped: a built
@@ -197,11 +260,8 @@ function buildShop() {
     buildThemePickerRefresh();
   const carried = BANK.loadout.length;
   const note = document.getElementById('shopnote');
-  if (note) note.textContent =
-    'Everything here is bought with the cash you win, and nothing here can be bought with real money. ' +
-    'Board upgrades are a loadout: you carry ' + CFG.LOADOUT_MAX + ' at a time into a run — ' +
-    carried + ' picked' + (carried ? '' : ' yet') + ' — so owning more widens the choice rather ' +
-    'than stacking it, and changes apply to your next run. Cabinet upgrades are simply on once bought.';
+  if (note) note.textContent = 'Bought with the cash you win. Board upgrades: carry ' + CFG.LOADOUT_MAX +
+    ' into your next run (' + carried + ' picked). Cabinet upgrades are always on.';
   list.innerHTML = '';
   // Grouped by what they affect. Ungrouped, eight board upgrades ran straight
   // into three cabinet ones and nothing said which was which -- you could buy
@@ -284,6 +344,8 @@ function showScreen(n) {
   for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', k === n);
   musicSync();                                 // the board and the floor have different pieces
   document.getElementById('houseline').classList.remove('on');
+  setPanel(false);
+  document.getElementById(SCREENS[n]).scrollTop = 0;
   document.getElementById('toFloor').style.visibility = (n === 'floor') ? 'hidden' : 'visible';
   if (n === 'board') { layout(); bgCache = null; }
   if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl(); slotBuildStrip(); }
@@ -310,7 +372,7 @@ function audioSync() {
   document.getElementById('sfxN').textContent = BANK.sfx;
   document.getElementById('musN').textContent = BANK.mus;
   document.getElementById('muteb').textContent = BANK.muted ? 'Unmute' : 'Mute everything';
-  document.getElementById('mute').textContent = 'Sound: ' + (BANK.muted ? 'off' : 'on');
+  document.getElementById('audiot').classList.toggle('muted', !!BANK.muted || (!BANK.sfx && !BANK.mus));
   musicSync();
   bankSave();
 }

@@ -164,9 +164,6 @@ document.getElementById('hintb').addEventListener('click', () => {
   if (reveal.length) say('That match runs under a cover — lifted while the hint shows.');
   SFX.tick();
 });
-document.getElementById('mute').addEventListener('click', () => {
-  BANK.muted = !BANK.muted; audioSync();
-});
 // The debug panel spawns Lucky 7s and 777s, and their pay goes into the pot
 // like any other score, so it was a money button sitting on the live board:
 // Spawn 777 was worth about $2,000 a tap, unlimited. Behind ?debug now.

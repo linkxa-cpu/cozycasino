@@ -100,7 +100,8 @@ function frame(now) {
 
   slotStep(dt);
   rouStep(dt);
-  bingoStep(dt);
+  // the draw waits for you: leave the cabinet and it stops where it was
+  if (screenNow === 'bingo') bingoStep(dt);
   if (screenNow === 'board') render();
   else if (screenNow === 'slot') slotRender();
   else if (screenNow === 'rou') rouRender();

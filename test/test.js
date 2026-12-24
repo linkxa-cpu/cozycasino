@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
+;global.__g = { rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
@@ -1426,8 +1426,7 @@ console.log('\n-- the floor --');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
-  t('the subtitle counts them right',
-    new RegExp('>Nine cabinets, one wallet').test(html), true);
+  t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
   t('and so does the page description', /floor of nine cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
@@ -1628,16 +1627,10 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('...and land on what was decided  ', /if \(n >= steps\) \{ diceRender\(\); return; \}/.test(dj), true);
   t('a new roll cancels the old one   ', /tok !== diceSpinTok/.test(dj), true);
   const art0 = fs.readFileSync(__dirname + '/../art.js', 'utf8');
-  // Calm is the game's own setting, and it still rolls -- fewer turns, more
-  // slowly. It never returns early: a die that jumps to its answer is how
-  // the whole feature came to be reported missing in the first place.
   t('the dice never skip the roll      ', /if \(reduce\) return;/.test(dj), false);
-  t('calm rolls too, just slower       ',
-    /const steps = calm \? 3 : 5, gap = calm \? 110 : 72;/.test(dj), true);
-  t('and calm is the game\u2019s own setting', /calmMotion\(\)/.test(dj), true);
-  t('Motion offers Full and Calm only  ',
-    /const opts = \{ full: 'Full', calm: 'Calm' \};/.test(art0), true);
-  t('...and Full is what it ships with ', /motion: 'full'/.test(art0), true);
+  // Everything runs at full motion; the setting and every branch on it are gone
+  t('no motion setting left anywhere   ',
+    FILES.filter(f => /calmMotion|theme\.motion|motionRow/.test(fs.readFileSync(f, 'utf8'))).join() || 'none', 'none');
 
   // The shop sells looks, so it has to show them.
   const art = fs.readFileSync(__dirname + '/../art.js', 'utf8');
@@ -1841,6 +1834,42 @@ console.log('\n-- whole lines, and the published return being true --');
   t('and names the default symbols   ', missing.join(',') || 'none', 'none');
 }
 
+
+/* ---------- the bottom bar and the one main button ---------- */
+{
+  const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+  t('the bar comes after every screen', html.indexOf('<div id="foot">') > html.lastIndexOf('class="screen"'), true);
+  t('the bar clears the swipe-home strip', /safe-area-inset-bottom/.test(html), true);
+  // from the last dock before the button to the button, no screen may start
+  for (const id of ['cashb', 'spinbtn', 'rouspin', 'diceroll', 'bingonew', 'scnew', 'pdrop', 'bjhit']) {
+    const at = html.indexOf('id="' + id + '"'), dock = html.lastIndexOf('class="dock"', at);
+    t(id + ' is docked', dock > 0 && !/class="screen"|class="info"/.test(html.slice(dock, at)), true);
+  }
+  t('no price is typed into the scratcher markup',
+    /\$\d/.test(html.slice(html.indexOf('id="scScreen"'), html.indexOf('id="diceScreen"'))), false);
+}
+
+/* ---------- roulette chips survive leaving and closing ---------- */
+{
+  const red = G.ROU_OUTSIDE().find(b => b.label === 'Red'), CK = G.SAVE_KEY + '.cab';
+  G.BANK.wallet = 10000; G.BANK.rchip = 50;
+  G.rouPlace(red); G.rouPlace(red);
+  t('two chips are paid for', G.BANK.wallet, 9900);
+  t('and written down at once', JSON.parse(localStorage.getItem(CK)).rou.slip[0].amount, 100);
+  G.rouSlip = []; G.cabRestore();
+  t('a reload puts them back on the table', G.rouSlip.length && G.rouSlip[0].amount, 100);
+  t('without charging or paying', G.BANK.wallet, 9900);
+  G.rouClear(0);
+  t('taking them back refunds them', G.BANK.wallet, 10000);
+  t('and leaves nothing to restore', JSON.parse(localStorage.getItem(CK) || '{}').rou || 'none', 'none');
+  // closed mid-spin: it pays what it had already drawn, once
+  G.rouPlace(red);
+  const o = JSON.parse(localStorage.getItem(CK)); o.rou.pocket = 1; localStorage.setItem(CK, JSON.stringify(o));
+  G.rouSlip = []; G.cabRestore();
+  t('a wheel caught mid-spin pays its pocket', G.BANK.wallet, 10050);
+  G.cabRestore();
+  t('...only once', G.BANK.wallet, 10050);
+}
 
 /* ---------- the coin pusher: a free, permanent, frozen deck ---------- */
 {

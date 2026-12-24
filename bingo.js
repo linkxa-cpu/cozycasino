@@ -243,7 +243,9 @@ function bingoRender() {
   const called = document.getElementById('bingocalled');
   called.textContent = bingo ? bingo.drawn.slice().sort((a, b) => a - b).join('  ') : '';
   const want = bingoCards();
-  document.getElementById('bingonew').textContent =
+  const nb = document.getElementById('bingonew');
+  dockSwap(nb, !!(bingo && !bingo.over), 'bingodock', 'bingomore');
+  nb.textContent =
     bingoArmed ? 'Tap again to abandon' :
     bingo && !bingo.over ? (bingo.cards.length > 1 ? 'Abandon these cards' : 'Abandon this card')
     : (want === 1 ? 'New card \u2014 $' : want + ' new cards \u2014 $') +

@@ -150,10 +150,11 @@ function boxRender() {
           '. Today you have put in $' + b.spent.toLocaleString() +
           ' and taken out $' + b.won.toLocaleString() + '.</p>';
   // Both numbers, the way blackjack publishes two.
-  html += '<p class="boxshape">Buying the whole box returns ' + B.RETURN.whole.toFixed(2) +
+  html += '<p class="boxshape more">Buying the whole box returns ' + B.RETURN.whole.toFixed(2) +
           '%. Stopping when what is left stops being worth the price returns about ' +
           B.RETURN.read.toFixed(0) + '% \u2014 the figure above is how you tell which you are doing.</p>';
   host.innerHTML = html;
+  infoTidy(host);
 }
 
 /* ---- the outcome, decided first ---- */
@@ -590,20 +591,24 @@ function scRender() {
   // out of a box that is already paid for.
   if (nb && scType === 'tab') {
     const rem = boxRemain();
-    nb.textContent = (live && !scratch.done) ? 'Uncover this tab'
-      : rem > 0 ? 'Buy a tab \u2014 $' + CFG.PULLBOX.price.toLocaleString() +
-                  ' \u00b7 ' + rem + ' left'
+    nb.textContent = rem > 0 ? 'Buy a tab \u2014 $' + CFG.PULLBOX.price.toLocaleString() + ' \u00b7 ' + rem + ' left'
       : 'Empty \u2014 a new box tomorrow';
-    nb.disabled = !(live && !scratch.done) && rem <= 0;
+    nb.disabled = rem <= 0;
   } else if (nb) {
     nb.disabled = false;
-    nb.textContent = (live && !scratch.done) ? 'Uncover this card'
-      : 'Buy a ' + spec.name.toLowerCase() + ' \u2014 $' + spec.price.toLocaleString();
+    nb.textContent = 'Buy a ' + spec.name.toLowerCase() + ' \u2014 $' + spec.price.toLocaleString();
   }
+  // Two places, only one of them lit. Buying where you just uncovered would
+  // turn a double tap into a second card.
+  if (nb && live && !scratch.done) nb.disabled = true;
   const rb = document.getElementById('screveal');
   if (rb) rb.disabled = !(live && !scratch.done);
-  for (const b of document.querySelectorAll('#sckind button'))
-    b.setAttribute('aria-pressed', String(b.dataset.sckind === scType));
+  // prices come from the config: typed into the page, they went stale
+  for (const b of document.querySelectorAll('#sckind button')) {
+    const k = b.dataset.sckind, cost = k === 'tab' ? CFG.PULLBOX.price : CFG.SCRATCH[k].price;
+    b.textContent = CFG.SCRATCH[k].name + ' \u00b7 $' + cost.toLocaleString();
+    b.setAttribute('aria-pressed', String(k === scType));
+  }
 }
 
 function scSay(head, detail) {

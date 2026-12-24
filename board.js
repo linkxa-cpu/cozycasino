@@ -321,7 +321,7 @@ function newRun() {
     if (free.length) { board[free[rnd(free.length)]] = newSpec('seven'); counts.seven++; }
   }
   setPhase('idle');
-  say('Match three or more. Four in a line makes a BAR; a two-by-three block makes a bomb.');
+  say('Match three or more. Four in a line makes a BAR, a 2 by 3 block a bomb.');
   document.getElementById('over').classList.remove('on');
   syncHud();
 }

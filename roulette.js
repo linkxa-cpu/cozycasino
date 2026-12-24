@@ -53,7 +53,7 @@ function rouBetsFor(n) {
   }
   add({ type: 'column', nums: colNums(r), label: 'Column ' + (r + 1) });
   const dz = Math.floor((n - 1) / 12);
-  add({ type: 'dozen', nums: dozNums(dz), label: ['1st 12 (1–12)', '2nd 12 (13–24)', '3rd 12 (25–36)'][dz] });
+  add({ type: 'dozen', nums: dozNums(dz), label: ['1 to 12', '13 to 24', '25 to 36'][dz] });
   add({ type: 'even', nums: isRed(n) ? ROU_RED.slice() : seqNums(x => !isRed(x)), label: isRed(n) ? 'Red' : 'Black' });
   add({ type: 'even', nums: seqNums(x => x % 2 === n % 2), label: n % 2 ? 'Odd' : 'Even' });
   add({ type: 'even', nums: n > 18 ? seqNums(x => x > 18) : seqNums(x => x <= 18), label: n > 18 ? '19 to 36' : '1 to 18' });
@@ -69,18 +69,18 @@ function rouDedupe(list) {
   return out;
 }
 const ROU_OUTSIDE = () => [
-  { type: 'column', nums: colNums(0), label: 'Column 1' },
-  { type: 'column', nums: colNums(1), label: 'Column 2' },
-  { type: 'column', nums: colNums(2), label: 'Column 3' },
-  { type: 'dozen', nums: dozNums(0), label: '1st 12 (1–12)' },
-  { type: 'dozen', nums: dozNums(1), label: '2nd 12 (13–24)' },
-  { type: 'dozen', nums: dozNums(2), label: '3rd 12 (25–36)' },
   { type: 'even', nums: ROU_RED.slice(), label: 'Red' },
   { type: 'even', nums: seqNums(n => !isRed(n)), label: 'Black' },
   { type: 'even', nums: seqNums(n => n % 2 === 1), label: 'Odd' },
   { type: 'even', nums: seqNums(n => n % 2 === 0), label: 'Even' },
   { type: 'even', nums: seqNums(n => n <= 18), label: '1 to 18' },
-  { type: 'even', nums: seqNums(n => n > 18), label: '19 to 36' }
+  { type: 'even', nums: seqNums(n => n > 18), label: '19 to 36' },
+  { type: 'column', nums: colNums(0), label: 'Column 1' },
+  { type: 'column', nums: colNums(1), label: 'Column 2' },
+  { type: 'column', nums: colNums(2), label: 'Column 3' },
+  { type: 'dozen', nums: dozNums(0), label: '1 to 12' },
+  { type: 'dozen', nums: dozNums(1), label: '13 to 24' },
+  { type: 'dozen', nums: dozNums(2), label: '25 to 36' }
 ].map(b => { b.pays = ROU_PAYS[b.type]; return b; });
 
 let rouSlip = [];           // bets staked for the next spin
@@ -105,7 +105,8 @@ function rouPlace(bet) {
   else rouSlip.push({ key: bet.type + ':' + bet.nums.join(','), bet: bet, amount: amt });
   SFX.swap();
   document.getElementById('betpanel').classList.remove('on');
-  rouSyncCtl();
+  rouSay('$' + amt.toLocaleString() + ' on ' + rouLabel(bet) + '.', 'Undo takes the last bet back. The full list is under the numbers.', null);
+  cabSave(); rouSyncCtl();
 }
 function rouClear(i) {
   if (rou) return;
@@ -113,8 +114,11 @@ function rouClear(i) {
   if (!s) return;
   BANK.wallet += s.amount;            // taking a bet back is a refund, not a payout
   rouSlip.splice(i, 1);
-  syncBar(); bankSave(); rouSyncCtl();
+  syncBar(); bankSave(); cabSave(); rouSyncCtl();
 }
+// what a slip hands back on a pocket, stakes included
+const rouReturn = (slip, pocket) => slip.reduce((a, s) =>
+  a + (s.bet.nums.indexOf(pocket) >= 0 ? s.amount * (s.bet.pays + 1) : 0), 0);
 const rouStaked = () => rouSlip.reduce((a, s) => a + s.amount, 0);
 
 function rouSpinStart() {
@@ -128,21 +132,22 @@ function rouSpinStart() {
   // ball lands is theatre over a result already decided, and because the wheel
   // is solved from it the ball always seats dead centre in its pocket -- which
   // is why the landing angle can be continuous instead of a few fixed spots.
-  const calm = calmMotion();
   const ballA = Math.random() * Math.PI * 2;
   const want = ballA - (at * per + per / 2);
   const m2 = x => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-  const turns = calm ? 2 : CFG.ROU_TURNS;
-  const bturns = calm ? 2 : CFG.ROU_BALL_TURNS;
+  const turns = CFG.ROU_TURNS;
+  const bturns = CFG.ROU_BALL_TURNS;
   const delta = m2(rouAngle - want) + Math.PI * 2 * turns;
   rou = {
-    t: 0, from: rouAngle, to: rouAngle - delta, pocket: pocket, tickT: 0, calm: calm,
+    t: 0, from: rouAngle, to: rouAngle - delta, pocket: pocket, tickT: 0,
     ballFrom: ballA - Math.PI * 2 * bturns, ballTo: ballA
   };
   rouBallA = rou.ballFrom;
-  rouBallR = calm ? CFG.ROU_BALL_R_IN : CFG.ROU_BALL_R_OUT;
+  rouBallR = CFG.ROU_BALL_R_OUT;
   rouLast = null;
-  document.getElementById('rouspin').disabled = true;
+  document.getElementById('betpanel').classList.remove('on');
+  document.getElementById('rouScreen').scrollTop = 0;
+  rouGrow(true); cabSave(); rouSyncCtl();
   rouSay('Spinning…', 'Staked $' + rouStaked().toLocaleString() + ' on ' + rouSlip.length +
     (rouSlip.length === 1 ? ' bet.' : ' bets.'), null);
 }
@@ -155,11 +160,9 @@ function rouStep(dt) {
   // the ball runs against the wheel and gives up its pace sooner
   const eb = 1 - Math.pow(1 - k, 2.2);
   rouBallA = rou.ballFrom + (rou.ballTo - rou.ballFrom) * eb;
-  if (!rou.calm) {
-    // and spirals down off the outer track in the back half of the spin
-    const d = Math.max(0, (k - .55) / .45), s = d * d * (3 - 2 * d);
-    rouBallR = CFG.ROU_BALL_R_OUT + (CFG.ROU_BALL_R_IN - CFG.ROU_BALL_R_OUT) * s;
-  }
+  // and spirals down off the outer track in the back half of the spin
+  const d = Math.max(0, (k - .55) / .45), s = d * d * (3 - 2 * d);
+  rouBallR = CFG.ROU_BALL_R_OUT + (CFG.ROU_BALL_R_IN - CFG.ROU_BALL_R_OUT) * s;
   rou.tickT += dt;
   if (k < 1 && rou.tickT > 110) { rou.tickT = 0; SFX.tick(); }
   // Draw from here, same as the reels: the angle was advancing all along but
@@ -188,6 +191,9 @@ function rouSettle() {
   rouLast = pocket;
   rouSlip = [];
   rou = null;
+  cabSave();
+  // long enough to see where the ball sat, then out of the way of the bets
+  rouShrink = setTimeout(() => rouGrow(false), 1800);
 
   const money = v => '$' + Math.round(v).toLocaleString();
   const box = document.getElementById('roures');
@@ -221,7 +227,6 @@ function rouSettle() {
   const n = document.getElementById('rounet');
   n.className = cls; n.textContent = head;
   document.getElementById('roudet').textContent = detail;
-  document.getElementById('rouspin').disabled = false;
   rouSyncCtl();
 }
 function rouSay(head, detail, cls) {
@@ -231,7 +236,11 @@ function rouSay(head, detail, cls) {
   document.getElementById('roures').classList.remove('win', 'loss');
 }
 
-let rouPx = 300;
+let rouPx = 300, rouShrink = 0;
+function rouGrow(on) {
+  clearTimeout(rouShrink);
+  document.getElementById('rouwheel').classList.toggle('big', on);
+}
 function rouLayout() {
   const avail = Math.min(620, Math.max(240, document.getElementById('app').clientWidth - 18));
   rouPx = Math.max(220, Math.min(340, avail));
@@ -240,6 +249,7 @@ function rouLayout() {
   cvs.width = rouPx * d; cvs.height = rouPx * d;
   cvs.style.width = rouPx + 'px'; cvs.style.height = rouPx + 'px';
   cvs.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+  document.getElementById('rouwheel').style.setProperty('--small', (150 / rouPx).toFixed(3));
 }
 function rouRender() {
   const g = document.getElementById('roucv').getContext('2d');
@@ -303,7 +313,7 @@ function rouBuildGrid() {
   out.innerHTML = '';
   ROU_OUTSIDE().forEach(b => {
     const el = document.createElement('button');
-    el.innerHTML = b.label + '<small>pays ' + b.pays + ':1 · ' + rouChance(b.nums.length) + '</small>';
+    el.innerHTML = b.label + '<small>' + b.pays + ':1 \u00b7 ' + (b.nums.length / 37 * 100).toFixed(1) + '%</small>';
     el.addEventListener('click', () => rouPlace(b));
     out.appendChild(el);
   });
@@ -363,7 +373,10 @@ function rouSyncCtl() {
     slip.querySelectorAll('[data-rm]').forEach(b =>
       b.addEventListener('click', () => rouClear(+b.dataset.rm)));
   }
-  document.getElementById('rouspin').disabled = !!rou || !rouSlip.length;
+  const sb = document.getElementById('rouspin');
+  sb.disabled = !!rou || !rouSlip.length;
+  sb.textContent = rou ? 'SPINNING' : rouSlip.length ? 'SPIN \u00b7 $' + rouStaked().toLocaleString() : 'SPIN';
+  document.getElementById('rouundo').disabled = !!rou || !rouSlip.length;
   const h = document.getElementById('hist');
   h.innerHTML = rouHist.length
     ? 'Last spins: <b>' + rouHist.join(' &middot; ') + '</b><br>' +

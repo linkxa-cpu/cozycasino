@@ -148,7 +148,6 @@ function slotAnticipate() {
 
 function slotStep(dt) {
   if (!slot) return;
-  if (slot.calm === undefined) slot.calm = calmMotion();
   slot.t += dt;
   let allDone = true, anySpinning = false;
   for (let r = 0; r < 3; r++) {
@@ -171,7 +170,7 @@ function slotStep(dt) {
       } else {
         // Calm motion slows the reels rather than stepping them a whole symbol
         // at a time: strobing is harder on motion sensitivity than smooth travel.
-        rc.pos -= rc.speed * (slot.calm ? .45 : 1) * dt / 1000;
+        rc.pos -= rc.speed * dt / 1000;
         anySpinning = true;
       }
     }
@@ -288,7 +287,9 @@ let slotCell = 96, slotGap = 8, slotW = 0, slotH = 0;
 const dpr2 = () => Math.min(window.devicePixelRatio || 1, 3);
 function slotLayout() {
   const avail = Math.min(620, Math.max(260, document.getElementById('app').clientWidth - 18));
-  slotCell = Math.max(62, Math.min(128, Math.floor((avail - slotGap * 4) / 3)));
+  // and never so tall that the stakes fall under the button on a short phone
+  const tall = Math.floor((document.getElementById('slotScreen').clientHeight - 330) / 3);
+  slotCell = Math.max(88, Math.min(128, tall, Math.floor((avail - slotGap * 4) / 3)));
   slotW = slotCell * 3 + slotGap * 4;
   slotH = slotCell * 3 + slotGap * 2;
   const cvs = document.getElementById('slotcv');
@@ -336,10 +337,10 @@ function slotRender() {
     // that won is still on screen while you read the figure.
     let pulse = 1;
     if (hit) {
-      const per = CFG.SLOT_LINE_PULSE_MS * (calmMotion() ? 1.8 : 1);
+      const per = CFG.SLOT_LINE_PULSE_MS;
       const t = (performance.now() % per) / per;
       const s = .5 + .5 * Math.sin(t * Math.PI * 2);
-      pulse = calmMotion() ? .78 + s * .22 : .45 + s * .55;
+      pulse = .45 + s * .55;
     }
     g.beginPath();
     g.moveTo(2, slotRowY(rows[0]));

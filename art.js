@@ -1158,17 +1158,9 @@ const THEME_PRICE = {
              newyear: CFG.SET_PRICE, studio: CFG.SET_PRICE, stpat: CFG.SET_PRICE }
 };
 const theme = {
-  palette: 'classic', symbols: 'classic', motion: 'full', unlockAll: false,
+  palette: 'classic', symbols: 'classic', unlockAll: false,
   owned: { palette: ['classic'], symbols: ['classic'] }
 };
-// Reduced motion should REDUCE motion, not freeze a game about spinning things.
-// A wheel that sits still reads as broken, not as considerate. So the calm path
-// still turns, just fewer times and without the ball spiralling, and the player
-// can override the system setting either way.
-// The game's own setting, and only that. It used to defer to the phone
-// when set to 'auto', which meant a system-wide preference silently
-// turned off a game about spinning things with nothing on screen to say so.
-const calmMotion = () => theme.motion === 'calm';
 // The debug switch answers here rather than by writing to theme.owned, so
 // what the player actually bought is never touched: turning it off restores
 // their real list exactly, because their real list was never changed.
@@ -1222,7 +1214,6 @@ function loadTheme() {
       if (t && have[t[key]] && owns(key, t[key])) theme[key] = t[key];
     }
     // 'auto' was the old phone-following value; anyone holding it gets Full
-    if (t && ['full', 'calm'].indexOf(t.motion) >= 0) theme.motion = t.motion;
   } catch (e) {}
 }
 
@@ -1254,49 +1245,6 @@ function wearLook(set, palette) {
   applyPalette(); saveTheme();
   // the paytable's little canvases are drawn once, so redraw them
   if (typeof slotBuildPaytable === 'function') slotBuildPaytable();
-}
-
-// The picker is built from script so it needs no markup of its own, and it is
-// deferred so the floor screen exists by the time it looks for it.
-// Sits with the sound sliders, because it is the same kind of setting: how the
-// game presents itself, free, and never something to earn.
-function buildMotionToggle() {
-  const host = document.getElementById('audio');
-  if (!host || document.getElementById('motionRow')) return;
-  // One wrapper holds the row AND its note. They used to be appended as two
-  // siblings and only the row was removed on rebuild, so a note stacked up
-  // every time the setting was touched.
-  const wrap = document.createElement('div');
-  wrap.id = 'motionRow';
-  const row = document.createElement('div');
-  row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0';
-  const lab = document.createElement('span');
-  lab.textContent = 'Motion';
-  lab.style.cssText = 'min-width:124px';
-  row.appendChild(lab);
-  const opts = { full: 'Full', calm: 'Calm' };
-  for (const id of Object.keys(opts)) {
-    const on = theme.motion === id;
-    const b = document.createElement('button');
-    b.textContent = opts[id];
-    b.style.cssText = 'min-height:44px;font-size:18px;padding:8px 11px;' +
-      (on ? 'border-color:var(--gold);background:rgba(232,191,90,.18);font-weight:700'
-          : 'opacity:.8');
-    b.setAttribute('aria-pressed', String(on));
-    b.onclick = () => {
-      theme.motion = id; saveTheme();
-      const old = document.getElementById('motionRow');
-      if (old) old.remove();
-      buildMotionToggle();
-    };
-    row.appendChild(b);
-  }
-  const note = document.createElement('p');
-  note.textContent = 'Calm still spins the reels and the wheel, just slower and with less travel.';
-  note.style.cssText = 'margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
-  wrap.appendChild(row);
-  wrap.appendChild(note);
-  host.appendChild(wrap);
 }
 
 // Looks live INSIDE the shop, not in a panel of their own. They are bought with
@@ -1509,12 +1457,14 @@ function buildThemePicker() {
   const all = Object.keys(SYMBOLSETS);
   const mine = all.filter(k => owns('symbols', k) || owns('palette', pairedPalette(k)));
   const shelves = LOOK_GROUPS.map(([label, list]) => [label, list.filter(k => mine.indexOf(k) < 0)]);
+  const jumps = [];
   for (const [label, list] of [['Yours', mine], ...shelves]) {
     if (!list.length) continue;
     const h = document.createElement('h2');
     h.textContent = label + ' \u00b7 ' + list.length;
     h.style.cssText = 'margin:12px 2px 7px;font-size:19px;color:var(--gold);font-weight:700';
     wrap.appendChild(h);
+    jumps.push([label, h]);
     for (const set of list) wrap.appendChild(lookCard(set));
   }
   const note = document.createElement('p');
@@ -1524,6 +1474,39 @@ function buildThemePicker() {
   note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
   wrap.appendChild(note);
   host.appendChild(wrap);
+  buildLookJump(jumps);
+}
+// Thirty-two looks is nine screens of scrolling, so each shelf gets a button.
+function buildLookJump(jumps) {
+  const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen');
+  const at = bar.scrollLeft;
+  bar.innerHTML = '';
+  const btns = jumps.map(([label, h]) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.addEventListener('click', () => {
+      scr.scrollTo({ top: scr.scrollTop + h.getBoundingClientRect().top - scr.getBoundingClientRect().top - bar.offsetHeight, behavior: 'smooth' });
+    });
+    bar.appendChild(b);
+    return b;
+  });
+  bar.scrollLeft = at;
+  let was = -1;
+  const mark = () => {
+    const line = bar.getBoundingClientRect().bottom + 30;
+    let now = 0;
+    // the last shelf is short, so the foot of the page counts as reaching it
+    if (scr.scrollTop + scr.clientHeight >= scr.scrollHeight - 4 && scr.scrollTop > 0) now = jumps.length - 1;
+    else jumps.forEach(([, h], i) => { if (h.getBoundingClientRect().top <= line) now = i; });
+    if (now === was) return;
+    if (btns[was]) btns[was].removeAttribute('aria-current');
+    btns[now].setAttribute('aria-current', 'true');
+    // keep the lit one in sight, but not on the first paint
+    if (was >= 0) bar.scrollTo({ left: btns[now].offsetLeft - bar.offsetLeft - 60, behavior: 'smooth' });
+    was = now;
+  };
+  scr.onscroll = mark;
+  mark();
 }
 // Turning the switch off can leave the player WEARING something they do not
 // own. Rather than refuse, it falls back to the default, which they always
@@ -4444,16 +4427,12 @@ function render() {
   /* Floating scores. Drawn last so nothing covers them. Two jobs: say what the
      swap was worth, and -- the part that was missing entirely -- say when a
      cascade multiplied it. The multiplier rides under the number in its own
-     colour so a chain reads at a glance instead of only being heard.
-
-     Calm does not remove them: the number IS the information, so the calm path
-     keeps it still and holds it a little longer rather than taking it away. */
+     colour so a chain reads at a glance instead of only being heard. */
   // not during the level banner or the end card: those are moments of their
   // own, and a score flying over them is clutter rather than information
   if (floaters.length && phase !== 'banner' && phase !== 'over') {
     const now = performance.now();
-    const calm = calmMotion();
-    const life = CFG.FLOAT_MS * (calm ? 1.25 : 1);
+    const life = CFG.FLOAT_MS;
     floaters = floaters.filter(f => now - f.born < life);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -4462,7 +4441,7 @@ function render() {
       // up fast, then hold, then fade: a number that fades from the first
       // frame is unreadable on a phone at arm's length
       const alpha = t < .12 ? t / .12 : t > .62 ? (1 - t) / .38 : 1;
-      const rise = calm ? 0 : CFG.FLOAT_RISE * (1 - Math.pow(1 - t, 3));
+      const rise = CFG.FLOAT_RISE * (1 - Math.pow(1 - t, 3));
       let x = PAD + (f.c + .5) * CELL;
       const y = PAD + (f.r + .5) * CELL - rise * CELL;
       // bigger numbers read bigger, within bounds

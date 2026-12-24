@@ -288,9 +288,7 @@ function diceRoll() {
 let diceSpinTok = 0;
 function diceFaceRoll(which) {
   if (!which || !which.length) return;
-  // Calm is the game's own setting; the phone does not get a vote.
-  const calm = typeof calmMotion === 'function' && calmMotion();
-  const steps = calm ? 3 : 5, gap = calm ? 110 : 72;
+  const steps = 5, gap = 72;
   const row = document.getElementById('dicerow');
   if (!row) return;
   const tok = ++diceSpinTok;
@@ -306,7 +304,7 @@ function diceFaceRoll(which) {
     n++;
     setTimeout(tick, gap);
   };
-  setTimeout(tick, calm ? 60 : 40);
+  setTimeout(tick, 40);
 }
 
 function diceHold(i) {
@@ -388,7 +386,10 @@ function diceRender() {
   const rb = document.getElementById('diceroll');
   rb.disabled = !playing || dice.rolls <= 0;
   rb.textContent = !dice ? 'ROLL' : dice.rolls === dice.per ? 'ROLL' : 'ROLL AGAIN (' + dice.rolls + ')';
-  document.getElementById('dicenew').textContent =
+  const live = !!(dice && !dice.over), nb = document.getElementById('dicenew');
+  rb.style.display = live ? '' : 'none';
+  dockSwap(nb, live, 'dicedock', 'dicemore');
+  nb.textContent =
     diceArmed ? 'Tap again to abandon' :
     dice && !dice.over ? 'Abandon this card' : 'New card — $' + CFG.DICE_BUYIN.toLocaleString();
 
