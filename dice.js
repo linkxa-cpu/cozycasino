@@ -150,6 +150,10 @@ const DMAT = {
   bark:    s => DLINE('M11 12Q14 24 10.5 36T12 60T10.5 84M89 12Q86 24 89.5 36T88 60T89.5 84', s, 2.6, .7) + DLINE('M15 20Q17 30 14.5 40M85 54Q83 64 85.5 74', s, 2, .5) + DLINE('M22 84Q50 77 78 84', s, 2, .35),
   // two rows of scales along the head and one at the foot, outside the pips
   scales:  s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => DLINE('M' + (10 + i * 10) + ' 8q5 8 10 0', s, 2, .6)).join('') + [0, 1, 2, 3, 4, 5, 6, 7].map(i => DLINE('M' + (10 + i * 10) + ' 87q5 -8 10 0', s, 2, .6)).join(''),
+  // a hull plate: a seam near each edge and a rivet in each corner
+  hull:    s => DLINE('M20 11H80M20 83.5H80M12 20V75M88 20V75', s, 1.8, .6) + DLINE('M13.5 12.5h.1M86.5 12.5h.1M13.5 82h.1M86.5 82h.1', s, 4.4, .85),
+  // a route pricked round the edge of an old map
+  route:   s => DLINE('M12 82V16Q12 11 17 11H46M54 11H83Q88 11 88 16V82', s, 2.2, .7).replace('/>', ' stroke-dasharray="4 5"/>') + DLINE('M8 86Q30 80 50 85T92 84', s, 2, .4),
   // along the edge only, so none can be taken for a pip
   sprinkles: () => [[14, 11, 18, 9], [30, 9, 36, 11], [48, 10, 53, 8], [66, 9, 71, 11], [84, 10, 88, 14], [10, 28, 9, 33], [9, 52, 11, 57], [10, 72, 9, 77], [91, 30, 90, 35], [90, 54, 92, 59], [91, 74, 90, 79], [20, 84, 25, 83], [40, 83, 46, 84.5], [60, 84.5, 65, 83], [78, 83, 83, 84.5]]
              .map((p, i) => DLINE('M' + p[0] + ' ' + p[1] + 'L' + p[2] + ' ' + p[3], ['#ff4f8e', '#2f9ae8', '#f2b01c', '#35b56c', '#9a5cf0'][i % 5], 3, .95)).join(''),
@@ -211,6 +215,12 @@ const DPIP = (() => {
     oakleaf: (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       const half = k => 'Q' + f(.55 * k, -1.35) + ' ' + f(.45 * k, -.75) + 'Q' + f(1.15 * k, -.85) + ' ' + f(.72 * k, -.18) + 'Q' + f(1.35 * k, .1) + ' ' + f(.66 * k, .5) + 'Q' + f(.5 * k, .95) + ' ' + f(0, .85);
       return '<path d="M' + f(0, -1.35) + half(1) + 'V' + (y + r * .85).toFixed(1) + 'M' + f(0, -1.35) + half(-1) + 'Z" fill="' + c + '"/><path d="M' + f(0, .7) + 'V' + (y + r * 1.4).toFixed(1) + '" stroke="' + c + '" stroke-width="' + (r * .3).toFixed(1) + '" stroke-linecap="round"/><path d="M' + f(0, -.7) + 'V' + (y + r * .8).toFixed(1) + '" stroke="' + face + '" stroke-width="' + (r * .16).toFixed(1) + '" stroke-linecap="round"/>'; },
+    // a planet and its ring
+    orbit: (x, y, r, c, face) => { const e = (w, o) => '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (r * 1.42).toFixed(1) + '" ry="' + (r * .42).toFixed(1) + '" fill="none" stroke="' + o + '" stroke-width="' + (r * w).toFixed(1) + '" transform="rotate(-24 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
+      return e(.3, c) + dot(x, y, r * .86, c) + '<path d="M' + (x - r * 1.05).toFixed(1) + ' ' + (y + r * .62).toFixed(1) + 'Q' + (x + r * .35).toFixed(1) + ' ' + (y + r * .5).toFixed(1) + ' ' + (x + r * 1.0).toFixed(1) + ' ' + (y - r * .28).toFixed(1) + '" fill="none" stroke="' + face + '" stroke-width="' + (r * .22).toFixed(1) + '"/>'; },
+    // X marks the spot: two strokes of a brush
+    xmark: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(-.88, -.92) + 'Q' + f(.1, -.1) + ' ' + f(.9, .95) + 'M' + f(.9, -.85) + 'Q' + f(-.1, .0) + ' ' + f(-.92, .9) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .62).toFixed(1) + '" stroke-linecap="round"/>'; },
     // three toes and a heel
     track: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(0, .75) + 'L' + f(0, -1.0) + 'M' + f(0, .6) + 'L' + f(-.95, -.6) + 'M' + f(0, .6) + 'L' + f(.95, -.6) + '" stroke="' + c + '" stroke-width="' + (r * .55).toFixed(1) + '" stroke-linecap="round"/>' + dot(x, y + r * .72, r * .52, c); },

@@ -534,6 +534,25 @@ function pAmmonite(g, r, tier) {
   g.strokeStyle = ['rgba(228,239,246,.9)', '#5e200c', '#9a5a00'][tier]; g.lineWidth = r * .15; g.lineCap = 'round'; g.stroke();
 }
 
+/* ---------- Space: a ringed planet ---------- */
+function pPlanet(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,222,110');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.save(); g.rotate(-.4); g.lineCap = 'round';
+  const ring = (a, b) => { g.beginPath(); g.ellipse(0, 0, 1.0 * r, .34 * r, 0, a, b); g.strokeStyle = PDARK; g.lineWidth = r * .3; g.stroke(); g.strokeStyle = [e, '#ff8ac0', '#ffffff'][tier]; g.lineWidth = r * .16; g.stroke(); };
+  ring(Math.PI, PTAU); g.beginPath(); g.arc(0, 0, .72 * r, 0, PTAU); g.fillStyle = [PGLASS, pFill(g, r, '#8fd8ff', '#2458c8'), pFill(g, r, '#fffbd0', '#ffb01a')][tier]; g.fill(); pEdge(g, r, e, .1); ring(0, Math.PI);
+  g.fillStyle = 'rgba(255,255,255,' + (tier ? .85 : .5) + ')'; g.beginPath(); g.ellipse(-.24 * r, -.38 * r, .2 * r, .1 * r, -.5, 0, PTAU); g.fill(); g.restore();
+}
+/* ---------- Pirates: a message in a bottle ---------- */
+function pBottle(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,214,96');
+  const e = tier === 2 ? '#fffbe6' : PEDGE;
+  g.beginPath(); g.rect(-.17 * r, -1.08 * r, .34 * r, .3 * r); g.fillStyle = ['rgba(214,232,244,.45)', '#c98444', '#ffffff'][tier]; g.fill(); pEdge(g, r, e, .06);
+  g.beginPath(); g.moveTo(-.25 * r, -.82 * r); g.lineTo(.25 * r, -.82 * r); g.lineTo(.25 * r, -.5 * r); g.bezierCurveTo(.84 * r, -.36 * r, .92 * r, .1 * r, .86 * r, .5 * r); g.quadraticCurveTo(.78 * r, .96 * r, .3 * r, .96 * r); g.lineTo(-.3 * r, .96 * r); g.quadraticCurveTo(-.78 * r, .96 * r, -.86 * r, .5 * r); g.bezierCurveTo(-.92 * r, .1 * r, -.84 * r, -.36 * r, -.25 * r, -.5 * r); g.closePath();
+  g.fillStyle = [PGLASS, pFill(g, r, '#7fe0d0', '#157a78'), pFill(g, r, '#ffe88a', '#e08a0c')][tier]; g.fill(); pEdge(g, r, e, .1);
+  if (tier) { g.save(); g.translate(0, .24 * r); g.rotate(-.3); g.beginPath(); g.rect(-.5 * r, -.26 * r, 1.0 * r, .52 * r); g.fillStyle = tier === 2 ? '#ffffff' : '#fff0c4'; g.fill(); g.strokeStyle = '#5a3208'; g.lineWidth = r * .07; g.stroke(); g.beginPath(); g.moveTo(0, -.26 * r); g.lineTo(0, .26 * r); g.strokeStyle = '#e02a3a'; g.lineWidth = r * .2; g.stroke(); g.restore(); }
+  g.beginPath(); g.moveTo(-.62 * r, .3 * r); g.quadraticCurveTo(-.66 * r, -.12 * r, -.36 * r, -.28 * r); g.strokeStyle = 'rgba(255,255,255,' + (tier ? .85 : .6) + ')'; g.lineWidth = r * .1; g.lineCap = 'round'; g.stroke();
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -575,7 +594,9 @@ const PCOINS = {
   fair:     { n: ['clear duck', 'yellow duck', 'glowing duck'],       paint: pThree(pDuck) },
   school:   { n: ['clear apple', 'red apple', 'golden apple'],        paint: pThree(pApple) },
   woods:    { n: ['clear acorn', 'brown acorn', 'golden acorn'],      paint: pThree(pAcorn) },
-  dino:     { n: ['clear ammonite', 'stone ammonite', 'golden ammonite'], paint: pThree(pAmmonite) }
+  dino:     { n: ['clear ammonite', 'stone ammonite', 'golden ammonite'], paint: pThree(pAmmonite) },
+  space:    { n: ['clear planet', 'blue planet', 'golden planet'],     paint: pThree(pPlanet) },
+  pirate:   { n: ['empty bottle', 'message bottle', 'golden bottle'],  paint: pThree(pBottle) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
