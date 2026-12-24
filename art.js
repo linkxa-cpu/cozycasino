@@ -214,6 +214,10 @@ const PALETTES = {
   mars:     { name: 'Space',          felt: '#86371f', felt2: '#471a0c', table: '#11152f', table2: '#080a19', gold: '#a6ecff', ink: '#fff8f4', dim: '#f3c6b6' },
   // A lagoon over the planks of the deck.
   lagoon:   { name: 'Pirates',        felt: '#0a6470', felt2: '#04353c', table: '#38210f', table2: '#1e1107', gold: '#ffd766', ink: '#f6ffff', dim: '#b3e2e6' },
+  // Royal purple hangings over bare stone.
+  throne:   { name: 'Castle',         felt: '#59287a', felt2: '#2f1343', table: '#35302c', table2: '#1b1816', gold: '#ffdc80', ink: '#fdf8ff', dim: '#dcc0ea' },
+  // Frost on the window, a clear night outside, firelight for the trim.
+  frost:    { name: 'Winter Cabin',   felt: '#3b6585', felt2: '#1e374a', table: '#1c2350', table2: '#0e122c', gold: '#ffe0ac', ink: '#fafdff', dim: '#dbeaf5' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -419,15 +423,21 @@ const SYMBOLSETS = {
              names: ['Rocket', 'Ringed planet', 'Space helmet', 'Moon rover', 'Flying saucer', 'Satellite'] },
   pirate:  { name: 'Pirates',        paint: {},
              dice: { mat: 'route', shape: 'xmark', rx: 10, face: '#f3dfae', side: '#b08f4e', pip: '#b3151f', edge: '#8a6428', held: '#22304f', heldSide: '#0d1529', heldPip: '#ffd766' },
-             names: ['Pirate ship', 'Treasure chest', 'Parrot', 'Spyglass', 'Pirate hat', "Ship's wheel"] }
+             names: ['Pirate ship', 'Treasure chest', 'Parrot', 'Spyglass', 'Pirate hat', "Ship's wheel"] },
+  castle:  { name: 'Castle',         paint: {},
+             dice: { mat: 'ashlar', shape: 'crown', rx: 8, face: '#ece6f0', side: '#a89cb4', pip: '#6a1f9a', edge: '#83769a', held: '#7a1428', heldSide: '#3c0610', heldPip: '#ffdc80' },
+             names: ['Castle', 'Dragon', "Knight's helm", 'Potion', 'Torch', 'Frog prince'] },
+  winter:  { name: 'Winter Cabin',   paint: {},
+             dice: { mat: 'knit', shape: 'flake', rx: 22, face: '#fbf3ea', side: '#cdb9a4', pip: '#1f5f9e', edge: '#d8434e', held: '#a81430', heldSide: '#560616', heldPip: '#ffffff' },
+             names: ['Mitten', 'Cocoa', 'Sled', 'Ice skate', 'Snowflake', 'Knit hat'] }
 };
 // How the shop is laid out. Twenty-odd looks in one run is a long scroll on a
 // phone and nothing in it says where to stop. A test puts every set in exactly
 // one of these.
 const LOOK_GROUPS = [
   ['Classics',        ['classic', 'casino', 'rainbow', 'german', 'hanafuda']],
-  ['Night and magic', ['dreamy', 'space', 'tarot', 'element', 'goth']],
-  ['Outdoors',        ['desert', 'camping', 'woods', 'beach', 'pets', 'sea', 'pirate', 'farm', 'dino']],
+  ['Night and magic', ['dreamy', 'space', 'castle', 'tarot', 'element', 'goth']],
+  ['Outdoors',        ['desert', 'camping', 'winter', 'woods', 'beach', 'pets', 'sea', 'pirate', 'farm', 'dino']],
   ['Food and garden', ['bakery', 'bfast', 'veg', 'yard', 'flower']],
   ['Home and town',   ['sewing', 'studio', 'music', 'racing', 'retro', 'dressup', 'office', 'school', 'fair']],
   ['Holidays',        ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas']]
@@ -1201,7 +1211,7 @@ const THEME_PRICE = {
              gala: CFG.LOOK_PRICE, gallery: CFG.LOOK_PRICE, emerald: CFG.LOOK_PRICE,
              campsite: CFG.LOOK_PRICE, party: CFG.LOOK_PRICE, florist: CFG.LOOK_PRICE, shore: CFG.LOOK_PRICE,
              midway: CFG.LOOK_PRICE, chalk: CFG.LOOK_PRICE, mist: CFG.LOOK_PRICE, amber: CFG.LOOK_PRICE,
-             mars: CFG.LOOK_PRICE, lagoon: CFG.LOOK_PRICE },
+             mars: CFG.LOOK_PRICE, lagoon: CFG.LOOK_PRICE, throne: CFG.LOOK_PRICE, frost: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
@@ -1212,11 +1222,13 @@ const THEME_PRICE = {
              newyear: CFG.SET_PRICE, studio: CFG.SET_PRICE, stpat: CFG.SET_PRICE,
              camping: CFG.SET_PRICE, bday: CFG.SET_PRICE, flower: CFG.SET_PRICE, beach: CFG.SET_PRICE,
              fair: CFG.SET_PRICE, school: CFG.SET_PRICE, woods: CFG.SET_PRICE, dino: CFG.SET_PRICE,
-             space: CFG.SET_PRICE, pirate: CFG.SET_PRICE }
+             space: CFG.SET_PRICE, pirate: CFG.SET_PRICE, castle: CFG.SET_PRICE, winter: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', unlockAll: false,
-  owned: { palette: ['classic'], symbols: ['classic'] }
+  owned: { palette: ['classic'], symbols: ['classic'] },
+  home: { palette: 'classic', symbols: 'classic' },   // the last look worn that is really owned
+  day: null                                            // { n, set }: today's try-on
 };
 // The debug switch answers here rather than by writing to theme.owned, so
 // what the player actually bought is never touched: turning it off restores
@@ -1266,9 +1278,16 @@ function loadTheme() {
           if (have[id] && theme.owned[key].indexOf(id) < 0) theme.owned[key].push(id);
         }
       }
-      // owns() is right for this one: with the switch on, a look you do not own
-      // is a look you are legitimately wearing, and it should come back.
-      if (t && have[t[key]] && owns(key, t[key])) theme[key] = t[key];
+      if (t && t.home && theme.owned[key].indexOf(t.home[key]) >= 0) theme.home[key] = t.home[key];
+    }
+    if (t && t.day && SYMBOLSETS[t.day.set] && typeof t.day.n === 'number') theme.day = { n: t.day.n, set: t.day.set };
+    // canWear() is right for this one: with the switch on, a look you do not
+    // own is a look you are legitimately wearing, and so is today's try-on.
+    // Yesterday's is neither, and gives way to the last look that is yours.
+    for (const key of ['palette', 'symbols']) {
+      const have = key === 'palette' ? PALETTES : SYMBOLSETS;
+      theme[key] = t && have[t[key]] && canWear(key, t[key]) ? t[key] : theme.home[key];
+      if (theme.owned[key].indexOf(theme[key]) >= 0) theme.home[key] = theme[key];
     }
     // 'auto' was the old phone-following value; anyone holding it gets Full
   } catch (e) {}
@@ -1295,6 +1314,46 @@ const pairCost = set => {
   return (owns('symbols', set) ? 0 : THEME_PRICE.symbols[set] || 0) +
          (owns('palette', p) ? 0 : THEME_PRICE.palette[p] || 0);
 };
+/* One look to try on each day, free (J's idea): one you do not have, worn on
+   every cabinet until your midnight, and mixed with your own if you like. The
+   next day it is another. Every look on sale comes round, and round again, so
+   there is nothing here to hurry for: no clock, no count, nothing to collect.
+   The pick is kept for the day, so buying it does not bring out a second. */
+const dayNo = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const reallyOwns = (key, id) => theme.owned[key].indexOf(id) >= 0;
+const TRY_ORDER = (() => {                 // shuffled once and for good: two food looks in a row is dull
+  let h = 20261224; const l = Object.keys(THEME_PRICE.symbols).filter(k => THEME_PRICE.symbols[k] > 0);
+  for (let i = l.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [l[i], l[j]] = [l[j], l[i]]; }
+  return l;
+})();
+function todayTry(now) {
+  now = now || new Date();
+  const n = dayNo(now), was = theme.day;
+  if (was && was.n === n) return was.set;
+  const left = TRY_ORDER.filter(k => !monthFree(k, now) && !(reallyOwns('symbols', k) && reallyOwns('palette', pairedPalette(k))));
+  let i = n % (left.length || 1);
+  // buying one shortens the list, which could bring yesterday's straight back
+  if (was && left[i] === was.set && left.length > 1) i = (i + 1) % left.length;
+  theme.day = left.length ? { n, set: left[i] } : null;
+  return left[i] || null;
+}
+const canWear = (key, id, now) => {
+  if (owns(key, id)) return true;
+  const set = todayTry(now);
+  return !!set && id === (key === 'symbols' ? set : pairedPalette(set));
+};
+// Yesterday's try-on goes back when you next walk onto the floor, and never in
+// the middle of a game. True if anything changed.
+let triedOn = dayNo(new Date());
+function tryOnBack(now) {
+  const n = dayNo(now || new Date());
+  if (n === triedOn) return false;
+  triedOn = n;
+  let off = false;
+  for (const key of ['palette', 'symbols']) if (!canWear(key, theme[key], now)) { theme[key] = theme.home[key]; off = true; }
+  if (off) wearLook(null, null);
+  return off;
+}
 function buyPair(set) {
   const p = pairedPalette(set), cost = pairCost(set);
   if (owns('symbols', set) && owns('palette', p)) return true;
@@ -1308,6 +1367,7 @@ function buyPair(set) {
 function wearLook(set, palette) {
   if (set) theme.symbols = set;
   if (palette) theme.palette = palette;
+  for (const key of ['palette', 'symbols']) if (reallyOwns(key, theme[key])) theme.home[key] = theme[key];
   applyPalette(); saveTheme();
   // the paytable's little canvases are drawn once, so redraw them
   if (typeof slotBuildPaytable === 'function') slotBuildPaytable();
@@ -1424,8 +1484,9 @@ function buildThemePicker() {
     n.textContent = msg;
     card.insertBefore(n, card.lastChild);
   };
+  const tryNow = theme.unlockAll ? null : todayTry();
   const half = (key, id, label) => {
-    const have = owns(key, id), on = have && theme[key] === id;
+    const have = canWear(key, id), on = have && theme[key] === id;
     const b = document.createElement(have ? 'button' : 'div');
     b.style.cssText = 'flex:1 1 0;min-width:0;min-height:44px;font-size:18px;padding:7px 4px;' +
       'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;' +
@@ -1464,11 +1525,12 @@ function buildThemePicker() {
     const p = pairedPalette(set), name = SYMBOLSETS[set].name, cost = pairCost(set);
     const both = owns('symbols', set) && owns('palette', p);
     const some = !both && (owns('symbols', set) || owns('palette', p));
-    const worn = both && theme.symbols === set && theme.palette === p;
+    const wearing = theme.symbols === set && theme.palette === p, worn = both && wearing;
+    const trying = !both && set === tryNow;
     const card = document.createElement('div');
     card.className = 'lookcard'; card.dataset.set = set;
     card.style.cssText = 'margin-bottom:9px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);' +
-      'box-shadow:inset 0 0 0 1px ' + (worn ? 'var(--gold)' : 'rgba(255,255,255,.12)');
+      'box-shadow:inset 0 0 0 1px ' + (wearing ? 'var(--gold)' : 'rgba(255,255,255,.12)');
     const top = document.createElement('div');
     top.style.cssText = 'display:flex;align-items:center;gap:9px;min-height:44px;margin-bottom:7px';
     const nm = document.createElement('span');
@@ -1515,6 +1577,19 @@ function buildThemePicker() {
     halves.appendChild(half('symbols', set, 'Symbols'));
     halves.appendChild(half('palette', p, 'Palette'));
     card.appendChild(halves);
+    if (trying) {
+      const b = document.createElement('button');
+      b.className = 'trybtn';
+      b.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:8px;font-size:19px;font-weight:700';
+      b.textContent = wearing ? 'Back to my own look' : 'Try it on, free';
+      b.setAttribute('aria-label', wearing ? 'Take off ' + name + ' and go back to my own look' : 'Try on ' + name + ' today, free');
+      b.onclick = () => { if (wearing) wearLook(theme.home.symbols, theme.home.palette); else wearLook(set, p); buildThemePickerRefresh(); };
+      card.appendChild(b);
+      const q = document.createElement('p');
+      q.textContent = 'Wear it today on every cabinet. Tomorrow you\u2019re back in your own look, with a different one here to try.';
+      q.style.cssText = 'margin:8px 4px 2px;font-size:18px;color:var(--dim);line-height:1.35';
+      card.appendChild(q);
+    }
     return card;
   };
   wrap.appendChild(activeLookCard());
@@ -1524,13 +1599,14 @@ function buildThemePicker() {
   const mine = all.filter(k => owns('symbols', k) || owns('palette', pairedPalette(k)));
   // the month's free look goes on a shelf of its own, where it will be seen
   const gifts = all.filter(k => mine.indexOf(k) < 0 && monthFree(k));
+  const fit = all.filter(k => k === tryNow && gifts.indexOf(k) < 0 && pairCost(k) > 0);
   const shelves = [['Free this month', gifts]].concat(
-    LOOK_GROUPS.map(([label, list]) => [label, list.filter(k => mine.indexOf(k) < 0 && gifts.indexOf(k) < 0)]));
+    LOOK_GROUPS.map(([label, list]) => [label, list.filter(k => mine.indexOf(k) < 0 && gifts.indexOf(k) < 0 && fit.indexOf(k) < 0)]));
   const jumps = [];
-  for (const [label, list] of [shelves[0], ['Yours', mine], ...shelves.slice(1)]) {
+  for (const [label, list] of [shelves[0], ['Try it today', fit], ['Yours', mine.filter(k => fit.indexOf(k) < 0)], ...shelves.slice(1)]) {
     if (!list.length) continue;
     const h = document.createElement('h2');
-    h.textContent = label + ' \u00b7 ' + list.length;
+    h.textContent = list === fit ? label : label + ' \u00b7 ' + list.length;
     h.style.cssText = 'margin:12px 2px 7px;font-size:19px;color:var(--gold);font-weight:700';
     wrap.appendChild(h);
     jumps.push([label, h]);
@@ -1540,13 +1616,13 @@ function buildThemePicker() {
   note.textContent = 'A look is a symbol set and the palette made for it, bought together. Once a ' +
     'look is yours, tap either half to wear it with anything else you own. Nothing here changes how ' +
     'a game plays \u2014 only what it looks like, on every cabinet at once. One look is free every ' +
-    'month, and yours for good once you take it.';
+    'month, and yours for good once you take it. Another is free to try on each day.';
   note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
   wrap.appendChild(note);
   host.appendChild(wrap);
   buildLookJump(jumps);
 }
-// Forty-two looks is eleven screens of scrolling, so each shelf gets a button.
+// Forty-four looks is eleven screens of scrolling, so each shelf gets a button.
 function buildLookJump(jumps) {
   const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen');
   const at = bar.scrollLeft;
@@ -1587,7 +1663,7 @@ function unlockAllSet(on) {
   let dropped = '';
   if (!theme.unlockAll) {
     for (const key of ['palette', 'symbols']) {
-      if (!owns(key, theme[key])) {
+      if (!canWear(key, theme[key])) {
         const table = key === 'palette' ? PALETTES : SYMBOLSETS;
         dropped = (table[theme[key]] || {}).name || theme[key];
         theme[key] = 'classic';
@@ -4342,6 +4418,102 @@ PIRP[5] = inCell(g => {                   // ship's wheel
   cDot(g, 0, 0, .105, cBall(g, 0, 0, .105, '#fff8c0', '#ffc832', '#cf860c'), line, .032); cDot(g, 0, 0, .036, '#8a5200');
 });
 
+/* ---------- Castle ---------- */
+const CSTP = SYMBOLSETS.castle.paint;
+CSTP[0] = inCell(g => {                   // castle: one tall keep between two short towers
+  const line = '#2c2648', wall = (x0, x1) => cGrad(g, x0, 0, x1, 0, '#fffaf0', '#e2d6e8', '#a998bd'), roof = (x0, x1) => cGrad(g, x0, 0, x1, 0, '#8ec4ff', '#3f7fe8', '#1f4bb0');
+  for (const [x, y] of [[-.33, -.20], [.33, -.20], [0, -.50]]) { cPath(g, `M${x} ${y + .12}V${y}`, null, line, .044); cPath(g, `M${x} ${y - .02}L${x + .13} ${y + .025}L${x} ${y + .07}Z`, '#ff5a5a', '#5a0c18', .02); }
+  cPath(g, 'M-.135 -.18H.135V.2H-.135Z', wall(-.135, .135), line, .034); cPath(g, 'M-.18 -.16L0 -.42L.18 -.16Z', roof(-.18, .18), line, .034); cPath(g, 'M-.04 .0V-.07Q0 -.125 .04 -.07V.0Z', '#ffd84a', line, .022);
+  cPath(g, 'M-.24 .12H-.16V.17H-.08V.12H.08V.17H.16V.12H.24V.46H-.24Z', wall(-.24, .24), line, .034);
+  for (const k of [-1, 1]) { const x = k * .33; cPath(g, `M${x - .105} .12H${x + .105}V.46H${x - .105}Z`, wall(x - .105, x + .105), line, .034); cPath(g, `M${x - .145} .135L${x} -.115L${x + .145} .135Z`, roof(x - .145, x + .145), line, .034); cPath(g, `M${x - .03} .30V.24Q${x} .185 ${x + .03} .24V.30Z`, '#ffd84a', line, .02); }
+  cPath(g, 'M-.105 .46V.32Q-.105 .22 0 .22Q.105 .22 .105 .32V.46Z', '#6b3a1c', line, .03); cPath(g, 'M-.05 .24V.45M0 .23V.45M.05 .24V.45M-.09 .34H.09', null, '#2a1408', .016); cPath(g, 'M-.40 .38H-.35M.31 .40H.37M.05 .06H.10M-.10 -.09H-.06', null, 'rgba(44,38,72,.45)', .022);
+}, 0, 0.022);
+CSTP[1] = inCell(g => {                   // dragon, sitting, facing right
+  const line = '#2c0f52';
+  const wing = 'M.04 .06C-.02 -.16 -.14 -.38 -.39 -.47C-.37 -.37 -.41 -.29 -.49 -.23C-.40 -.22 -.36 -.15 -.38 -.06C-.29 -.10 -.23 -.05 -.22 .05C-.14 .01 -.07 .06 -.02 .14Z';
+  const body = 'M.08 -.38C.13 -.46 .25 -.47 .31 -.40L.42 -.35C.49 -.32 .49 -.22 .42 -.205L.28 -.19C.25 -.12 .27 -.05 .30 .05C.34 .20 .28 .31 .20 .37H.28Q.33 .45 .26 .46H-.10C-.24 .47 -.41 .43 -.42 .27C-.42 .20 -.40 .16 -.36 .13C-.35 .22 -.31 .28 -.23 .25C-.19 .10 -.08 .02 .03 -.06C.09 -.12 .06 -.20 .05 -.26C.04 -.32 .05 -.35 .08 -.38Z';
+  cPath(g, wing, cGrad(g, -.4, -.4, 0, .1, '#ffb0d8', '#ee5aa6', '#a82878'), line, .034); cPath(g, 'M.0 .06C-.10 -.12 -.22 -.30 -.38 -.45M-.03 .08C-.16 -.06 -.30 -.16 -.46 -.225M-.05 .10C-.14 .02 -.26 -.04 -.365 -.07', null, 'rgba(44,15,82,.55)', .02);
+  cPath(g, 'M.12 -.40L.02 -.50L.045 -.365ZM.20 -.44L.145 -.545L.27 -.44Z', '#fff0c0', line, .024); cPath(g, 'M-.36 .16L-.45 .10L-.375 -.0L-.29 .09Z', '#ee5aa6', line, .028);
+  cPath(g, body, cGrad(g, -.2, -.4, .2, .45, '#d6a8ff', '#9a55ee', '#5a24ac'), line, .036); g.save(); g.clip(new Path2D(body));
+  cPath(g, 'M.36 -.18C.16 -.18 .15 -.08 .17 .04C.20 .18 .12 .30 .06 .42L.4 .34Z', '#ffe49a'); cPath(g, 'M.15 -.06H.4M.16 .03H.4M.17 .12H.4M.14 .21H.4M.10 .30H.3', null, 'rgba(122,70,10,.5)', .018); cPath(g, 'M.0 .46C-.10 .36 -.05 .18 .06 .20C.16 .22 .16 .38 .08 .46Z', '#8a44dc', line, .022); g.restore();
+  cPath(g, body, null, line, .036); cDot(g, .22, -.345, .043, '#fffbe0', line, .018); cDot(g, .235, -.34, .021, '#1a0c2c'); cDot(g, .425, -.30, .014, line); cPath(g, 'M.445 -.255C.40 -.235 .34 -.24 .29 -.255', null, line, .02); cPath(g, 'M.04 -.21L-.02 -.20M.04 -.13L-.02 -.15M-.06 .0L-.10 -.05', null, '#ffb0d8', .036); cPath(g, 'M.12 -.375Q.16 -.42 .21 -.415', null, 'rgba(255,255,255,.75)', .022);
+}, 0.010, 0.030);
+CSTP[2] = inCell(g => {                   // knight's helm
+  const line = '#1f2b40';
+  cPath(g, 'M.03 -.36C.02 -.50 -.18 -.54 -.31 -.45C-.44 -.36 -.48 -.16 -.40 .02C-.38 -.05 -.36 -.08 -.33 -.10C-.34 -.04 -.32 .02 -.28 .05C-.29 -.12 -.20 -.27 .03 -.36Z', cGrad(g, -.4, -.4, -.1, 0, '#ff9a8c', '#ee2f42', '#a0102a'), '#560814', .034); cPath(g, 'M-.10 -.44C-.24 -.44 -.35 -.33 -.37 -.17M-.12 -.38C-.23 -.34 -.29 -.25 -.31 -.13', null, 'rgba(255,255,255,.5)', .02);
+  const h = 'M-.27 -.10C-.27 -.32 -.12 -.41 .03 -.41C.18 -.41 .33 -.32 .33 -.10V.18C.33 .32 .17 .44 .03 .48C-.11 .44 -.27 .32 -.27 .18Z';
+  cPath(g, h, cGrad(g, -.27, 0, .33, 0, '#ffffff', '#d6e0ec', '#8296b0'), line, .036); g.save(); g.clip(new Path2D(h)); cPath(g, 'M.17 -.5C.27 -.2 .27 .2 .10 .5H.4V-.5Z', 'rgba(70,92,124,.35)'); g.restore();
+  cPath(g, 'M-.27 -.09Q.03 -.02 .33 -.09V.035Q.03 .10 -.27 .035Z', '#141c2c', line, .024); cPath(g, 'M-.005 -.40H.065V.46L.03 .475L-.005 .46Z', cGrad(g, 0, -.4, 0, .47, '#fff0a0', '#ffc62e', '#c9860c'), '#5a3a02', .022); cPath(g, 'M-.265 -.115Q.03 -.05 .325 -.115', null, '#5a3a02', .066); cPath(g, 'M-.255 -.115Q.03 -.05 .315 -.115', null, '#ffc62e', .036);
+  for (const [x, y] of [[-.17, .17], [-.09, .19], [-.17, .25], [-.09, .27], [.15, .19], [.23, .17], [.15, .27], [.23, .25]]) cDot(g, x, y, .02, '#141c2c'); cPath(g, 'M-.21 -.17C-.20 -.27 -.13 -.33 -.06 -.35', null, '#ffffff', .032); cPath(g, h, null, line, .036);
+}, 0.030, 0.015);
+CSTP[3] = inCell(g => {                   // potion
+  const line = '#4a0c44', f = 'M-.085 -.28V-.14C-.24 -.08 -.35 .02 -.35 .16C-.35 .35 -.20 .47 0 .47C.20 .47 .35 .35 .35 .16C.35 .02 .24 -.08 .085 -.14V-.28Z';
+  cPath(g, 'M-.075 -.47H.075L.065 -.30H-.065Z', cGrad(g, -.07, 0, .07, 0, '#f2c088', '#b87438'), '#4a2408', .03);
+  cPath(g, f, 'rgba(255,226,250,.55)', line, .036); g.save(); g.clip(new Path2D(f)); cPath(g, 'M-.4 .08Q-.2 .0 0 .07T.4 .06V.5H-.4Z', cGrad(g, 0, .05, 0, .47, '#ff9af0', '#ee3fc4', '#9a1590')); cPath(g, 'M-.4 .08Q-.2 .0 0 .07T.4 .06', null, '#ffe0fb', .028);
+  for (const [x, y, r] of [[-.14, .23, .045], [.08, .18, .032], [.17, .30, .05], [-.03, .35, .035], [.0, -.03, .026], [.05, -.13, .02]]) cDot(g, x, y, r, 'rgba(255,255,255,.55)', '#ffffff', .014); star5(g, .0, .235, .075, '#ffe45a', '#7a3a04', .014); g.restore(); cPath(g, f, null, line, .036);
+  cPath(g, 'M-.12 -.29H.12V-.225H-.12Z', '#ffd23a', '#5a3a02', .026); cPath(g, 'M-.27 .20C-.28 .08 -.22 .0 -.14 -.045', null, 'rgba(255,255,255,.95)', .044); cPath(g, 'M.25 .32C.22 .37 .17 .40 .12 .41', null, 'rgba(255,255,255,.7)', .028);
+});
+CSTP[4] = inCell(g => {                   // torch
+  g.rotate(.42); const line = '#4a1604';
+  cPath(g, 'M-.055 .0H.055L.035 .52H-.035Z', cGrad(g, -.05, 0, .05, 0, '#e2a25c', '#a8652c', '#6b3814'), line, .034); cPath(g, 'M-.055 .20H.055M-.048 .34H.048', null, line, .06); cPath(g, 'M-.045 .20H.045M-.04 .34H.04', null, '#ffc62e', .032);
+  cPath(g, 'M.01 -.58C.05 -.46 .20 -.38 .20 -.20C.20 -.06 .11 .0 0 .0C-.11 .0 -.20 -.06 -.20 -.19C-.20 -.27 -.16 -.31 -.13 -.38C-.10 -.33 -.08 -.31 -.05 -.30C-.07 -.42 -.03 -.50 .01 -.58Z', cGrad(g, 0, -.55, 0, 0, '#ffb42c', '#ff6a14', '#e0300c'), '#6a1402', .034); cPath(g, 'M.02 -.36C.04 -.28 .11 -.24 .11 -.15C.11 -.06 .06 -.02 0 -.02C-.07 -.02 -.11 -.07 -.11 -.14C-.11 -.18 -.09 -.21 -.07 -.24C-.05 -.21 -.03 -.20 -.01 -.20C-.02 -.27 0 -.32 .02 -.36Z', '#ffe45a'); cPath(g, 'M.005 -.17C.03 -.12 .05 -.10 .04 -.06C.02 -.03 -.03 -.03 -.045 -.06C-.05 -.10 -.02 -.12 .005 -.17Z', '#ffffff');
+  cPath(g, 'M-.17 -.05H.17L.10 .13H-.10Z', cGrad(g, -.15, 0, .15, 0, '#fff0a0', '#ffc62e', '#b8780a'), line, .034); cPath(g, 'M-.19 -.075H.19V-.01H-.19Z', '#ffd84a', line, .028); cPath(g, 'M-.055 .01L-.04 .11M.055 .01L.04 .11', null, 'rgba(74,22,4,.6)', .022);
+}, -0.010, 0.010);
+CSTP[5] = inCell(g => {                   // frog prince
+  g.scale(.87, 1); const line = '#0f4214';
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.20 .20C.36 .12 .48 .22 .46 .34C.46 .42 .40 .455 .32 .455H.14Z', cGrad(g, .2, .15, .4, .45, '#6fd648', '#2f8f2c'), line, .034); g.restore(); }
+  cPath(g, 'M-.18 -.23V-.47L-.09 -.37L0 -.50L.09 -.37L.18 -.47V-.23Z', cGrad(g, 0, -.5, 0, -.23, '#fff0a0', '#ffc62e', '#d08a0c'), '#5a3a02', .032); cDot(g, 0, -.31, .034, '#ff4a6a', '#5a0c1c', .014); for (const x of [-.11, .11]) cDot(g, x, -.295, .024, '#4fc0ff', '#0c3a5a', .012);
+  const h = 'M-.33 -.20C-.27 -.31 -.12 -.28 -.09 -.20Q0 -.225 .09 -.20C.12 -.28 .27 -.31 .33 -.20C.36 -.15 .36 -.10 .35 -.06C.42 .0 .43 .10 .40 .18C.35 .34 .18 .42 0 .42C-.18 .42 -.35 .34 -.40 .18C-.43 .10 -.42 .0 -.35 -.06C-.36 -.10 -.36 -.15 -.33 -.20Z';
+  cPath(g, h, cGrad(g, -.2, -.25, .2, .42, '#c8f77a', '#63d044', '#2c962e'), line, .036); g.save(); g.clip(new Path2D(h)); softOval(g, 0, .36, .27, .15, 0, '#f2fbc0'); g.restore(); cPath(g, h, null, line, .036);
+  for (const k of [-1, 1]) { cDot(g, k * .215, -.15, .092, '#fffef0', line, .026); cDot(g, k * .20, -.145, .05, '#141c0c'); cDot(g, k * .20 - .018, -.165, .017, '#ffffff'); softOval(g, k * .29, .10, .055, .034, 0, '#ff9aa6'); cDot(g, k * .035, .0, .012, line); }
+  cPath(g, 'M-.24 .10C-.13 .235 .13 .235 .24 .10', null, line, .032); for (const k of [-1, 1]) cPath(g, `M${k * .10} .45V.40M${k * .16} .45V.41M${k * .22} .45V.41`, null, line, .026);
+}, 0, 0.022);
+
+/* ---------- Winter Cabin ---------- */
+const WNTP = SYMBOLSETS.winter.paint;
+const flake = (g, x, y, r, w, c) => { for (let i = 0; i < 6; i++) { g.save(); g.translate(x, y); g.rotate(i * Math.PI / 3); cPath(g, `M0 0V${-r}M0 ${-r * .52}L${-r * .27} ${-r * .80}M0 ${-r * .52}L${r * .27} ${-r * .80}`, null, c, w); g.restore(); } };
+WNTP[0] = inCell(g => {                   // mitten
+  g.rotate(.14); const line = '#5a0814', m = 'M-.17 .22C-.18 .13 -.23 .09 -.31 .03C-.42 -.05 -.45 -.15 -.39 -.21C-.32 -.28 -.22 -.21 -.15 -.10C-.17 -.32 -.09 -.47 .09 -.47C.28 -.47 .35 -.31 .34 -.12C.34 .03 .30 .13 .29 .22Z';
+  cPath(g, m, cGrad(g, -.3, -.4, .3, .2, '#ff9184', '#ee3444', '#a81430'), line, .036); cPath(g, 'M-.145 -.09C-.13 -.04 -.12 .0 -.12 .05', null, 'rgba(90,8,20,.7)', .024); flake(g, .10, -.15, .155, .062, 'rgba(90,8,20,.55)'); flake(g, .10, -.15, .155, .034, '#ffffff'); cPath(g, 'M-.055 -.31C-.02 -.38 .03 -.41 .08 -.415', null, 'rgba(255,255,255,.75)', .03);
+  cPath(g, 'M-.20 .17H.32Q.37 .17 .37 .22V.40Q.37 .46 .32 .46H-.20Q-.25 .46 -.25 .40V.22Q-.25 .17 -.20 .17Z', cGrad(g, -.2, .17, .3, .46, '#ffffff', '#f2f6fc', '#b7c6da'), '#33435c', .034); cPath(g, 'M-.16 .22V.41M-.07 .22V.41M.02 .22V.41M.11 .22V.41M.20 .22V.41M.29 .22V.41', null, 'rgba(51,67,92,.38)', .024);
+}, 0.010, 0.000);
+WNTP[1] = inCell(g => {                   // cocoa
+  const line = '#5a3200';
+  for (const [x, y] of [[-.21, 0], [-.04, -.03], [.12, 0]]) { cPath(g, `M${x} ${-.33 + y}C${x - .06} ${-.38 + y} ${x + .06} ${-.42 + y} ${x} ${-.47 + y}`, null, '#5a6a84', .058); cPath(g, `M${x} ${-.33 + y}C${x - .06} ${-.38 + y} ${x + .06} ${-.42 + y} ${x} ${-.47 + y}`, null, '#ffffff', .032); }
+  g.beginPath(); g.ellipse(.25, .10, .15, .165, 0, 0, 7); g.strokeStyle = line; g.lineWidth = .12; g.stroke(); g.strokeStyle = '#f5a81c'; g.lineWidth = .06; g.stroke();
+  cPath(g, 'M-.40 -.13H.25V.26C.25 .39 .16 .45 .04 .45H-.19C-.31 .45 -.40 .39 -.40 .26Z', cGrad(g, -.4, 0, .25, 0, '#ffec8a', '#ffc232', '#d8820c'), line, .036);
+  g.beginPath(); g.ellipse(-.075, -.13, .325, .085, 0, 0, 7); g.fillStyle = '#ffe48a'; g.fill(); g.strokeStyle = line; g.lineWidth = .032; g.stroke(); g.beginPath(); g.ellipse(-.075, -.125, .265, .055, 0, 0, 7); g.fillStyle = '#6a3014'; g.fill();
+  for (const [x, y, a] of [[-.22, -.18, -.25], [.05, -.175, .3], [-.085, -.205, .05]]) { g.save(); g.translate(x, y); g.rotate(a); cPath(g, 'M-.07 -.05Q0 -.085 .07 -.05V.05Q0 .085 -.07 .05Z', cGrad(g, -.07, 0, .07, 0, '#ffffff', '#ffe6ee'), '#7a5a66', .024); g.restore(); }
+  cPath(g, 'M-.075 .32C-.17 .24 -.21 .19 -.21 .13C-.21 .04 -.11 .03 -.075 .10C-.04 .03 .06 .04 .06 .13C.06 .19 .02 .24 -.075 .32Z', '#ee3444', '#5a0814', .024); cPath(g, 'M-.335 .0V.24', null, 'rgba(255,255,255,.85)', .036);
+}, 0.010, 0.018);
+WNTP[2] = inCell(g => {                   // sled, heading right
+  const line = '#3f1e08', run = 'M-.46 .39H.26C.44 .39 .50 .22 .43 .10C.38 .02 .28 .03 .27 .11';
+  cPath(g, 'M.36 .06C.40 -.12 .20 -.10 .22 -.26C.23 -.33 .32 -.34 .33 -.28', null, '#3a2a10', .052); cPath(g, 'M.36 .06C.40 -.12 .20 -.10 .22 -.26C.23 -.33 .32 -.34 .33 -.28', null, '#f2e2b8', .026);
+  cPath(g, 'M-.30 .10V.38M.04 .10V.38', null, line, .09); cPath(g, 'M-.30 .10V.38M.04 .10V.38', null, '#d08a48', .046); cPath(g, run, null, line, .105); cPath(g, run, null, '#3fa8f0', .056); cPath(g, 'M-.44 .378H.25', null, '#c4eaff', .016);
+  // the back rest, and a quilt over the seat
+  cPath(g, 'M-.445 .08L-.47 -.36M-.27 .08L-.295 -.36', null, line, .10); cPath(g, 'M-.46 -.29H-.29M-.455 -.13H-.28', null, line, .115); cPath(g, 'M-.46 -.29H-.29M-.455 -.13H-.28', null, '#d08a48', .058); cPath(g, 'M-.445 .08L-.47 -.36M-.27 .08L-.295 -.36', null, '#ffc98a', .05);
+  cPath(g, 'M-.22 .05C-.23 -.12 -.14 -.18 -.04 -.16C.06 -.15 .13 -.10 .17 .05Z', cGrad(g, 0, -.18, 0, .05, '#ff7a70', '#ee3444', '#b01a34'), '#5a0814', .032); g.save(); g.clip(new Path2D('M-.22 .05C-.23 -.12 -.14 -.18 -.04 -.16C.06 -.15 .13 -.10 .17 .05Z')); cPath(g, 'M-.13 -.2V.1M-.01 -.2V.1M.10 -.2V.1M-.3 -.06H.2', null, '#ffffff', .026); g.restore();
+  cPath(g, 'M-.47 .03H.33V.13H-.47Z', cGrad(g, 0, .03, 0, .13, '#ffd9a0', '#d89450'), line, .034); cPath(g, 'M-.40 .08H-.05M.06 .08H.26', null, 'rgba(63,30,8,.45)', .016);
+}, 0, -0.010);
+WNTP[3] = inCell(g => {                   // ice skate, facing right
+  const line = '#33405e';
+  cPath(g, 'M-.19 .22V.36M.18 .22V.36', null, line, .10); cPath(g, 'M-.19 .22V.36M.18 .22V.36', null, '#b9c8dc', .05); cPath(g, 'M-.36 .38H.32C.42 .38 .46 .32 .45 .24', null, line, .10); cPath(g, 'M-.36 .38H.32C.42 .38 .46 .32 .45 .24', null, '#e6f0fb', .05); cPath(g, 'M-.33 .395H.30', null, '#8fa6c4', .016);
+  const b = 'M-.27 -.45H.05C.07 -.30 .06 -.17 .14 -.10C.24 -.03 .38 -.02 .40 .11C.41 .16 .40 .19 .38 .20H-.29C-.32 .02 -.23 -.16 -.27 -.45Z';
+  cPath(g, b, cGrad(g, -.25, -.3, .3, .2, '#ffffff', '#f3f7fd', '#b4c5de'), line, .036); cPath(g, 'M-.295 .16H.40V.235H-.295Z', '#ff7ab0', '#6a1440', .028); cPath(g, 'M-.31 -.48H.085V-.37H-.30Z', cGrad(g, 0, -.48, 0, -.37, '#ffb8d6', '#f25a9c'), '#6a1440', .03);
+  for (const [x, y, a] of [[.02, -.27, .1], [.035, -.17, .25], [.09, -.08, .6], [.19, -.02, .95]]) { g.save(); g.translate(x, y); g.rotate(a); cPath(g, 'M-.085 -.03L.05 .02', null, line, .052); cPath(g, 'M-.085 -.03L.05 .02', null, '#ff7ab0', .028); g.restore(); } cPath(g, 'M-.20 -.31C-.18 -.17 -.23 -.05 -.235 .08', null, '#ffffff', .036); cPath(g, 'M-.08 -.32C-.07 -.14 -.10 .0 -.05 .13', null, 'rgba(51,64,94,.28)', .02);
+}, 0, 0.015);
+WNTP[4] = inCell(g => {                   // snowflake
+  g.lineJoin = 'round'; flake(g, 0, 0, .43, .155, '#0f3f78'); flake(g, 0, 0, .43, .092, '#5cc6f8'); flake(g, 0, -.004, .425, .036, '#ffffff');
+  let p = ''; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; p += (i ? 'L' : 'M') + (Math.cos(a) * .125).toFixed(3) + ' ' + (Math.sin(a) * .125).toFixed(3); } cPath(g, p + 'Z', cBall(g, 0, 0, .13, '#ffffff', '#a8e6ff', '#4cb4ee'), '#0f3f78', .028);
+});
+WNTP[5] = inCell(g => {                   // knit hat
+  const line = '#0c3d26', d = 'M-.36 .20C-.40 -.14 -.22 -.31 0 -.31C.22 -.31 .40 -.14 .36 .20Z';
+  cPath(g, d, cGrad(g, -.3, -.3, .3, .2, '#7fe0a0', '#28a860', '#11683c'), line, .036); g.save(); g.clip(new Path2D(d)); cPath(g, 'M-.4 -.07Q0 -.15 .4 -.07', null, '#ffffff', .115); let z = 'M-.42 -.055'; for (let i = 0; i < 12; i++) z += `L${(-.385 + i * .07).toFixed(3)} ${(i % 2 ? -.075 : -.135) + Math.abs(i - 5.5) * .006 - .02}`; cPath(g, z, null, '#ee3444', .03); cPath(g, 'M-.24 .03L-.23 .11M-.12 .02L-.115 .10M0 .02V.10M.12 .02L.115 .10M.24 .03L.23 .11M-.10 -.27L-.12 -.18M.10 -.27L.12 -.18', null, 'rgba(255,255,255,.5)', .024); g.restore(); cPath(g, d, null, line, .036);
+  cPath(g, 'M-.37 .13H.37Q.43 .13 .43 .19V.36Q.43 .42 .37 .42H-.37Q-.43 .42 -.43 .36V.19Q-.43 .13 -.37 .13Z', cGrad(g, 0, .13, 0, .42, '#9aeeb6', '#36ba70', '#157a48'), line, .036); for (let i = 0; i < 8; i++) cPath(g, `M${-.315 + i * .09} .18V.37`, null, 'rgba(12,61,38,.5)', .026);
+for (const pass of [0, 1]) for (let i = 0; i < 9; i++) { const a = i * Math.PI * 2 / 9; cDot(g, Math.cos(a) * .095, -.355 + Math.sin(a) * .095, pass ? .05 : .068, pass ? '#f4f8fd' : '#33435c'); }
+  cDot(g, 0, -.355, .10, cBall(g, 0, -.355, .13, '#ffffff', '#f4f8fd', '#c6d4e6')); cPath(g, 'M-.05 -.39L-.02 -.36M.04 -.41L.03 -.37M.02 -.31L.0 -.335M-.075 -.33L-.045 -.335M.08 -.345L.05 -.35', null, 'rgba(51,67,92,.35)', .018);
+}, 0, 0.020);
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -4813,7 +4985,17 @@ const SPECIALMAT = {
   pirate: { font: 'ui-serif,Georgia,"Times New Roman",serif',
              plate: '#7a1420', plateRim: 'rgba(255,215,102,.9)', stripe: '#fff3d0', stripeInk: '#6a0e1a',
              disc: ['#fff6c8', '#f2b62c'], discRim: 'rgba(255,255,255,.8)', numeral: '#7a1420',
-             bomb: ['#5a5f66', '#25282d', '#0d0e11'], collar: '#393d44', fuse: '#ffd766' }
+             bomb: ['#5a5f66', '#25282d', '#0d0e11'], collar: '#393d44', fuse: '#ffd766' },
+  // a banner over the gate
+  castle: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#5a1f86', plateRim: 'rgba(255,220,128,.9)', stripe: '#fffaf0', stripeInk: '#4a166e',
+             disc: ['#fff8d8', '#f0ba38'], discRim: 'rgba(255,255,255,.8)', numeral: '#5a1f86',
+             bomb: ['#62606a', '#29282e', '#0f0e12'], collar: '#3f3d46', fuse: '#ffdc80' },
+  // a woven label
+  winter: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#a01c30', plateRim: 'rgba(255,255,255,.85)', stripe: '#fffaf4', stripeInk: '#8a1226',
+             disc: ['#ffffff', '#a8dcf6'], discRim: 'rgba(255,255,255,.85)', numeral: '#a01c30',
+             bomb: ['#58657a', '#252c38', '#0d1016'], collar: '#3a4454', fuse: '#ffe0ac' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 

@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
@@ -1649,7 +1649,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(art), true);
   // what you are wearing, at the top, so an option has something to be
   // compared against
-  t('the free one, then yours, then the rest', /\[shelves\[0\], \['Yours', mine\], \.\.\.shelves\.slice\(1\)\]/.test(art), true);
+  t('the free one, then yours, then the rest', /\[shelves\[0\], \['Try it today', fit\], \['Yours', mine[^\]]*\], \.\.\.shelves\.slice\(1\)\]/.test(art), true);
   const shelved = G.LOOK_GROUPS.flatMap(x => x[1]);
   t('every look is on one shelf        ', shelved.slice().sort().join(), Object.keys(G.SYMBOLSETS).sort().join());
   t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
@@ -1756,8 +1756,8 @@ console.log('\n-- whole lines, and the published return being true --');
   G.unlockAllSet(false);
   t('off again: not everything    ', every(), false);
   t('off again: purchases intact  ', JSON.stringify(G.theme.owned), before);
-  t('and it is not wearing what it cannot', G.owns('symbols', G.theme.symbols)
-     && G.owns('palette', G.theme.palette), true);
+  t('and it is not wearing what it cannot', G.canWear('symbols', G.theme.symbols)
+     && G.canWear('palette', G.theme.palette), true);
 
   G.theme.symbols = 'desert';                         // something it DOES own
   G.unlockAllSet(true); G.unlockAllSet(false);
@@ -1928,6 +1928,37 @@ console.log('\n-- whole lines, and the published return being true --');
   t('the free one is taken with an empty wallet', G.pairCost(now) + '/' + G.buyPair(now) + '/' + G.owns('symbols', now) + '/' + G.BANK.wallet, '0/true/true/0');
   t('and the rest cost $3,750', G.pairCost(other), 3750);
   o.symbols = ['classic']; o.palette = ['classic'];
+}
+
+/* ---------- one look to try on each day ---------- */
+{
+  const T = G.theme, B = G.BANK, D = (m, d) => new Date(2027, m, d, 13), keep = JSON.stringify(T), w0 = B.wallet;
+  const own = l => { T.owned = { symbols: ['classic', ...l], palette: ['classic', ...l.map(G.pairedPalette)] }; };
+  const fresh = () => { T.day = null; T.unlockAll = false; T.symbols = T.palette = 'classic'; T.home = { symbols: 'classic', palette: 'classic' }; };
+  own([]); fresh();
+  const keys = Object.keys(G.SYMBOLSETS), run = []; for (let i = 0; i < 90; i++) run.push(G.todayTry(D(2, 1 + i)));
+  t('every day has one', run.every(k => keys.indexOf(k) > 0), true);
+  t('never the same two days running', run.every((k, i) => !i || k !== run[i - 1]), true);
+  t('never the month\'s free one', run.every((k, i) => !G.monthFree(k, D(2, 1 + i))), true);
+  t('and they all come round', new Set(run).size >= keys.length - 1, true);
+  fresh(); const k = G.todayTry(D(4, 3)), p = G.pairedPalette(k);
+  t('it can be worn, both halves, and nothing else can', [G.canWear('symbols', k, D(4, 3)), G.canWear('palette', p, D(4, 3)), keys.filter(q => G.canWear('symbols', q, D(4, 3))).length].join(), 'true,true,2');
+  t('the next day it cannot', G.canWear('symbols', k, D(4, 4)), false);
+  fresh(); own([k]); t('one you own is not offered', G.todayTry(D(4, 3)) !== k, true);
+  own([]); fresh(); const k2 = G.todayTry(); B.wallet = 9000; G.buyPair(k2);
+  t('buying it does not bring out a second', G.todayTry(), k2);
+  own(keys.slice(1)); fresh(); t('own them all and there is none', String(G.todayTry(D(4, 3))), 'null');
+  // home again
+  own(['veg']); fresh(); G.wearLook('veg', G.pairedPalette('veg')); const k3 = G.todayTry(); G.wearLook(k3, G.pairedPalette(k3));
+  t('trying one on costs nothing and is not owning it', B.wallet + '/' + T.owned.symbols.length, '5250/2');
+  G.loadTheme(); t('it survives a reload the same day', T.symbols, k3);
+  const s = JSON.parse(localStorage.getItem('slotmatch.theme')); s.day.n--; s.day.set = keys.find(q => q !== k3 && q !== 'classic' && q !== 'veg'); s.symbols = s.day.set; s.palette = G.pairedPalette(s.day.set);
+  localStorage.setItem('slotmatch.theme', JSON.stringify(s)); T.day = null; G.loadTheme();
+  t('the next day you are back in your own', T.symbols + '/' + T.palette, G.canWear('symbols', s.symbols) ? T.symbols + '/' + T.palette : 'veg/' + G.pairedPalette('veg'));
+  T.symbols = k3; T.palette = G.pairedPalette(k3); T.day = null; const later = new Date(Date.now() + 3 * 864e5);
+  t('left open overnight, the floor puts it back', G.tryOnBack(later) + '/' + (G.canWear('symbols', k3, later) || T.symbols === 'veg'), 'true/true');
+  t('...once', G.tryOnBack(later), false); G.tryOnBack(new Date());
+  Object.assign(T, JSON.parse(keep)); B.wallet = w0; G.saveTheme();
 }
 
 /* ---------- the races ---------- */

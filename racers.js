@@ -22,5 +22,5 @@ const RACERS = {
   newyear: { i: 3, go: 'roll', word: 'Disco' }, studio: { i: 2, go: 'run' }, stpat: { i: 2, go: 'run', word: 'Hat' },
   camping: { i: 4, go: 'run', word: 'Boot' }, bday: { i: 3, go: 'run' }, flower: { i: 2, go: 'fly', word: 'Bee' }, beach: { i: 1, go: 'roll' },
   fair: { i: 3, go: 'run', word: 'Carousel' }, school: { i: 2, go: 'run', word: 'Bus' }, woods: { i: 2, go: 'run' }, dino: { i: 0, go: 'run' },
-  space: { i: 3, go: 'run', word: 'Rover' }, pirate: { i: 0, go: 'run', word: 'Ship' }
+  space: { i: 3, go: 'run', word: 'Rover' }, pirate: { i: 0, go: 'run', word: 'Ship' }, castle: { i: 1, go: 'fly' }, winter: { i: 2, go: 'run' }
 };

@@ -350,6 +350,7 @@ const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen'
 let screenNow = 'floor';
 function showScreen(n) {
   screenNow = n;
+  if (n === 'floor' || n === 'looks') tryOnBack();   // yesterday's try-on goes back here
   for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', k === n);
   musicSync();                                 // the board and the floor have different pieces
   document.getElementById('houseline').classList.remove('on');

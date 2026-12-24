@@ -154,6 +154,10 @@ const DMAT = {
   hull:    s => DLINE('M20 11H80M20 83.5H80M12 20V75M88 20V75', s, 1.8, .6) + DLINE('M13.5 12.5h.1M86.5 12.5h.1M13.5 82h.1M86.5 82h.1', s, 4.4, .85),
   // a route pricked round the edge of an old map
   route:   s => DLINE('M12 82V16Q12 11 17 11H46M54 11H83Q88 11 88 16V82', s, 2.2, .7).replace('/>', ' stroke-dasharray="4 5"/>') + DLINE('M8 86Q30 80 50 85T92 84', s, 2, .4),
+  // dressed stone: the joints show at the edges and stop short of the pips
+  ashlar:  s => DLINE('M9 30H19M81 30H91M9 64H19M81 64H91M35 9V16M65 9V16M50 79V87M20 79V87M80 79V87', s, 2.2, .75) + DLINE('M9 16H91M9 79H91', s, 1.8, .45),
+  // two rows of knitting, at the head and the foot
+  knit:    s => [10, 82].map(y => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => DLINE('M' + (11.5 + i * 8.8) + ' ' + y + 'l3.3 4.2l3.3 -4.2', s, 2.6, .85)).join('')).join(''),
   // along the edge only, so none can be taken for a pip
   sprinkles: () => [[14, 11, 18, 9], [30, 9, 36, 11], [48, 10, 53, 8], [66, 9, 71, 11], [84, 10, 88, 14], [10, 28, 9, 33], [9, 52, 11, 57], [10, 72, 9, 77], [91, 30, 90, 35], [90, 54, 92, 59], [91, 74, 90, 79], [20, 84, 25, 83], [40, 83, 46, 84.5], [60, 84.5, 65, 83], [78, 83, 83, 84.5]]
              .map((p, i) => DLINE('M' + p[0] + ' ' + p[1] + 'L' + p[2] + ' ' + p[3], ['#ff4f8e', '#2f9ae8', '#f2b01c', '#35b56c', '#9a5cf0'][i % 5], 3, .95)).join(''),
@@ -218,6 +222,10 @@ const DPIP = (() => {
     // a planet and its ring
     orbit: (x, y, r, c, face) => { const e = (w, o) => '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (r * 1.42).toFixed(1) + '" ry="' + (r * .42).toFixed(1) + '" fill="none" stroke="' + o + '" stroke-width="' + (r * w).toFixed(1) + '" transform="rotate(-24 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>';
       return e(.3, c) + dot(x, y, r * .86, c) + '<path d="M' + (x - r * 1.05).toFixed(1) + ' ' + (y + r * .62).toFixed(1) + 'Q' + (x + r * .35).toFixed(1) + ' ' + (y + r * .5).toFixed(1) + ' ' + (x + r * 1.0).toFixed(1) + ' ' + (y - r * .28).toFixed(1) + '" fill="none" stroke="' + face + '" stroke-width="' + (r * .22).toFixed(1) + '"/>'; },
+    crown: (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(-.9, .95) + 'L' + f(-1.15, -.6) + 'L' + f(-.5, .02) + 'L' + f(0, -1.1) + 'L' + f(.5, .02) + 'L' + f(1.15, -.6) + 'L' + f(.9, .95) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + f(-.72, .56) + 'H' + (x + r * .72).toFixed(1) + '" stroke="' + face + '" stroke-width="' + (r * .2).toFixed(1) + '"/>'; },
+    flake: (x, y, r, c) => [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 - Math.PI / 2, q = (b, k) => (x + Math.cos(b) * r * k).toFixed(1) + ' ' + (y + Math.sin(b) * r * k).toFixed(1);
+      return '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + q(a, 1.3) + 'M' + q(a - .42, 1.12) + 'L' + q(a, .72) + 'L' + q(a + .42, 1.12) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .27).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }).join(''),
     // X marks the spot: two strokes of a brush
     xmark: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(-.88, -.92) + 'Q' + f(.1, -.1) + ' ' + f(.9, .95) + 'M' + f(.9, -.85) + 'Q' + f(-.1, .0) + ' ' + f(-.92, .9) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .62).toFixed(1) + '" stroke-linecap="round"/>'; },
