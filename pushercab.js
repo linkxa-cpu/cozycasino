@@ -54,12 +54,15 @@ function pcabLoad() {
   } catch (e) { /* unreadable: start a fresh deck */ }
   if (!pcab) { pcab = pusherMake(seed); pcabDay = ''; }
 }
+// The posts are moved overnight: one arrangement a day, the same for everyone.
+function pcabPosts() { if (pcab) pcab.posts = luckyHash('cozy-casino/posts/' + luckyDay()) % PUSHERCFG.POSTS.length; }
 // Deal the day once. Compared for "different", not "later": a clock that is
 // wrong once must not lock the player out until the calendar catches up.
 function pcabDeal() {
   const day = luckyDay();
   if (!pcab || pcabDay === day) return false;
   const gold = pusherTopUp(pcab, luckyHash('cozy-casino/pusher/' + day), CFG.PUSHER_TOPUP);
+  pcabPosts();
   pcabDay = day;
   pcabHand = [CFG.PUSHER_HAND, gold];
   pcabToday = 0;
@@ -140,7 +143,7 @@ function pcabStepTime(dt) {
 }
 
 function pcabOpen() {
-  pcabLoad();
+  pcabLoad(); pcabPosts();
   pcabSay(pcabDeal() ? 'Today\u2019s coins are on the deck and in your hand.' : '');
   pcabBuildPanel(); pcabSync();
   if (!pcabRaf) { pcabLast = performance.now(); pcabRaf = requestAnimationFrame(pcabFrame); }
@@ -206,6 +209,27 @@ function pcoinSprite(tier, sc) {
     });
   }
   return pcoinCache.cv[tier];
+}
+
+/* ---------- the posts ---------- */
+// Brass posts with the look's own pictures on top, painted once and stamped.
+let ppostCache = { key: '', cv: [] };
+function ppostSprite(i, sc) {
+  const key = theme.symbols + '/' + theme.palette + '/' + sc.toFixed(3);
+  if (ppostCache.key !== key) ppostCache = { key, cv: [] };
+  if (ppostCache.cv[i]) return ppostCache.cv[i];
+  const c = document.createElement('canvas'), R = PUSHERCFG.POST_R + 7, v = pal(); c.width = c.height = Math.ceil(84 * sc);
+  const g = c.getContext('2d'); g.setTransform(sc, 0, 0, sc, 42 * sc, 38 * sc);
+  const disc = (y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(0, y, r, 0, 7); g.fill(); };
+  disc(9, R + 2, 'rgba(0,0,0,.38)');
+  const side = g.createLinearGradient(-R, 0, R, 0);
+  side.addColorStop(0, '#6d4a12'); side.addColorStop(.35, '#d9a83f'); side.addColorStop(1, '#5a3b0c');
+  g.fillStyle = side; g.beginPath(); g.arc(0, 6, R, 0, Math.PI); g.lineTo(-R, 0); g.arc(0, 0, R, Math.PI, 0, true); g.closePath(); g.fill();
+  const rim = g.createLinearGradient(-R, -R, R, R);
+  rim.addColorStop(0, '#fff0b8'); rim.addColorStop(.5, '#e0ac3e'); rim.addColorStop(1, '#8a5f17');
+  disc(0, R, rim); disc(0, R - 4, 'rgba(0,0,0,.55)'); disc(0, R - 5, v.felt2);
+  drawSymbol(g, i, 0, 0, (R - 5) * 1.62);
+  return (ppostCache.cv[i] = c);
 }
 
 /* ---------- the machine ---------- */
@@ -300,6 +324,9 @@ function pcabRender() {
     }
   }
 
+  // the posts stand taller than the coins, so they are stamped over them
+  pusherPosts(pcab).forEach((o, i) => g.drawImage(ppostSprite(i % 6, sc), o.x - 42, o.y - 38, 84, 84));
+
   // where the next coin goes, and which one it is
   const ay = -C.RAMP_H + 34;
   g.strokeStyle = v.ink; g.globalAlpha = .4; g.lineWidth = 2; g.setLineDash([7, 9]);
@@ -356,5 +383,6 @@ function pcabBuildPanel() {
     ', and everyone gets the same ones on the same day.';
   document.getElementById('pkeep').textContent =
     'The deck is yours and stays exactly as you leave it. Nothing moves while you are away. ' +
+    'The posts are moved around overnight; they stir the coins and never keep one. ' +
     'Good coins you have not dropped do not carry over to tomorrow, and missed days are not saved up.';
 }

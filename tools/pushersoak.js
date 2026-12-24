@@ -23,6 +23,7 @@ function play(who, bronze, gap, linger) {
   let added = 0;
   for (let d = 0; d < DAYS; d++) {
     const seed = 1e6 + d * 7919;
+    s.posts = process.env.POSTS ? +process.env.POSTS : d % P.PUSHERCFG.POSTS.length;
     const n0 = s.coins.length;
     const hg = P.pusherTopUp(s, seed, CFG.PUSHER_TOPUP);
     const laid = s.coins.length - n0; added += laid;

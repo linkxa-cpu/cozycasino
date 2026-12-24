@@ -89,7 +89,7 @@ eval(src + `
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
-    musHz, SONGS, musOwn, TUNES, TUNE_SHELVES, LOOK_TUNES, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS,
+    plOdds, plAimAt, get plLane(){return plLane}, luckyTag, pusherPosts, pcabPosts, musHz, SONGS, musOwn, TUNES, TUNE_SHELVES, LOOK_TUNES, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS,
     upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
   diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
   bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
@@ -1436,8 +1436,8 @@ console.log('\n-- the floor --');
   // inside the cabinet, where someone is deciding whether to play it.
   const grid = html.slice(html.indexOf('<div id="cabgrid">'), html.indexOf('<div id="shopgrid">'));
   // The one word allowed is FREE, on the two cabinets that make money for nothing.
-  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free">FREE<\/span>/g, '')), false);
-  t('the three free ones lead ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,pusher,solitaire/board,pusher,solitaire');
+  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free"( id="lktag")?>FREE<\/span>/g, '')), false);
+  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,pusher,solitaire,lucky/board,pusher,solitaire');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -2051,28 +2051,44 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 /* ---------- plinko ---------- */
 {
   let rtp = 0, ahead = 0;
-  for (let p = 0; p < 1024; p++) {          // every way ten pegs can fall
-    let k = 0; for (let i = 0; i < 10; i++) k += p >> i & 1;
-    rtp += G.plMult(k) / 1024; ahead += (G.plMult(k) > 1) / 1024;
+  for (let k = 0; k <= 10; k++) { const c = G.plOdds(0)[k]; rtp += G.plMult(k, 0) * c; ahead += (G.plMult(k, 0) > 1) * c; }
+  for (const lane of [-1, 1]) {
+    let r = 0, a = 0, sum = 0;
+    G.plOdds(lane).forEach((c, k) => { r += G.plMult(k, lane) * c; a += (G.plMult(k, lane) > 1) * c; sum += c; });
+    t('a side gap pays the same as the middle', (r * 100).toFixed(2) + '/' + sum, G.CFG.PLINKO_RETURN.rtp + '/1');
+    t('and comes out ahead about as often', Math.abs(a * 100 - G.CFG.PLINKO_RETURN.ahead) < .5, true);
+    t('a slot with no prize cannot be reached', G.plOdds(lane).every((c, k) => (c > 0) === (G.plMult(k, lane) > 0)), true);
   }
   t('plinko pays what it says', (rtp * 100).toFixed(2), String(G.CFG.PLINKO_RETURN.rtp));
   t('and comes out ahead as often as it says', (ahead * 100).toFixed(1), String(G.CFG.PLINKO_RETURN.ahead));
-  t('no slot pays a part of a dollar', G.CFG.PLINKO_BETS.every(b => G.CFG.PLINKO_PAYS.every(m => m * b % 1 === 0)), true);
+  t('no slot pays a part of a dollar', G.CFG.PLINKO_BETS.every(b => G.CFG.PLINKO_PAYS.concat(G.CFG.PLINKO_SIDE).every(m => m * b % 1 === 0)), true);
   const now = performance.now; let c = 1e7; performance.now = () => c;
   G.BANK.wallet = 1000; G.BANK.plbet = 50; G.plBalls = [];
   G.plDrop(); G.plDrop();
   t('a double tap drops one coin', G.plBalls.length + '/' + G.BANK.wallet, '1/950');
   c += 500; G.plDrop();
-  const due = G.plBalls.reduce((a, b) => a + G.plMult(b.slot) * b.bet, 0);
+  const due = G.plBalls.reduce((a, b) => a + G.plMult(b.slot, b.lane) * b.bet, 0);
   const saved = localStorage.getItem(G.PL_KEY());
   G.plBalls = []; G.plLoad();
   t('closed in mid-air, both coins still pay', G.BANK.wallet, 900 + due);
   G.plLoad(); t('...once', G.BANK.wallet, 900 + due);
   localStorage.setItem(G.PL_KEY(), saved); G.plBalls = []; localStorage.removeItem(G.PL_KEY());
-  c += 500; G.BANK.wallet = 1000; G.plDrop(); const m = G.plMult(G.plBalls[0].slot) * 50;
+  c += 500; G.BANK.wallet = 1000; G.plDrop(); const m = G.plMult(G.plBalls[0].slot, G.plBalls[0].lane) * 50;
   for (let i = 0; i < 60; i++) G.plStep(.05);
   t('it lands and pays what it drew', G.plBalls.length + '/' + G.BANK.wallet, '0/' + (950 + m));
   t('with nothing left to pay again', localStorage.getItem(G.PL_KEY()), null);
+  // the prizes on show always belong to the coins in the air
+  G.plAimAt(0); c += 500; G.BANK.wallet = 1000; G.plDrop(); G.plAimAt(1); c += 500; G.plDrop();
+  t('changing gaps waits for the coin', G.plLane + '/' + G.plBalls.length + '/' + G.BANK.wallet, '0/1/950');
+  for (let i = 0; i < 60; i++) G.plStep(.05);
+  t('then the board turns over', G.plLane + '/' + G.plBalls.length, '1/0');
+  let far = 0, wall = true;
+  for (let i = 0; i < 400; i++) { c += 500; G.BANK.wallet = 1000; G.plDrop(); const b = G.plBalls[0]; if (b.at[0] !== 4 || b.at.some(h => Math.abs(h) > 10) || b.at.some((h, j) => j && Math.abs(h - b.at[j - 1]) !== 1)) wall = false; far = Math.max(far, b.slot); G.plBalls = []; }
+  t('a side coin starts in its gap and stays on the board', wall && far === 10, true);
+  G.plAimAt(-1); c += 500; G.BANK.wallet = 0; G.plDrop(); const sv = G.plBalls[0];
+  localStorage.setItem(G.PL_KEY(), JSON.stringify([[0, 50, -1], [0, 50]])); G.plBalls = []; const w0 = G.BANK.wallet; G.plLoad();
+  t('a saved coin pays by its own gap', G.BANK.wallet - w0, 50 * 5 + 50 * 25);
+  G.plAimAt(0);
   performance.now = now;
 }
 
@@ -2159,6 +2175,20 @@ t('a finished solitaire deal is a third of a good match run', Math.round(7820 / 
   const run = sd => { const s = G.pusherMake(sd); for (let i = 0; i < 120; i++) { G.pusherDrop(s, 100 + (i * 97) % 400, i % 3); G.pusherRun(s, 1); } return s; };
   const a = run(4), b = run(4);
   t('pusher: every coin is accounted for', a.banked + a.coins.length, 65 + a.dropped);
+  {
+    const s = G.pusherMake(4); let inside = 0, through = 0;
+    for (let k = 0; k < PC.POSTS.length; k++) {
+      s.posts = k;
+      for (let i = 0; i < 40; i++) {
+        G.pusherDrop(s, 60 + (i * 131) % 480, 0); G.pusherRun(s, .7);
+        for (const o of G.pusherPosts(s)) for (const q of s.coins)
+          if (!q.falling && q.stage === 'P' + o.n) { through++; if (Math.hypot(q.x - o.x, q.y - o.y) < PC.POST_R) inside++; }
+      }
+    }
+    t('pusher: no coin sits inside a post', through > 500 && inside, 0);
+    t('pusher: a coin fits past every post', PC.POSTS.every(L => L.every(([n, off], i) => off - PC.POST_R > 0 && 286 - off - PC.POST_R > 26 &&
+      L.every(([m, o2], j) => j === i || m !== n || Math.abs(o2 - off) - 2 * PC.POST_R > 26))), true);
+  }
   t('pusher: same seed, same deck      ', JSON.stringify(G.pusherPack(a)), JSON.stringify(G.pusherPack(b)));
   t('pusher: payouts carry their tier  ', a.out.length === a.banked && a.out.some(o => o.tier === 2), true);
 

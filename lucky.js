@@ -48,6 +48,14 @@ function luckySave() {
   try { localStorage.setItem(LUCKY_KEY(), JSON.stringify(lucky)); } catch (e) {}
 }
 
+// The tile on the floor says whether today's go is still there.
+function luckyTag() {
+  const e = document.getElementById('lktag'); if (!e) return;
+  luckyLoad();
+  const done = luckyPlayed();
+  e.textContent = done ? 'PLAYED' : 'FREE';
+  e.classList.toggle('done', done);
+}
 function luckyPlayed() { return !!(lucky && lucky.day === luckyDay()); }
 
 function luckyPick(n) {

@@ -73,7 +73,7 @@ slot.js roulette.js dice.js bingo.js scratch.js lucky.js blackjack.js    the cab
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
 poker.js vpoker.js                      hand ranking, and video poker
 klondike.js solitaire.js                the rules, and the table
-plinko.js                               ten rows of fair pegs
+plinko.js                               three gaps, ten rows of fair pegs
 racers.js race.js                       who runs for each set, and the race
 keno.js                                 forty numbers, ten balls
 avatar.js people.js                     your icon: a person or a symbol, and the maker

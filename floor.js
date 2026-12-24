@@ -353,6 +353,7 @@ function showScreen(n) {
   document.getElementById(SCREENS[n]).scrollTop = 0;
   document.body.classList.toggle('onfloor', n === 'floor');     // the carpet, and your name in the bar
   houseHere(n);
+  if (n === 'floor') luckyTag();
   if (n === 'board') { layout(); bgCache = null; }
   if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl();
                      // painted now, or the first spin waits for it

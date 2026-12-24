@@ -278,7 +278,10 @@ const CFG = {
   // the chances are 2, 20, 90, 240, 420 and 252 in 1,024 and the return is
   // 995.4 / 1,024. The bets are the pusher's three coins.
   PLINKO_BETS: [10, 50, 250],
-  PLINKO_PAYS: [25, 5, 2.5, 1.5, .5, .2],
+  PLINKO_PAYS: [25, 5, 2.5, 1.5, .5, .2],                    // the middle gap: edge to center, the same both ways
+  // A side gap, from its own wall across. Tuned so all three gaps hand back the
+  // same: the last two slots are past where ten pegs can carry a coin.
+  PLINKO_SIDE: [5, 1.5, .5, .2, .3, 1.2, 2.5, 5, 50, 0, 0],
   PLINKO_RETURN: { rtp: 97.21, ahead: 34.4 },
   PLINKO_MAX: 12,      // coins in the air at once
 

@@ -62,6 +62,19 @@ const PUSHERCFG = {
   FALL_GRAVITY: 100,
   FLIP_TIME: 0.16,           // tumble animation; physics ignores it, the art does not
 
+  // --- posts bolted to the moving plates. They ride with the plate, so they
+  // stir the coins lying on it sideways instead of letting them march straight
+  // through. [plate, distance from the center line], the same on both halves.
+  // The cabinet picks one arrangement a day.
+  POST_R: 24,
+  POST_BOUNCE: 0.35,
+  POSTS: [
+    [[2, 150], [3, 82], [3, 214]],
+    [[2, 82], [2, 214], [3, 150]],
+    [[1, 150], [2, 214], [3, 82]],
+    [[1, 96], [2, 180], [3, 110]],
+  ],
+
   // --- the phone budget. The source ran DT 1/120 with four passes and up to
   // 400 coins, which is a desktop budget. These are the levers the doc listed,
   // in the order it said to spend them.
@@ -183,6 +196,7 @@ function pusherBlank(seed) {
     t: 0, cycle: 0, acc: 0,
     dropped: 0,      // coins the player has put in
     banked: 0,       // coins that have gone over the ledge
+    posts: 0,        // which arrangement of posts is bolted on
     _buckets: null,
     _touched: [],
   };
@@ -276,6 +290,18 @@ function pusherDrop(s, x, tier) {
   s.coins.push(c);
   s.dropped++;
   return true;
+}
+
+// Where the posts are right now. `plates` is s.p1L ... s.p3R, once a step has run.
+function pusherPosts(s) {
+  const C = PUSHERCFG, out = [];
+  if (!s.p1L) return out;
+  for (const [n, off] of C.POSTS[s.posts] || [])
+    for (const side of [-1, 1]) {
+      const p = s['p' + n + (side < 0 ? 'L' : 'R')];
+      out.push({ n, side, x: C.FIELD_W / 2 + side * off, y: (p.backY + p.frontY) / 2 });
+    }
+  return out;
 }
 
 /* --- one fixed step. Returns how many coins went over the ledge. --------- */
@@ -392,6 +418,26 @@ function pusherStep(s, dt) {
     }
   }
 
+  // --- the posts: a coin on the same plate goes around, never through
+  const posts = pusherPosts(s);
+  for (const o of posts) o.v = o.side < 0 ? [0, v1L, v2L, v3L][o.n] : [0, v1R, v2R, v3R][o.n];
+  for (const c of s.coins) {
+    if (c.falling) continue;
+    for (const o of posts) {
+      if (c.stage !== 'P' + o.n) continue;
+      let dx = c.x - o.x, dy = c.y - o.y;
+      const rr = C.POST_R + c.cr, d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr) continue;
+      // dead center would balance there for good, so it is tipped to one side
+      if (Math.abs(dx) < 3) dx = c.tilt < 0 ? -3 : 3;
+      const d = Math.hypot(dx, dy), nx = dx / d, ny = dy / d;
+      c.x = o.x + nx * rr; c.y = o.y + ny * rr;
+      const vn = c.vx * nx + (c.vy - o.v) * ny;
+      if (vn < 0) { c.vx -= (1 + C.POST_BOUNCE) * vn * nx; c.vy -= (1 + C.POST_BOUNCE) * vn * ny; }
+      c.idle = 0;
+    }
+  }
+
   // --- coin-coin relaxation. Two broad phases picked by count; both resolve
   // each unordered pair once per pass with the same maths, in a different order,
   // so runs diverge in detail across the threshold but not in kind.
@@ -475,6 +521,6 @@ function pusherRun(s, seconds) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     PUSHERCFG, pusherRng, pusherAt, halfWidthAt, rampHalfWidthAt, pusherMake,
-    pusherLay, pusherDeal, pusherTopUp, pusherPack, pusherUnpack, pusherDrop, pusherStep, pusherRun,
+    pusherLay, pusherDeal, pusherTopUp, pusherPack, pusherUnpack, pusherDrop, pusherPosts, pusherStep, pusherRun,
   };
 }
