@@ -438,104 +438,59 @@ FP[5] = inCell(g => {                    // diamond
 const DP = SYMBOLSETS.dreamy.paint;
 // The set started as one pale value across the board and read as a wash, so the
 // three roundest shapes carry a hue each: blue, grey, yellow.
-DP[0] = (g, u) => {                      // crescent
-  // The dark limb is filled, so the silhouette is a full disc with a lit edge
-  // rather than a floating sliver. It is a second round shape on the board, but
-  // the mass is what makes it read as a moon at board size.
-  const R = .32, r = .30, d = .15;
-  g.fillStyle = '#0d0f1a';
-  g.beginPath(); g.arc(0, 0, u * R, 0, 7); g.fill();
-  g.strokeStyle = 'rgba(150,170,215,.55)';   // a rim, or the black disc vanishes into the felt
-  g.lineWidth = u * .022;
-  g.beginPath(); g.arc(0, 0, u * R, 0, 7); g.stroke();
-  // Solve where the two circles actually meet so the arcs share their endpoints.
-  // Handing both circles the same pair of angles left each tip closed by a short
-  // straight line -- those slivers were the wisps.
-  const x = (d * d - r * r + R * R) / (2 * d), y = Math.sqrt(R * R - x * x);
-  const aOut = Math.atan2(y, x), aIn = Math.atan2(y, x - d);
-  const gr = g.createLinearGradient(-u * .3, -u * .3, u * .2, u * .3);
-  gr.addColorStop(0, '#e2efff'); gr.addColorStop(1, '#7aa7e6');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.arc(0, 0, u * R, aOut, Math.PI * 2 - aOut, false);
-  g.arc(u * d, 0, u * r, -aIn, aIn, true);
-  g.closePath(); g.fill();
-};
-DP[1] = (g, u) => {                      // full moon
-  const gr = g.createRadialGradient(-u * .1, -u * .12, u * .04, 0, 0, u * .36);
-  gr.addColorStop(0, '#edeef0'); gr.addColorStop(1, '#949aa3');
-  g.fillStyle = gr;
-  g.beginPath(); g.arc(0, 0, u * .33, 0, 7); g.fill();
-  g.fillStyle = 'rgba(72,78,90,.34)';
-  for (const p of [[-.1, -.09, .07], [.12, .05, .055], [-.04, .16, .045]]) {
-    g.beginPath(); g.arc(p[0] * u, p[1] * u, p[2] * u, 0, 7); g.fill();
+DP[0] = inCell(g => {                    // crescent
+  cPath(g, 'M.13 -.445A.455 .455 0 1 0 .37 .27A.37 .37 0 1 1 .13 -.445Z', cGrad(g, -.4, -.35, .2, .4, '#f4fbff', '#a9d4ff', '#5d86d8'), '#1c2a66', .03);
+  cPath(g, 'M-.10 -.33A.36 .36 0 0 0 -.29 .17', null, 'rgba(255,255,255,.8)', .035);
+  cDot(g, -.24, .20, .035, 'rgba(70,100,185,.45)'); cDot(g, -.10, .33, .045, 'rgba(70,100,185,.45)'); cDot(g, -.30, .02, .024, 'rgba(70,100,185,.45)');
+  g.strokeStyle = '#c8d6ff'; g.lineWidth = .018; g.stroke(new Path2D('M.21 -.40V-.14'));
+  cPath(g, 'M.21 -.19L.25 -.085L.355 -.045L.25 -.005L.21 .10L.17 -.005L.065 -.045L.17 -.085Z', '#ffe79a', '#6b4a10', .022);
+}, .046, 0);
+DP[1] = inCell(g => {                    // moon
+  cDot(g, 0, 0, .435, cBall(g, 0, 0, .435, '#ffffff', '#d9dcea', '#8d90b4'), '#34355c', .03);
+  for (const [x, y, r] of [[-.16, -.13, .105], [.17, .05, .125], [-.12, .22, .075], [.12, -.25, .06], [-.30, .08, .045], [.09, .30, .04]]) {
+    cDot(g, x, y, r, '#a3a6c6'); g.strokeStyle = '#777aa3'; g.lineWidth = .02;
+    g.beginPath(); g.arc(x, y, r, Math.PI * .85, Math.PI * 1.75); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x, y, r, -Math.PI * .1, Math.PI * .7); g.stroke();
   }
-};
-DP[2] = (g, u) => {                      // constellation
-  // an S, near enough a dollar sign: the one symbol whose shape carried no
-  // meaning, so give it one
-  const pts = [[.19, -.29], [-.13, -.21], [.07, -.01], [.20, .17], [-.15, .29]];
-  g.strokeStyle = 'rgba(190,200,245,.6)'; g.lineWidth = u * .030;
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  g.beginPath();
-  g.moveTo(pts[0][0] * u, pts[0][1] * u);
-  for (let k = 1; k < pts.length; k++) {
-    const a0 = pts[k - 1], a1 = pts[k];
-    g.quadraticCurveTo(((a0[0] + a1[0]) / 2 + (k % 2 ? -.07 : .07)) * u,
-                       ((a0[1] + a1[1]) / 2) * u, a1[0] * u, a1[1] * u);
-  }
-  g.stroke();
-  g.fillStyle = '#eaf0ff';
-  pts.forEach((p, k) => {
-    g.beginPath(); g.arc(p[0] * u, p[1] * u, u * (k === 2 ? .075 : .055), 0, 7); g.fill();
-  });
-};
-DP[3] = (g, u) => {                      // star
-  const gr = g.createRadialGradient(0, -u * .05, u * .03, 0, 0, u * .36);
-  gr.addColorStop(0, '#fff8d4'); gr.addColorStop(1, '#efbe34');
-  g.fillStyle = gr;
-  g.beginPath();
-  for (let k = 0; k < 10; k++) {
-    const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? .155 : .37) * u;
-    k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.closePath(); g.fill();
-};
-DP[4] = (g, u) => {                      // comet
-  // Molten: the tail is laid in two cooling layers and the head runs white-hot
-  // at its core out to a deep red edge, instead of one flat orange wash.
-  g.fillStyle = 'rgba(176,54,16,.38)';     // outer tail, cooled
-  g.beginPath();
-  g.moveTo(-u * .01, -u * .23); g.lineTo(-u * .44, u * .34); g.lineTo(u * .19, u * .09);
-  g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,146,42,.55)';    // inner tail, still hot
-  g.beginPath();
-  g.moveTo(u * .01, -u * .16); g.lineTo(-u * .31, u * .25); g.lineTo(u * .17, u * .05);
-  g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,226,150,.75)';   // the core streak
-  g.beginPath();
-  g.moveTo(u * .04, -u * .10); g.lineTo(-u * .16, u * .14); g.lineTo(u * .14, u * .02);
-  g.closePath(); g.fill();
-  for (const [sx, sy, sr] of [[-.30, .20, .035], [-.20, .27, .026], [-.37, .27, .022]]) {
-    g.fillStyle = 'rgba(255,170,70,.75)';  // molten scraps shedding off the tail
-    g.beginPath(); g.arc(sx * u, sy * u, sr * u, 0, 7); g.fill();
-  }
-  const gr = g.createRadialGradient(u * .07, -u * .14, u * .01, u * .12, -u * .08, u * .23);
-  gr.addColorStop(0, '#fffdf2'); gr.addColorStop(.30, '#ffe07a');
-  gr.addColorStop(.62, '#f5831f'); gr.addColorStop(1, '#a62810');
-  g.fillStyle = gr;
-  g.beginPath(); g.arc(u * .12, -u * .1, u * .20, 0, 7); g.fill();
-};
-DP[5] = (g, u) => {                      // ringed planet, deeper purple
-  const gr = g.createRadialGradient(-u * .08, -u * .1, u * .03, 0, 0, u * .3);
-  gr.addColorStop(0, '#a883e4'); gr.addColorStop(1, '#3f2378');
-  g.fillStyle = gr;
-  g.beginPath(); g.arc(0, 0, u * .25, 0, 7); g.fill();
-  g.strokeStyle = '#ddd0ff'; g.lineWidth = u * .055;
-  g.save(); g.rotate(-.42);
-  g.beginPath(); g.ellipse(0, 0, u * .43, u * .14, 0, 0, 7); g.stroke();
+});
+DP[2] = inCell(g => {                    // constellation
+  const N = [[-.36, -.22, .085], [-.20, -.31, .07], [-.03, -.13, .075], [.10, .06, .08], [.05, .31, .085], [.33, .34, .075], [.36, .08, .09]];
+  const w = new Path2D('M-.36 -.22L-.20 -.31L-.03 -.13L.10 .06L.05 .31L.33 .34L.36 .08L.10 .06');
+  g.strokeStyle = '#1a1650'; g.lineWidth = .095; g.stroke(w); g.strokeStyle = '#ff9fd6'; g.lineWidth = .05; g.stroke(w);
+  for (const [x, y, r] of N) { g.save(); g.translate(x, y); g.scale(r / .088, r / .088);
+    cPath(g, 'M0 -.15L.045 -.045L.15 0L.045 .045L0 .15L-.045 .045L-.15 0L-.045 -.045Z', '#ffffff', '#1a1650', .034);
+    cDot(g, 0, 0, .035, '#ffd9ef'); g.restore(); }
+}, 0, -.01);
+DP[3] = inCell(g => {                    // star
+  const pt = (r, i) => [Math.sin(i * Math.PI / 5) * r, -Math.cos(i * Math.PI / 5) * r], O = [], c = [];
+  for (let i = 0; i < 10; i++) O.push(pt(i % 2 ? .235 : .45, i));
+  g.translate(0, .03);
+  const d = 'M' + O.join('L') + 'Z';
+  cPath(g, d, '#f7c437', '#6b4304', .075);
+  O.forEach((p, i) => { const q = O[(i + 1) % 10]; cPath(g, `M0 0L${p}L${q}Z`, ['#fff3b4', '#ffdc63', '#f2ae22', '#ffd24c', '#e39a14', '#f7bd34', '#ffe27a', '#ffcf45', '#fff0a4', '#ffe588'][i]); });
+  cPath(g, 'M-.05 -.20L-.10 -.10L-.22 -.08', null, 'rgba(255,255,255,.9)', .03);
+});
+DP[4] = inCell(g => {                    // comet
+  cPath(g, 'M.36 -.05C.22 .16 .02 .22 -.12 .38L-.13 .27C-.22 .34 -.34 .38 -.46 .46C-.40 .34 -.36 .24 -.28 .14L-.39 .13C-.22 .0 -.16 -.18 .05 -.34Z', cGrad(g, .2, -.2, -.42, .42, '#ff9a2e', '#ff5a5f', '#b03aa8'), '#4c1238', .028);
+  cPath(g, 'M.26 .0C.12 .12 .02 .12 -.10 .22L-.11 .16C-.18 .21 -.24 .24 -.31 .30C-.24 .18 -.20 .10 -.14 .04L-.19 .03C-.08 -.05 -.02 -.12 .08 -.20Z', cGrad(g, .1, -.1, -.3, .3, '#ffe98a', '#ffab3d'));
+  cDot(g, .21, -.20, .225, cBall(g, .21, -.20, .225, '#fffbe0', '#ffd34d', '#f07a18'), '#5e2408', .028);
+  cDot(g, .27, -.13, .045, 'rgba(200,90,10,.5)'); cDot(g, .15, -.10, .03, 'rgba(200,90,10,.5)'); cDot(g, .30, -.27, .03, 'rgba(200,90,10,.5)');
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.ellipse(.13, -.29, .055, .032, -.6, 0, 7); g.fill();
+});
+DP[5] = inCell(g => {                    // planet
+  const R = .285, ring = (a, b) => {
+    g.beginPath(); g.ellipse(0, 0, .43, .135, 0, a, b); g.strokeStyle = '#3a1450'; g.lineWidth = .135; g.stroke();
+    g.beginPath(); g.ellipse(0, 0, .43, .135, 0, a, b); g.strokeStyle = '#ffc2e2'; g.lineWidth = .085; g.stroke();
+    g.beginPath(); g.ellipse(0, 0, .43, .135, 0, a, b); g.strokeStyle = '#d9739f'; g.lineWidth = .018; g.stroke(); };
+  g.scale(.97, .97); g.rotate(-.38); g.lineCap = 'butt';
+  ring(Math.PI, Math.PI * 2);
+  cDot(g, 0, 0, R, cBall(g, 0, 0, R, '#e2c4ff', '#9a5cf0', '#4a1f9c'), '#260c5c', .028);
+  g.save(); g.beginPath(); g.arc(0, 0, R - .014, 0, Math.PI * 2); g.clip();
+  cPath(g, 'M-.3 -.17Q0 -.09 .3 -.17V-.10Q0 -.02 -.3 -.10Z', 'rgba(236,212,255,.5)'); cPath(g, 'M-.3 .16Q0 .25 .3 .16V.21Q0 .30 -.3 .21Z', 'rgba(40,10,100,.4)');
   g.restore();
-};
+  g.lineCap = 'round'; ring(-.03, Math.PI + .03);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-.10, -.17, .06, .032, -.4, 0, 7); g.fill();
+});
 
 /* ---------- Desert Sunset ---------- */
 // Index 4 was a wagon wheel, then a pair of horseshoes, and is a wagon wheel
@@ -570,9 +525,8 @@ SP[1] = inCell(g => {                    // sunset
   cDot(g, 0, .13, .315, cGrad(g, 0, -.18, 0, .16, '#fff0a0', '#ffb03a', '#ff5f6d'), '#8a2a2a', .03);
   g.strokeStyle = 'rgba(255,245,200,.55)'; g.lineWidth = .02; for (const y of [.0, .07]) { g.beginPath(); g.moveTo(-.27, y); g.lineTo(.27, y); g.stroke(); }
   g.restore();
-  cPath(g, 'M-.48 .14H-.33L-.29 .05H-.15L-.11 .14H.20L.23 .08H.35L.38 .14H.48Q.44 .25 .34 .26H-.34Q-.44 .25 -.48 .14Z', cGrad(g, 0, .05, 0, .26, '#c77be0', '#7a3fa8'), '#3a1558', .026);
-  cPath(g, 'M-.36 .30H.36Q.30 .40 .18 .40H-.18Q-.30 .40 -.36 .30Z', '#ff9d7a', '#7c2c30', .024);
-}, 0, -.02);
+  cPath(g, 'M-.48 .14H-.33L-.29 .05H-.15L-.11 .14H.20L.23 .08H.35L.38 .14H.48V.27Q.48 .33 .42 .33H-.42Q-.48 .33 -.48 .27Z', cGrad(g, 0, .05, 0, .33, '#c77be0', '#7a3fa8'), '#3a1558', .026);
+}, 0, .010);
 SP[2] = inCell(g => {                    // badge
   const P = [], pt = (r, i) => [Math.sin(i * Math.PI / 5) * r, -Math.cos(i * Math.PI / 5) * r];
   for (let i = 0; i < 10; i++) P.push(pt(i % 2 ? .215 : .41, i));
