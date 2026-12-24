@@ -1,6 +1,6 @@
 /* Quilting Bee 2, set aside December 24 2026: the draft sheet of all fourteen blocks.
-   Unused so far: Log Cabin, Bear's Paw, Dresden Plate, Flower Garden, Basket,
-   Schoolhouse, Honey Bee, Lone Star. Not loaded by the page. */
+   Now only Bear's Paw and Dresden Plate are unused: the rest went into
+   Quilting Bee 2. Not loaded by the page. */
 /* Quilting Bee, a draft: real traditional blocks. Grid patches are given in the
    block's own units, 0..n across, the way a pattern is written. */
 const QB = .435;

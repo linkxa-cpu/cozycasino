@@ -179,6 +179,8 @@ const DMAT = {
   graph:   s => [18, 34, 50, 66, 82].map(x => DLINE('M' + x + ' 8V87', s, 1.1, .28)).join('') + [16, 31, 47, 63, 78].map(y => DLINE('M8 ' + y + 'H92', s, 1.1, .28)).join(''),
   // a pieced border: a row of points along the top and the bottom
   points:  s => '<path d="' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'M' + (12 + i * 9.5) + ' 9.5h9.5l-4.75 5.6ZM' + (12 + i * 9.5) + ' 86h9.5l-4.75 -5.6Z').join('') + '" fill="' + s + '" opacity=".8"/>',
+  // log cabin strips, laid round the edge outside the pips
+  logs:    s => DLINE('M8.5 14H86M91.5 9V81M91 86H14M8.5 85V19', s, 3.4, .5),
   cloud:   s => '<path d="M10 88Q8 80 16 80Q20 73 28 78Q36 72 43 79Q51 73 58 79Q66 72 72 78Q81 73 85 80Q93 81 90 88Z" fill="' + s + '" opacity=".35"/>',
   // a chrome band along the foot of the counter
   counter: s => DLINE('M9 81H91M9 85H91', s, 2, .6) + DLINE('M9 10.5H91', s, 2, .35),
@@ -213,6 +215,7 @@ const DPIP = (() => {
     round: (x, y, r, c) => dot(x, y, r, c),
     ring:  (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .2, y - r * .22, r * .3, '#fff', .55),
     star:  shape(poly(5, 1.32, .62, -Math.PI / 2)),
+    star8: shape(poly(8, 1.36, .84, -Math.PI / 2)),
     spark: shape(poly(4, 1.36, .58, -Math.PI / 2)),
     gem:   shape(poly(2, 1.28, 1.0, -Math.PI / 2)),
     // a pinwheel, pieced from four triangles

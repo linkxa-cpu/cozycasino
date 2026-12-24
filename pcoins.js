@@ -728,6 +728,15 @@ function pHexie(g, r, tier) {
   if (tier) for (let i = 0; i < 6; i++) { const a = i * PTAU / 6 + PTAU / 12; g.beginPath(); g.arc(Math.cos(a) * .3 * r, Math.sin(a) * .3 * r, .17 * r, 0, PTAU); g.fillStyle = tier === 2 ? '#d8760a' : '#fff0f6'; g.fill(); }
   if (tier) { g.beginPath(); g.arc(0, 0, .16 * r, 0, PTAU); g.fillStyle = tier === 2 ? '#fff6c0' : '#ffc62e'; g.fill(); }
 }
+/* ---------- Quilting Bee 2: a yo-yo, a round of cloth gathered to its middle ---------- */
+function pYoyo(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,96');
+  g.beginPath(); for (let i = 0; i < 12; i++) { const a = i * PTAU / 12, b = a + PTAU / 12; if (!i) g.moveTo(.92 * r, 0); g.quadraticCurveTo(Math.cos((a + b) / 2) * 1.1 * r, Math.sin((a + b) / 2) * 1.1 * r, Math.cos(b) * .92 * r, Math.sin(b) * .92 * r); } g.closePath();
+  g.fillStyle = [PGLASS, pFill(g, r, '#7ac4ff', '#1c5cc8'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .1);
+  g.lineCap = 'round'; g.strokeStyle = ['rgba(228,239,246,.5)', '#e4f2ff', '#c8700a'][tier]; g.lineWidth = r * .085;
+  for (let i = 0; i < 12; i++) { const a = i * PTAU / 12; g.beginPath(); g.moveTo(Math.cos(a) * .3 * r, Math.sin(a) * .3 * r); g.lineTo(Math.cos(a) * .72 * r, Math.sin(a) * .72 * r); g.stroke(); }
+  g.beginPath(); g.arc(0, 0, .24 * r, 0, PTAU); g.fillStyle = ['#5d6c78', '#ee3444', '#fff6c0'][tier]; g.fill(); g.strokeStyle = PDARK; g.lineWidth = r * .07; g.stroke();
+}
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
   dreamy:   { n: ['crescent moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
@@ -791,6 +800,7 @@ const PCOINS = {
   noir:     { n: ['blank badge', 'blue badge', 'golden badge'],       paint: pThree(pBadge) },
   lab:      { n: ['empty vial', 'green vial', 'golden vial'],         paint: pThree(pVial) },
   quilt:    { n: ['paper hexagon', 'calico hexagon', 'golden hexagon'], paint: pThree(pHexie) },
+  quilt2:   { n: ['muslin yo-yo', 'gingham yo-yo', 'golden yo-yo'],  paint: pThree(pYoyo) },
   myth:     { n: ['blank drachma', 'silver drachma', 'golden drachma'], paint: pThree(pDrachma) },
   horror:   { n: ['empty coffin', 'red coffin', 'golden coffin'],     paint: pThree(pCoffin) }
 };
