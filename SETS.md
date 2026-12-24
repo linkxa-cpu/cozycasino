@@ -87,3 +87,11 @@ is a first pass and does not replace looking.
 | Yeti | white | tall and shaggy | one arm up |
 | Mermaid | purple and gold | a U, open in the middle | tail to the right |
 | Nessie | blue | long neck and two humps, mostly open space | facing right |
+
+## Example of a bent rule: Quilting Bee
+
+All six are real quilt blocks, so all six have the same square outline (bends rules 3,
+12 and 13). It works because each block has one color nobody else has (blue, green,
+purple, teal, orange, red) and its own pattern: star, spinner, ring, stripes, leaf,
+petals. A square is also the truth about a quilt block. The checker lists every pair as
+alike, and that is expected here.

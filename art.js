@@ -86,7 +86,7 @@ function stampInk(p) {
 const STAMP_OF = { classic: 2, dreamy: 3, desert: 3, casino: 3, tarot: 0, rainbow: 3, element: 5, german: 1, hanafuda: 4, goth: 4, veg: 1, xmas: 5, sewing: 0, dressup: 4,
   office: 5, bakery: 0, love: 2, easter: 1, pets: 0, july: 1, thanks: 0, yard: 4, hween: 0, sea: 0, music: 2, retro: 0, bfast: 4, racing: 0, farm: 1, newyear: 3, studio: 0,
   stpat: 4, camping: 0, bday: 0, flower: 1, beach: 5, fair: 1, school: 0, woods: 0, dino: 4, space: 1, pirate: 4, castle: 0, winter: 0, garage: 5, train: 0, upnorth: 0, candy: 2, safari: 1, nook: 5,
-  diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, myth: 2, horror: 2 };
+  diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, quilt: 4, myth: 2, horror: 2 };
 const stampMasks = {};
 function stampMask(set, i, seed) {
   const key = set + i + '/' + seed; if (stampMasks[key]) return stampMasks[key];
@@ -94,7 +94,7 @@ function stampMask(set, i, seed) {
   const base = set + i;
   if (!stampMasks[base]) {
     const a = sheet(), g = a.getContext('2d', { willReadFrequently: true });
-    g.translate(S / 2, S / 2); g.lineJoin = g.lineCap = 'round'; SYMBOLSETS[set].paint[i](g, 88);
+    g.translate(S / 2, S / 2); g.lineJoin = g.lineCap = 'round'; qBare = true; SYMBOLSETS[set].paint[i](g, 88); qBare = false;
     const im = g.getImageData(0, 0, S, S), D = im.data;
     // walk in from the edge: what cannot be reached is inside, holes and all
     const out = new Uint8Array(N), q = [0]; out[0] = 1;
@@ -289,7 +289,8 @@ const PALETTES = {
   legend:   { name: 'Mythical Beasts',  felt: '#8a3444', felt2: '#4a1822', table: '#1b1a50', table2: '#0d0c2b', gold: '#ffe6a0', ink: '#fff8f6', dim: '#f4c4c8' },
   // Moss on the crypt, and candlelight on black plum.
   crypt:    { name: 'Classic Monsters', felt: '#2f4c40', felt2: '#172821', table: '#2f1029', table2: '#180714', gold: '#ffbe6a', ink: '#f6fff8', dim: '#bcd8c8' },
-  // The Aegean, and the red clay of an old pot.
+  // A teal parlour, and the walnut table everybody sews round.
+  parlour:  { name: 'Quilting Bee',     felt: '#2c6470', felt2: '#123440', table: '#3a1e14', table2: '#1b100c', gold: '#ffd27a', ink: '#fffaf0', dim: '#c0dedb' },
   // Deep in the woods, just as it gets dark.
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
@@ -556,6 +557,9 @@ const SYMBOLSETS = {
   lab:     { name: 'Mad Science',      paint: {},
              dice: { mat: 'graph', shape: 'flask', rx: 14, face: '#f0ffe8', side: '#a4c894', pip: '#8a1c80', edge: '#4a8a3c', held: '#4a1048', heldSide: '#240424', heldPip: '#b4ff5a' },
              names: ['Flask', 'Brain in a jar', 'Tesla coil', 'Goggles', 'Microscope', 'The switch'] },
+  quilt:   { name: 'Quilting Bee',     paint: {},
+             dice: { mat: 'points', shape: 'whirl', rx: 6, face: '#fff6e4', side: '#cdb894', pip: '#b01c4c', edge: '#8a5a3c', held: '#0c5c66', heldSide: '#052e34', heldPip: '#ffe08a' },
+             names: ['Ohio Star', 'Pinwheel', 'Churn Dash', 'Flying Geese', 'Maple Leaf', 'Orange Peel'] },
   myth:    { name: 'Mythical Beasts',  paint: {},
              dice: { mat: 'cloud', shape: 'flame', rx: 22, face: '#fff2ec', side: '#dcaea8', pip: '#c03010', edge: '#c07a80', held: '#231f66', heldSide: '#0f0c30', heldPip: '#ffe6a0' },
              names: ['Medusa', 'Phoenix', 'Kraken', 'Yeti', 'Mermaid', 'Nessie'] },
@@ -572,7 +576,7 @@ const LOOK_GROUPS = [
   ['Outdoors',         ['camping', 'upnorth', 'beach', 'winter', 'desert']],
   ['Once upon a time', ['myth', 'horror', 'castle', 'pirate', 'egypt']],
   ['Food and garden',  ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower']],
-  ['Around the house', ['nook', 'sewing', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school']],
+  ['Around the house', ['nook', 'sewing', 'quilt', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school']],
   ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build']],
   ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir']]
 ];
@@ -1255,7 +1259,7 @@ const THEME_PRICE = {
              bench: CFG.LOOK_PRICE, depot: CFG.LOOK_PRICE, lake: CFG.LOOK_PRICE, gum: CFG.LOOK_PRICE, savanna: CFG.LOOK_PRICE, library: CFG.LOOK_PRICE,
              chrome: CFG.LOOK_PRICE, cinema: CFG.LOOK_PRICE, canopy: CFG.LOOK_PRICE, nile: CFG.LOOK_PRICE, hazard: CFG.LOOK_PRICE, undrbed: CFG.LOOK_PRICE,
              lanes: CFG.LOOK_PRICE, circuit: CFG.LOOK_PRICE, bubbles: CFG.LOOK_PRICE, noir: CFG.LOOK_PRICE, beaker: CFG.LOOK_PRICE, legend: CFG.LOOK_PRICE,
-             crypt: CFG.LOOK_PRICE },
+             crypt: CFG.LOOK_PRICE, parlour: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
@@ -1269,7 +1273,7 @@ const THEME_PRICE = {
              space: CFG.SET_PRICE, pirate: CFG.SET_PRICE, castle: CFG.SET_PRICE, winter: CFG.SET_PRICE,
              garage: CFG.SET_PRICE, train: CFG.SET_PRICE, upnorth: CFG.SET_PRICE, candy: CFG.SET_PRICE, safari: CFG.SET_PRICE, nook: CFG.SET_PRICE,
              diner: CFG.SET_PRICE, movie: CFG.SET_PRICE, jungle: CFG.SET_PRICE, egypt: CFG.SET_PRICE, build: CFG.SET_PRICE, monster: CFG.SET_PRICE,
-             bowl: CFG.SET_PRICE, robot: CFG.SET_PRICE, bath: CFG.SET_PRICE, noir: CFG.SET_PRICE, lab: CFG.SET_PRICE, myth: CFG.SET_PRICE,
+             bowl: CFG.SET_PRICE, robot: CFG.SET_PRICE, bath: CFG.SET_PRICE, noir: CFG.SET_PRICE, lab: CFG.SET_PRICE, quilt: CFG.SET_PRICE, myth: CFG.SET_PRICE,
              horror: CFG.SET_PRICE }
 };
 const theme = {
@@ -5201,6 +5205,43 @@ LABP[5] = inCell(g => {                   // THE switch, wide where the jar is t
   cPath(g, 'M-.23 -.30H.23', null, line, .13); cPath(g, 'M-.23 -.30H.23', null, '#5a6a84', .07); cPath(g, 'M0 -.32V-.40', null, line, .14); cPath(g, 'M0 -.32V-.42', null, '#ee3444', .08); cDot(g, 0, -.435, .062, '#ff5a4a', '#4c0610', .03); cDot(g, -.02, -.455, .016, '#fff');
 }, 0, .02);
 
+/* ---------- Quilting Bee ----------
+   Six real blocks, and the one set where every outline is the same square. Colour
+   and pattern do the telling apart, each block has its own of both, and that is
+   the point of a quilt. The patches are given in the block's own units, 0..n
+   across, the way a pattern is written. */
+let qBare = false;                          // the bingo dauber inks only the patches
+function qBlock(g, ground, bind, draw) {
+  if (qBare) { draw(g); return; }
+  const r = 'M-.455 -.42Q-.455 -.455 -.42 -.455H.42Q.455 -.455 .455 -.42V.42Q.455 .455 .42 .455H-.42Q-.455 .455 -.455 .42Z';
+  cPath(g, r, bind, '#1c1420', .034);
+  g.save(); g.beginPath(); g.rect(-.39, -.39, .78, .78); g.clip(); g.fillStyle = ground; g.fillRect(-.4, -.4, .8, .8); draw(g); g.restore();
+  g.strokeStyle = 'rgba(28,20,32,.55)'; g.lineWidth = .014; g.strokeRect(-.39, -.39, .78, .78);
+  g.setLineDash([.035, .03]); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .013; g.strokeRect(-.422, -.422, .844, .844); g.setLineDash([]);
+}
+// one patch of cloth: colour, a lift of light toward the top left, a seam, and dots if it is calico
+function qP(g, n, pts, c, dots) {
+  const u = .78 / n, q = pts.map(p => [-.39 + p[0] * u, -.39 + p[1] * u]), P = new Path2D('M' + q.map(p => p[0].toFixed(4) + ' ' + p[1].toFixed(4)).join('L') + 'Z');
+  qCloth(g, P, c, dots, q);
+}
+function qCloth(g, P, c, dots, q) {
+  g.fillStyle = c; g.fill(P); g.save(); g.clip(P);
+  const xs = q.map(p => p[0]), ys = q.map(p => p[1]), a = Math.min(...xs), b = Math.max(...xs), s = Math.min(...ys), e = Math.max(...ys);
+  const f = g.createLinearGradient(a, s, b, e); f.addColorStop(0, 'rgba(255,255,255,.30)'); f.addColorStop(.5, 'rgba(255,255,255,0)'); f.addColorStop(1, 'rgba(0,0,0,.20)'); g.fillStyle = f; g.fillRect(a, s, b - a, e - s);
+  if (dots) { g.fillStyle = dots; g.beginPath(); let k = 0; for (let y = -.375; y < .4; y += .052, k++) for (let x = -.375 + (k % 2) * .03; x < .4; x += .06) if (x > a - .02 && x < b + .02 && y > s - .02 && y < e + .02) { g.moveTo(x + .0085, y); g.arc(x, y, .0085, 0, 7); } g.fill(); }
+  g.restore(); g.strokeStyle = 'rgba(28,20,32,.62)'; g.lineWidth = .015; g.lineJoin = 'round'; g.stroke(P);
+}
+const qR = (g, n, x, y, X, Y, c, d) => qP(g, n, [[x, y], [X, y], [X, Y], [x, Y]], c, d);
+const qTurn = (g, f) => { for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); f(k); g.restore(); } };
+const W6 = 'rgba(255,255,255,.75)', CR = '#fff3da';
+const QLTP = SYMBOLSETS.quilt.paint;
+QLTP[0] = inCell(g => qBlock(g, CR, '#2456c4', g => { qTurn(g, () => { qP(g, 3, [[1, 0], [1, 1], [1.5, .5]], '#2e6ae6', W6); qP(g, 3, [[2, 0], [2, 1], [1.5, .5]], '#2e6ae6', W6); }); qR(g, 3, 1, 1, 2, 2, '#ffc62e'); }));
+QLTP[1] = inCell(g => qBlock(g, CR, '#18803c', g => qTurn(g, k => qP(g, 2, [[1, 1], [1, 0], [0, 0]], k % 2 ? '#7ad83c' : '#1e9e4a', W6))));
+QLTP[2] = inCell(g => qBlock(g, CR, '#6a34b8', g => { qTurn(g, () => { qP(g, 3, [[0, 1], [1, 0], [1, 1]], '#8a4ae0', W6); qR(g, 3, 1, .5, 2, 1, '#8a4ae0', W6); }); qR(g, 3, 1, 1, 2, 2, '#ffd8f0'); }));
+QLTP[3] = inCell(g => qBlock(g, '#e4fbf8', '#0c7480', g => { for (let i = 0; i < 4; i++) qP(g, 4, [[0, i + 1], [2, i], [4, i + 1]], ['#0c8a96', '#18b4b8', '#0c8a96', '#18b4b8'][i], W6); }));
+QLTP[4] = inCell(g => qBlock(g, CR, '#c8501c', g => { const c = '#ff7a1c'; for (const [x, y] of [[1, 1], [0, 1], [1, 2]]) qR(g, 3, x, y, x + 1, y + 1, c, W6); for (const t of [[[0,1],[1,1],[1,0]],[[1,1],[2,1],[2,0]],[[2,1],[2,2],[3,1]],[[2,2],[2,3],[3,2]]]) qP(g, 3, t, c, W6); qP(g, 3, [[0, 2.82], [.82, 2], [1, 2], [1, 2.18], [.18, 3], [0, 3]], '#b8481c'); }));
+QLTP[5] = inCell(g => qBlock(g, '#fff3da', '#c81c3c', g => { qTurn(g, () => qCloth(g, new Path2D('M0 0C.03 -.20 .16 -.34 .385 -.385C.34 -.16 .20 -.03 0 0Z'), '#ee3450', W6, [[0, -.385], [.385, 0]])); }));
+
 /* ---------- Mythical Beasts ---------- */
 const MTHP = SYMBOLSETS.myth.paint;
 MTHP[0] = inCell(g => {                   // Medusa. Do not look straight at it.
@@ -5862,6 +5903,11 @@ const SPECIALMAT = {
              plate: '#3c8a14', plateRim: 'rgba(180,255,90,.95)', stripe: '#fbffe8', stripeInk: '#245a08',
              disc: ['#fbffe0', '#a4f03c'], discRim: 'rgba(255,255,255,.8)', numeral: '#2c6a0a',
              bomb: ['#605868', '#2a242e', '#100c12'], collar: '#443c4a', fuse: '#b4ff5a' },
+  // a name sewn in the corner
+  quilt: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#0c5c66', plateRim: 'rgba(255,210,122,.95)', stripe: '#fff6e4', stripeInk: '#0a444c',
+             disc: ['#fffaf0', '#ffcf86'], discRim: 'rgba(255,255,255,.8)', numeral: '#b01c4c',
+             bomb: ['#665a56', '#2e2522', '#120d0b'], collar: '#443833', fuse: '#ffd27a' },
   // a gilt initial
   myth: { font: 'ui-serif,Georgia,"Times New Roman",serif',
              plate: '#322c8c', plateRim: 'rgba(255,230,160,.95)', stripe: '#fff6dc', stripeInk: '#231e68',

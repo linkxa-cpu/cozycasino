@@ -177,6 +177,8 @@ const DMAT = {
   // somebody has handled this one
   print:   s => DLINE('M91 60Q80 62 78 74T80 87M91 66Q84 68 83 76T85 87M91 72Q88 74 88 80T89 86M9 14Q14 12 18 8M9 20Q18 18 24 8', s, 2, .45),
   graph:   s => [18, 34, 50, 66, 82].map(x => DLINE('M' + x + ' 8V87', s, 1.1, .28)).join('') + [16, 31, 47, 63, 78].map(y => DLINE('M8 ' + y + 'H92', s, 1.1, .28)).join(''),
+  // a pieced border: a row of points along the top and the bottom
+  points:  s => '<path d="' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'M' + (12 + i * 9.5) + ' 9.5h9.5l-4.75 5.6ZM' + (12 + i * 9.5) + ' 86h9.5l-4.75 -5.6Z').join('') + '" fill="' + s + '" opacity=".8"/>',
   cloud:   s => '<path d="M10 88Q8 80 16 80Q20 73 28 78Q36 72 43 79Q51 73 58 79Q66 72 72 78Q81 73 85 80Q93 81 90 88Z" fill="' + s + '" opacity=".35"/>',
   // a chrome band along the foot of the counter
   counter: s => DLINE('M9 81H91M9 85H91', s, 2, .6) + DLINE('M9 10.5H91', s, 2, .35),
@@ -213,6 +215,8 @@ const DPIP = (() => {
     star:  shape(poly(5, 1.32, .62, -Math.PI / 2)),
     spark: shape(poly(4, 1.36, .58, -Math.PI / 2)),
     gem:   shape(poly(2, 1.28, 1.0, -Math.PI / 2)),
+    // a pinwheel, pieced from four triangles
+    whirl: (x, y, r, c) => { r *= 1.08; let p = ''; for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) p += 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + (x + a * r).toFixed(1) + ' ' + (y + b * r).toFixed(1) + 'L' + (x + (a - b) * r).toFixed(1) + ' ' + (y + (b + a) * r).toFixed(1) + 'Z'; return '<path d="' + p + '" fill="' + c + '"/>'; },
     heart: (x, y, r, c) => {
       const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(0, 1.2) + 'C' + f(-1.7, .1) + ' ' + f(-1.35, -1.1) + ' ' + f(-.6, -1.1) + 'C' + f(-.25, -1.1) + ' ' + f(-.05, -.85) + ' ' + f(0, -.55) +

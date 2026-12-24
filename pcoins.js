@@ -719,6 +719,15 @@ function pBean(g, r, tier) {
   g.beginPath(); g.moveTo(-.66 * r, -.04 * r); g.quadraticCurveTo(-.62 * r, -.32 * r, -.4 * r, -.34 * r); g.strokeStyle = 'rgba(255,255,255,' + (tier ? .95 : .6) + ')'; g.lineWidth = r * .15; g.lineCap = 'round'; g.stroke(); if (tier) { g.beginPath(); g.moveTo(-.1 * r, .34 * r); g.bezierCurveTo(.2 * r, .5 * r, .5 * r, .3 * r, .4 * r, .08 * r); g.bezierCurveTo(.3 * r, -.08 * r, .12 * r, .06 * r, .22 * r, .18 * r); g.strokeStyle = tier === 2 ? '#c06004' : '#0c5a2c'; g.lineWidth = r * .12; g.stroke(); } g.restore();
 }
 
+/* ---------- Quilting Bee: a hexagon patch, basted over its paper ---------- */
+function pHexie(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,96');
+  const hex = q => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * PTAU / 6; g.lineTo(Math.cos(a) * q * r, Math.sin(a) * q * r); } g.closePath(); };
+  hex(1); g.fillStyle = [PGLASS, pFill(g, r, '#ff9ac4', '#d8246c'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .1);
+  g.save(); g.setLineDash([r * .17, r * .13]); hex(.72); g.strokeStyle = ['rgba(228,239,246,.6)', '#ffffff', '#b8640a'][tier]; g.lineWidth = r * .09; g.stroke(); g.restore();
+  if (tier) for (let i = 0; i < 6; i++) { const a = i * PTAU / 6 + PTAU / 12; g.beginPath(); g.arc(Math.cos(a) * .3 * r, Math.sin(a) * .3 * r, .17 * r, 0, PTAU); g.fillStyle = tier === 2 ? '#d8760a' : '#fff0f6'; g.fill(); }
+  if (tier) { g.beginPath(); g.arc(0, 0, .16 * r, 0, PTAU); g.fillStyle = tier === 2 ? '#fff6c0' : '#ffc62e'; g.fill(); }
+}
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
   dreamy:   { n: ['crescent moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
@@ -781,6 +790,7 @@ const PCOINS = {
   bath:     { n: ['clear bubble', 'pink bubble', 'golden bubble'],    paint: pThree(pBubble) },
   noir:     { n: ['blank badge', 'blue badge', 'golden badge'],       paint: pThree(pBadge) },
   lab:      { n: ['empty vial', 'green vial', 'golden vial'],         paint: pThree(pVial) },
+  quilt:    { n: ['paper hexagon', 'calico hexagon', 'golden hexagon'], paint: pThree(pHexie) },
   myth:     { n: ['blank drachma', 'silver drachma', 'golden drachma'], paint: pThree(pDrachma) },
   horror:   { n: ['empty coffin', 'red coffin', 'golden coffin'],     paint: pThree(pCoffin) }
 };
