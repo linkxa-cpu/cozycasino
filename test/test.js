@@ -47,7 +47,7 @@ const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
 ;global.__g = { detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
-  PALETTES, THEME_PRICE, SPECIALMAT,
+  PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
   pcabLoad, pcabDeal, pcabSave, pcabFire, pcabStepTime, pcabCollect, pcabWorth, pcabTier, pcabOpen, pcabClose,
   pusherMake, pusherPack, pusherUnpack, pusherDrop, pusherRun, pusherTopUp, pusherLay, PUSHERCFG, PCOINS, PCAB_KEY, BANK,
@@ -1655,7 +1655,9 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(art), true);
   // what you are wearing, at the top, so an option has something to be
   // compared against
-  t('what you own is listed first      ', /\[\['Yours', mine\], \['For sale', rest\]\]/.test(art), true);
+  t('what you own is listed first      ', /\[\['Yours', mine\], \.\.\.shelves\]/.test(art), true);
+  const shelved = G.LOOK_GROUPS.flatMap(x => x[1]);
+  t('every look is on one shelf        ', shelved.slice().sort().join(), Object.keys(G.SYMBOLSETS).sort().join());
   t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
   t('...and does not say X on X       ', /the matched pair/.test(art), true);
   // every price goes through one function, so what a look costs in is a

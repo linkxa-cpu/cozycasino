@@ -132,6 +132,10 @@ const DMAT = {
   bunting: () => '<path d="M7 84H93Q91 89 85 89H15Q9 89 7 84Z" fill="#ffffff"/>' + [12, 28, 44, 60, 76].map(x => '<path d="M' + x + ' 84H' + (x + 8) + 'V89H' + x + 'Z" fill="#e02a3a"/>').join(''),
   weave:   s => [12, 26, 40, 54, 68].map((y, r) => [9, 26, 43, 60, 77].map(x => DLINE('M' + (x + (r % 2) * 8) + ' ' + (y + 5) + 'h9', s, 2.6, .26)).join('')).join(''),
   grass:   s => '<path d="M8 89L11 81L16 87L22 80L27 87L34 81L39 87L46 80L52 87L58 81L64 87L70 80L76 87L82 81L87 87L91 82L92 89Z" fill="' + s + '" opacity=".55"/>',
+  // a cobweb in one corner, clear of the pips
+  web:     s => DLINE('M93 7L78 21M93 7L75 9M93 7L90 26M84 8Q85 12 86 14T91.5 16M78 8.6Q80 15 81.5 18T90.6 22', s, 1.5, .55),
+  waves:   s => '<path d="M7 84Q14 78 21 84T35 84T49 84T63 84T77 84T93 83Q92 89 85 89H15Q8 89 7 84Z" fill="#2f9ac4" opacity=".7"/>',
+  scan:    s => [16, 28, 40, 52, 64, 76].map(y => DLINE('M12 ' + y + 'H88', s, 1.4, .2)).join(''),
   leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
 };
 const DPIP = (() => {
@@ -162,6 +166,13 @@ const DPIP = (() => {
     paw:   (x, y, r, c) => '<ellipse cx="' + x.toFixed(1) + '" cy="' + (y + r * .42).toFixed(1) + '" rx="' + (r * .92).toFixed(1) + '" ry="' + (r * .74).toFixed(1) + '" fill="' + c + '"/>' +
       [[-.95, -.32], [-.34, -.88], [.34, -.88], [.95, -.32]].map(q => dot(x + q[0] * r, y + q[1] * r, r * .33, c)).join(''),
     daisy: (x, y, r, c, face) => [0, 1, 2, 3, 4, 5].map(i => dot(x + Math.cos(i * Math.PI / 3) * r * .72, y + Math.sin(i * Math.PI / 3) * r * .72, r * .46, c)).join('') + dot(x, y, r * .42, c === '#ffffff' ? '#ffcf2e' : face),
+    ghost: (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      // a sheet, wider at the hem and blowing to one side
+      return '<path d="M' + f(-.15, -1.25) + 'C' + f(.75, -1.35) + ' ' + f(.85, -.3) + ' ' + f(1.25, .95) + 'Q' + f(.95, 1.35) + ' ' + f(.55, .95) + 'Q' + f(.2, 1.45) + ' ' + f(-.15, 1) +
+        'Q' + f(-.55, 1.45) + ' ' + f(-.9, 1) + 'C' + f(-.95, .1) + ' ' + f(-1.05, -1.15) + ' ' + f(-.15, -1.25) + 'Z" fill="' + c + '"/>' + dot(x - r * .4, y - r * .4, r * .17, face) + dot(x + r * .2, y - r * .4, r * .17, face) + dot(x - r * .08, y + r * .1, r * .2, face); },
+    note:  (x, y, r, c) => '<ellipse cx="' + (x - r * .3).toFixed(1) + '" cy="' + (y + r * .62).toFixed(1) + '" rx="' + (r * .78).toFixed(1) + '" ry="' + (r * .6).toFixed(1) + '" fill="' + c + '"/><path d="M' + (x + r * .3).toFixed(1) + ' ' + (y + r * .6).toFixed(1) + 'V' + (y - r * 1.2).toFixed(1) +
+      'Q' + (x + r * .95).toFixed(1) + ' ' + (y - r * .75).toFixed(1) + ' ' + (x + r * .9).toFixed(1) + ' ' + (y - r * .1).toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .34).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>',
+    pixel: (x, y, r, c) => '<rect x="' + (x - r * .95).toFixed(1) + '" y="' + (y - r * .95).toFixed(1) + '" width="' + (r * 1.9).toFixed(1) + '" height="' + (r * 1.9).toFixed(1) + '" fill="' + c + '"/>',
     pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
     button: (x, y, r, c, face) => dot(x, y, r * 1.14, c) +
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => dot(x + q[0] * r * .34, y + q[1] * r * .34, r * .19, face)).join(''),
