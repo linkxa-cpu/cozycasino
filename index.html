@@ -132,9 +132,9 @@ button:active{transform:translateY(1px)}
 #floorScreen>*{flex:0 0 auto}
 /* The sign over the door: the dotted border is its row of bulbs. */
 #floorScreen{gap:7px;overflow-y:auto}
-#floorScreen h1{margin:2px 0 0;padding:3px;border:5px dotted var(--gold);border-radius:18px;filter:drop-shadow(0 0 7px rgba(255,214,120,.45));animation:sign 4s ease-in-out infinite}
+#floorScreen h1{margin:2px 0 0;padding:3px;border:5px solid transparent;border-radius:18px;position:relative}
+#floorScreen h1 canvas{position:absolute;left:-13px;top:-13px;width:calc(100% + 26px);height:calc(100% + 26px);max-width:none;border:0;background:none;box-shadow:none;border-radius:0;pointer-events:none}
 #floorScreen h1 span{display:block;padding:3px 22px 4px;border-radius:11px;background:linear-gradient(var(--table),var(--table2));box-shadow:inset 0 0 0 1.5px var(--gold);font-size:26px;letter-spacing:.12em;color:var(--gold);font-weight:800;line-height:1.2}
-@keyframes sign{50%{filter:drop-shadow(0 0 13px rgba(255,214,120,.75))}}
 /* a carpet under it all, in the room's own colors */
 body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' fill='none' stroke='%23fff' stroke-opacity='.055' stroke-width='2'%3E%3Cpath d='M44 0 88 44 44 88 0 44ZM44 12 76 44 44 76 12 44Z'/%3E%3Cg fill='%23fff' fill-opacity='.05' stroke='none'%3E%3Cpath d='M44 33c2.500 5.500 10 8 10 14 0 5-6 6.500-8.500 3.300.3 3 1.200 5 2.900 6.700h-8.800c1.700-1.700 2.600-3.700 2.900-6.700C40 53.500 34 52 34 47c0-6 7.500-8.500 10-14Z'/%3E%3Cpath d='m0-9 7 9-7 9-7-9ZM88-9l7 9-7 9-7-9ZM0 79l7 9-7 9-7-9ZM88 79l7 9-7 9-7-9Z'/%3E%3C/g%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 0%,var(--felt) 0%,var(--felt2) 100%)}
 #floorScreen .sub,#looksScreen .sub,#upgradesScreen .sub{margin:0;font-size:18px;color:var(--dim);text-align:center;max-width:460px;line-height:1.45}
@@ -585,7 +585,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 <div id="houseline"></div>
 <div id="floorScreen" class="screen">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><mask id="mk1" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><rect fill="#000" stroke="#000" stroke-width="6" x="13.5" y="6" width="21" height="31" rx="4"/></mask><mask id="mk2" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><rect fill="#000" stroke="#000" stroke-width="6" x="4" y="18" width="25" height="25" rx="6"/></mask><mask id="mk3" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><rect fill="#000" stroke="#000" stroke-width="6" x="19.5" y="9.5" width="22" height="32" rx="4" transform="rotate(8 30.5 25.5)"/></mask><mask id="mk4" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><circle fill="#000" stroke="#000" stroke-width="6" cx="35" cy="35" r="8"/></mask><clipPath id="cf1"><path d="M8.5 7c6.4-4.2 11.6 3.4 18.4.8 5-1.9 8.6-2.4 12.6-1.6v20.6c-4-.8-7.6-.3-12.6 1.6-6.8 2.6-12-5-18.4-.8Z"/></clipPath></defs></svg>
-  <h1><span>COZY CASINO</span></h1>
+  <h1><span>COZY CASINO</span><canvas id="signcv" aria-hidden="true"></canvas></h1>
   <div id="floorgrid">
   <div id="cabgrid">
   <button class="cab" data-go="board"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="5" width="38" height="38" rx="8"/><rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="13.6" cy="13.2" r="2.7"/><circle cx="24" cy="13.2" r="2.7"/><circle cx="34.4" cy="13.2" r="2.7"/><circle cx="13.6" cy="34.8" r="2.7"/><circle cx="24" cy="34.8" r="2.7"/><circle cx="34.4" cy="34.8" r="2.7"/><path class="f" d="m13.6 18.6 4.6 5.4-4.6 5.4L9 24ZM24 18.6l4.6 5.4-4.6 5.4-4.6-5.4ZM34.4 18.6 39 24l-4.6 5.4-4.6-5.4Z"/></svg>Match Board<span class="free">FREE</span></b></button>

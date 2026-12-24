@@ -89,7 +89,7 @@ eval(src + `
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
-    plOdds, plAimAt, get plRun3(){return plRun3}, luckyTag, pusherPosts, pcabPosts, musHz, SONGS, musOwn, TUNES, tuneOf, tuneMine, tuneBpm, canWear, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS,
+    plOdds, plAimAt, get plRun3(){return plRun3}, luckyTag, pusherPosts, pcabPosts, musHz, SONGS, musOwn, TUNES, tuneOf, tuneMine, tuneBpm, canWear, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS, signLit, signSpots, SIGN_LAP,
     upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
   diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
   bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
@@ -1440,6 +1440,17 @@ console.log('\n-- the floor --');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 4);  // your people, the floor + the two shops
+  {
+    const n = G.signSpots(270, 48, 15.5, 0, 0).length; let low = 9, high = 0, jump = 0, turns = 0;
+    for (let s = 0; s < G.SIGN_LAP; s += .02) {
+      const a = G.signLit(4, n, s), b = G.signLit(4, n, s + .02); low = Math.min(low, a); high = Math.max(high, a); jump = Math.max(jump, Math.abs(b - a));
+    }
+    for (let s = 0; s < G.SIGN_LAP; s += 1) { let c = 0, up = false; for (let u = 0; u < 1; u += .02) { const v = G.signLit(4, n, s + u); if (v > .8 && !up) { c++; up = true; } if (v < .5) up = false; } turns = Math.max(turns, c); }
+    t('the sign\u2019s two patterns close up', n % 6, 0);
+    t('its lights never go right out', low >= .29 && high > .95, true);
+    t('they fade and never snap', jump < .12, true);
+    t('and never blink fast', turns <= 2, true);
+  }
   // the play money has its own mark, so nothing can be taken for real cash
   {
     const src = ['index.html'].concat(FILES.filter(f => f !== 'tunes.js')).map(f => [f, fs.readFileSync(f, 'utf8')]);
