@@ -781,9 +781,8 @@ const PCOINS = {
   bath:     { n: ['clear bubble', 'pink bubble', 'golden bubble'],    paint: pThree(pBubble) },
   noir:     { n: ['blank badge', 'blue badge', 'golden badge'],       paint: pThree(pBadge) },
   lab:      { n: ['empty vial', 'green vial', 'golden vial'],         paint: pThree(pVial) },
-  myth:     { n: ['blank horseshoe', 'violet horseshoe', 'golden horseshoe'], paint: pThree(pShoe) },
-  horror:   { n: ['empty coffin', 'red coffin', 'golden coffin'],     paint: pThree(pCoffin) },
-  greek:    { n: ['blank drachma', 'silver drachma', 'golden drachma'], paint: pThree(pDrachma) }
+  myth:     { n: ['blank drachma', 'silver drachma', 'golden drachma'], paint: pThree(pDrachma) },
+  horror:   { n: ['empty coffin', 'red coffin', 'golden coffin'],     paint: pThree(pCoffin) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {

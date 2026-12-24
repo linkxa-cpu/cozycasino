@@ -25,6 +25,6 @@ const RACERS = {
   space: { i: 3, go: 'run', word: 'Rover' }, pirate: { i: 0, go: 'run', word: 'Ship' }, castle: { i: 1, go: 'fly' }, winter: { i: 2, go: 'run' },
   garage: { i: 2, go: 'roll' }, train: { i: 0, go: 'run', word: 'Engine' }, upnorth: { i: 1, go: 'run' }, candy: { i: 2, go: 'run', word: 'Gummy bear' }, safari: { i: 1, go: 'run' }, nook: { i: 5, go: 'run' },
   diner: { i: 0, go: 'run' }, movie: { i: 1, go: 'roll', word: 'Reel' }, jungle: { i: 1, go: 'run', word: 'Frog' }, egypt: { i: 4, go: 'run' }, build: { i: 1, go: 'run', word: 'Truck' }, monster: { i: 2, go: 'run' },
-  bowl: { paint: inCell(g => { g.scale(.88, .88); bowlBall(g); }), i: 1, go: 'roll', word: 'Ball' }, robot: { i: 1, go: 'run' }, bath: { i: 0, go: 'run', word: 'Duck' }, noir: { i: 1, go: 'run' }, lab: { i: 1, go: 'run', word: 'Brain' }, myth: { i: 0, go: 'run' },
-  horror: { i: 3, go: 'run' }, greek: { i: 2, go: 'run' }
+  bowl: { paint: inCell(g => { g.scale(.88, .88); bowlBall(g); }), i: 1, go: 'roll', word: 'Ball' }, robot: { i: 1, go: 'run' }, bath: { i: 0, go: 'run', word: 'Duck' }, noir: { i: 1, go: 'run' }, lab: { i: 1, go: 'run', word: 'Brain' }, myth: { i: 5, go: 'run' },
+  horror: { i: 3, go: 'run' }
 };
