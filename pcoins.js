@@ -263,6 +263,31 @@ function pBobbin(g, r, tier) {
   }
 }
 
+/* ---------- Dress-Up: a ring, no stone, a pink one, a diamond ---------- */
+function pRing(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,170,220');
+  const band = tier === 2 ? '#ffd23f' : '#c9d3de';
+  g.beginPath(); g.arc(0, .3 * r, .58 * r, 0, PTAU); g.strokeStyle = PDARK; g.lineWidth = r * .36; g.stroke();
+  g.strokeStyle = band; g.lineWidth = r * .22; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = r * .06; g.beginPath(); g.arc(0, .3 * r, .6 * r, 2.4, 3.6); g.stroke();
+  if (tier === 0) { pPoly(g, r, [[-.42, -.72], [-.2, -.3], [.2, -.3], [.42, -.72], [.2, -.5], [-.2, -.5]]); g.fillStyle = band; g.fill(); pEdge(g, r, PEDGE, .08); return; }
+  pPoly(g, r, [[-.36, -1.02], [.36, -1.02], [.66, -.68], [0, -.06], [-.66, -.68]]);
+  g.fillStyle = tier === 1 ? pFill(g, r, '#ff9ed2', '#d3157c') : pFill(g, r, '#ffffff', '#9fdcff'); g.fill(); pEdge(g, r, '#ffffff', .09);
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = r * .06; g.beginPath(); g.moveTo(-.64 * r, -.68 * r); g.lineTo(.64 * r, -.68 * r); g.moveTo(-.22 * r, -.68 * r); g.lineTo(0, -.1 * r); g.lineTo(.22 * r, -.68 * r); g.stroke();
+}
+
+/* ---------- Office: a coffee cup from above ---------- */
+function pCup(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,200,70');
+  const c = tier === 2 ? ['#fff0a0', '#e0a015', '#7a4a00'] : ['#ffffff', '#c3ced9', '#3f4b58'];
+  g.save(); g.rotate(-.6); g.beginPath(); g.rect(.6 * r, -.17 * r, .48 * r, .34 * r); g.fillStyle = c[1]; g.fill(); pEdge(g, r, c[0], .08); g.restore();
+  g.beginPath(); g.arc(0, 0, .82 * r, 0, PTAU); g.fillStyle = pFill(g, r, c[0], c[1]); g.fill(); pEdge(g, r, c[0], .08);
+  g.beginPath(); g.arc(0, 0, .58 * r, 0, PTAU);
+  g.fillStyle = tier === 0 ? '#7f8b98' : tier === 1 ? pFill(g, r, '#8a4a1c', '#3d1c08') : pFill(g, r, '#fffbe0', '#ffbe1f'); g.fill();
+  g.strokeStyle = c[2]; g.lineWidth = r * .08; g.stroke();
+  if (tier === 1) { g.strokeStyle = 'rgba(255,225,190,.8)'; g.lineWidth = r * .1; g.beginPath(); g.arc(0, 0, .34 * r, 3.4, 4.8); g.stroke(); }
+  if (tier === 0) { g.beginPath(); g.arc(0, 0, .34 * r, 0, PTAU); g.fillStyle = '#b4bfca'; g.fill(); }
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -277,7 +302,9 @@ const PCOINS = {
   goth:     { n: ['empty potion', 'purple potion', 'glowing potion'], paint: pThree(pPotion) },
   veg:      { n: ['empty jar', 'tomato jar', 'honey jar'],           paint: pThree(pJar) },
   xmas:     { n: ['clear bulb', 'red bulb', 'glowing bulb'],         paint: pThree(pBulb) },
-  sewing:   { n: ['empty bobbin', 'threaded bobbin', 'golden bobbin'], paint: pThree(pBobbin) }
+  sewing:   { n: ['empty bobbin', 'threaded bobbin', 'golden bobbin'], paint: pThree(pBobbin) },
+  dressup:  { n: ['bare ring', 'pink ring', 'diamond ring'],         paint: pThree(pRing) },
+  office:   { n: ['empty cup', 'full cup', 'golden cup'],            paint: pThree(pCup) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {

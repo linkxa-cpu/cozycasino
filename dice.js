@@ -122,6 +122,10 @@ const DMAT = {
   icing:   s => '<rect x="10.5" y="9.5" width="79" height="75" rx="15" fill="none" stroke="' + s + '" stroke-width="2.4" stroke-dasharray="1 5.4" stroke-linecap="round" opacity=".85"/>',
   // running stitch, just inside the edge
   stitch:  s => '<rect x="10.5" y="9.5" width="79" height="75" rx="13" fill="none" stroke="' + s + '" stroke-width="2.2" stroke-dasharray="6 4.6" stroke-linecap="round"/>',
+  // padded and stitched on the cross; faint, because the pips are round too
+  quilt:   s => DLINE('M29 8L8 29M50 8L8 50M71 8L8 71M91 9L14 86M92 29L35 86M92 50L56 86M92 71L77 86M71 8L92 29M50 8L92 50M29 8L92 71M9 9L86 86M8 29L65 86M8 50L44 86M8 71L23 86', s, 1.6, .26),
+  // a sticky note: the glued strip along the top, one corner lifting
+  note:    s => '<path d="M7 9H93V17H7Z" fill="' + s + '" opacity=".13"/><path d="M93 74L79 88H93Z" fill="' + s + '" opacity=".3"/>' + DLINE('M93 74L79 88', s, 2, .6),
   leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
 };
 const DPIP = (() => {
