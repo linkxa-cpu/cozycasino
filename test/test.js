@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
@@ -1649,7 +1649,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(art), true);
   // what you are wearing, at the top, so an option has something to be
   // compared against
-  t('what you own is listed first      ', /\[\['Yours', mine\], \.\.\.shelves\]/.test(art), true);
+  t('the free one, then yours, then the rest', /\[shelves\[0\], \['Yours', mine\], \.\.\.shelves\.slice\(1\)\]/.test(art), true);
   const shelved = G.LOOK_GROUPS.flatMap(x => x[1]);
   t('every look is on one shelf        ', shelved.slice().sort().join(), Object.keys(G.SYMBOLSETS).sort().join());
   t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
@@ -1902,6 +1902,20 @@ console.log('\n-- whole lines, and the published return being true --');
   localStorage.setItem(G.SOL_KEY(), '{"t":[[1],[1]]}'); G.sol = null; G.solLoad();
   t('junk in the save is ignored', G.sol, null);
   localStorage.removeItem(G.SOL_KEY());
+}
+
+/* ---------- one look free every month ---------- */
+{
+  const M = G.MONTH_LOOK, keys = Object.keys(G.SYMBOLSETS);
+  t('twelve months, twelve different looks', M.length + '/' + new Set(M).size, '12/12');
+  t('all of them real', M.every(k => keys.indexOf(k) >= 0), true);
+  t('exactly one is free on any day', [...Array(12)].every((_, m) => [1, 28].every(d => keys.filter(k => G.monthFree(k, new Date(2027, m, d))).length === 1)), true);
+  t('Christmas in December, Halloween in October', G.monthFree('xmas', new Date(2026, 11, 24)) + '/' + G.monthFree('hween', new Date(2027, 9, 1)), 'true/true');
+  const now = M[new Date().getMonth()], other = M[(new Date().getMonth() + 6) % 12], o = G.theme.owned;
+  o.symbols = ['classic']; o.palette = ['classic']; G.theme.unlockAll = false; G.BANK.wallet = 0;
+  t('the free one is taken with an empty wallet', G.pairCost(now) + '/' + G.buyPair(now) + '/' + G.owns('symbols', now) + '/' + G.BANK.wallet, '0/true/true/0');
+  t('and the rest cost $3,750', G.pairCost(other), 3750);
+  o.symbols = ['classic']; o.palette = ['classic'];
 }
 
 /* ---------- the races ---------- */

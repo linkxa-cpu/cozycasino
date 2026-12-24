@@ -139,6 +139,11 @@ const DMAT = {
   // two rows of the flag along the foot
   check:   s => [0, 1].map(r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i + r) % 2 ? '' : '<rect x="' + (10 + i * 10) + '" y="' + (83 + r * 3) + '" width="10" height="3" fill="' + s + '"/>').join('')).join(''),
   planks:  s => [23.5, 39, 61, 76.5].map(x => DLINE('M' + x + ' 9V86', '#2a0502', 2.2, .28)).join('') + DLINE('M12 12h.1M88 12h.1M12 82h.1M88 82h.1', s, 3.6, .8),
+  // tent canvas: two rows of stitching along each hem
+  canvas:  s => DLINE('M14 16H86M14 80H86', s, 2, .55) + DLINE('M18 20H82M18 76H82', s, 1.4, .3),
+  // along the edge only, so none can be taken for a pip
+  sprinkles: () => [[14, 11, 18, 9], [30, 9, 36, 11], [48, 10, 53, 8], [66, 9, 71, 11], [84, 10, 88, 14], [10, 28, 9, 33], [9, 52, 11, 57], [10, 72, 9, 77], [91, 30, 90, 35], [90, 54, 92, 59], [91, 74, 90, 79], [20, 84, 25, 83], [40, 83, 46, 84.5], [60, 84.5, 65, 83], [78, 83, 83, 84.5]]
+             .map((p, i) => DLINE('M' + p[0] + ' ' + p[1] + 'L' + p[2] + ' ' + p[3], ['#ff4f8e', '#2f9ae8', '#f2b01c', '#35b56c', '#9a5cf0'][i % 5], 3, .95)).join(''),
   leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
 };
 const DPIP = (() => {
@@ -185,6 +190,12 @@ const DPIP = (() => {
         'C' + f(.7, 1.5) + ' ' + f(.18, 1.5) + ' ' + f(.18, 1.15) + 'V' + (y + r * .95).toFixed(1) + 'C' + f(.15, .7) + ' ' + f(-1.1, .75) + ' ' + f(-1.1, -.2) + 'Z" fill="' + c + '"/>' + dot(x - r * .4, y - r * .42, r * .2, '#fff', .7); },
     clover: (x, y, r, c) => [0, 1, 2].map(i => { const a = i * Math.PI * 2 / 3 - Math.PI / 2; return [-.42, .42].map(k => dot(x + Math.cos(a + k) * r * .74, y + Math.sin(a + k) * r * .74 - r * .1, r * .4, c)).join('') + dot(x + Math.cos(a) * r * .42, y + Math.sin(a) * r * .42 - r * .1, r * .36, c); }).join('') +
       '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Q' + (x + r * .05).toFixed(1) + ' ' + (y + r * .8).toFixed(1) + ' ' + (x + r * .4).toFixed(1) + ' ' + (y + r * 1.25).toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .3).toFixed(1) + '" stroke-linecap="round"/>',
+    // two boughs and a trunk
+    pine:  (x, y, r, c) => { r *= .86; const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(0, -1.4) + 'L' + f(.8, -.2) + 'H' + (x + .42 * r).toFixed(1) + 'L' + f(1.12, .85) + 'H' + (x + .26 * r).toFixed(1) + 'V' + (y + 1.4 * r).toFixed(1) + 'H' + (x - .26 * r).toFixed(1) +
+        'V' + (y + .85 * r).toFixed(1) + 'H' + (x - 1.12 * r).toFixed(1) + 'L' + f(-.42, -.2) + 'H' + (x - .8 * r).toFixed(1) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="1" stroke-linejoin="round"/>'; },
+    balloon: (x, y, r, c) => '<ellipse cx="' + x.toFixed(1) + '" cy="' + (y - r * .18).toFixed(1) + '" rx="' + r.toFixed(1) + '" ry="' + (r * 1.16).toFixed(1) + '" fill="' + c + '"/><path d="M' + x.toFixed(1) + ' ' + (y + r * .8).toFixed(1) +
+      'L' + (x + r * .4).toFixed(1) + ' ' + (y + r * 1.42).toFixed(1) + 'H' + (x - r * .4).toFixed(1) + 'Z" fill="' + c + '"/>' + dot(x - r * .36, y - r * .55, r * .24, '#fff', .75),
     pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
     button: (x, y, r, c, face) => dot(x, y, r * 1.14, c) +
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => dot(x + q[0] * r * .34, y + q[1] * r * .34, r * .19, face)).join(''),

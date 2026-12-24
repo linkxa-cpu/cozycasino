@@ -464,6 +464,27 @@ function pClover(g, r, tier) {
   for (const a of [2.02, -2.02, 0]) { g.save(); g.translate(0, .1 * r); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-.24 * r, -.18 * r, -.6 * r, -.4 * r, -.56 * r, -.74 * r); g.bezierCurveTo(-.52 * r, -1.06 * r, -.16 * r, -1.1 * r, 0, -.84 * r); g.bezierCurveTo(.16 * r, -1.1 * r, .52 * r, -1.06 * r, .56 * r, -.74 * r); g.bezierCurveTo(.6 * r, -.4 * r, .24 * r, -.18 * r, 0, 0); g.closePath(); g.fillStyle = f; g.fill(); pEdge(g, r, e, .09); g.restore(); }
 }
 
+/* ---------- Camping: a jar, and what you caught in it ---------- */
+function pJar(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '200,255,110', .1);
+  const e = tier === 2 ? '#fbffe0' : PEDGE, body = () => { g.beginPath(); g.moveTo(-.46 * r, -.55 * r); g.bezierCurveTo(-.86 * r, -.4 * r, -.78 * r, 0, -.78 * r, .5 * r); g.quadraticCurveTo(-.78 * r, .95 * r, -.4 * r, .95 * r); g.lineTo(.4 * r, .95 * r); g.quadraticCurveTo(.78 * r, .95 * r, .78 * r, .5 * r); g.bezierCurveTo(.78 * r, 0, .86 * r, -.4 * r, .46 * r, -.55 * r); g.closePath(); };
+  g.save(); body(); g.fillStyle = PGLASS; g.fill(); g.clip();
+  if (tier === 1) for (const [x, y] of [[-.5, .7], [0, .74], [.5, .68], [-.26, .3], [.26, .28], [.62, .2], [-.62, .16]]) { g.fillStyle = '#5a0a2a'; g.beginPath(); g.arc(x * r, y * r, .29 * r, 0, PTAU); g.fill(); g.fillStyle = pFill(g, r, '#ff7a9a', '#c01c48'); g.beginPath(); g.arc(x * r, y * r, .24 * r, 0, PTAU); g.fill(); pDot(g, r, x - .08, y - .09, .06, '#ffd6e0'); }
+  if (tier === 2) { g.fillStyle = 'rgba(220,255,120,.4)'; g.fillRect(-r, -r, 2 * r, 2 * r); for (const [x, y] of [[-.36, .56], [.3, .66], [.36, .02], [-.3, -.06], [.0, .3]]) { pDot(g, r, x, y, .2, 'rgba(255,255,170,.65)'); pDot(g, r, x, y, .11, '#ffffff'); } }
+  g.restore(); body(); pEdge(g, r, e, .1);
+  g.beginPath(); g.rect(-.5 * r, -.92 * r, r, .34 * r); g.fillStyle = tier === 2 ? '#ffe27a' : '#b9c6d0'; g.fill(); pEdge(g, r, e, .07);
+}
+/* ---------- Birthday: a balloon ---------- */
+function pBalloon(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,225,90', -.15);
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, .7 * r); g.quadraticCurveTo(.2 * r, .86 * r, 0, 1.04 * r); pEdge(g, r, e, .08);
+  g.beginPath(); g.moveTo(0, .5 * r); g.lineTo(.17 * r, .76 * r); g.lineTo(-.17 * r, .76 * r); g.closePath(); g.fillStyle = [PGLASS, '#d01c5a', '#ffc21c'][tier]; g.fill(); pEdge(g, r, e, .07);
+  g.beginPath(); g.moveTo(0, -1.0 * r); g.bezierCurveTo(.56 * r, -1.0 * r, .78 * r, -.62 * r, .78 * r, -.26 * r); g.bezierCurveTo(.78 * r, .2 * r, .36 * r, .54 * r, 0, .6 * r); g.bezierCurveTo(-.36 * r, .54 * r, -.78 * r, .2 * r, -.78 * r, -.26 * r); g.bezierCurveTo(-.78 * r, -.62 * r, -.56 * r, -1.0 * r, 0, -1.0 * r); g.closePath();
+  g.fillStyle = [PGLASS, pFill(g, r, '#ff8ab4', '#d01c5a'), pFill(g, r, '#fffbd0', '#ffb81c')][tier]; g.fill(); pEdge(g, r, e, .1);
+  g.save(); g.rotate(.45); g.fillStyle = 'rgba(255,255,255,' + (tier ? .85 : .6) + ')'; g.beginPath(); g.ellipse(-.52 * r, -.4 * r, .11 * r, .24 * r, 0, 0, PTAU); g.fill(); g.restore();
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -497,7 +518,9 @@ const PCOINS = {
   farm:     { n: ['empty nest', 'full nest', 'golden nest'],         paint: pThree(pNest) },
   newyear:  { n: ['empty glass', 'pink fizz glass', 'golden glass'], paint: pThree(pCoupe) },
   studio:   { n: ['empty tin', 'paint tin', 'golden tin'],           paint: pThree(pTin) },
-  stpat:    { n: ['clear shamrock', 'green shamrock', 'golden shamrock'], paint: pThree(pClover) }
+  stpat:    { n: ['clear shamrock', 'green shamrock', 'golden shamrock'], paint: pThree(pClover) },
+  camping:  { n: ['empty jar', 'berry jar', 'firefly jar'],            paint: pThree(pJar) },
+  bday:     { n: ['clear balloon', 'red balloon', 'golden balloon'],  paint: pThree(pBalloon) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
