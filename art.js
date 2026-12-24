@@ -556,16 +556,17 @@ const SYMBOLSETS = {
              dice: { mat: 'cloud', shape: 'flame', rx: 22, face: '#fff2ec', side: '#dcaea8', pip: '#c03010', edge: '#c07a80', held: '#231f66', heldSide: '#0f0c30', heldPip: '#ffe6a0' },
              names: ['Unicorn', 'Phoenix', 'Kraken', 'Yeti', 'Mermaid tail', 'Lake monster'] }
 };
-// How the shop is laid out. Twenty-odd looks in one run is a long scroll on a
-// phone and nothing in it says where to stop. A test puts every set in exactly
-// one of these.
+// How the shop is laid out: one shelf at a time, picked from the row of buttons
+// at the top. A test puts every set on exactly one of these.
 const LOOK_GROUPS = [
-  ['Classics',        ['classic', 'casino', 'rainbow', 'german', 'hanafuda']],
-  ['Night and magic', ['dreamy', 'space', 'castle', 'tarot', 'element', 'goth', 'monster', 'lab', 'myth']],
-  ['Outdoors',        ['desert', 'camping', 'winter', 'woods', 'beach', 'pets', 'sea', 'pirate', 'farm', 'dino', 'upnorth', 'safari', 'jungle', 'egypt']],
-  ['Food and garden', ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower']],
-  ['Home and town',   ['sewing', 'studio', 'music', 'racing', 'retro', 'dressup', 'office', 'school', 'fair', 'garage', 'train', 'build', 'movie', 'bowl', 'noir', 'robot', 'bath', 'nook']],
-  ['Holidays',        ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas']]
+  ['Classics',         ['classic', 'casino', 'rainbow', 'german', 'hanafuda']],
+  ['Holidays',         ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas']],
+  ['Animals',          ['woods', 'pets', 'farm', 'safari', 'jungle', 'sea', 'dino']],
+  ['Outdoors',         ['camping', 'upnorth', 'beach', 'winter', 'desert', 'pirate', 'egypt']],
+  ['Food and garden',  ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower']],
+  ['Around the house', ['nook', 'sewing', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school']],
+  ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build']],
+  ['Strange and magic', ['dreamy', 'space', 'castle', 'tarot', 'element', 'goth', 'monster', 'myth', 'lab', 'robot', 'noir']]
 ];
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1551,6 +1552,18 @@ function symbolPreview(id) {
   return cv;
 }
 
+// All six, for a tile on a shelf. Painted once and kept: a shelf is rebuilt on
+// every tap, and nothing about the art has changed.
+const sixKept = {};
+function sixPreview(id) {
+  if (sixKept[id]) return sixKept[id];
+  const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = 138, H = 92;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:' + W + 'px;height:' + H + 'px;display:block;margin:0 auto'; cv.setAttribute('aria-hidden', 'true');
+  const g = cv.getContext('2d'), was = theme.symbols; g.setTransform(dpr, 0, 0, dpr, 0, 0); theme.symbols = id;
+  try { for (let i = 0; i < 6; i++) drawSymbol(g, i, 23 + (i % 3) * 46, 23 + (i / 3 | 0) * 46, 40); } finally { theme.symbols = was; }
+  return (sixKept[id] = cv);
+}
+
 // What you are wearing, shown as the board would show it: all six symbols of
 // the active set on the active palette's own table colour, inside the room
 // colour. The shop used to open straight into two lists of things to buy with
@@ -1592,6 +1605,7 @@ function activeLookCard() {
 // change in one place rather than in a dozen strings.
 const themeCost = n => '$' + n.toLocaleString();
 
+let lookTab = 'Today';                 // the shelf that is out
 function buildThemePicker() {
   const host = document.getElementById('lookhost');
   if (!host || document.getElementById('themePick')) return;
@@ -1724,67 +1738,73 @@ function buildThemePicker() {
     }
     return card;
   };
-  wrap.appendChild(activeLookCard());
-  // What you own first, then the rest by kind.
-  // Owning either half counts: that half can already be worn.
+  // On a shelf, a look is a tile in its own colors with all six symbols and one
+  // button. It stays where it is once it is bought, and the button turns to Wear.
+  const lookTile = set => {
+    const id = pairedPalette(set), p = PALETTES[id], name = SYMBOLSETS[set].name, cost = pairCost(set);
+    const both = owns('symbols', set) && owns('palette', id), some = !both && (owns('symbols', set) || owns('palette', id));
+    const wearing = theme.symbols === set && theme.palette === id;
+    const card = document.createElement('div'); card.className = 'lookcard looktile' + (wearing ? ' worn' : ''); card.dataset.set = set;
+    card.style.background = 'linear-gradient(' + p.felt + ',' + p.felt2 + ')';
+    const nm = document.createElement('span'); nm.className = 'ltname'; nm.textContent = name; nm.style.color = p.ink;
+    const pic = document.createElement('div'); pic.className = 'ltpic'; pic.style.background = 'linear-gradient(' + p.table + ',' + p.table2 + ')'; pic.appendChild(sixPreview(set));
+    const b = document.createElement('button'); b.style.cssText = 'color:' + p.gold + ';background:' + p.table2 + ';border-color:' + p.gold;
+    b.textContent = both ? (wearing ? 'Wearing' : 'Wear') : !cost ? 'Take it, free' : (some ? 'Finish ' : 'Buy ') + themeCost(cost);
+    b.setAttribute('aria-label', both ? (wearing ? 'Wearing ' : 'Wear ') + name : (some ? 'Finish the ' + name + ' pair' : 'Buy ' + name + ', symbols and palette together') + ', ' + (cost ? themeCost(cost) : 'free this month'));
+    if (both && wearing) b.setAttribute('aria-pressed', 'true');
+    b.onclick = () => {
+      if (both) { wearLook(set, id); buildThemePickerRefresh(); return; }
+      if (buyPair(set)) { wearLook(set, id); syncBar(); buildThemePickerRefresh(); return; }
+      buildThemePickerRefresh();
+      const c = document.querySelector('.lookcard[data-set="' + set + '"]'), n = document.createElement('p');
+      if (!c) return;
+      n.className = 'lookmsg wide'; n.setAttribute('role', 'status'); n.textContent = 'Not enough in the wallet yet. The match board and the coin pusher are free, and they pay.';
+      // a full row of its own, under the pair of tiles it is about
+      const kids = [...c.parentElement.children], at = kids.indexOf(c); c.parentElement.insertBefore(n, kids[at % 2 ? at + 1 : at + 2] || null);
+    };
+    card.append(nm, pic, b); return card;
+  };
   const all = Object.keys(SYMBOLSETS);
+  // Owning either half counts as yours: that half can already be worn.
   const mine = all.filter(k => owns('symbols', k) || owns('palette', pairedPalette(k)));
-  // the month's free look goes on a shelf of its own, where it will be seen
   const gifts = all.filter(k => mine.indexOf(k) < 0 && monthFree(k));
   const fit = all.filter(k => k === tryNow && gifts.indexOf(k) < 0 && pairCost(k) > 0);
-  const shelves = [['Free this month', gifts]].concat(
-    LOOK_GROUPS.map(([label, list]) => [label, list.filter(k => mine.indexOf(k) < 0 && gifts.indexOf(k) < 0 && fit.indexOf(k) < 0)]));
-  const jumps = [];
-  for (const [label, list] of [shelves[0], ['Try it today', fit], ['Yours', mine.filter(k => fit.indexOf(k) < 0)], ...shelves.slice(1)]) {
-    if (!list.length) continue;
-    const h = document.createElement('h2');
-    h.textContent = list === fit ? label : label + ' \u00b7 ' + list.length;
-    h.style.cssText = 'margin:12px 2px 7px;font-size:19px;color:var(--gold);font-weight:700';
-    wrap.appendChild(h);
-    jumps.push([label, h]);
-    for (const set of list) wrap.appendChild(lookCard(set));
+  const shelves = [['Today', gifts.concat(fit)], ['Yours', mine]].concat(LOOK_GROUPS);
+  if (!shelves.some(x => x[0] === lookTab && (x[1].length || x[0] === 'Yours'))) lookTab = 'Yours';
+  const [label, list] = shelves.find(x => x[0] === lookTab), tiles = LOOK_GROUPS.some(x => x[0] === label);
+  const head = (text) => { const h = document.createElement('h2'); h.textContent = text; h.style.cssText = 'margin:4px 2px 8px;font-size:19px;color:var(--gold);font-weight:700'; wrap.appendChild(h); };
+  if (tiles) {
+    const got = list.filter(k => mine.indexOf(k) >= 0).length; head(label + ' \u00b7 ' + list.length + (got ? ', ' + got + ' yours' : ''));
+    const grid = document.createElement('div'); grid.className = 'lookgrid'; for (const set of list) grid.appendChild(lookTile(set)); wrap.appendChild(grid);
+  } else {
+    wrap.appendChild(activeLookCard());
+    if (label === 'Today') { if (gifts.length) { head('Free this month'); gifts.forEach(k => wrap.appendChild(lookCard(k))); } if (fit.length) { head('Try it today'); fit.forEach(k => wrap.appendChild(lookCard(k))); } }
+    else { head('Yours \u00b7 ' + list.length + ' of ' + all.length); list.forEach(k => wrap.appendChild(lookCard(k))); }
+    const note = document.createElement('p');
+    note.textContent = label === 'Today' ? 'One look is free every month, and yours for good once you take it. Another is free to try on each day.'
+      : 'Tap either half of a look to wear it with anything else you own. Nothing here changes how a game plays \u2014 only what it looks like, on every cabinet at once.';
+    note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4'; wrap.appendChild(note);
   }
-  const note = document.createElement('p');
-  note.textContent = 'A look is a symbol set and the palette made for it, bought together. Once a ' +
-    'look is yours, tap either half to wear it with anything else you own. Nothing here changes how ' +
-    'a game plays \u2014 only what it looks like, on every cabinet at once. One look is free every ' +
-    'month, and yours for good once you take it. Another is free to try on each day.';
-  note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
-  wrap.appendChild(note);
   host.appendChild(wrap);
-  buildLookJump(jumps);
+  buildLookTabs(shelves.filter(x => x[1].length));
 }
-// Forty-four looks is eleven screens of scrolling, so each shelf gets a button.
-function buildLookJump(jumps) {
-  const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen');
-  const at = bar.scrollLeft;
-  bar.innerHTML = '';
-  const btns = jumps.map(([label, h]) => {
-    const b = document.createElement('button');
-    b.textContent = label;
+// One shelf at a time. The row stays at the top, and the lit one stays in sight.
+function buildLookTabs(shelves) {
+  const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen'), at = bar.scrollLeft;
+  bar.innerHTML = ''; let lit = null;
+  for (const [label] of shelves) {
+    const b = document.createElement('button'); b.textContent = label; b.dataset.shelf = label;
+    if (label === lookTab) { b.setAttribute('aria-current', 'true'); lit = b; }
     b.addEventListener('click', () => {
-      scr.scrollTo({ top: scr.scrollTop + h.getBoundingClientRect().top - scr.getBoundingClientRect().top - bar.offsetHeight, behavior: 'smooth' });
+      if (lookTab === label) return;
+      lookTab = label; SFX.swap(); buildThemePickerRefresh();
+      // to the top of the new shelf, with the title still scrolled away if it was
+      scr.scrollTop = Math.min(scr.scrollTop, bar.previousElementSibling.offsetTop + bar.previousElementSibling.offsetHeight - scr.offsetTop + 10);
     });
     bar.appendChild(b);
-    return b;
-  });
+  }
   bar.scrollLeft = at;
-  let was = -1;
-  const mark = () => {
-    const line = bar.getBoundingClientRect().bottom + 30;
-    let now = 0;
-    // the last shelf is short, so the foot of the page counts as reaching it
-    if (scr.scrollTop + scr.clientHeight >= scr.scrollHeight - 4 && scr.scrollTop > 0) now = jumps.length - 1;
-    else jumps.forEach(([, h], i) => { if (h.getBoundingClientRect().top <= line) now = i; });
-    if (now === was) return;
-    if (btns[was]) btns[was].removeAttribute('aria-current');
-    btns[now].setAttribute('aria-current', 'true');
-    // keep the lit one in sight, but not on the first paint
-    if (was >= 0) bar.scrollTo({ left: btns[now].offsetLeft - bar.offsetLeft - 60, behavior: 'smooth' });
-    was = now;
-  };
-  scr.onscroll = mark;
-  mark();
+  if (lit && (lit.offsetLeft - bar.offsetLeft < bar.scrollLeft + 30 || lit.offsetLeft - bar.offsetLeft + lit.offsetWidth > bar.scrollLeft + bar.clientWidth - 30)) bar.scrollTo({ left: lit.offsetLeft - bar.offsetLeft - 60, behavior: 'smooth' });
 }
 // Turning the switch off can leave the player WEARING something they do not
 // own. Rather than refuse, it falls back to the default, which they always

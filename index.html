@@ -156,7 +156,16 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .boxtab tr.gone td{opacity:.42;text-decoration:line-through}
 .boxshape{margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.45}
 #looksScreen,#upgradesScreen{justify-content:flex-start;gap:10px;padding:0 0 14px;overflow-y:auto}
-/* jump buttons, one per shelf: they stay at the top while the shelves go by */
+/* a shelf of looks: two across, each tile in the colors it sells */
+.lookgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.looktile{display:flex;flex-direction:column;gap:7px;padding:9px 8px 8px;border-radius:13px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.35)}
+.looktile.worn{box-shadow:inset 0 0 0 3px var(--gold)}
+.ltpic canvas{border:0;box-shadow:none;background:none;border-radius:0}
+.ltname{font-size:18px;font-weight:700;line-height:1.15;text-align:center;flex:1;display:flex;align-items:center;justify-content:center}
+.ltpic{border-radius:9px;padding:4px 0;overflow:hidden}
+.looktile button{min-height:46px;font-size:18px;font-weight:700;padding:5px 4px;border-radius:10px;font-variant-numeric:tabular-nums}
+.lookmsg.wide{grid-column:1/-1;margin:0;padding:2px 6px;font-size:18px;color:#ffd18a;line-height:1.35}
+/* one button per shelf, always at the top; the shelf below is the one that is lit */
 #lookjump{position:sticky;top:0;z-index:5;width:100%;max-width:460px;display:flex;gap:7px;overflow-x:auto;
   padding:4px 0 8px;background:linear-gradient(0deg,transparent 0,var(--felt2) 8px);scrollbar-width:none}
 #lookjump::-webkit-scrollbar{display:none}
@@ -580,8 +589,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 
 <div id="looksScreen" class="screen">
   <h1>LOOKS</h1>
-  <p class="sub">Bought with the cash you win. One is free every month, and there is one to try on each day.</p>
-  <div id="lookjump" role="navigation" aria-label="Jump to a shelf"></div>
+  <p class="sub">Bought with winnings. Only for show.</p>
+  <div id="lookjump" role="navigation" aria-label="Choose a shelf"></div>
   <div id="lookhost"></div>
 </div>
 
