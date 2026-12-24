@@ -1904,6 +1904,18 @@ console.log('\n-- whole lines, and the published return being true --');
   localStorage.removeItem(G.SOL_KEY());
 }
 
+/* ---------- a tap already on its way never buys anything ---------- */
+{
+  const now = performance.now, at = v => { performance.now = () => v; };
+  G.BANK.wallet = 10000; G.BANK.vstake = 50; G.vp = null;
+  at(1e6); G.vpDeal(); G.vp.held = [true, true, true, true, true];
+  G.vpDraw(); G.vpSettle(); const w = G.BANK.wallet;
+  at(1e6 + 300); G.vpDeal(); t('the second tap on DRAW does not deal', G.vp.phase + (G.BANK.wallet - w), 'done0');
+  at(1e6 + 700); G.vpDeal(); t('a real tap on DEAL does', G.vp.phase + (G.BANK.wallet - w), 'hold-50');
+  performance.now = now; G.vp = null; localStorage.removeItem(G.VP_KEY());
+}
+t('a finished solitaire deal is a third of a good match run', Math.round(7820 / (G.CFG.SOL_CARD * 52 + G.CFG.SOL_WIN)), 3);
+
 /* ---------- video poker ---------- */
 {
   // every hand there is, against the counts any poker book prints

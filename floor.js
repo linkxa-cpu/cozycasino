@@ -219,6 +219,12 @@ function infoTidy(box) {
   h.appendChild(b);
 }
 
+/* A main button that has just turned from "play" into "buy" ignores the tap
+   that was already on its way. One finger, two taps, one of them paid for. */
+let dockTurned = -1e9;
+const dockTurn = () => { dockTurned = performance.now(); };
+const dockSettling = () => { const d = performance.now() - dockTurned; return d >= 0 && d < 600; };
+
 /* The one main button swaps with the state of the card: buy when there is
    none, play when there is. Abandoning moves out of the thumb's way. */
 function dockSwap(btn, live, dock, more) {

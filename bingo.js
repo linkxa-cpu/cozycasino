@@ -72,6 +72,7 @@ let bingoArmed = 0;
 function bingoDisarm() { if (bingoArmed) { bingoArmed = 0; bingoRender(); } }
 
 function bingoNew() {
+  if (dockSettling()) return;
   initAudio();
   if (bingo && !bingo.over && !bingoArmed) {
     bingoArmed = 1;
@@ -151,7 +152,7 @@ function bingoTap(ci, i) {
 function bingoFinish() {
   // nothing is lost to a missed tap: everything called is daubed at the end
   for (const n of bingo.drawn) bingoDaubNumber(n);
-  bingo.over = true; bingo.running = false;
+  bingo.over = true; bingo.running = false; dockTurn();
   // EACH CARD IS PAID ON ITS OWN LADDER. Pooling the lines across cards and
   // paying the total once would quietly change the return: the ladder is
   // steep, so three cards with one line each are not one card with three.

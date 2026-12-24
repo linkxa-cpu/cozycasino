@@ -20,7 +20,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Cabinet | Returns | How it was measured |
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
-| Solitaire | free to play, $4,600 for a finished deal | every deal is won once by the game before it is dealt |
+| Solitaire | free to play, $2,600 for a finished deal | every deal is won once by the game before it is dealt |
 | Three-reel slot | 93.34% | every one of the 1,728 reel combinations |
 | Roulette | 97.297% | all 154 bets, single zero |
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
@@ -65,7 +65,10 @@ cfg.js            all tuning constants and shared state
 board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
 audio.js music.js synthesised sound — the page carries no audio files
-slot.js roulette.js dice.js bingo.js    the cabinets
+slot.js roulette.js dice.js bingo.js scratch.js lucky.js blackjack.js    the cabinets
+pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
+poker.js vpoker.js                      hand ranking, and video poker
+klondike.js solitaire.js                the rules, and the table
 floor.js          the floor, the wallet and the shop
 loop.js input.js boot.js                frame loop, input, startup and saves
 test/             the unit suite and the measurement scripts
@@ -74,6 +77,5 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. The match board, slot, roulette, Five Dice
-and bingo all work. Still to come: more symbol sets, more cabinets, and a
-shared daily bingo.
+Playable and in active development. Eleven cabinets and 32 looks
+work. Still to come: more cabinets, and a daily board that is the same for everyone.

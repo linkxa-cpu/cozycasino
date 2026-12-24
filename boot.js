@@ -126,6 +126,10 @@ function wireFloor() {
     bingo.running = !bingo.running; bingo.t = 0; SFX.swap(); bingoRender();
   });
 
+  // The button row under the board grows and shrinks with the abilities carried
+  // in, so the board is measured whenever its room changes, not only when shown.
+  if (window.ResizeObserver) new ResizeObserver(() => { if (screenNow === 'board') layout(); })
+    .observe(document.getElementById('wrap'));
   window.addEventListener('resize', () => {
     if (screenNow === 'slot') slotLayout();
     if (screenNow === 'rou') rouLayout();

@@ -78,7 +78,7 @@ function solUndo() {
 function solDraw() {
   initAudio();
   if (!sol || solAuto) return;
-  if (klUp(sol) === 52) { solNew(); solRender(true); return; }
+  if (klUp(sol) === 52) { if (!dockSettling()) { solNew(); solRender(true); } return; }
   if (klOpen(sol)) { solFinish(); return; }
   solMove({ f: 12, n: 0, t: 12 });
 }
@@ -159,6 +159,7 @@ function solHint() {
   SFX.tick(); solRender();
 }
 function solWin() {
+  dockTurn();
   solMsg = 'All fifty-two up!';
   SFX.jackpot();
 }
@@ -351,6 +352,8 @@ function solWire(host) {
   };
   host.addEventListener('pointerup', e => end(e, false));
   host.addEventListener('pointercancel', e => end(e, true));
+  // leaving mid-drag: no pointerup ever comes, and the table must not wait for it
+  host.addEventListener('lostpointercapture', e => end(e, true));
   host.addEventListener('click', e => {
     if (e.target.closest('[data-slot="draw"]')) { solDraw(); return; }
     const el = e.target.closest('.solc');

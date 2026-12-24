@@ -31,8 +31,8 @@ function vpLoad() {
 }
 
 function vpDeal() {
+  if (dockSettling() || (vp && vp.phase !== 'done')) return;
   initAudio();
-  if (vp && vp.phase !== 'done') return;
   const stake = BANK.vstake;
   houseStake(CFG.SLOT_STAKES[0]);
   if (!bankSpend(stake)) {
@@ -81,7 +81,7 @@ function vpDraw() {
 }
 function vpSettle() {
   if (!vp || vp.phase !== 'draw') return;
-  vp.phase = 'done';
+  vp.phase = 'done'; dockTurn();
   vp.cat = pkHand(vp.cards);
   const won = CFG.VP_PAYS[vp.cat] * vp.stake, net = won - vp.stake, $ = n => '$' + Math.abs(n).toLocaleString();
   vpSave();
@@ -171,5 +171,6 @@ function vpBuild() {
       '% of hands, but only ' + R.ahead + '% come out ahead, because jacks or better just hands the bet back.';
   }
   vpTok++; vpTurning = [];
+  if (vp && vp.phase === 'hold') vpSay('Your hand is still here.', 'Tap the cards to keep, then draw.');
   vpRender();
 }

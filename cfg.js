@@ -83,7 +83,8 @@ const CFG = {
   // made a chip $25,000 wearing a hat. An extra token between a player and a
   // price is the mechanic this game exists to oppose, even when it is
   // lossless, so it went and the prices below are simply what things cost.
-  // A look is the two together: $7,500, about half a typical run ($14,000).
+  // A look is the two together: $7,500, about one good match run
+  // ($7,820, tools/potdist.js).
   // It was $17,500 when there were eleven of them. At twenty-two that made the
   // set $367,500, which is a wall rather than a collection.
   LOOK_PRICE: 2500,          // a palette
@@ -272,9 +273,9 @@ const CFG = {
   ROU_CHIPS: [10, 50, 250],
 
   // ---- solitaire ---- free, and a finished deal is about a third of a good
-  // match run, the same measure the pusher was set by
-  SOL_CARD: 50,        // the first time each count of cards is up
-  SOL_WIN: 2000,       // and for all fifty-two
+  // match run ($7,820), the same measure the pusher was set by: $2,600
+  SOL_CARD: 25,        // the first time each count of cards is up
+  SOL_WIN: 1300,       // and for all fifty-two
 
   // ---- video poker ---- by category, nothing up to a royal, stake included.
   // The classic full-pay table. RETURN is exact: every one of the 2,598,960
