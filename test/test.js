@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
                'floor.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','people.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','people.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { STAMP_OF, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -1372,9 +1372,10 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   const bg = fs.readFileSync(__dirname + '/../bingo.js', 'utf8');
   t('bingo daubs without being asked', /if \(CFG\.BINGO_AUTO\) bingoDaubNumber/.test(bg), true);
   // the daub is the scratchers' blot, not a second drawing that resembles it
-  t('the daub is the shared blot shape', /daubMask\(\(i \+ ci \* 3\) % 8\)/.test(bg), true);
-  t('...built from the same daubPath  ',
-    /function daubMask[\s\S]{0,400}daubPath\(g,/.test(fs.readFileSync(__dirname + '/../art.js','utf8')), true);
+  const art0 = fs.readFileSync(__dirname + '/../art.js', 'utf8');
+  t('every set has a stamp of its own  ', Object.keys(G.SYMBOLSETS).filter(k => !(G.STAMP_OF[k] >= 0 && G.STAMP_OF[k] < 6)).join() || 'all', 'all');
+  t('white reads on every stamp ink    ', [...art0.matchAll(/STAMP_INK = \[([^\]]*)\]/g)][0][1].match(/#\w{6}/g).every(h => { const f = i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return 1.05 / (.2126 * f(1) + .7152 * f(3) + .0722 * f(5) + .05) >= 4.5; }), true);
+  t('...and bingo stamps with it        ', /stampMask\(theme\.symbols, STAMP_OF\[theme\.symbols\]/.test(bg), true);
   t('...and masked, so it takes the palette', /mask-image:var\(--daub\)/.test(html), true);
   t('with a fallback where masks are not supported',
     /@supports not \(mask-image/.test(html), true);
@@ -2191,6 +2192,16 @@ t('a finished solitaire deal is a third of a good match run', Math.round(7820 / 
   t('pusher: every set has three coins ', Object.keys(G.SYMBOLSETS).filter(k => !G.PCOINS[k] ||
       G.PCOINS[k].paint.length !== 3 || new Set(G.PCOINS[k].n).size !== 3).join() || 'all', 'all');
   localStorage.removeItem(K);
+}
+
+/* ---------- icons around the casino ---------- */
+{
+  const hs = fs.readFileSync(__dirname + '/../house.js', 'utf8'), keep = G.ppl, me = G.AV_FOLK[2];
+  t('nobody sits down twice            ', (() => { G.ppl = { me: 1, list: [G.AV_FOLK[0], me, G.AV_FOLK[4]] }; const L = G.houseGuests(12); return [L.length, new Set(L).size === L.length, L.indexOf(me), L[0] === G.AV_FOLK[0], L[1] === G.AV_FOLK[4]].join(); })(), '11,true,-1,true,true');
+  t('enough people with none made      ', (() => { G.ppl = { me: 0, list: [] }; return G.houseGuests(6).length; })(), 6);
+  G.ppl = keep;
+  t('the house never touches money     ', /bankEarn|bankSpend|BANK\.|rnd\(/.test(hs), false);
+  t('you turn up only for a real win   ', /if \(!net\.classList\.contains\('up'\) \|\| !pplMe\(\)/.test(hs), true);
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

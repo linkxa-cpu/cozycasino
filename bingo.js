@@ -216,9 +216,8 @@ function bingoRender() {
       b.textContent = !card ? '' : free ? 'FREE' : String(card.cells[i]);
       b.className = 'bc' + (card && card.daub[i] ? ' on' : '') +
                     (called && card && !card.daub[i] ? ' ready' : '') + (free ? ' free' : '');
-      // A daub is a blot, not a filled square -- the same shape the scratchers
-      // use, seeded off the cell so no two sit identically.
-      if (card && card.daub[i]) b.style.setProperty('--daub', daubMask((i + ci * 3) % 8));
+      // The stamp is a symbol of the set, turned a little differently cell to cell.
+      if (card && card.daub[i]) b.style.setProperty('--daub', stampMask(theme.symbols, STAMP_OF[theme.symbols], (i + ci * 3) % 8));
       b.disabled = !card || bingo.over || card.daub[i];
       b.setAttribute('aria-label', !card ? 'empty' :
         'Card ' + (ci + 1) + ', ' + (free ? 'free centre' : 'number ' + card.cells[i]) +
@@ -237,10 +236,11 @@ function bingoRender() {
     ball.classList.remove('drop');
     void ball.offsetWidth;
     if (last !== null) ball.classList.add('drop');
-  }
+    houseCaller(last);
+  } else houseCaller();
   document.getElementById('bingocount').textContent = bingo ?
     bingo.drawn.length + ' / ' + bingo.balls + ' balls \u00b7 ' +
-    (bingo.over ? bingo.lines : bingoLinesAll()) + ' lines' : '';
+    (bingo.over ? bingo.lines : bingoLinesAll()) + '\u00a0lines' : '';
   const called = document.getElementById('bingocalled');
   called.textContent = bingo ? bingo.drawn.slice().sort((a, b) => a - b).join('  ') : '';
   const want = bingoCards();

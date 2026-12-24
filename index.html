@@ -449,7 +449,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 #bingonet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 #bingonet.up{color:#8ee6a6}#bingonet.down{color:#e8d7a8}
 #bingodet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
-#bingohead{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#bingohead{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:3px}
 #bingoball{font-size:40px;font-weight:700;color:var(--gold);letter-spacing:.04em;
   font-variant-numeric:tabular-nums;min-width:140px}
 #bingocount{font-size:18px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
@@ -473,16 +473,16 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   border-radius:9px;padding:2px}
 .bc.ready{border-color:var(--gold);background:rgba(232,191,90,.20);animation:bready 1.1s ease-in-out infinite}
 @keyframes bready{0%,100%{box-shadow:0 0 0 0 rgba(232,191,90,0)}50%{box-shadow:0 0 0 4px rgba(232,191,90,.3)}}
-/* A daub is a stamped blot, the same shape the scratchers use, not a filled
-   square. The mask carries the shape and the element carries the colour, so
-   it follows the palette with everything else. */
+/* A daub is a rubber stamp of one of the set's own symbols. The mask carries the
+   shape and the element carries the ink. */
 /* the cell keeps its outline: the ink is stamped ON the card, it does not
    replace the square it lands in */
 .bc.on{background:transparent;color:#fff;animation:none;position:relative;isolation:isolate}
-.bc.on::before{content:'';position:absolute;inset:-2%;background:#8e2437;z-index:-1;
+.bc.on::before{content:'';position:absolute;inset:-3px;background:var(--stamp,#cc2850);z-index:-1;
   -webkit-mask-image:var(--daub);mask-image:var(--daub);
-  -webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-position:center;mask-position:center;
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.bc.on{text-shadow:0 0 3px #2a0510,0 0 3px #2a0510,0 1px 2px #2a0510}
 @supports not (mask-image: url("")){.bc.on{background:#8e2437;border-color:rgba(255,255,255,.45)}}
 .bc.free{font-size:18px;letter-spacing:.04em}
 .bc:disabled{opacity:1}
@@ -627,6 +627,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 <div id="bjScreen" class="screen">
   <div id="bjres"><div id="bjnet">Blackjack pays 3 to 2.</div><div id="bjdet">Pick a stake and deal.</div></div>
   <canvas id="bjtable"></canvas>
+  <canvas id="bjseats" aria-hidden="true"></canvas>
   <div class="dock">
   <div class="ctl" id="bjacts">
     <button class="tbtn" id="bjhit">Hit</button>
@@ -698,6 +699,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <canvas id="rccv" role="img" aria-label="The track, six lanes"></canvas>
   <div id="rcpicks"></div>
   <div class="ctl betrow" id="rcbets"></div>
+  <canvas id="rccrowd" aria-hidden="true"></canvas>
   <div class="info">
     <h3>WHAT A RACE PAYS</h3>
     <p id="rcrtp"></p>
@@ -770,7 +772,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 
 <div id="bingoScreen" class="screen">
   <div id="bingores"><div id="bingonet">One card, forty balls.</div><div id="bingodet">Buy a card to start.</div></div>
-  <div id="bingohead"><span id="bingoball">&mdash;</span><span id="bingocount"></span></div>
+  <div id="bingohead"><span id="bingoball">&mdash;</span><canvas id="bingocaller" aria-hidden="true"></canvas><span id="bingocount"></span></div>
   <div class="ctl" id="bingocards"><span class="lab">CARDS</span>
     <button data-bcards="1" aria-pressed="true">1</button><button data-bcards="2" aria-pressed="false">2</button><button data-bcards="3" aria-pressed="false">3</button></div>
   <div id="bingogrid"></div>
@@ -915,6 +917,24 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #bjhint{opacity:.9}
 #bjacts button.mark{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:800}
 .betrow button.on,.betrow button[aria-pressed=true]{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
+/* the seats take whatever the table leaves, and nothing if it leaves nothing */
+#bjScreen>#bjseats{flex:1 1 0;width:100%;min-height:0;max-height:140px;pointer-events:none}
+#rcScreen{position:relative}
+#rcScreen>#rccrowd{position:absolute;display:none;border-radius:12px;z-index:2}
+#rcScreen>#rccrowd.on{display:block}
+#bingocaller{flex:none;width:64px;height:62px;margin:-13px 0 0}
+.mewin,#bjScreen>#bjseats,#bingocaller{border:0;box-shadow:none;background:none;border-radius:0}
+#rcScreen>#rccrowd{border:0;box-shadow:none}
+.mewin{position:absolute;right:0;bottom:0;pointer-events:none}
+#slotres,#roures,#bjres,#vpres,#kenres,#plres,#rcres,#lkres,#scres,#diceres,#bingores{position:relative}
+/* your chip, marking a bet or the last cabinet you opened */
+#outside button,#numgrid button{position:relative}
+.hasme .cab.here::after,.hasme button.mine::after{content:'';position:absolute;background:var(--mychip) center/100% 100% no-repeat;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.6);pointer-events:none;z-index:1}
+.hasme .cab.here::after{width:36px;height:36px;top:-7px;right:-5px}
+.hasme #outside button.mine::after{width:32px;height:32px;top:-9px;right:-4px}
+.hasme #numgrid button.mine::after{width:22px;height:22px;top:-6px;right:-4px}
+#meb.cheer{animation:cheer .5s ease-out 2}
+@keyframes cheer{0%,100%{transform:none}35%{transform:translateY(-7px) rotate(-7deg)}70%{transform:translateY(0) rotate(5deg)}}
 #bjScreen{justify-content:flex-start;gap:5px;overflow-y:auto}
 [hidden]{display:none!important}   /* author display rules outrank the UA's hidden */
 #cashb{flex:1 1 170px;min-width:0;min-height:58px;font-size:20px;font-weight:800;
@@ -997,6 +1017,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="race.js"></script>
 <script src="keno.js"></script>
 <script src="people.js"></script>
+<script src="house.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

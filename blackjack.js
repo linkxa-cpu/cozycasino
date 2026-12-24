@@ -377,6 +377,7 @@ function bjRender() {
 }
 
 function bjSyncUI() {
+  houseSeats();
   const h = bjHands[bjActive];
   const live = bjPhase === 'play' && h && !h.done;
   const adv = bjAdvice();

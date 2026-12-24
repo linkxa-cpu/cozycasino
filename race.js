@@ -143,6 +143,7 @@ function rcRender() {
   const d = dpr2(), g = cv.getContext('2d'), P = pal(), R = rcRacer(), lane = H / 6, u = Math.min(46, lane * .92), plate = 28;
   if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
   g.setTransform(d, 0, 0, d, 0, 0);
+  const riders = houseRiders(lane); houseCrowd();
   const x0 = plate + u * .55, x1 = W - u * 1.04, done = rc.phase === 'done';
   g.textBaseline = 'middle';
   for (let i = 0; i < 6; i++) {
@@ -185,6 +186,7 @@ function rcRender() {
     }
     const s = rcSprite.s;
     g.save(); g.translate(x, y); g.rotate(a); g.drawImage(rcSprite.cv, -s / 2, -s / 2, s, s); g.restore();
+    { const r = riders[i], h = R.word === 'Horse'; g.drawImage(r.c, x - u * (h ? .10 : .30) - r.w / 2, y + u * (h ? .10 : .06) - r.h, r.w, r.h); }
     if (done && (!rcRun || t >= rcRun.end[i])) {
       const pl = rc.order.indexOf(i); g.font = '800 18px ui-sans-serif,system-ui,sans-serif'; g.textAlign = 'right';
       const tx = x1 - u * .6, ty = (i + .5) * lane + 1;

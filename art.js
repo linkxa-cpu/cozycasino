@@ -68,20 +68,52 @@ function daubPath(g, cx, cy, r, seed) {
   g.closePath();
 }
 
-// The same blot as a CSS mask, so bingo's daub and the scratchers' are
-// literally the same shape rather than two drawings that resemble each other.
-// Black on transparent: the colour comes from the element, so a daub follows
-// the palette without regenerating anything.
-const DAUB_MASKS = [];
-function daubMask(seed) {
-  if (DAUB_MASKS[seed]) return DAUB_MASKS[seed];
-  const S = 64, c = document.createElement('canvas');
-  c.width = c.height = S;
-  const g = c.getContext('2d');
-  g.fillStyle = '#000';
-  daubPath(g, S / 2, S / 2, S * .455, seed * 1.37);
-  g.fill();
-  return (DAUB_MASKS[seed] = 'url("' + c.toDataURL('image/png') + '")');
+// The stamp's ink: whichever of these stands furthest from the room it lands in.
+// White reads on every one of them.
+const STAMP_INK = ['#cc2850', '#2a6ee0', '#9340dc', '#16864a', '#c22a9c', '#0b7f92', '#c2500c'];
+function stampInk(p) {
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)), room = rgb(p.felt).map((v, i) => (v + rgb(p.felt2)[i]) / 2);
+  // by hue, not by how light it is: they are all much lighter than the table
+  const hue = c => { const m = Math.max(...c, 1), a = c.map(v => v / m), w = (a[0] + a[1] + a[2]) / 3; return a.map(v => v - w); }, R = hue(room);
+  let best = STAMP_INK[0], far = -1;
+  for (const c of STAMP_INK) { const q = hue(rgb(c)), d = Math.hypot(q[0] - R[0], q[1] - R[1], q[2] - R[2]); if (d > far + .04) { far = d; best = c; } }
+  return best;
+}
+/* Bingo's stamp: one symbol of the set, cut like a rubber stamp. The outline is
+   the shape, filled in solid so a number reads on top of it; the art's own dark
+   lines are left a little thin, so it is a pumpkin and not only a lump. The seed
+   turns each one a little, the way a hand does. */
+const STAMP_OF = { classic: 2, dreamy: 3, desert: 3, casino: 3, tarot: 0, rainbow: 3, element: 5, german: 1, hanafuda: 4, goth: 4, veg: 1, xmas: 5, sewing: 0, dressup: 4,
+  office: 5, bakery: 0, love: 2, easter: 1, pets: 0, july: 1, thanks: 0, yard: 4, hween: 0, sea: 0, music: 2, retro: 0, bfast: 4, racing: 0, farm: 1, newyear: 3, studio: 0,
+  stpat: 4, camping: 0, bday: 0, flower: 1, beach: 5, fair: 1, school: 0, woods: 0, dino: 4, space: 1, pirate: 4, castle: 0, winter: 0 };
+const stampMasks = {};
+function stampMask(set, i, seed) {
+  const key = set + i + '/' + seed; if (stampMasks[key]) return stampMasks[key];
+  const S = 128, N = S * S, sheet = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+  const base = set + i;
+  if (!stampMasks[base]) {
+    const a = sheet(), g = a.getContext('2d', { willReadFrequently: true });
+    g.translate(S / 2, S / 2); g.lineJoin = g.lineCap = 'round'; SYMBOLSETS[set].paint[i](g, 88);
+    const im = g.getImageData(0, 0, S, S), D = im.data;
+    // walk in from the edge: what cannot be reached is inside, holes and all
+    const out = new Uint8Array(N), q = [0]; out[0] = 1;
+    while (q.length) { const p = q.pop(), x = p % S, y = p / S | 0;
+      for (const [u, v] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) { const k = v * S + u; if (u >= 0 && v >= 0 && u < S && v < S && !out[k] && !(D[k * 4 + 3] > 110)) { out[k] = 1; q.push(k); } } }
+    let x0 = S, x1 = 0, y0 = S, y1 = 0; const lum = new Float32Array(N);
+    for (let p = 0; p < N; p++) { lum[p] = D[p * 4 + 3] > 110 ? D[p * 4] * .3 + D[p * 4 + 1] * .59 + D[p * 4 + 2] * .11 : 255;
+      if (!out[p]) { const x = p % S, y = p / S | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+    // a line is darker than what lies a few pixels either side of it
+    for (let p = 0; p < N; p++) { const x = p % S, y = p / S | 0; let m = 0;
+      if (!out[p]) for (const [u, v] of [[-5, 0], [5, 0], [0, -5], [0, 5]]) { const k = (y + v) * S + x + u; if (x + u >= 0 && x + u < S && y + v >= 0 && y + v < S && !out[k]) m = Math.max(m, lum[k] - lum[p]); }
+      D[p * 4] = D[p * 4 + 1] = D[p * 4 + 2] = 0; D[p * 4 + 3] = out[p] ? 0 : m > 60 ? 150 : 255; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(im, 0, 0);
+    stampMasks[base] = { c: a, x: (x0 + x1 + 1) / 2, y: (y0 + y1 + 1) / 2, k: 112 / Math.max(x1 - x0, y1 - y0, 1) };
+  }
+  const b = stampMasks[base], c = sheet(), g = c.getContext('2d');
+  g.translate(S / 2, S / 2); g.rotate(((seed * 5) % 8 - 3.5) * .045); g.scale(b.k, b.k); g.translate(-b.x, -b.y);
+
+  g.drawImage(b.c, 0, 0);
+  return (stampMasks[key] = 'url("' + c.toDataURL('image/png') + '")');
 }
 
 function roundRect(g, x, y, w, h, r) {
@@ -1244,7 +1276,7 @@ function applyPalette() {
   const r = document.documentElement.style;
   r.setProperty('--felt', p.felt); r.setProperty('--felt2', p.felt2);
   r.setProperty('--gold', p.gold); r.setProperty('--ink', p.ink);
-  r.setProperty('--dim', p.dim); r.setProperty('--table', p.table); r.setProperty('--table2', p.table2);
+  r.setProperty('--dim', p.dim); r.setProperty('--table', p.table); r.setProperty('--table2', p.table2); r.setProperty('--stamp', stampInk(p));
   // the board background is built once into an offscreen image and reused every
   // frame, so without this it keeps serving the old colour after a theme change
   bgCache = null;

@@ -329,6 +329,7 @@ function rouBuildGrid() {
   out.innerHTML = '';
   ROU_OUTSIDE().forEach(b => {
     const el = document.createElement('button');
+    el.dataset.key = b.type + ':' + b.nums.join(',');
     el.innerHTML = b.label + '<small>' + b.pays + ':1 \u00b7 ' + (b.nums.length / 37 * 100).toFixed(1) + '%</small>';
     el.addEventListener('click', () => rouPlace(b));
     out.appendChild(el);
@@ -375,6 +376,7 @@ function rouOpenPanel(n) {
   p.classList.add('on');
 }
 function rouSyncCtl() {
+  houseBets();
   document.querySelectorAll('[data-rbet]').forEach(b =>
     b.setAttribute('aria-pressed', String(+b.dataset.rbet === BANK.rchip)));
   const slip = document.getElementById('slip');

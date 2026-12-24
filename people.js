@@ -62,6 +62,7 @@ const pplBtn = (text, cls, f) => { const b = pplEl('button', cls, text); b.addEv
 
 // your chip in the bar. A plain outline until there is somebody to show.
 function pplBar() {
+  houseChip();
   const cv = document.getElementById('mecv'), d = dpr2(), me = pplMe(), g = cv.getContext('2d');
   cv.width = cv.height = 44 * d; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, 44, 44);
   document.getElementById('mename').textContent = me ? me.name : 'Your icon';

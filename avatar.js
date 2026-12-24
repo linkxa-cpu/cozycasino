@@ -185,7 +185,7 @@ function avatarPaint(g, who, x, y, s, close) {
  const o=avLook(who),N=o.nudge;g.save();g.translate(x,y);g.scale(s,s);g.lineJoin=g.lineCap='round';
  const S=AV_SKIN[o.skin],H=AV_HAIR[o.hc],ln=S[2],hl=H[2],hg=()=>cGrad(g,-.25,-.4,.25,.2,...H.slice(0,2));
  // the chip, or only its color where a small picture has no room for one
- if(who.bare){g.fillStyle=cGrad(g,0,-.4,0,.4,...AV_BACK[o.bg]);g.fillRect(-1,-1,2,2)}else{
+ if(who.bare===2);else if(who.bare){g.fillStyle=cGrad(g,0,-.4,0,.4,...AV_BACK[o.bg]);g.fillRect(-1,-1,2,2)}else{
  const C=AV_CHIP[o.chip];g.save();g.beginPath();g.arc(0,0,.5,0,7);g.clip();cDot(g,0,0,.5,C[0]);for(let i=0;i<8;i++){g.save();g.rotate(i*Math.PI/4);cPath(g,'M-.075 -.5H.075L.055 -.43H-.055Z',C[1]);g.restore()}g.restore();cDot(g,0,0,.49,null,'rgba(0,0,0,.45)',.02);
  g.beginPath();g.arc(0,0,.435,0,7);g.fillStyle=cGrad(g,0,-.4,0,.4,...AV_BACK[o.bg]);g.fill();g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=.014;g.stroke();}
  g.save();g.beginPath();g.rect(-.6,-.8,1.2,.8);if(who.bare)g.rect(-1,-1,2,2);else g.arc(0,0,.428,0,Math.PI);g.clip();const HD=()=>{g.translate(0,-.135);g.scale(.80,.80)};if(close&&o.kind!=='symbol'){g.scale(1.25,1.25);g.translate(0,.135)}
