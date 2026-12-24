@@ -86,7 +86,7 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. Fourteen cabinets and 65 looks
+Playable and in active development. Fourteen cabinets and 64 looks
 work. Still to come: more cabinets, and a daily board that is the same for everyone.
 
 ## Music

@@ -235,6 +235,7 @@ function cabRestore() {
 
 /* ============================ go ============================ */
 bankLoad();
+if (theme.refund) { bankEarn(theme.refund); theme.refund = 0; saveTheme(); }
 // The box is paid for up front, so unlike the one-shot cabinet restore it has
 // to persist properly and permanently -- a reload that lost a Ƶ5,000 box
 // would be the cabinet stealing from you.

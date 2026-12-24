@@ -20,11 +20,11 @@ const RACERS = {
   yard: { i: 0, go: 'run', word: 'Mower', flip: true }, hween: { i: 1, go: 'fly' }, sea: { i: 1, go: 'fly', flip: true }, music: { i: 2, go: 'run', word: 'Note' },
   retro: { i: 2, go: 'run' }, bfast: { i: 4, go: 'run' }, racing: { i: 3, go: 'run', word: 'Car', flip: true }, farm: { i: 1, go: 'run' },
   newyear: { i: 3, go: 'roll', word: 'Disco' }, studio: { i: 2, go: 'run' }, stpat: { i: 2, go: 'run', word: 'Hat' },
-  camping: { i: 4, go: 'run', word: 'Boot' }, bday: { i: 3, go: 'run' }, flower: { i: 2, go: 'fly', word: 'Bee' }, beach: { i: 1, go: 'roll' },
+  camping: { i: 4, go: 'roll', word: 'Sleeping bag' }, bday: { i: 3, go: 'run' }, flower: { i: 2, go: 'fly', word: 'Bee' }, beach: { i: 1, go: 'roll' },
   fair: { i: 3, go: 'run', word: 'Carousel' }, school: { i: 2, go: 'run', word: 'Bus' }, woods: { i: 2, go: 'run' }, dino: { i: 0, go: 'run' },
   space: { i: 3, go: 'run', word: 'Rover' }, pirate: { i: 0, go: 'run', word: 'Ship' }, castle: { i: 1, go: 'fly' }, winter: { i: 2, go: 'run' },
-  garage: { i: 2, go: 'roll' }, train: { i: 0, go: 'run', word: 'Engine' }, upnorth: { i: 1, go: 'run' }, candy: { i: 2, go: 'run', word: 'Gummy bear' }, safari: { i: 5, go: 'run' }, nook: { i: 5, go: 'run' },
+  garage: { i: 2, go: 'roll' }, train: { i: 0, go: 'run', word: 'Engine' }, upnorth: { i: 1, go: 'run' }, candy: { i: 2, go: 'run', word: 'Gummy bear' }, safari: { i: 1, go: 'run' }, nook: { i: 5, go: 'run' },
   diner: { i: 0, go: 'run' }, movie: { i: 1, go: 'roll', word: 'Reel' }, jungle: { i: 1, go: 'run', word: 'Frog' }, egypt: { i: 4, go: 'run' }, build: { i: 1, go: 'run', word: 'Truck' }, monster: { i: 2, go: 'run' },
   bowl: { paint: inCell(g => { g.scale(.88, .88); bowlBall(g); }), i: 1, go: 'roll', word: 'Ball' }, robot: { i: 1, go: 'run' }, bath: { i: 0, go: 'run', word: 'Duck' }, noir: { i: 1, go: 'run' }, lab: { i: 1, go: 'run', word: 'Brain' }, myth: { i: 0, go: 'run' },
-  horror: { i: 3, go: 'run' }, greek: { i: 2, go: 'run' }, tales: { i: 3, go: 'run', word: 'Frog Prince' }
+  horror: { i: 3, go: 'run' }, greek: { i: 2, go: 'run' }
 };

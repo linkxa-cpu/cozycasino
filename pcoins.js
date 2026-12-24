@@ -783,8 +783,7 @@ const PCOINS = {
   lab:      { n: ['empty vial', 'green vial', 'golden vial'],         paint: pThree(pVial) },
   myth:     { n: ['blank horseshoe', 'violet horseshoe', 'golden horseshoe'], paint: pThree(pShoe) },
   horror:   { n: ['empty coffin', 'red coffin', 'golden coffin'],     paint: pThree(pCoffin) },
-  greek:    { n: ['blank drachma', 'silver drachma', 'golden drachma'], paint: pThree(pDrachma) },
-  tales:    { n: ['clear bean', 'magic bean', 'golden bean'],         paint: pThree(pBean) }
+  greek:    { n: ['blank drachma', 'silver drachma', 'golden drachma'], paint: pThree(pDrachma) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
