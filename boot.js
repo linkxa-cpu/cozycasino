@@ -130,6 +130,7 @@ function wireFloor() {
     if (screenNow === 'slot') slotLayout();
     if (screenNow === 'rou') rouLayout();
     if (screenNow === 'vpoker') vpRender();
+    if (screenNow === 'solitaire') solRender();
   });
 
   slotBuildPaytable();
@@ -238,6 +239,7 @@ boxLoad();
 // so the hand has to outlive the tab.
 bjLoad();
 vpLoad();
+solLoad();
 slotApplyDens(BANK.dens);   // a built strip is on before anything prices against it
 layout();
 if (!runRestore()) newRun();

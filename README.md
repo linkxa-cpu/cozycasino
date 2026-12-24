@@ -1,6 +1,6 @@
 # Cozy Casino
 
-A small casino floor you play in a browser. Ten cabinets, one wallet, nothing
+A small casino floor you play in a browser. Eleven cabinets, one wallet, nothing
 to buy and nothing to wait for.
 
 It was built as a deliberate alternative to the free-to-play social casino
@@ -20,6 +20,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Cabinet | Returns | How it was measured |
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
+| Solitaire | free to play, $4,600 for a finished deal | every deal is won once by the game before it is dealt |
 | Three-reel slot | 93.34% | every one of the 1,728 reel combinations |
 | Roulette | 97.297% | all 154 bets, single zero |
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |

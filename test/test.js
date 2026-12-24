@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
                'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -45,7 +45,8 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
+;global.__g = { klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+  get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
@@ -1427,7 +1428,7 @@ console.log('\n-- the floor --');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
   t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
-  t('and so does the page description', /floor of ten cabinets/.test(html), true);
+  t('and so does the page description', /floor of eleven cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1435,7 +1436,7 @@ console.log('\n-- the floor --');
   const grid = html.slice(html.indexOf('<div id="cabgrid">'), html.indexOf('<div id="shopgrid">'));
   // The one word allowed is FREE, on the two cabinets that make money for nothing.
   t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free">FREE<\/span>/g, '')), false);
-  t('the board and the pusher lead, free ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 2).map(m => m[1]).join(), 'board,pusher/board,pusher');
+  t('the three free ones lead ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,pusher,solitaire/board,pusher,solitaire');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -1821,7 +1822,7 @@ console.log('\n-- whole lines, and the published return being true --');
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
   const cabs = (grid.match(/data-go=/g) || []).length;
-  t('cabinets on the floor           ', cabs, 10);
+  t('cabinets on the floor           ', cabs, 11);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);
@@ -1847,6 +1848,60 @@ console.log('\n-- whole lines, and the published return being true --');
   }
   t('no price is typed into the scratcher markup',
     /\$\d/.test(html.slice(html.indexOf('id="scScreen"'), html.indexOf('id="diceScreen"'))), false);
+}
+
+/* ---------- solitaire ---------- */
+{
+  let bad = 0, n = 0;
+  for (let i = 0; i < 40; i++) {
+    const s = G.klDeal(), line = G.klSolve(s, 60);
+    if (!G.solValid(s)) bad++;
+    if (!line) continue;                     // unlucky, not wrong: the deal was won to be dealt
+    n++;
+    for (const m of line) { if (!G.klLegal(s, m)) bad++; G.klApply(s, m); if (!G.solValid(s)) bad++; }
+    if (G.klUp(s) !== 52) bad++;
+  }
+  t('every winning line is legal, card by card', bad, 0);
+  t('and nearly every deal is won again', n >= 34, true);
+  // rules, on a table laid by hand: 0 1 red, 2 3 black
+  const C = (r, s) => r * 4 + s, T0 = () => ({ t: [[C(7,2)],[C(6,0)],[C(6,3)],[C(12,1)],[],[C(0,1)],[C(8,0),C(7,3)]], dn: [0,0,0,0,0,0,1], f: [0,0,0,0], st: [], wa: [C(6,1)] });
+  const L = (f, n, t) => G.klLegal(T0(), { f, n, t });
+  t('red seven goes on black eight', L(1,1,0), true);
+  t('black on black does not', L(2,1,0), false);
+  t('only a king fills a space', [L(3,1,4), L(1,1,4)].join(), 'true,false');
+  t('an ace goes up, a seven does not yet', [L(5,1,9), L(1,1,8)].join(), 'true,false');
+  t('a face-down card cannot be moved', L(6,2,4), false);
+
+  // money: once per count, never taken back
+  G.solNew(); G.BANK.wallet = 0;
+  const s = G.sol, clear = { t: [[C(12,0)],[],[],[],[],[],[]], dn: [0,0,0,0,0,0,0], f: [12,13,13,13], st: [], wa: [] };
+  clear.t[1] = [C(11,0)]; clear.f[0] = 11;
+  Object.assign(s, G.klCopy(clear), { best: 50, won: 2500, undo: [] });
+  G.solMove({ f: 1, n: 1, t: 8 });
+  t('a card up pays', G.BANK.wallet, G.CFG.SOL_CARD);
+  G.solUndo(); t('undo takes nothing back', G.BANK.wallet, G.CFG.SOL_CARD);
+  G.solMove({ f: 1, n: 1, t: 8 }); t('the same card does not pay twice', G.BANK.wallet, G.CFG.SOL_CARD);
+  G.sol = null; G.solLoad(); t('a reload keeps the count', G.sol.best + '/' + G.sol.undo.length, '51/1');
+  G.solMove({ f: 0, n: 1, t: 8 });
+  t('the last card pays the finish', G.BANK.wallet, G.CFG.SOL_CARD * 2 + G.CFG.SOL_WIN);
+  G.sol = null; G.solLoad(); G.solMove({ f: 0, n: 1, t: 8 });
+  t('...once', G.BANK.wallet, G.CFG.SOL_CARD * 2 + G.CFG.SOL_WIN);
+
+  // following the hint and nothing else always finishes
+  let lost = 0;
+  for (let k = 0; k < 10; k++) {
+    G.solNew();
+    for (let i = 0; i < 700 && G.klUp(G.sol) < 52; i++) {
+      G.solHint(); const m = G.solLine && G.solLine[G.klKey(G.sol)];
+      if (!m) continue;
+      G.solMove(m);
+    }
+    if (G.klUp(G.sol) !== 52) lost++;
+  }
+  t('following the hints wins every deal', lost, 0);
+  localStorage.setItem(G.SOL_KEY(), '{"t":[[1],[1]]}'); G.sol = null; G.solLoad();
+  t('junk in the save is ignored', G.sol, null);
+  localStorage.removeItem(G.SOL_KEY());
 }
 
 /* ---------- video poker ---------- */

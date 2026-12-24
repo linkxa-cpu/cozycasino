@@ -271,6 +271,11 @@ const CFG = {
 
   ROU_CHIPS: [10, 50, 250],
 
+  // ---- solitaire ---- free, and a finished deal is about a third of a good
+  // match run, the same measure the pusher was set by
+  SOL_CARD: 50,        // the first time each count of cards is up
+  SOL_WIN: 2000,       // and for all fifty-two
+
   // ---- video poker ---- by category, nothing up to a royal, stake included.
   // The classic full-pay table. RETURN is exact: every one of the 2,598,960
   // hands, every way of holding, every draw (tools/vpoker/rtp.c).

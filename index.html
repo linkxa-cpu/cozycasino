@@ -7,7 +7,7 @@
      is the one accessibility failure you cannot work around from the outside. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cozy Casino</title>
-<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of ten cabinets sharing one wallet, built as a gentle alternative to the social casino apps. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, scratch cards and pull tabs, a free daily lucky number, and a free coin pusher with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
+<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of eleven cabinets sharing one wallet, built as a gentle alternative to the social casino apps. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, scratch cards and pull tabs, a free daily lucky number, and a free coin pusher with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
 <style>
 /* THE PHONE NO LONGER DECIDES THIS. A global
    prefers-reduced-motion rule used to switch every animation in the game
@@ -109,7 +109,7 @@ button:active{transform:translateY(1px)}
    the cabinets themselves, where the return each one pays is published
    anyway, so the floor can be scanned in one look instead of read. */
 #floorScreen>#cabgrid{width:100%;max-width:460px;display:grid;grid-template-columns:1fr 1fr;gap:8px;
-  flex:1 0 auto;grid-auto-rows:minmax(80px,1fr);max-height:640px}
+  flex:1 0 auto;grid-auto-rows:minmax(66px,1fr);max-height:640px}
 /* two to a row; with an odd number the last one takes the row it is alone on */
 #cabgrid .cab:last-child:nth-child(odd){grid-column:1 / -1}
 /* Equal tiles, two to a row, the two free cabinets first. The match board used to span the row
@@ -145,7 +145,7 @@ button:active{transform:translateY(1px)}
   flex-wrap:wrap;line-height:1.15}
 /* Every tile stacks icon over name and centres both, so a long name like
    SLOT MACHINE wraps without shunting its icon out of line with the rest. */
-#cabgrid .cab{position:relative;min-height:80px;padding:8px 8px;align-items:center;justify-content:center;gap:4px;text-align:center}
+#cabgrid .cab{position:relative;min-height:66px;padding:4px 8px;align-items:center;justify-content:center;gap:4px;text-align:center}
 #cabgrid .cab b{flex-direction:column;justify-content:center;gap:5px}
 /* Flat monochrome marks in currentColor, so they take the palette with
    everything else and never need a second asset per theme. Each one is a
@@ -252,6 +252,32 @@ button:active{transform:translateY(1px)}
 #dicesheet tr.sub td{background:rgba(255,255,255,.04);font-size:18px}
 #dicesheet tr.tot td{font-size:21px;font-weight:700;border-bottom:none}
 #dicesheet tr.tot td.m b{color:var(--gold);font-size:25px}
+/* ---- solitaire ---- */
+#solScreen{justify-content:flex-start;gap:6px;overflow-y:auto}
+#solScreen>*{flex:0 0 auto}
+#solhead{width:100%;max-width:560px;height:48px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#solnet{font-size:19px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.25}
+#solsay{font-size:18px;color:var(--gold);line-height:1.25;height:23px;overflow:hidden;white-space:nowrap}
+/* all the room there is between the heading and the buttons */
+#soltable{position:relative;width:100%;max-width:560px;height:max(330px,calc(100vh - 212px));height:max(330px,calc(100dvh - 212px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px)))}
+.solc,.solslot{position:absolute;left:0;top:0;padding:0;margin:0;border-radius:6px}
+.solc{background:none;border:none;transition:transform .2s cubic-bezier(.25,.8,.35,1);touch-action:none;will-change:transform}
+.solc:active{transform:none}
+.solc.still{transition:none}
+.solc canvas,.solslot canvas{width:100%;height:100%;border-radius:6px;box-shadow:none;touch-action:none}
+.solslot{border:1.5px solid rgba(255,255,255,.2);background:rgba(0,0,0,.16);box-sizing:border-box}
+.solslot span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--gold)}
+.solslot[data-slot=draw]{cursor:pointer}
+.solc.mark canvas,.solslot.mark{box-shadow:0 0 0 3px var(--gold),0 0 14px 3px var(--gold)}
+#soldraw.lit{box-shadow:0 0 0 3px var(--gold),0 0 16px 2px var(--gold)}
+@keyframes solturn{0%{transform:scaleX(.05)}100%{transform:scaleX(1)}}
+.solc.turn canvas{animation:solturn .22s ease-out}
+@keyframes solno{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.solc.no canvas{animation:solno .11s linear 2}
+@keyframes solfly{0%{transform:none;opacity:1}30%{transform:translate(calc(var(--dx)*.35),-30px) rotate(calc(var(--dr)*.3))}
+  100%{transform:translate(var(--dx),110vh) rotate(var(--dr));opacity:1}}
+.solc.fly{pointer-events:none}
+.solc.fly canvas{animation:solfly 1.5s cubic-bezier(.4,.1,.8,.7) both}
 /* ---- video poker ---- */
 #vpScreen{justify-content:flex-start;gap:6px;overflow-y:auto}
 #vpScreen>*{flex:0 0 auto}
@@ -388,6 +414,7 @@ button:active{transform:translateY(1px)}
   <div id="cabgrid">
   <button class="cab" data-go="board"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="8.5" height="8.5" rx="2.2"/><rect x="13" y="13" width="8.5" height="8.5" rx="2.2"/><path d="M15.5 6.2h4.2M17.6 4.1l2.1 2.1-2.1 2.1"/><path d="M8.5 17.8H4.3M6.4 19.9l-2.1-2.1 2.1-2.1"/></svg>MATCH BOARD<span class="free">FREE</span></b></button>
   <button class="cab" data-go="pusher"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3" width="17" height="6" rx="1.6"/><path d="M3.5 14h17"/><circle class="f" cx="8" cy="17.4" r="2.2"/><circle class="f" cx="13.4" cy="19.2" r="2.2"/><circle class="f" cx="17.6" cy="16.4" r="2.2"/></svg>COIN PUSHER<span class="free">FREE</span></b></button>
+  <button class="cab" data-go="solitaire"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="8" height="11" rx="1.6"/><rect x="13.5" y="3" width="8" height="11" rx="1.6"/><path d="M13.5 17.6h8M13.5 21h8M2.5 17.6h8"/><circle class="f" cx="6.5" cy="8.5" r="1.7"/><circle class="f" cx="17.5" cy="8.5" r="1.7"/></svg>SOLITAIRE<span class="free">FREE</span></b></button>
   <button class="cab" data-go="slot"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="15" rx="2.4"/><path d="M7.2 9v6M12.8 9v6"/><path d="M17.5 8.5h1.9a1.6 1.6 0 0 1 1.6 1.6v3.4"/><circle class="f" cx="21" cy="15" r="2"/></svg>SLOT MACHINE</b></button>
   <button class="cab" data-go="rou"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.2v6.2M12 14.6v6.2M3.2 12h6.2M14.6 12h6.2"/><circle class="f" cx="17.4" cy="6.6" r="1.9"/></svg>ROULETTE</b></button>
   <button class="cab" data-go="dice"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="12.5" height="12.5" rx="2.6"/><rect x="11" y="2.5" width="11" height="11" rx="2.4"/><circle class="f" cx="6" cy="13" r="1.5"/><circle class="f" cx="10.5" cy="17.5" r="1.5"/><circle class="f" cx="16.5" cy="8" r="1.5"/></svg>FIVE DICE</b></button>
@@ -491,6 +518,18 @@ button:active{transform:translateY(1px)}
     <p class="more">One deck of 52, shuffled fresh for every hand. The four suits are the first four symbols of the set you are wearing. The cards that could replace yours are settled when you deal, so nothing you keep or swap changes what comes next.</p>
   </div>
   <div class="dock"><div class="row"><button id="vphint" class="side">Hint</button><button id="vpmain" class="main">DEAL</button></div></div>
+</div>
+
+<div id="solScreen" class="screen">
+  <div id="solhead"><div><div id="solnet"></div><div id="solsay" aria-live="polite"></div></div><button id="solnew" class="tbtn">New deal</button></div>
+  <div id="soltable"></div>
+  <div class="info">
+    <h3>HOW THIS WORKS</h3>
+    <p id="solpay"></p>
+    <p class="more">Build each symbol up from the ace at the top left. In the columns, go down one at a time, red on black or black on red. Only a king can start an empty column. Tap a card to send it to its best place, or drag it where you want it.</p>
+    <p class="more">Every deal can be won. The cards are shuffled fairly, then the deal is played through here first, and one that cannot be finished is thrown away before you see it. Hint plays on from where you are and shows the first step of a way to win.</p>
+  </div>
+  <div class="dock"><div class="row"><button id="solundo" class="side">Undo</button><button id="soldraw" class="main">DRAW</button><button id="solhint" class="side">Hint</button></div></div>
 </div>
 
 <div id="lkScreen" class="screen">
@@ -778,6 +817,8 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="blackjack.js"></script>
 <script src="poker.js"></script>
 <script src="vpoker.js"></script>
+<script src="klondike.js"></script>
+<script src="solitaire.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>

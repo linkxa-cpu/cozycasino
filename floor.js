@@ -337,7 +337,7 @@ function buildShop() {
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
-                  blackjack: 'bjScreen', vpoker: 'vpScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
+                  blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
@@ -355,6 +355,7 @@ function showScreen(n) {
   if (n === 'bingo'){ houseStake(CFG.BINGO_BUYIN); bingoBuildPaytable(); bingoBuildDraw(); bingoRender(); bingoSyncCtl(); }
   if (n === 'blackjack'){ bjBuild(); }
   if (n === 'vpoker') { houseStake(CFG.SLOT_STAKES[0]); vpBuild(); }
+  if (n === 'solitaire') solOpen(); else solStop();   // free, so no house stake
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
   // Free, so no house stake. Leaving freezes the deck and saves it.
   if (n === 'pusher') pcabOpen(); else pcabClose();
