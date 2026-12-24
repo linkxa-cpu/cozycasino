@@ -144,6 +144,14 @@ const PALETTES = {
   // clear the sixty symbols it was NOT designed for, not the six it was --
   // and the table is what a symbol sits on, so the table is what decides.
   soil:     { name: 'Veggie Garden',  felt: '#221808', felt2: '#110c04', table: '#1f3720', table2: '#122014', gold: '#f0c04a', ink: '#f4f1e2', dim: '#a8b79c' },
+  // A berry-red room round a spruce table, with silver for the trim. Red and
+  // green is the season, and splitting them between room and table is what
+  // keeps this off both Card Room (wine and wine) and Fruit Machine (green
+  // and green). Silver, because gold trim already belongs to five others.
+  spruce:   { name: 'Christmas',      felt: '#3a0d15', felt2: '#1d060a', table: '#12342b', table2: '#0a201a', gold: '#d9e4ec', ink: '#f8f3f2', dim: '#c4a3a4' },
+  // A walnut box lined with faded blue-green cotton, trimmed in rose ribbon.
+  // The only pink accent on the floor.
+  walnut:   { name: 'Sewing Box',     felt: '#2b1a10', felt2: '#150c07', table: '#214049', table2: '#13272d', gold: '#f2b3bd', ink: '#f8f1ea', dim: '#bba695' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -266,7 +274,15 @@ const SYMBOLSETS = {
   // running that nothing else here approaches.
   veg:     { name: 'Veggie Garden',  paint: {},
              dice: { mat: 'leaf', shape: 'pea', rx: 24, face: '#24582c', side: '#123518', pip: '#b9ea5c', edge: '#8fc46a', held: '#f4efdc', heldSide: '#c0b68e', heldPip: '#2f7d26' },
-             names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Potato', 'Mushroom'] }
+             names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Potato', 'Mushroom'] },
+  // On sale all year at the ordinary price. A look that is only there until a
+  // date is the pressure this game was made to leave out.
+  xmas:    { name: 'Christmas',      paint: {},
+             dice: { mat: 'icing', shape: 'round', rx: 22, face: '#a65a24', side: '#6b3410', pip: '#fffaf2', edge: '#f8e6cf', held: '#1c6b41', heldSide: '#0d3f24', heldPip: '#ffffff' },
+             names: ['Present', 'Holly', 'Candy cane', 'Snowman', 'Ornament', 'Gingerbread'] },
+  sewing:  { name: 'Sewing Box',     paint: {},
+             dice: { mat: 'stitch', shape: 'button', rx: 18, face: '#2c5a86', side: '#16344f', pip: '#fff1d6', edge: '#a9cbe6', held: '#f7c9d2', heldSide: '#c98695', heldPip: '#7a1f3d' },
+             names: ['Button', 'Thread', 'Scissors', 'Pincushion', 'Thimble', 'Tape measure'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1202,10 +1218,12 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 const THEME_PRICE = {
   palette: { classic: 0, midnight: CFG.LOOK_PRICE, sunset: CFG.LOOK_PRICE, cardroom: CFG.LOOK_PRICE,
              candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE,
-             lacquer: CFG.LOOK_PRICE, onyx: CFG.LOOK_PRICE, soil: CFG.LOOK_PRICE },
+             lacquer: CFG.LOOK_PRICE, onyx: CFG.LOOK_PRICE, soil: CFG.LOOK_PRICE,
+             spruce: CFG.LOOK_PRICE, walnut: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
-             hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE }
+             hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
+             xmas: CFG.SET_PRICE, sewing: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'full', unlockAll: false,
@@ -2925,6 +2943,194 @@ VP[5] = (g, u) => {                      // mushroom -- a white button
   g.restore();
 };
 
+/* ---------- Christmas and Sewing Box ----------
+   Painted in units of the cell, so a path reads the way it looks: 0,0 is the
+   middle and .5 is the edge. `d` is an SVG path. */
+// dx, dy put the INK in the middle, measured with tools/symbounds.py
+const inCell = (f, dx, dy) => (g, u) => { g.save(); g.scale(u, u); g.translate(dx || 0, dy || 0); f(g); g.restore(); };
+const cGrad = (g, x0, y0, x1, y1, ...c) => {
+  const f = g.createLinearGradient(x0, y0, x1, y1);
+  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
+};
+const cBall = (g, x, y, r, ...c) => {
+  const f = g.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r * 1.08);
+  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
+};
+function cPath(g, d, fill, line, w) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(p); }
+}
+function cDot(g, x, y, r, fill, line, w) {
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(); }
+}
+
+/* Christmas. No tree: with holly in the set it would be the second green
+   thing, so the gingerbread man took its place and brought a brown. Two reds
+   and whites are allowed because the shapes are nothing alike. */
+const XP = SYMBOLSETS.xmas.paint;
+XP[0] = inCell(g => {                    // present
+  const line = '#1f1c5c';
+  cPath(g, 'M-.34 -.08H.34V.42H-.34Z', cGrad(g, -.3, -.1, .3, .4, '#8f9bff', '#5a5fdd', '#383799'), line);
+  cPath(g, 'M-.40 -.23H.40V-.05H-.40Z', cGrad(g, 0, -.23, 0, -.05, '#a9b3ff', '#6a70ea'), line);
+  cPath(g, 'M-.075 -.23H.075V.42H-.075Z', cGrad(g, -.08, 0, .08, 0, '#ffe9a0', '#f3bd3a'), '#7a5206', .02);
+  for (const k of [-1, 1]) {
+    g.save(); g.scale(k, 1);
+    cPath(g, 'M0 -.23C.05 -.40 .20 -.52 .31 -.45C.42 -.37 .26 -.24 0 -.23Z', cGrad(g, 0, -.48, 0, -.2, '#ffe9a0', '#efb02c'), '#7a5206', .024);
+    cPath(g, 'M.07 -.27C.12 -.36 .20 -.40 .25 -.38C.28 -.33 .18 -.28 .07 -.27Z', '#a8720f');
+    g.restore();
+  }
+  cDot(g, 0, -.25, .062, '#ffdc7a', '#7a5206', .022);
+}, 0, 0.022);
+XP[1] = inCell(g => {                    // holly
+  const leaf = 'M0 .03Q.05 -.05 .155 -.05Q.105 -.13 .185 -.215Q.10 -.255 .145 -.37Q.055 -.37 0 -.49' +
+               'Q-.055 -.37 -.145 -.37Q-.10 -.255 -.185 -.215Q-.105 -.13 -.155 -.05Q-.05 -.05 0 .03Z';
+  for (const [a, k] of [[0, .92], [-1.2, 1], [1.2, 1]]) {
+    g.save(); g.translate(0, .10); g.rotate(a); g.scale(k, k);
+    cPath(g, leaf, cGrad(g, -.2, -.3, .2, -.1, '#8fe07a', '#3fae4e', '#1f7d3b'), '#0d3f1c', .026);
+    cPath(g, 'M0 -.05V-.38', null, 'rgba(224,255,205,.75)', .022);
+    g.restore();
+  }
+  for (const [x, y] of [[-.13, .16], [.13, .16], [0, .31]]) {
+    cDot(g, x, y, .135, cBall(g, x, y, .135, '#ff9a92', '#e62b34', '#9c0f1c'), '#5c0810', .024);
+    cDot(g, x - .045, y - .05, .028, 'rgba(255,255,255,.85)');
+  }
+}, 0, -0.052);
+XP[2] = inCell(g => {                    // candy cane
+  g.save(); g.rotate(.22); g.translate(-.02, .01);
+  const p = new Path2D('M-.17 .39V-.17A.185 .185 0 0 1 .20 -.17V-.09');
+  const run = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(p); };
+  g.lineCap = 'round'; run('#6d0d18', .225); run('#ffffff', .175);
+  g.lineCap = 'butt'; g.setLineDash([.085, .085]); g.lineDashOffset = -.03; run('#e0252f', .175); g.setLineDash([]);
+  g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .03;
+  g.stroke(new Path2D('M-.215 .34V-.17A.23 .23 0 0 1 -.09 -.36'));
+  for (const k of [-1, 1]) {             // a green bow, so it is not all hook
+    g.save(); g.translate(-.17, .10); g.scale(k, 1);
+    cPath(g, 'M0 0C.05 -.13 .22 -.17 .24 -.07C.25 .05 .10 .07 0 0Z', '#3fb457', '#0f4a22', .022);
+    cPath(g, 'M0 .01L.13 .20L.17 .10Z', '#2c9343', '#0f4a22', .02);
+    g.restore();
+  }
+  cDot(g, -.17, .10, .05, '#6bd57f', '#0f4a22', .02);
+  g.restore();
+}, 0.06, 0);
+XP[3] = inCell(g => {                    // snowman
+  g.strokeStyle = '#c08a52'; g.lineWidth = .034;
+  g.stroke(new Path2D('M-.20 .10L-.42 -.06M-.35 -.01L-.41 .07M.20 .10L.42 -.06M.35 -.01L.41 .07'));
+  const snow = ['#ffffff', '#eef5fb', '#a9bfd2'], line = '#4d6478';
+  cDot(g, 0, .205, .265, cBall(g, 0, .205, .265, ...snow), line);
+  cDot(g, 0, -.13, .19, cBall(g, 0, -.13, .19, ...snow), line);
+  cPath(g, 'M-.17 .00Q0 .09 .17 .00L.18 .075Q0 .165 -.18 .075Z', '#23b39c', '#0b4d43', .022);
+  cPath(g, 'M.06 .09L.18 .07L.19 .27L.09 .28Z', '#23b39c', '#0b4d43', .022);
+  cPath(g, 'M-.155 -.29L-.14 -.475H.14L.155 -.29Z', cGrad(g, -.15, 0, .15, 0, '#5d6785', '#333a55'), '#b6c2dc', .02);
+  cPath(g, 'M-.25 -.31H.25V-.255H-.25Z', '#4a5372', '#b6c2dc', .02);
+  g.fillStyle = '#e0353f'; g.fillRect(-.15, -.355, .30, .045);
+  cDot(g, -.07, -.165, .024, '#1c2430'); cDot(g, .07, -.165, .024, '#1c2430');
+  cPath(g, 'M-.01 -.135L.17 -.095L-.01 -.075Z', '#ff9433', '#8f4300', .014);
+  for (const y of [.20, .32]) cDot(g, -.02, y, .026, '#1c2430');
+});
+XP[4] = inCell(g => {                    // ornament
+  cDot(g, 0, -.41, .052, null, '#eef3f7', .032);
+  cPath(g, 'M-.10 -.34H.10L.12 -.20H-.12Z', cGrad(g, -.1, 0, .1, 0, '#ffffff', '#aeb9c4', '#76828f'), '#3e4853', .022);
+  cDot(g, 0, .115, .345, cBall(g, 0, .115, .345, '#fff3b8', '#f7c02f', '#b26f00'), '#5f3a00', .028);
+  g.save(); g.beginPath(); g.arc(0, .115, .33, 0, Math.PI * 2); g.clip();
+  cPath(g, 'M-.36 .02Q0 .11 .36 .02V.21Q0 .30 -.36 .21Z', '#c9252f', '#7a0d16', .02);
+  g.strokeStyle = '#fff6da'; g.lineWidth = .032;
+  g.stroke(new Path2D('M-.33 .15L-.24 .09L-.16 .19L-.08 .11L0 .20L.08 .11L.16 .19L.24 .09L.33 .15'));
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-.15, -.08, .075, .042, -.6, 0, 7); g.fill();
+});
+XP[5] = inCell(g => {                    // gingerbread man
+  const body = new Path2D('M-.30 -.015H.30M0 0V.10M-.02 .10L-.165 .345M.02 .10L.165 .345');
+  const pass = (c, w, r) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(body); cDot(g, 0, -.265, r, c); };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  pass('#4a2208', .265, .215); pass(cGrad(g, -.3, -.4, .3, .4, '#e29a54', '#c06f2b'), .21, .187);
+  g.restore();
+  g.strokeStyle = '#fffaf2'; g.lineWidth = .028; g.lineCap = 'round';
+  g.stroke(new Path2D('M-.305 -.095Q-.265 -.055 -.305 -.015T-.305 .065M.305 -.095Q.265 -.055 .305 -.015T.305 .065' +
+    'M-.225 .295Q-.175 .275 -.15 .315T-.075 .345M.225 .295Q.175 .275 .15 .315T.075 .345M-.085 -.225Q0 -.145 .085 -.225'));
+  cDot(g, -.07, -.31, .026, '#fffaf2'); cDot(g, .07, -.31, .026, '#fffaf2');
+  cDot(g, 0, -.03, .034, '#e8343f', '#fffaf2', .014); cDot(g, 0, .085, .034, '#46b95c', '#fffaf2', .014);
+});
+
+/* Sewing Box. A needle is the first thing anyone thinks of and is a hairline
+   at this size, so it is not here; its pins are, in the cushion. */
+const WP = SYMBOLSETS.sewing.paint;
+WP[0] = inCell(g => {                    // button
+  cDot(g, 0, 0, .425, cBall(g, 0, 0, .425, '#b8dcff', '#4a97ea', '#1d55a6'), '#0e2c5c', .03);
+  cDot(g, 0, 0, .295, cGrad(g, -.2, -.25, .2, .25, '#2f74c4', '#6db1f5'), '#1a4d94', .026);
+  for (const x of [-.095, .095]) for (const y of [-.095, .095]) cDot(g, x, y, .055, '#0c2348');
+  g.strokeStyle = '#fff3cf'; g.lineWidth = .042; g.lineCap = 'round';
+  g.stroke(new Path2D('M-.095 -.095L.095 .095M.095 -.095L-.095 .095'));
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .04;
+  g.beginPath(); g.arc(0, 0, .36, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
+});
+WP[1] = inCell(g => {                    // thread
+  g.save(); g.translate(-.03, 0);
+  g.strokeStyle = '#5c0b40'; g.lineWidth = .06; g.lineCap = 'round';
+  const tail = new Path2D('M.20 .20C.36 .22 .45 .12 .40 .00S.30 -.14 .42 -.20');
+  g.stroke(tail); g.strokeStyle = '#ff8fd0'; g.lineWidth = .032; g.stroke(tail);
+  const wood = cGrad(g, -.3, 0, .3, 0, '#f3d3a0', '#d9a25c', '#9a642a');
+  cPath(g, 'M-.235 -.29Q-.275 0 -.235 .29H.235Q.275 0 .235 -.29Z', cGrad(g, -.25, 0, .25, 0, '#ff9ad6', '#e83fa4', '#96165f'), '#5c0b40', .026);
+  g.strokeStyle = 'rgba(92,11,64,.55)'; g.lineWidth = .02;
+  for (let y = -.20; y < .28; y += .085) { g.beginPath(); g.moveTo(-.245, y - .02); g.lineTo(.245, y + .025); g.stroke(); }
+  cPath(g, 'M-.31 -.45H.31Q.33 -.35 .24 -.28H-.24Q-.33 -.35 -.31 -.45Z', wood, '#54310c', .026);
+  cPath(g, 'M-.31 .45H.31Q.33 .35 .24 .28H-.24Q-.33 .35 -.31 .45Z', wood, '#54310c', .026);
+  g.restore();
+}, -0.027, 0);
+WP[2] = inCell(g => {                    // scissors
+  for (const k of [-1, 1]) {
+    g.save(); g.scale(k, 1); g.rotate(.30);
+    cPath(g, 'M-.055 .10L-.05 -.22Q-.03 -.40 .035 -.50Q.075 -.30 .06 .10Z',
+      cGrad(g, -.06, 0, .07, 0, '#ffffff', '#cfd9e2', '#8595a5'), '#33404d', .024);
+    g.restore();
+    g.save(); g.scale(k, 1);
+    cPath(g, 'M-.045 .02L-.14 .17', null, '#6b2a04', .125); cPath(g, 'M-.045 .02L-.14 .17', null, '#ff9a3d', .08);
+    g.beginPath(); g.ellipse(-.20, .305, .115, .135, .35, 0, Math.PI * 2);
+    g.strokeStyle = '#6b2a04'; g.lineWidth = .125; g.stroke();
+    g.strokeStyle = '#ff9a3d'; g.lineWidth = .08; g.stroke();
+    g.strokeStyle = 'rgba(255,240,215,.7)'; g.lineWidth = .02;
+    g.beginPath(); g.ellipse(-.20, .305, .13, .15, .35, 2.9, 4.4); g.stroke();
+    g.restore();
+  }
+  cDot(g, 0, -.01, .045, '#f4d27a', '#4a3206', .02);
+});
+WP[3] = inCell(g => {                    // pincushion
+  for (const [x0, y0, x1, y1, c] of [[-.16, -.02, -.30, -.36, '#ffd94d'], [.04, -.05, .05, -.43, '#7cc8ff'], [.20, -.02, .35, -.30, '#ffffff']]) {
+    g.strokeStyle = '#2f3a45'; g.lineWidth = .045; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = '#dfe8ef'; g.lineWidth = .024; g.stroke();
+    cDot(g, x1, y1, .062, c, '#2f3a45', .02);
+  }
+  cPath(g, 'M0 -.10C.26 -.17 .44 -.02 .43 .16C.42 .36 .22 .44 0 .42C-.22 .44 -.42 .36 -.43 .16C-.44 -.02 -.26 -.17 0 -.10Z',
+    cBall(g, 0, .14, .44, '#ff9484', '#e23b35', '#8f1218'), '#560a0e', .028);
+  g.strokeStyle = 'rgba(86,10,14,.6)'; g.lineWidth = .022;
+  g.stroke(new Path2D('M0 -.08C-.16 .06 -.16 .28 -.06 .41M0 -.08C.16 .06 .16 .28 .06 .41M-.06 -.08C-.30 0 -.36 .18 -.29 .34M.06 -.08C.30 0 .36 .18 .29 .34'));
+  cPath(g, 'M0 -.18L.07 -.09L.22 -.10L.12 0L.14 .12L0 .05L-.14 .12L-.12 0L-.22 -.10L-.07 -.09Z', cGrad(g, 0, -.18, 0, .1, '#8ade6e', '#2f8f3a'), '#123f18', .022);
+}, 0, 0.036);
+WP[4] = inCell(g => {                    // thimble
+  const gold = ['#fff0b0', '#f2bb3c', '#a86a0c'], line = '#573404';
+  cPath(g, 'M-.285 .30L-.225 -.20Q-.20 -.44 0 -.44Q.20 -.44 .225 -.20L.285 .30Z', cGrad(g, -.26, 0, .28, 0, ...gold), line, .028);
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) {
+    const y = -.31 + r * .115, x = (i - 1.5) * (.092 + r * .012) + (r % 2 ? .022 : -.022);
+    if (r || (i > 0 && i < 3)) cDot(g, x, y, .026, 'rgba(110,64,4,.75)');
+  }
+  cPath(g, 'M-.275 .12Q0 .19 .275 .12L.28 .18Q0 .25 -.28 .18Z', '#fff3c4', line, .016);
+  cPath(g, 'M-.335 .30Q0 .39 .335 .30Q.38 .36 .335 .42Q0 .51 -.335 .42Q-.38 .36 -.335 .30Z', cGrad(g, -.33, 0, .33, 0, ...gold), line, .026);
+});
+WP[5] = inCell(g => {                    // tape measure
+  cPath(g, 'M-.06 .16H.42V.33H-.06Z', cGrad(g, 0, .16, 0, .33, '#fff3a6', '#ffd63d'), '#5f4400', .024);
+  g.strokeStyle = '#3a2a00'; g.lineWidth = .022;
+  for (const [x, h] of [[.27, .07], [.32, .10], [.37, .07]]) { g.beginPath(); g.moveTo(x, .17); g.lineTo(x, .17 + h); g.stroke(); }
+  cPath(g, 'M.405 .13H.465V.42H.405Z', '#e9f0f5', '#33404d', .02);
+  cPath(g, 'M-.45 .27V-.02A.335 .335 0 0 1 .22 -.02V.27Q.22 .35 .14 .35H-.37Q-.45 .35 -.45 .27Z',
+    cGrad(g, -.4, -.35, .2, .35, '#b2ffe6', '#43d3b0', '#138069'), '#06443a', .028);
+  cDot(g, -.115, 0, .19, cGrad(g, -.2, -.2, 0, .2, '#f5fffb', '#c3efe1'), '#06443a', .022);
+  cDot(g, -.115, 0, .07, '#1f9c82', '#06443a', .02);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .035; g.lineCap = 'round';
+  g.beginPath(); g.arc(-.115, -.02, .275, Math.PI * 1.1, Math.PI * 1.42); g.stroke();
+}, 0, -0.027);
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -3218,7 +3424,19 @@ const SPECIALMAT = {
              plate: '#20301c', plateRim: 'rgba(240,192,74,.7)',
              stripe: '#f6f2de', stripeInk: '#22311c',
              disc: ['#fff6cf', '#e0a420'], discRim: 'rgba(255,250,220,.7)', numeral: '#c8321f',
-             bomb: ['#5f6356', '#2a2d24', '#101209'], collar: '#3c4034', fuse: '#c8a24a' }
+             bomb: ['#5f6356', '#2a2d24', '#101209'], collar: '#3c4034', fuse: '#c8a24a' },
+  // painted tin and snow, with a ribbon-red numeral
+  xmas:    { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#15301f', plateRim: 'rgba(217,228,236,.7)',
+             stripe: '#fbfaf6', stripeInk: '#16321f',
+             disc: ['#ffffff', '#b7c6d2'], discRim: 'rgba(255,255,255,.8)', numeral: '#c01f2e',
+             bomb: ['#5d6660', '#252c28', '#0d110f'], collar: '#38413c', fuse: '#d9e4ec' },
+  // walnut and linen, embroidered in rose
+  sewing:  { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#2a1a11', plateRim: 'rgba(242,179,189,.65)',
+             stripe: '#f7eee0', stripeInk: '#3a2417',
+             disc: ['#fff7ea', '#d8b48a'], discRim: 'rgba(255,246,232,.75)', numeral: '#a82750',
+             bomb: ['#665a54', '#2d2521', '#120e0c'], collar: '#40352f', fuse: '#f2b3bd' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 

@@ -118,6 +118,10 @@ const DMAT = {
   // a cut stone: four flat sides round a table
   facet:   () => '<path d="M7 6L21 20H79L93 6Z" fill="#fff" opacity=".2"/><path d="M7 6L21 20V74L7 90Z" fill="#fff" opacity=".1"/>' +
              '<path d="M7 90L21 74H79L93 90Z" fill="#000" opacity=".24"/>',
+  // piped round the edge, outside the pips: white icing would join up with them
+  icing:   s => '<rect x="10.5" y="9.5" width="79" height="75" rx="15" fill="none" stroke="' + s + '" stroke-width="2.4" stroke-dasharray="1 5.4" stroke-linecap="round" opacity=".85"/>',
+  // running stitch, just inside the edge
+  stitch:  s => '<rect x="10.5" y="9.5" width="79" height="75" rx="13" fill="none" stroke="' + s + '" stroke-width="2.2" stroke-dasharray="6 4.6" stroke-linecap="round"/>',
   leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
 };
 const DPIP = (() => {
@@ -140,6 +144,8 @@ const DPIP = (() => {
     spark: shape(poly(4, 1.36, .58, -Math.PI / 2)),
     gem:   shape(poly(2, 1.28, 1.0, -Math.PI / 2)),
     pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
+    button: (x, y, r, c, face) => dot(x, y, r * 1.14, c) +
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => dot(x + q[0] * r * .34, y + q[1] * r * .34, r * .19, face)).join(''),
     plum:  (x, y, r, c, face) => {
       let s = '';
       for (let i = 0; i < 5; i++) {

@@ -227,6 +227,42 @@ function pJar(g, r, tier) {
   g.fillStyle = ['#aeb9c2', '#5fae4a', '#ffd23f'][tier]; g.strokeStyle = '#26303a'; g.lineWidth = r * .08; g.beginPath(); g.rect(-.62 * r, -.94 * r, 1.24 * r, .36 * r); g.fill(); g.stroke();
 }
 
+/* ---------- Christmas: a fairy light, clear, red, and switched on ---------- */
+function pBulb(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,214,90', .12);
+  const bulb = () => { g.beginPath(); g.moveTo(-.34 * r, -.46 * r);
+    g.bezierCurveTo(-.98 * r, -.1 * r, -.72 * r, .62 * r, 0, 1.02 * r); g.bezierCurveTo(.72 * r, .62 * r, .98 * r, -.1 * r, .34 * r, -.46 * r); g.closePath(); };
+  bulb(); g.fillStyle = [PGLASS, pFill(g, r, '#ff7a72', '#b30f1e'), pFill(g, r, '#fffbe0', '#ffc21f')][tier]; g.fill();
+  pEdge(g, r, [PEDGE, '#ffd2cc', '#fffbe6'][tier], .1);
+  if (tier === 0) {                          // the filament, cold
+    g.strokeStyle = '#c3d2dc'; g.lineWidth = r * .08;
+    g.beginPath(); g.moveTo(-.16 * r, -.4 * r); g.lineTo(-.2 * r, .1 * r); g.lineTo(0, -.08 * r); g.lineTo(.2 * r, .1 * r); g.lineTo(.16 * r, -.4 * r); g.stroke();
+  } else if (tier === 1) pDot(g, r, -.3, -.02, .13, 'rgba(255,255,255,.75)');
+  g.fillStyle = tier === 2 ? '#e0a83a' : '#4f9a63'; g.strokeStyle = '#15301f'; g.lineWidth = r * .08;
+  g.beginPath(); g.rect(-.38 * r, -.98 * r, .76 * r, .5 * r); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(-.38 * r, -.73 * r); g.lineTo(.38 * r, -.73 * r); g.stroke();
+}
+
+/* ---------- Sewing Box: a bobbin, empty, wound, wound in gold ---------- */
+function pBobbin(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,200,70');
+  if (tier) {
+    g.beginPath(); g.moveTo(-.68 * r, -.6 * r); g.quadraticCurveTo(-.86 * r, 0, -.68 * r, .6 * r);
+    g.lineTo(.68 * r, .6 * r); g.quadraticCurveTo(.86 * r, 0, .68 * r, -.6 * r); g.closePath();
+    g.fillStyle = tier === 1 ? pFill(g, r, '#ff9ad6', '#b01f77') : pFill(g, r, '#fff6b8', '#f0a400'); g.fill();
+    pEdge(g, r, tier === 1 ? '#ffd3ec' : '#fff8d2', .08);
+    g.strokeStyle = tier === 1 ? 'rgba(92,11,64,.6)' : 'rgba(140,84,0,.6)'; g.lineWidth = r * .09;
+    for (const y of [-.3, 0, .3]) { g.beginPath(); g.moveTo(-.66 * r, (y - .06) * r); g.lineTo(.66 * r, (y + .06) * r); g.stroke(); }
+  } else {
+    g.fillStyle = PGLASS; g.fillRect(-.66 * r, -.6 * r, 1.32 * r, 1.2 * r);
+    g.beginPath(); g.rect(-.2 * r, -.6 * r, .4 * r, 1.2 * r); g.fillStyle = '#5d6c78'; g.fill(); pEdge(g, r, PEDGE, .08);
+  }
+  for (const s of [-1, 1]) {
+    g.beginPath(); g.rect(-.9 * r, (s < 0 ? -.94 : .6) * r, 1.8 * r, .34 * r);
+    g.fillStyle = tier === 2 ? '#ffe28a' : '#b9c7d2'; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : '#ffffff', .07);
+  }
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -239,7 +275,9 @@ const PCOINS = {
   german:   { n: ['empty mug', 'full mug', 'golden mug'],            paint: pThree(pMug) },
   hanafuda: { n: ['iron mon', 'silver mon', 'gold koban'],           paint: pThree(pMon) },
   goth:     { n: ['empty potion', 'purple potion', 'glowing potion'], paint: pThree(pPotion) },
-  veg:      { n: ['empty jar', 'tomato jar', 'honey jar'],           paint: pThree(pJar) }
+  veg:      { n: ['empty jar', 'tomato jar', 'honey jar'],           paint: pThree(pJar) },
+  xmas:     { n: ['clear bulb', 'red bulb', 'glowing bulb'],         paint: pThree(pBulb) },
+  sewing:   { n: ['empty bobbin', 'threaded bobbin', 'golden bobbin'], paint: pThree(pBobbin) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {

@@ -64,7 +64,7 @@ with sync_playwright() as p:
 # How far the table sits from the felt.
 #
 # Two home-made scores were tried and both disagreed with looking at the
-# eleven palettes rendered as a room with a table in it. A luminance ratio
+# every palette rendered as a room with a table in it. A luminance ratio
 # alone called Dreamy Nights the worst, and it reads clearly -- its table
 # shifts hue and saturation too. Adding hue and saturation with weights I
 # picked still called Dreamy Nights the worst, because I was fitting a
