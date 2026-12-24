@@ -11,7 +11,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 - **Nothing costs real money.** There is no shop that takes a card, no coins to buy, no ads.
 - **Nothing runs on a timer.** You are never waiting, and nothing is sold to skip a wait.
 - **Every cabinet publishes the return it actually pays** — measured, not estimated. The numbers below are computed from the shipped code by the scripts in `test/`, and the test suite fails if the code and the published figure drift apart.
-- **No losses disguised as wins.** A spin that pays back less than it took does not flash green, play a win sound, or light up its paylines. The slot panel states plainly that at five lines something lands on 52% of spins while only 15% actually come out ahead.
+- **No losses disguised as wins.** A spin that pays back less than it took does not flash green, play a win sound, or light up its paylines. On the slot nothing pays less than the bet at all, and its panel states that 27% of spins pay something and 20% come out ahead.
 - **Stopping is always one tap away**, and the bank is never put at risk by a bad run.
 - **No accounts, no tracking, no data leaves your device.** Progress is kept in your browser's local storage.
 
@@ -21,7 +21,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
 | Solitaire | free to play, $2,600 for a finished deal | every deal is won once by the game before it is dealt |
-| Three-reel slot | 93.34% | every one of the 1,728 reel combinations |
+| Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
 | Roulette | 97.297% | all 154 bets, single zero |
 | The races | 96% on every runner | exactly, from the six prices |
 | Plinko | 97.21% | exactly, all 1,024 paths |

@@ -20,13 +20,12 @@ BJ = [("Blackjack pays 3 to 2.", "Dealer stands on soft 17. No insurance."),
       ("\u2212$10,000", " \u00b7 ".join(["dealer blackjack"] * 2)),
       ("+$5,000", " \u00b7 ".join(["dealer bust"] * 2)),
       ("\u2212$2,500", "21 beats 20 \u00b7 push on 18")]
-SLOT = [("Place a stake.", "Stake is per spin. The lines you light split it between them."),
-        ("Stake too large.", "$5,000 is more than the wallet holds. The board is always free."),
-        ("Machine rebuilt.", "It returns 93.34% and pays on 31.2% of spins."),
-        ("Standard strip.", "Returns 93.34% as it shipped."),
-        ("\u2212$5,000", "Staked $5,000 across 5 lines \u2014 $1,000 a line."),
-        ("+$250,000", "777 on a lit line \u2014 the jackpot, paid at 500 times the line stake."),
-        ("\u2212$4,100", "Returned $900 of a $5,000 stake \u2014 that is a loss, not a win.")]
+SLOT = [("Pick a bet.", "Match a symbol on three or more reels in a row, from the left."),
+        ("Bet too large.", "$500 is more than the wallet holds. The board is always free."),
+        ("10 free spins", "They start at \u00d73, and it never drops back."),
+        ("+$250,000", "$250,500 back on $500 \u00b7 501\u00d7. Free spins, made up to 10 bets"),
+        ("$12,500", "Checkered flag on 5, Steering wheel on 5, Helmet on 4 \u00b7 $3,750 \u00d7 12"),
+        ("While you were away", "The spin you left came to $12,500, paid in.")]
 
 async def check(pg, screen, box, net, det, msgs):
     await pg.evaluate("s=>document.getElementById(s).classList.add('on')", screen)

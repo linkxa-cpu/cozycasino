@@ -107,27 +107,21 @@ const CFG = {
   // good run is meant to buy. At $5,000 it funds 37, and the top stake is a
   // real decision again rather than small change.
   SLOT_STAKES: [10, 50, 250, 500],
-  // the five paylines, lit in this order: middle, top, bottom, then the diagonals
-  SLOT_LINES: [[1, 1, 1], [0, 0, 0], [2, 2, 2], [0, 1, 2], [2, 1, 0]],
-  // One 12-stop strip, read by all three reels: cherry 3, lemon 2, clover 2,
-  // grapes 1, horseshoe 1, diamond 1, BAR 1, seven 1. The eight reel symbols are
-  // the six board symbols plus BAR and 7, so a symbol set reskins the reels
-  // completely -- the old strip had an orange and a bell the board no longer has.
-  // Five symbols share the same 1-in-1,728 odds and pay very differently; that
-  // is deliberate, and the paytable shows it plainly.
-  SLOT_STRIP: ['cherry', 'lemon', 'clover', 'cherry', 'horseshoe', 'seven',
-               'cherry', 'clover', 'diamond', 'lemon', 'grapes', 'bar'],
-  SLOT_PAYS: { seven: 350, bar: 150, diamond: 95, horseshoe: 70, grapes: 60, clover: 15, lemon: 15, cherry: 6 },
-  SLOT_TWO_CHERRY: 2,         // exactly two cherries on a line
-  // Enumerated over all 1,728 combinations, not estimated. Not rounded to a
-  // nicer number either: 93.34 is what the strip above actually returns.
-  SLOT_RTP: 93.34,
-  SLOT_REEL_SPEED: 18,        // stops a second
-  SLOT_REEL_STOPS: [2500, 3100, 3700],   // no spin is ever shorter than 2.5s
-  SLOT_SNAP_MS: 620,
-  SLOT_ANTIC_MS: 1500,
+  // One bag for every square on every reel: the six board symbols, BAR, 7, bomb.
+  SLOT_BAG: [26, 26, 26, 26, 26, 26, 20, 14, 5],
+  // in bets, for three, four and five reels in a row from the left. Never under
+  // 1, so no win is ever a loss, and all in halves, so a $10 bet pays whole dollars
+  SLOT_PAYS: [[1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1.5, 2, 3], [1.5, 2, 3], [1.5, 3, 8], [2, 8, 50]],
+  SLOT_LADDER: 3,             // the top step on a paid spin: x1, x2, x3
+  SLOT_FREE: 10, SLOT_FREE_MORE: 5, SLOT_FREE_FROM: 3,
+  SLOT_FREE_MIN: 10,          // a round of free spins is made up to this many bets
+  // Measured, not enumerated: tools/slot5.c, 600 million spins. The last digit is good.
+  SLOT_RTP: 97.2, SLOT_ANY: 27, SLOT_AHEAD: 20, SLOT_FREE_IN: 129,
+  SLOT_REEL_SPEED: 15,        // squares a second
+  SLOT_REEL_STOPS: [1300, 1650, 2000, 2350, 2700], SLOT_FREE_STOPS: [700, 860, 1020, 1180, 1340],
+  SLOT_ANTIC_MS: 700,         // more for each reel still to stop once two bombs are down
+  SLOT_WIN_MS: 1150, SLOT_WIN_FREE_MS: 900, SLOT_FALL_MS: 430, SLOT_BOMB_MS: 1900, SLOT_REST_MS: 350,
   SLOT_FLASH_MS: 950,         // how long the result flash holds before the headline settles
-  SLOT_LINE_PULSE_MS: 1200,   // a paid line keeps pulsing at this period until the next spin
 
   /* --- Five Dice: the 13-round dice card --- */
   DICE_BUYIN: 250,
@@ -391,15 +385,6 @@ const UPGRADES = [
   // want it. It does not add power; it adds the thing the player could not do.
   { id: 'pocket',    name: 'Pocket',       cost: 12500, ability: true,
     blurb: 'Once a level, lift any special off the board and keep it. Put it back on an empty tile whenever you like, even levels later \u2014 which is the only way to bring two specials together on purpose.' },
-  // A slot unlock, not a board one: it is a permanent capability rather than
-  // something carried into a run, so it never takes a loadout slot.
-  { id: 'builder',   name: 'Build your own strip', cost: 15000, scope: 'slot',
-    // "The return stays the same" was not true: enumerated over all 26,530
-    // layouts the builder accepts, 43% land more than 0.2 points from 93.34%
-    // and the full range is 89.06% to 95.95%. None reaches 100%, which is the
-    // guarantee that actually matters, and the panel reads the live figure off
-    // the strip you built rather than the one that shipped.
-    blurb: 'Choose how the twelve stops are shared out on the slot machine. Mostly this changes whether the money arrives often and small or rarely and large — but it moves the return a little too, anywhere from 89.1% to 96.0%. The panel always shows what the strip you built actually pays.' },
   { id: 'draw',      name: 'Set the bingo draw',   cost: 12500, scope: 'bingo',
     blurb: 'Choose a 30, 40 or 50 ball draw. A short draw pays rarely and hugely, a long one often and modestly, and all three return the same.' },
   { id: 'fourth',    name: 'A fourth roll',        cost: 12500, scope: 'dice',

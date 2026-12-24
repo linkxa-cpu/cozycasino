@@ -68,26 +68,6 @@ with sync_playwright() as p:
     }""")
     print('  ', r)
 
-    print('8. a break-even spin does not flash as a win')
-    r = pg.evaluate("""() => {
-      showScreen('slot'); const out = [];
-      for (const [win, stake] of [[500,500],[400,500],[900,500]]) {
-        slot = { stake: stake, lines: 5, stops:[0,0,0], res:{ win: win, hits: [] } };
-        slotSettle();
-        out.push({ win: win, stake: stake, flashedAsWin: slotNetUp });
-      }
-      return out;
-    }""")
-    for x in r: print('   ', x)
-
-    print('9. a spin interrupted by a reload still pays')
-    r = pg.evaluate("""() => {
-      BANK.wallet = 100000; BANK.lines = 5; BANK.stake = 100; syncBar();
-      slotSpinStart();
-      const saved = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.endsWith('.cab'))) || 'null');
-      return { savedSpin: !!(saved && saved.slot), stops: saved && saved.slot && saved.slot.stops };
-    }""")
-    print('  ', r)
     pg.wait_for_timeout(400)
     b.close()
 print('\nERRORS:', errs or 'none')

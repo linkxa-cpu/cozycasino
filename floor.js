@@ -92,8 +92,7 @@ const BANK = {
   earned: 0,          // never decreases: every dollar any cabinet has ever paid out
   wallet: 0,          // earned minus spent
   sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
-  stake: 50, lines: 5, rchip: 50, vstake: 50, plbet: 50, rcbet: 50,   // the middle of each ladder, at the tenth scale
-  dens: null,         // a player-built slot strip, or null for the shipped one
+  stake: 50, rchip: 50, vstake: 50, plbet: 50, rcbet: 50,   // the middle of each ladder, at the tenth scale
   balls: 40,          // bingo draw length, once that unlock is bought
   bcards: 1,          // bingo cards per buy-in
   rolls: 3,           // dice rolls a round, once that unlock is bought
@@ -101,6 +100,7 @@ const BANK = {
   loadout: []         // the ones carried into the next run, up to LOADOUT_MAX
 };
 
+let stripRefund = 0;
 /* localStorage throws in some embeddings and comes back empty in others, so every
    read and write is wrapped and every value is re-validated on the way in. */
 function bankLoad() {
@@ -121,12 +121,10 @@ function bankLoad() {
     BANK.mus    = Math.min(100, num(o.mus, 35));
     BANK.muted  = !!o.muted;
     BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 50);
-    BANK.lines  = (o.lines >= 1 && o.lines <= CFG.SLOT_LINES.length) ? (o.lines | 0) : 5;
     BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 50);
     BANK.vstake = pick(o.vstake, CFG.SLOT_STAKES, 50);
     BANK.rcbet  = pick(o.rcbet, CFG.SLOT_STAKES, 50);
     BANK.plbet  = pick(o.plbet, CFG.PLINKO_BETS, 50);
-    BANK.dens   = (o.dens && typeof o.dens === 'object') ? o.dens : null;
     BANK.bcards = Math.min(CFG.BINGO_CARDS_MAX, Math.max(1, o.bcards | 0 || 1));
     BANK.balls  = pick(o.balls, CFG.BINGO_BALL_CHOICES, 40);
     BANK.rolls  = pick(o.rolls, CFG.DICE_ROLL_CHOICES, 3);
@@ -134,6 +132,9 @@ function bankLoad() {
     BANK.owned   = Array.isArray(o.owned) ? o.owned.filter(x => ids.indexOf(x) >= 0) : [];
     BANK.loadout = Array.isArray(o.loadout)
       ? o.loadout.filter(x => BANK.owned.indexOf(x) >= 0).slice(0, CFG.LOADOUT_MAX) : [];
+    // Build your own strip went with the three-reel machine. It is no longer in
+    // the list, so it has just been dropped from what is owned: pay it back, once.
+    if (Array.isArray(o.owned) && o.owned.indexOf('builder') >= 0) { stripRefund = 15000; BANK.wallet += stripRefund; bankSave(); }
   } catch (e) { /* no storage, or junk in it: start fresh */ }
 }
 function bankSave() {
@@ -244,14 +245,6 @@ function syncBar() {
   walletShow(BANK.wallet);
   const fn = document.getElementById('floorNote');
   if (fn) fn.textContent = 'Earned across every session: $' + Math.round(BANK.earned).toLocaleString() + '.';
-  // the floor quotes the machine as it stands, not as it shipped: a built
-  // strip changes the number and the card must not go on claiming the old one
-  const sc2 = document.getElementById('slotCab');
-  if (sc2 && typeof CFG.SLOT_RTP_NOW === 'number') {
-    sc2.textContent = 'Three reels, $' + CFG.SLOT_STAKES[0].toLocaleString() + ' to $' +
-      CFG.SLOT_STAKES[CFG.SLOT_STAKES.length - 1].toLocaleString() + ' a spin. Returns ' +
-      CFG.SLOT_RTP_NOW.toFixed(2) + '% over time' + (BANK.dens ? ', on the strip you built.' : '.');
-  }
   // Thirty-eight look cards and the whole upgrade list used to be rebuilt here
   // on every change of the wallet, from every cabinet: a tenth of a second for
   // each card up in solitaire. A shop nobody can see is built when it is opened.
@@ -277,7 +270,6 @@ function buildShop() {
   // "A fourth roll" without knowing it had nothing to do with the board.
   const GROUPS = [
     ['board', 'THE MATCH BOARD'],
-    ['slot',  'THE SLOT MACHINE'],
     ['dice',  'FIVE DICE'],
     ['bingo', 'BINGO']
   ];
@@ -317,7 +309,6 @@ function buildShop() {
         BANK.owned.push(u.id);
         if (isLoadoutUp(u) && BANK.loadout.length < CFG.LOADOUT_MAX) BANK.loadout.push(u.id);
         SFX.coins(2); bankSave(); syncBar();
-        if (typeof slotBuildStrip === 'function') slotBuildStrip();
         if (typeof bingoBuildDraw === 'function') bingoBuildDraw();
         if (typeof diceBuildRolls === 'function') diceBuildRolls();
       });
@@ -358,7 +349,7 @@ function showScreen(n) {
   document.getElementById(SCREENS[n]).scrollTop = 0;
   document.getElementById('toFloor').style.visibility = (n === 'floor') ? 'hidden' : 'visible';
   if (n === 'board') { layout(); bgCache = null; }
-  if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl(); slotBuildStrip();
+  if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl();
                      // painted now, or the first spin waits for it
                      setTimeout(() => { if (screenNow === 'slot') slotStripArt(); }, 80); }
   if (n === 'rou')  { rouLayout();  houseStake(CFG.ROU_CHIPS[0]);   rouSyncCtl(); }

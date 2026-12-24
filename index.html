@@ -160,6 +160,11 @@ button:active{transform:translateY(1px)}
 #slotScreen{justify-content:flex-start;gap:8px;overflow-y:auto}
 #slotScreen>*,#rouScreen>*,#diceScreen>*,#bingoScreen>*,#bjScreen>*,#scScreen>*{flex:0 0 auto}
 #diceScreen,#bingoScreen,#pusherScreen{justify-content:flex-start;overflow-y:auto}
+#slotcv.free{box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 0 3px var(--gold),0 0 22px rgba(255,214,110,.45)}
+#slotladder{width:100%;max-width:620px;min-height:36px;display:flex;align-items:center;gap:7px;font-size:18px}
+#slotladder span{flex:1;color:var(--dim)}
+#slotladder b{min-width:50px;padding:4px 8px;border-radius:9px;text-align:center;font-size:19px;background:rgba(0,0,0,.36);color:var(--dim);font-variant-numeric:tabular-nums}
+#slotladder b.on{background:var(--gold);color:#17100a}
 #slotcv{display:block;border-radius:12px;background:#0a1f16;
   box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
 /* Fixed, for the same reason as #bjres: a box that grows with its copy
@@ -395,19 +400,6 @@ button:active{transform:translateY(1px)}
 #betpanel h3{margin:0 0 6px;font-size:19px;color:var(--gold)}
 #betpanel button{display:block;width:100%;text-align:left;min-height:50px;margin:5px 0;font-size:18px;line-height:1.3}
 #betpanel .odds{color:var(--dim);font-size:18px}
-/* ---- build your own strip ---- */
-#striplist{display:flex;flex-direction:column;gap:5px;margin-top:5px}
-.sr{display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:8px;
-  background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.09)}
-.sr.off{opacity:.45}
-.sr canvas{width:34px;height:34px;flex:none}
-.sr .sn{flex:1;min-width:0;font-size:18px;font-weight:700}
-.sr .sp{font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
-.sr .sd{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;min-width:26px;text-align:center}
-.sr button{min-height:44px;min-width:44px;font-size:22px;font-weight:700;padding:0}
-#stripsum{margin-top:8px;font-size:18px;line-height:1.5;color:var(--dim)}
-#stripsum b{color:var(--ink)}
-#stripsum .bad{color:#e8d7a8}
 /* ---- the shop ---- */
 #shoplist{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 #shoplist .up{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:9px;
@@ -478,28 +470,19 @@ button:active{transform:translateY(1px)}
 </div>
 
 <div id="slotScreen" class="screen">
-  <canvas id="slotcv"></canvas>
-  <div id="slotres"><div id="slotnet">Place a stake.</div><div id="slotdet">Stake is per spin. The lines you light split it between them.</div></div>
+  <div id="slotladder"></div>
+  <canvas id="slotcv" role="img" aria-label="Five reels of three"></canvas>
+  <div id="slotres"><div id="slotnet">Pick a bet.</div><div id="slotdet">Match a symbol on three or more reels in a row, from the left.</div></div>
   <div class="ctl betrow" id="slotstakes">
     </div>
-  <div class="ctl" id="slotlines"><span class="lab">LINES</span>
-    <button data-lines="1">1</button><button data-lines="2">2</button><button data-lines="3">3</button><button data-lines="4">4</button><button data-lines="5">5</button></div>
-  <div class="info" id="stripbox" style="display:none">
-    <h3>BUILD YOUR OWN STRIP</h3>
-    <p id="stripnote"></p>
-    <div id="striplist"></div>
-    <div id="stripsum"></div>
-    <div class="ctl" style="margin-top:8px">
-      <button class="tbtn" id="stripapply">Put it on the machine</button>
-      <button class="tbtn" id="stripreset">Back to the standard strip</button>
-    </div>
-  </div>
   <div class="info">
     <h3>WHAT THIS MACHINE PAYS</h3>
     <table id="paytable"></table>
     <p id="slotrtp"></p>
-    <p class="more">Your stake is per spin, not per line. The lines you light divide that one stake between them, so one line is swingy and five is smoother &mdash; they cost the same and return the same over time.</p>
-    <p class="more" id="stripdesc"></p>
+    <p class="more">Start on the left reel. A symbol on three, four or five reels in a row pays, wherever it stands on each. It pays once, however many of it show.</p>
+    <p class="more">Whatever paid drops out and new symbols fall in. A second win on the same spin pays double, a third and any after it triple.</p>
+    <p class="more" id="slotfree"></p>
+    <p class="more" id="slotbag"></p>
   </div>
   <div class="dock"><button id="spinbtn" class="main">SPIN</button></div>
 </div>
@@ -792,9 +775,6 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 /* Hint sits at the end of the actions but set apart from them: it is an aid,
    not a move. */
 #bjhint{margin-left:8px;opacity:.92}
-#slotlines{flex-wrap:nowrap}
-#slotlines .lab{min-width:0;flex:none}
-#slotlines button{flex:1 1 0;min-width:44px;padding:8px 4px}
 .betrow button{min-height:62px;min-width:44px;flex:1 1 0;font-size:18px;font-weight:600;
   letter-spacing:.05em;line-height:1.2;padding:6px 4px;color:var(--dim);
   border-color:#3f9e63;background:rgba(63,158,99,.16)}

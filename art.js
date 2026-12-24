@@ -1694,34 +1694,9 @@ function buildThemePickerRefresh() {
   buildThemePicker();
 }
 
-// The reels draw through their own function keyed by symbol name, so without
-// this a theme reskinned the board and left the slot machine as fruit. Every one
-// of the six board symbols is now on the strip, so a set reskins the machine
-// completely; BAR and 7 are never reskinned, being the specials ladder.
-const THEME_REEL_IX = { cherry: 0, lemon: 1, clover: 2, grapes: 3, horseshoe: 4, diamond: 5 };
-function themeTheReels() {
-  if (typeof drawSlotSym !== 'function' || drawSlotSym.__themed) return;
-  const base = drawSlotSym;
-  const wrapped = function (g, name, cx, cy, u) {
-    const set = SYMBOLSETS[theme.symbols];
-    const ix = THEME_REEL_IX[name];
-    const paint = set && set.paint && ix !== undefined && set.paint[ix];
-    if (!paint) return base(g, name, cx, cy, u);
-    g.save(); g.translate(cx, cy);
-    g.lineJoin = 'round'; g.lineCap = 'round';
-    g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = u * .05;
-    paint(g, u);
-    g.shadowColor = 'transparent'; g.shadowBlur = 0;
-    paint(g, u);
-    g.restore();
-  };
-  wrapped.__themed = true;
-  drawSlotSym = wrapped;
-}
-
 loadTheme();
 applyPalette();
-// The picker and the reel wrapper are built from boot.js, not from a timer
+// The picker is built from boot.js, not from a timer
 // here. A setTimeout(0) in this file can fire in the gap between one script
 // tag and the next, before floor.js has defined BANK -- which made the picker
 // appear or not appear at random. Boot runs last, so it is deterministic.

@@ -45,11 +45,10 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
-  rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
-  PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
-  symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
+  rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
+  symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
   pcabLoad, pcabDeal, pcabSave, pcabFire, pcabStepTime, pcabCollect, pcabWorth, pcabTier, pcabOpen, pcabClose,
   pusherMake, pusherPack, pusherUnpack, pusherDrop, pusherRun, pusherTopUp, pusherLay, PUSHERCFG, PCOINS, PCAB_KEY, BANK,
   get pcab(){return pcab}, set pcab(v){pcab=v}, get pcabHand(){return pcabHand}, set pcabHand(v){pcabHand=v},
@@ -85,15 +84,12 @@ eval(src + `
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
   get phase(){return phase}, get levelUpSpin(){return levelUpSpin},
   UPGRADES, upgradeById, hasUp, isLoadoutUp, upCoversStart, upCoverLayers, upRescueMax, upDeathKeep, deathKeepAt, SCREENS,
-  boxDraw, boxShapeToday, boxOrder, boxLeft, boxRemain, slotEval,
-  get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
+  boxDraw, boxShapeToday, boxOrder, boxLeft, boxRemain,   get pullbox(){return pullbox}, set pullbox(v){pullbox=v},
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
-  slotTableFor, slotDensValid, slotStripFrom, slotHitOf, slotApplyDens,
-  musHz, SONGS, musForScreen,
-  SLOT_DEFAULT_DENS, SLOT_WEIGHT, SLOT_KEYS, SLOT_MAXD, SLOT_STOPS, SLOT_RTP_CEIL,
-  upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
+    musHz, SONGS, musForScreen,
+    upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
   diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
   bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
   BANK, bankEarn,
@@ -363,38 +359,68 @@ t('two rescues beat dying     ', 0.375 > G.upDeathKeep(1), true);
 const wr = G.BANK.wallet; G.pot = 5000; G.rescues = 0;
 t('a rescue never touches the wallet', G.BANK.wallet, wr);
 
-console.log('\n-- the strip, the paytable and the reels agree --');
-const STRIP = G.CFG.SLOT_STRIP, PAYS = G.CFG.SLOT_PAYS;
-t('strip is twelve stops', STRIP.length, 12);
-const dens = {}; STRIP.forEach(x => dens[x] = (dens[x] || 0) + 1);
-t('densities', JSON.stringify(dens),
-  JSON.stringify({cherry:3, lemon:2, clover:2, horseshoe:1, seven:1, diamond:1, grapes:1, bar:1}));
-t('every strip symbol has a pay  ', [...new Set(STRIP)].every(x => PAYS[x] > 0), true);
-t('every strip symbol can be drawn', [...new Set(STRIP)].every(x => G.SLOT_SYMS[x]), true);
-t('every pay is on the strip     ', Object.keys(PAYS).every(x => STRIP.includes(x)), true);
-const boardSyms = [...new Set(STRIP)].filter(x => !G.SLOT_SYMS[x].spec);
-t('six reel symbols come from the board', boardSyms.length, 6);
-t('each maps to a distinct board index ',
-  new Set(boardSyms.map(x => G.THEME_REEL_IX[x])).size, 6);
-t('and they cover 0..5                 ',
-  boardSyms.map(x => G.THEME_REEL_IX[x]).sort().join(), '0,1,2,3,4,5');
-t('BAR and 7 are never reskinned       ',
-  G.THEME_REEL_IX.bar === undefined && G.THEME_REEL_IX.seven === undefined, true);
-
-console.log('\n-- the paytable follows the active symbol set --');
-// the two-of-a-kind row had a hardcoded name, a hardcoded multiplier and no
-// check that the symbol was even on the strip
-t('the two-pay reads off the config, not a literal', typeof G.CFG.SLOT_TWO_CHERRY, 'number');
-t('...and is positive on the shipped strip        ', G.CFG.SLOT_TWO_CHERRY > 0, true);
+console.log('\n-- the slot: five reels that tumble --');
 {
-  const noCherry = {cherry:0, lemon:3, clover:3, grapes:3, horseshoe:3, diamond:0, bar:0, seven:0};
-  t('a strip with no cherries is a legal build', G.slotDensValid(noCherry), true);
-  t('...and prices no two-of-a-kind at all     ', G.slotTableFor(noCherry).two, 0);
+  const C = G.CFG, B = G.BANK, P = C.SLOT_PAYS, g = (...c) => c, X = 8;
+  t('a price for everything but the bomb', P.length + '/' + C.SLOT_BAG.length, '8/9');
+  t('nothing pays less than the bet     ', P.every(p => p.every(v => v >= 1)), true);
+  t('longer always pays more            ', P.every(p => p[0] < p[1] && p[1] < p[2]), true);
+  t('and always in whole dollars        ', C.SLOT_STAKES.every(s => P.flat().every(v => Number.isInteger(v * s))), true);
+  t('two reels are not a win            ', G.slotWins([[0, 1, 2], [0, 3, 4], [5, 6, 7], [0, 0, 0], [0, 0, 0]]).length, 0);
+  t('three from the left are            ', JSON.stringify(G.slotWins([[0, 1, 2], [3, 0, 4], [5, 6, 0], [1, 1, 1], [0, 0, 0]])), '[{"q":0,"len":3,"pay":1}]');
+  t('three from the right are not       ', G.slotWins([[1, 2, 3], [4, 5, 6], [0, 5, 7], [0, 4, 6], [0, 5, 7]]).length, 0);
+  t('it pays once, however many show    ', G.slotWins([[7, 7, 7], [7, 7, 7], [7, 7, 7], [7, 7, 7], [7, 7, 7]]).map(w => w.pay).join(), '50');
+  t('two symbols can pay together       ', G.slotWins([[0, 1, 2], [0, 1, 3], [0, 1, 3], [4, 4, 4], [4, 4, 4]]).length, 2);
+  t('bombs are not a match              ', G.slotWins([[X, X, X], [X, X, X], [X, X, X], [X, X, X], [X, X, X]]).length, 0);
+  // the fall: winners go, the rest drop, the gaps fill from above
+  const f = G.slotTumble([[0, 1, 2], [3, 0, 4], [5, 6, 0], [0, 1, 1], [2, 2, 2]], [{ q: 0, len: 3 }], () => 9);
+  t('the rest falls into the gap        ', JSON.stringify(f.next), '[[9,1,2],[9,3,4],[9,5,6],[0,1,1],[2,2,2]]');
+  t('and each knows how far it fell     ', JSON.stringify(f.from), '[[1,0,0],[1,1,0],[1,1,1],[0,0,0],[0,0,0]]');
+  // a spin is one number, whole
+  t('the same seed is the same spin     ', JSON.stringify(G.slotPlay(12345)), JSON.stringify(G.slotPlay(12345)));
+  let N = 400000, won = 0, any = 0, up = 0, frees = 0, less = 0, bad = 0, ladder = 0, minFree = 1e9, drop = 0; const seen = new Array(9).fill(0);
+  for (let i = 0; i < N; i++) {
+    const p = G.slotPlay(i * 7919 + 1), b = p.turns[0]; won += p.pay; if (p.pay > 0) any++; if (p.pay > 1) up++; if (p.pay > 0 && p.pay < 1) less++;
+    for (const c of b.grid) for (const q of c) seen[q]++;
+    if ((b.bombs >= 3) !== (p.turns.length > 1)) bad++;
+    b.steps.forEach((s, k) => { if (s.mult !== Math.min(k + 1, 3)) ladder++; });
+    if (p.free) { frees++; minFree = Math.min(minFree, p.free); let m = 3; for (const u of p.turns.slice(1)) { for (const s of u.steps) { if (s.mult !== m) drop++; m++; } } }
+  }
+  const pc = x => 100 * x / N;
+  t('returns what it says, give or take  ', Math.abs(pc(won) - C.SLOT_RTP) < 2.5, true);
+  t('pays as often as it says            ', Math.abs(pc(any) - C.SLOT_ANY) < 1 && Math.abs(pc(up) - C.SLOT_AHEAD) < 1, true);
+  t('no spin ever pays less than its bet ', less, 0);
+  t('three bombs and only three bombs start free spins', bad, 0);
+  t('about as often as it says           ', Math.abs(N / frees / C.SLOT_FREE_IN - 1) < .08, true);
+  t('and they pay the least or more      ', minFree, C.SLOT_FREE_MIN);
+  t('the ladder is 1, 2, 3 and stops     ', ladder, 0);
+  t('in free spins it climbs and never drops', drop, 0);
+  const bag = C.SLOT_BAG.reduce((a, b) => a + b, 0);
+  t('every square is drawn from the bag  ', seen.every((n, q) => Math.abs(n / (N * 15) - C.SLOT_BAG[q] / bag) < .001), true);
+  // the money, through the real machine
+  const find = ok => { for (let s = 1; ; s++) if (ok(G.slotPlay(s))) return s; }, rnd0 = Math.random;
+  const spin = seed => { Math.random = () => seed / 4294967296; G.slotSpinStart(); Math.random = rnd0; let k = 0; while (G.slot && k++ < 40000) G.slotStep(16); return k * 16; };
+  B.stake = 50; B.wallet = 1000;
+  const lose = find(p => !p.pay), even = find(p => p.pay === 1), win = find(p => p.pay >= 3 && !p.free), free = find(p => p.free);
+  G.slotSpinStart(); const wAfter = B.wallet; G.slotSpinStart(); t('the bet leaves once                 ', wAfter + '/' + B.wallet, '950/950'); while (G.slot) G.slotStep(16);
+  B.wallet = 1000; spin(lose); t('a losing spin costs the bet         ', B.wallet, 950);
+  B.wallet = 1000; spin(even); t('an even one costs nothing           ', B.wallet, 1000);
+  B.wallet = 1000; const ms = spin(win); t('a winning one pays what it came to   ', B.wallet, 950 + 50 * G.slotPlay(win).pay);
+  B.wallet = 1000; spin(free); t('and free spins are paid with it      ', B.wallet, 950 + 50 * G.slotPlay(free).pay);
+  // cut short
+  B.wallet = 1000; Math.random = () => free / 4294967296; G.slotSpinStart(); Math.random = rnd0; for (let i = 0; i < 200; i++) G.slotStep(16);
+  G.slot = null; G.cabRestore(); t('left in the middle, it is still paid ', B.wallet, 950 + 50 * G.slotPlay(free).pay);
+  G.cabRestore(); t('...once                              ', B.wallet, 950 + 50 * G.slotPlay(free).pay);
+  // the old machine
+  B.wallet = 500; localStorage.setItem(G.CAB_KEY, JSON.stringify({ slot: { stake: 50, lines: 5, stops: [1, 2, 3] } })); G.cabRestore();
+  t('a spin left on the three-reel comes back', B.wallet, 550);
+  const keep = JSON.stringify(B); localStorage.setItem(G.SAVE_KEY, JSON.stringify({ ...B, wallet: 200, owned: ['builder', 'light'], dens: { cherry: 3 } })); G.bankLoad();
+  t('Build your own strip is paid back    ', B.wallet + '/' + B.owned.join(), '15200/light');
+  G.bankLoad(); t('...once                               ', B.wallet, 15200);
+  Object.assign(B, JSON.parse(keep)); G.bankSave();
 }
-G.theme.symbols = 'classic'; t('classic calls index 1 Lemon ', G.slotSymName('lemon'), 'Lemon');
-G.theme.symbols = 'casino';  t('casino  calls index 1 Diamonds', G.slotSymName('lemon'), 'Diamonds');
-G.theme.symbols = 'desert';  t('desert  calls index 1 Sunset ', G.slotSymName('lemon'), 'Sunset');
-t('BAR keeps its name under any set', G.slotSymName('bar'), 'BAR');
+G.theme.symbols = 'casino'; t('the reels take the set\u2019s names     ', G.slotSymName(1), 'Diamonds');
+t('BAR keeps its name under any set', G.slotSymName(6), 'BAR');
 G.theme.symbols = 'classic';
 
 console.log('\n-- upgrades: a pool you own, a loadout you carry --');
@@ -513,70 +539,7 @@ t('the board gets the moving piece', G.musForScreen('board'), 'board');
 t('every cabinet shares the quiet one',
   ['floor','slot','rou','dice','bingo'].every(s => G.musForScreen(s) === 'floor'), true);
 
-console.log('\n-- build your own strip --');
-t('the builder is a cabinet unlock, not a loadout item',
-  G.isLoadoutUp(G.upgradeById('builder')), false);
-t('board upgrades still are', G.isLoadoutUp(G.upgradeById('light')), true);
-{
-  const d0 = G.SLOT_DEFAULT_DENS, t0 = G.slotTableFor(d0);
-  t('the default layout reprices to the shipped return', +t0.rtp.toFixed(2), G.CFG.SLOT_RTP);
-  t('...and to the shipped pays',
-    G.SLOT_KEYS.every(k => t0.pays[k] === G.CFG.SLOT_PAYS[k] || G.slotApplyDens(null) === false && true), true);
-  t('a strip built from the densities is twelve stops', G.slotStripFrom(d0).length, 12);
-  const back = {}; for (const s of G.slotStripFrom(d0)) back[s] = (back[s]||0)+1;
-  t('...and holds exactly those densities', JSON.stringify(back) === JSON.stringify(d0), true);
-}
-t('a layout of eleven stops is refused',
-  G.slotDensValid({cherry:3,lemon:2,clover:2,grapes:1,horseshoe:1,diamond:1,bar:1,seven:0}), false);
-t('three kinds is refused            ',
-  G.slotDensValid({cherry:5,lemon:4,clover:3,grapes:0,horseshoe:0,diamond:0,bar:0,seven:0}), false);
-t('one symbol over its own cap is refused',
-  G.slotDensValid({cherry:6,lemon:1,clover:1,grapes:1,horseshoe:1,diamond:1,bar:1,seven:0}), false);
-t('every cap keeps the fair pay at 1 or more',
-  G.SLOT_KEYS.every(k => G.SLOT_WEIGHT[k] / Math.pow(G.SLOT_MAXD[k], 3) >= 1), true);
-{
-  // Every layout the player can reach, enumerated. This is the test that
-  // matters: a player-built paytable is the one place the machine could be
-  // turned into a money printer, and an earlier version of this had a layout
-  // returning 107.75%.
-  const K = G.SLOT_KEYS, d = {};
-  let n = 0, hi = 0, lo = 100, over100 = 0, hiHit = 0, loHit = 100;
-  (function rec(i, left) {
-    if (i === K.length) {
-      if (left) return;
-      if (!G.slotDensValid(d)) return;
-      n++;
-      const r = G.slotTableFor(d);
-      if (r.rtp > hi) hi = r.rtp;
-      if (r.rtp < lo) lo = r.rtp;
-      if (r.rtp >= 100) over100++;
-      if (r.hit > hiHit) hiHit = r.hit;
-      if (r.hit < loHit) loHit = r.hit;
-      return;
-    }
-    for (let v = 0; v <= Math.min(G.SLOT_MAXD[K[i]], left); v++) { d[K[i]] = v; rec(i + 1, left - v); }
-  })(0, G.SLOT_STOPS);
-  t('there are layouts to choose between', n > 20000, true);
-  t('NOT ONE of them returns 100% or more', over100, 0);
-  t('...and none exceeds the ceiling     ', hi <= G.SLOT_RTP_CEIL, true);
-  t('the return stays in a tight band    ', hi - lo < 8, true);
-  t('but the rhythm really does change   ', hiHit / loHit > 10, true);
-  console.log('        (' + n.toLocaleString() + ' layouts, return ' + lo.toFixed(2) + '-' + hi.toFixed(2) +
-              '%, pays on ' + loHit.toFixed(1) + '-' + hiHit.toFixed(1) + '% of spins)');
-}
-
-console.log('\n-- return to player, enumerated not estimated --');
-let tot = 0, hits = 0, n = 0, jack = 0;
-for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) for (let c = 0; c < 12; c++) {
-  const L = [G.stripAt(a,1), G.stripAt(b,1), G.stripAt(c,1)];
-  const m = G.slotLineMult(L[0], L[1], L[2]);
-  if (L[0] === 'seven' && L[1] === 'seven' && L[2] === 'seven') jack++;
-  tot += m; if (m) hits++; n++;
-}
-t('combinations enumerated', n, 1728);
-t('measured RTP matches the figure on the machine', +(tot/n*100).toFixed(2), G.CFG.SLOT_RTP);
-t('a win roughly one spin in six', Math.round(n/hits), 6);
-t('the jackpot is one in 1,728  ', n/jack, 1728);
+t('board upgrades are carried', G.isLoadoutUp(G.upgradeById('light')), true);
 
 console.log('\n-- the cabinet modes: a choice of rhythm, not of value --');
 t('bingo offers three draws', G.CFG.BINGO_BALL_CHOICES.length, 3);
@@ -1657,35 +1620,6 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // every price goes through one function, so what a look costs in is a
   // single edit rather than a hunt through strings
   t('prices are written in one place  ', /const themeCost = n =>/.test(art), true);
-}
-
-
-/* --- the slot buys whole lines --- */
-console.log('\n-- whole lines, and the published return being true --');
-{
-  const C = G.CFG;
-  // Splitting a stake between lines used to leave a fraction on each line,
-  // and a win off a fraction does not pay what the card says: three lines
-  // on the smallest stake came out at 93.43% against a published 93.34%.
-  let worst = 0, cases = 0;
-  for (const stake of C.SLOT_STAKES) for (const lines of [1, 2, 3, 4, 5]) {
-    let staked = 0, won = 0;
-    for (let a = 0; a < 12; a++) for (let b = 0; b < 12; b++) for (let c = 0; c < 12; c++) {
-      const r = G.slotEval([a, b, c], lines, stake);
-      staked += r.staked; won += r.win;
-    }
-    const d = Math.abs(100 * won / staked - C.SLOT_RTP);
-    if (d > worst) worst = d;
-    cases++;
-  }
-  t('every stake and line count checked', cases, 20);
-  t('all of them pay exactly what is published', worst < 0.005, true);
-
-  // A line costs a whole number, and the stake is what the lines add up to.
-  const r = G.slotEval([0, 0, 0], 3, 100);
-  t('a line is a whole number      ', r.per, 33);
-  t('and the stake is the lines    ', r.staked, 99);
-  t('...so nothing is lost to rounding', r.staked <= 100, true);
 }
 
 

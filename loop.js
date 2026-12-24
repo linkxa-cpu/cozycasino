@@ -30,9 +30,9 @@ function boardDue(now) {
   }
   return dueDraw('board', moving, sig, glow ? 30 : 1000, now);
 }
-const slotDue = now => dueDraw('slot', !!slot,
-  [theme.symbols, theme.palette, slotCell, slotRest, BANK.lines, slotHits.length, slotNetUp, CFG.SLOT_STRIP].join(),
-  slotHits.length ? 30 : 90, now);            // BAR and 7 glow at rest, slowly
+const slotDue = now => dueDraw('slot', !!slot && (slot.phase === 'reel' || slot.phase === 'fall'),
+  [theme.symbols, theme.palette, slotCell, slotRest, slot ? slot.phase + slot.n + '/' + slot.step : ''].join(),
+  slot ? 30 : 90, now);                       // a win pulses; BAR, 7 and bomb glow at rest
 const rouDue = now => dueDraw('rou', !!rou,
   [theme.palette, rouPx, rouAngle, rouBallA, rouBallR, rouLast].join(), 1000, now);
 

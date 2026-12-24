@@ -89,13 +89,7 @@ function wireFloor() {
     if (slot) return;
     BANK.stake = +b.dataset.stake; bankSave(); slotSyncCtl(); SFX.swap();
   }));
-  document.querySelectorAll('[data-lines]').forEach(b => b.addEventListener('click', () => {
-    if (slot) return;
-    BANK.lines = +b.dataset.lines; bankSave(); slotSyncCtl(); SFX.swap();
-  }));
   document.getElementById('spinbtn').addEventListener('click', slotSpinStart);
-  document.getElementById('stripapply').addEventListener('click', slotStripApply);
-  document.getElementById('stripreset').addEventListener('click', slotStripReset);
 
   document.querySelectorAll('[data-rbet]').forEach(b => b.addEventListener('click', () => {
     BANK.rchip = +b.dataset.rbet; bankSave(); rouSyncCtl(); SFX.swap();
@@ -140,7 +134,6 @@ function wireFloor() {
   });
 
   slotBuildPaytable();
-  slotBuildStrip();
   rouBuildGrid();
   diceBuildPaytable();
   diceBuildRolls();
@@ -176,7 +169,7 @@ function cabSave() {
     localStorage.setItem(CAB_KEY, JSON.stringify({
       dice: dice, bingo: bingo,
       // the animation state is not worth keeping; the result is
-      slot: slot ? { stake: slot.stake, lines: slot.lines, stops: slot.stops } : null,
+      slot: slot ? { stake: slot.stake, seed: slot.seed } : null,
       scratch: scratch, scType: scType,
       // chips leave the wallet when they go down, so they are saved like a card
       rou: rouSlip.length ? { slip: rouSlip, pocket: rou ? rou.pocket : null } : null
@@ -224,12 +217,16 @@ function cabRestore() {
         : 'Nothing covered that pocket.', null);
     }
   }
-  // an interrupted spin: pay what it already landed on
-  if (o.slot && Array.isArray(o.slot.stops) && o.slot.stops.length === 3) {
-    const r = slotEval(o.slot.stops, o.slot.lines, o.slot.stake);
-    if (r.win > 0) bankEarn(r.win);
-    slotSay('A spin was in the air when you left. It landed on ' +
-      (r.win > 0 ? '$' + r.win.toLocaleString() + ', paid in.' : 'nothing.'));
+  // an interrupted spin: pay what it had already come to
+  if (o.slot && CFG.SLOT_STAKES.indexOf(o.slot.stake) >= 0) {
+    if (typeof o.slot.seed === 'number') {
+      const win = Math.round(slotPlay(o.slot.seed).pay * o.slot.stake);
+      bankEarn(win);
+      slotSay('While you were away', 'The spin you left came to ' + (win > 0 ? '$' + win.toLocaleString() + ', paid in.' : 'nothing.'));
+    } else {
+      // left on the old three-reel, which is no longer here to finish it
+      BANK.wallet += o.slot.stake; bankSave();
+    }
   }
   try { localStorage.removeItem(CAB_KEY); } catch (e) {}
   cabSave();
@@ -248,14 +245,17 @@ vpLoad();
 solLoad();
 plLoad();
 rcLoad();
-slotApplyDens(BANK.dens);   // a built strip is on before anything prices against it
 layout();
 if (!runRestore()) newRun();
 cabRestore();
 wireFloor();
-themeTheReels();
 unlockAllSet(theme.unlockAll);   // paints the button to match what was saved
 showScreen('floor');
+if (stripRefund) {
+  const h = document.getElementById('houseline');
+  h.textContent = 'The slot machine has five reels now, so Build your own strip is gone. Its $' + stripRefund.toLocaleString() + ' is back in your wallet.';
+  h.classList.add('on');
+}
 // a phone may empty a canvas while the page is away, so nothing kept is trusted
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
