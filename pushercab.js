@@ -189,6 +189,13 @@ function pcoinSprite(tier, sc) {
       pcoinPaint(g, t, PUSHERCFG.COIN_R * .88);
       return c;
     }) };
+    // Each coin's own outline in black: a round shadow showed through the crescent.
+    pcoinCache.sh = pcoinCache.cv.map(cv => {
+      const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+      const g = c.getContext('2d'); g.drawImage(cv, 0, 0);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, c.width, c.height);
+      return c;
+    });
   }
   return pcoinCache.cv[tier];
 }
@@ -259,7 +266,9 @@ function pcabRender() {
       if (c.tier !== tier) continue;
       const flip = c.flip > 0 ? Math.max(.12, Math.abs(Math.cos((1 - c.flip / C.FLIP_TIME) * Math.PI))) : 1;
       g.save(); g.translate(c.x, c.y);
-      if (flip === 1) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1.5, 4, C.COIN_R * .9, 0, PTAU); g.fill(); }
+      if (flip === 1 && tier < 2) {        // the high tier glows, so it casts none
+        g.save(); g.translate(1.5, 4); g.rotate(c.tilt); g.drawImage(pcoinCache.sh[tier], -28, -28, 56, 56); g.restore();
+      }
       g.scale(1, flip); g.rotate(c.tilt);
       g.drawImage(sp, -28, -28, 56, 56);
       g.restore();

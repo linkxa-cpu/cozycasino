@@ -75,15 +75,17 @@ function pcoinGold(g, r) {
   for (const s of [-1, 1]) { pPoly(g, r, [[0, .5 * s], [.43, -.25 * s], [-.43, -.25 * s]]); g.fill(); }
 }
 
-/* ---------- Dreamy Nights: the moon, new, half and full ---------- */
+/* ---------- Dreamy Nights: the moon, crescent, half and full ---------- */
 function pMoon(g, r, tier) {
+  if (tier === 0) {                          // the crescent is its own shape: no dark disc behind it
+    const a = 1.02, b = Math.atan2(Math.sin(a) * .95, Math.cos(a) * .95 - .42), q = Math.sin(a) * .95 / Math.sin(b);
+    g.beginPath(); g.arc(0, 0, r * .95, a, PTAU - a); g.arc(r * .42, 0, r * q, PTAU - b, b, true); g.closePath();
+    g.fillStyle = pFill(g, r, '#c9c6ee', '#8f8bc9'); g.fill(); pEdge(g, r, '#e6e4ff', .09); return;
+  }
   if (tier === 2) pGlow(g, r, '255,240,190');
   g.beginPath(); g.arc(0, 0, r * .95, 0, PTAU);
   g.fillStyle = tier === 2 ? pFill(g, r, '#fffbe8', '#f3d98c') : '#23214f'; g.fill();
-  if (tier === 0) {                          // new: only the rim is lit
-    g.fillStyle = '#d9d6f4'; g.beginPath(); g.arc(0, 0, r * .95, -PTAU / 4, PTAU / 4, true);
-    g.ellipse(0, 0, r * .72, r * .95, 0, PTAU / 4, -PTAU / 4); g.fill();
-  } else if (tier === 1) {
+  if (tier === 1) {
     g.fillStyle = pFill(g, r, '#ffffff', '#cfd3ea'); g.beginPath(); g.arc(0, 0, r * .95, -PTAU / 4, PTAU / 4, true); g.closePath(); g.fill();
     pDot(g, r, -.45, -.3, .15, '#aeb4d6'); pDot(g, r, -.35, .35, .2, '#aeb4d6');
   } else for (const [x, y, q] of [[-.35, -.3, .2], [.3, .1, .26], [-.25, .45, .15], [.35, -.5, .12]]) pDot(g, r, x, y, q, '#dfb95f');
@@ -228,7 +230,7 @@ function pJar(g, r, tier) {
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
-  dreamy:   { n: ['new moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
+  dreamy:   { n: ['crescent moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
   desert:   { n: ['empty concho', 'turquoise concho', 'sunstone concho'], paint: pThree(pConcho) },
   casino:   { n: ['blank chip', 'red chip', 'crown chip'],           paint: pThree(pChip) },
   tarot:    { n: ['blank rune', 'carved rune', 'waking rune'],       paint: pThree(pRune) },
