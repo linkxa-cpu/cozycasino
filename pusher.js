@@ -1,20 +1,18 @@
 /* ===========================================================================
    The coin pusher's physics, and nothing else.
 
-   No React, no canvas, no sound, no DOM. This file runs unchanged in node and
-   in the browser, which is the whole point: the pusher's return cannot be
-   computed from a paytable the way every other cabinet's can, because it comes
-   out of geometry and friction. The only way to learn it is to run a few
-   thousand coins through it headless and read the result. A renderer that
-   needs a canvas would make that impossible, so the renderer is a separate
-   layer that reads this state and draws it.
+   No React, no canvas, no sound, no DOM and no money. This file runs unchanged
+   in node and in the browser, so weeks of play can be simulated headless
+   (tools/pushersoak.js) against the same code the player gets. The renderer
+   and the wallet live in pushercab.js.
 
-   Ported from OrbitPusher, with the parts that belong to that game left out:
-   gems, potions, black holes, skill rings, goblins, sigils, offline earnings,
-   the sweep-bar finale, timers, modes, and the three coin tiers. What is left
-   is the cascade, which is the thing worth having -- the only continuous
-   physical outcome in Cozy Casino, and the only place a near-miss is honest,
-   because a coin teetering on the edge genuinely is about to fall.
+   Ported from OrbitPusher without its gems, potions, rings, goblins, offline
+   earnings, timers and modes. What is left is the cascade.
+
+   COINS ARE CONSERVED. There is no gutter: every coin that goes in comes out
+   over the ledge sooner or later. When this was a paid cabinet that made it a
+   money printer, and side channels were tried and removed. Now it is free,
+   conservation is the point: a day is worth exactly what the day puts in.
 
    ONE DELIBERATE CHANGE FROM THE SOURCE: the randomness is seeded. OrbitPusher
    calls Math.random() for drop scatter and stuck-nudges, which is fine for a
@@ -69,45 +67,10 @@ const PUSHERCFG = {
   // in the order it said to spend them.
   DT: 1 / 120,
   PASSES: 4,
-  COIN_CAP: 160,
-
-  // --- THE GUTTERS, and why they have to exist.
-  //
-  // Ported straight from OrbitPusher the board had solid side walls, and that
-  // made the cabinet a money printer: measured over 640 drops the marginal
-  // return was 100.37% per drop. The geometry conserves coins -- the deck
-  // holds a roughly constant pile, so very nearly every coin dropped
-  // eventually goes over the ledge. Every drop was +EV and no entry fee could
-  // fix it, because the fee is paid once and the edge is per drop.
-  //
-  // OrbitPusher never had to care: it scored points, not money. A real pusher
-  // does care, and solves it the way this does -- the deck is narrower than
-  // the cabinet, and coins shoved off its sides drop into channels the house
-  // keeps. That is where the margin comes from, it is visible to the player,
-  // and it is self-regulating: the more crowded the deck, the more spills.
-  // The rate is set by geometry, so it still has to be MEASURED, which is the
-  // property that made this cabinet worth building.
-  // THE DIAL IS THE GUTTER'S LENGTH, NOT ITS DEPTH. Depth turned out to be a
-  // cliff rather than a dial: with the slower stroke and heavier damping the
-  // pile packs tight against whatever edge it finds, so an inset of 12 loses
-  // nothing at all and 14 loses a third, with 14 through 18 all landing on the
-  // same 70%. Once the edge is inside the pile, moving it further in changes
-  // nothing -- the pile just re-forms against the new edge. How much of the
-  // board's RUN is open, on the other hand, scales smoothly, because it sets
-  // how many pusher strokes get a chance to shove a coin out.
-  GUTTER_TOP: 150,           // no gutter above this y, whatever GUTTER_LEN says
-  // ZERO, deliberately, and the cabinet's edge currently comes from the entry
-  // and from the coins you leave on the deck instead. The gutter turned out
-  // NOT to be tunable once the stroke slowed and the damping rose: measured,
-  // it is a step function, 99.6% at a length of 24 and 76% at 30, with the
-  // whole transition inside a six-pixel window. There is no 92% setting. That
-  // is a real result and the lever is parked rather than fudged.
-  GUTTER_LEN: 0,             // how far UP from the ledge the sides stay open
-  // 130 was chosen by measurement, not taste: it is where the marginal return
-  // lands at 94.5%, beside the scratch card's 94.00% and bingo's 94.65%. The
-  // response is about 0.6 points per pixel, so this is a real dial -- and a
-  // sensitive one. Any change to it re-opens the published number.
-  DECK_INSET: 130,           // deck edge sits this far inside the cabinet wall
+  // Drops stop at DROP_CAP and the deck can hold COIN_CAP. The gap between them
+  // is reserved for the daily top-up, so a full deck can never lock it out.
+  COIN_CAP: 180,
+  DROP_CAP: 150,
 
   STUCK_SPEED: 12,
   STUCK_TIME: 5.0,
@@ -118,18 +81,12 @@ const PUSHERCFG = {
   GRID_ROWS: 28,
   GRID_ROW_OFFSET: 6,
 
-  // --- the tray a visit starts with. A pusher with an empty tray pays nothing
-  // for the first several drops because there is no mass to shove; a real one
-  // is always already loaded. Seeding is what makes the entry fee necessary.
+  // --- the starter tray, laid once, the very first time. All bronze: it is
+  // there so the machine is loaded and has mass to shove, not as a payout.
+  // SEED_FG is the row already queued at the edge.
   SEED_TG: 13,
   SEED_G1: 13,
   SEED_G2: 13,
-  // THE FINAL LANE, which had nothing in it at all. The three bands above stop
-  // at the last deck, so a player sat down to a board with no coins queued at
-  // the edge -- nothing was within one stroke of paying, and with the slower
-  // pushers a short visit ended before anything reached the ledge. That is
-  // most of why five drops returned 1.4%. The tray is meant to be a LOADED
-  // machine you walk up to, and a loaded machine always has a row about to go.
   SEED_FG: 26,
 };
 PUSHERCFG.TOTAL_H = PUSHERCFG.FIELD_H + PUSHERCFG.RAMP_H;
@@ -170,31 +127,6 @@ function halfWidthAt(y) {
   return full * ((1 - topNarrow) + topNarrow * f);
 }
 
-// The DECK is what coins rest on: narrower than the cabinet below GUTTER_TOP,
-// so a coin shoved past its edge has nothing under it and falls to the house.
-function deckHalfWidthAt(y) {
-  const C = PUSHERCFG;
-  // TAPERED, not stepped. This used to snap the full DECK_INSET on at
-  // GUTTER_TOP, which put a 130px cliff in the deck edge at y=150 -- and the
-  // first pusher spans y 20 to 235, so it crossed that line and its outer
-  // edge jumped mid-slab. The step then slid up and down with the stroke,
-  // which read as a black wedge cutting into the brown and flickering. The
-  // inset now eases in over the run above the gutter, so the edge is one
-  // continuous line and a pusher is one continuous shape.
-  // ANCHORED AT THE LEDGE, and that is the whole trick. A gutter in the middle
-  // of the board loses nothing, because the pile only spreads wide where it is
-  // DENSE -- on the top deck where the drops land, and jammed against the
-  // ledge where everything queues. A band across the quiet middle had coins
-  // travelling straight down the centre past it, and measured zero loss at
-  // every length. So the opening runs UP from the ledge, and its length is
-  // the dial.
-  const top = Math.max(C.GUTTER_TOP, C.LEDGE_Y - C.GUTTER_LEN);
-  if (y < top) return halfWidthAt(y);
-  const t = Math.min(1, (y - top) / 40);
-  const ease = t * t * (3 - 2 * t);
-  return halfWidthAt(y) - C.DECK_INSET * ease;
-}
-
 // Ramp walls: straight for the top 60%, then tapering to meet the board.
 function rampHalfWidthAt(y) {
   const C = PUSHERCFG;
@@ -229,66 +161,117 @@ function resolveCoinPair(a, b) {
 
 /* --- state --------------------------------------------------------------- */
 
-function pusherCoin(x, y, stage, rnd) {
+// tier: 0 bronze, 1 silver, 2 gold. All three are the same size and mass; what
+// each one pays is the cabinet's business.
+function pusherCoin(x, y, stage, rnd, tier) {
   const C = PUSHERCFG;
   return {
     x, y, vx: 0, vy: 0,
     r: C.COIN_R, cr: C.COIN_R * C.CR_RATIO,
     idle: 0, flip: 0, falling: false, dest: 0,
-    stage,
+    stage, tier: tier | 0,
     tilt: (rnd() - 0.5) * (Math.PI / 2.5),   // art only; never read by physics
     ledgeFlip: false,
   };
 }
 
-// A fresh cabinet with its tray already loaded. The bed resets every visit --
-// the pusher is stateless between visits like the slot and the wheel, so the
-// whole class of part-finished-cabinet reload bugs never applies to it.
-function pusherMake(seed) {
-  const C = PUSHERCFG;
-  const rnd = pusherRng(seed === undefined ? 1 : seed);
-  const s = {
-    rnd,
+function pusherBlank(seed) {
+  return {
+    rnd: pusherRng(seed === undefined ? 1 : seed),
     coins: [],
-    t: 0,
-    cycle: 0,
+    out: [],         // coins that went over since the cabinet last looked
+    t: 0, cycle: 0, acc: 0,
     dropped: 0,      // coins the player has put in
     banked: 0,       // coins that have gone over the ledge
-    lost: 0,         // coins that went off the sides into the house channels
-    acc: 0,
     _buckets: null,
     _touched: [],
   };
-  // Seed ON THE DECK, not across the cabinet. This scattered over the full
-  // width at first, which put half the tray in mid-air above the gutters: 22
-  // of 42 coins fell straight through before the player had done anything,
-  // and the tray looked half empty at a glance. The soak measured that
-  // faithfully -- it was consistent, just wrong -- so every figure taken
-  // before this was re-measured after it.
-  const band = (n, yLo, yHi, stage) => {
-    for (let i = 0; i < n; i++) {
-      const y = yLo + rnd() * (yHi - yLo);
-      const hw = Math.max(C.COIN_R, deckHalfWidthAt(y) - C.COIN_R);
-      const x = C.FIELD_W / 2 + (rnd() * 2 - 1) * hw;
-      s.coins.push(pusherCoin(x, y, stage, rnd));
-    }
-  };
-  band(C.SEED_TG, 40, 120, 'TG');
-  band(C.SEED_G1, C.G1_TOP + 10, C.G1_BOT - 10, 'G1');
-  band(C.SEED_G2, C.G2_TOP + 10, C.G2_BOT - 10, 'G2');
-  band(C.SEED_FG, C.G2_BOT + 30, C.LEDGE_Y - C.COIN_R - 6, 'FG');
+}
+
+const PUSHERBANDS = {
+  TG: () => [40, 120],
+  G1: () => [PUSHERCFG.G1_TOP + 10, PUSHERCFG.G1_BOT - 10],
+  G2: () => [PUSHERCFG.G2_TOP + 10, PUSHERCFG.G2_BOT - 10],
+  FG: () => [PUSHERCFG.G2_BOT + 30, PUSHERCFG.LEDGE_Y - PUSHERCFG.COIN_R - 6],
+};
+
+// Lay one coin somewhere in a band. rnd is passed in so the daily top-up can
+// be laid from the DATE while everything else uses the deck's own generator.
+function pusherLay(s, stage, tier, rnd) {
+  const C = PUSHERCFG;
+  if (s.coins.length >= C.COIN_CAP) return false;
+  const [lo, hi] = PUSHERBANDS[stage]();
+  const y = lo + rnd() * (hi - lo);
+  const hw = halfWidthAt(y) - C.COIN_R;
+  s.coins.push(pusherCoin(C.FIELD_W / 2 + (rnd() * 2 - 1) * hw, y, stage, rnd, tier));
+  return true;
+}
+
+// The first deck a player ever sees. After this it is theirs and it persists.
+function pusherMake(seed) {
+  const C = PUSHERCFG, s = pusherBlank(seed);
+  for (const [stage, n] of [['TG', C.SEED_TG], ['G1', C.SEED_G1], ['G2', C.SEED_G2], ['FG', C.SEED_FG]])
+    for (let i = 0; i < n; i++) pusherLay(s, stage, 0, s.rnd);
+  return s;
+}
+
+/* --- the daily deal, from a seed the cabinet makes out of the date, so everyone
+   gets the same coins in the same places on the same day. The first gold is
+   always laid on the deck; on a two-gold day the second is dealt to the hand.
+   Silver goes on the lower lanes: laid at the top it sat behind the whole
+   deck, and a first day paid $15. */
+function pusherDeal(seed) {
+  const rnd = pusherRng(seed);
+  return { handGold: rnd() < 0.5 ? 1 : 0, rnd };
+}
+function pusherTopUp(s, seed, silver) {
+  const deal = pusherDeal(seed), at = ['G1', 'G2', 'FG'];
+  for (let i = 0; i < silver; i++) pusherLay(s, at[i % 3], 1, deal.rnd);
+  pusherLay(s, deal.rnd() < 0.5 ? 'G1' : 'G2', 2, deal.rnd);
+  return deal.handGold;
+}
+
+/* --- the deck as plain data. Position, motion and the stroke are all kept, so
+   a deck comes back mid-push exactly as it was left; time away is not in here
+   at all, which is what makes it impossible for the board to run while the
+   player is gone. */
+const PUSHERSTAGES = ['TG', 'P1', 'G1', 'P2', 'G2', 'P3', 'FG'];
+function pusherPack(s) {
+  const r = v => Math.round(v * 10) / 10;
+  return { c: Math.floor(s.cycle * 1e5) / 1e5,   // floor: rounding could reach 1
+           k: s.coins.map(c => [r(c.x), r(c.y), r(c.vx), r(c.vy), PUSHERSTAGES.indexOf(c.stage),
+                                c.tier, c.falling ? c.dest : -1, Math.round(c.tilt * 100) / 100]) };
+}
+// Returns null for anything that is not a deck. A single bad coin is dropped
+// rather than costing the player the rest.
+function pusherUnpack(o, seed) {
+  const C = PUSHERCFG;
+  if (!o || !Array.isArray(o.k)) return null;
+  const s = pusherBlank(seed);
+  s.cycle = o.c >= 0 && o.c < 1 ? o.c : 0;   // a bad stroke is not worth a deck
+  for (const a of o.k) {
+    if (!Array.isArray(a) || a.length < 8 || !a.every(Number.isFinite)) continue;
+    const stage = PUSHERSTAGES[a[4]];
+    if (!stage || ![0, 1, 2].includes(a[5]) || s.coins.length >= C.COIN_CAP) continue;
+    if (a[0] < 0 || a[0] > C.FIELD_W || a[1] < -C.RAMP_H || a[1] > C.FIELD_H) continue;
+    const c = pusherCoin(a[0], a[1], stage, s.rnd, a[5]);
+    c.vx = a[2]; c.vy = a[3]; c.tilt = a[7];
+    if (a[6] >= 0) { c.falling = true; c.dest = a[6]; }
+    c.ledgeFlip = stage === 'FG' && c.y > C.LEDGE_Y - c.r;
+    s.coins.push(c);
+  }
   return s;
 }
 
 // Put a coin in at x (clamped to the ramp mouth). Returns false when the board
 // is full, which is a real refusal the cabinet has to show the player.
-function pusherDrop(s, x) {
+function pusherDrop(s, x, tier) {
   const C = PUSHERCFG;
-  if (s.coins.length >= C.COIN_CAP) return false;
+  if (s.coins.length >= C.DROP_CAP) return false;
   const lo = C.FIELD_W / 2 - C.RAMP_BOT_WIDTH + C.COIN_R;
   const hi = C.FIELD_W / 2 + C.RAMP_BOT_WIDTH - C.COIN_R;
   const cx = Math.max(lo, Math.min(hi, x));
-  const c = pusherCoin(cx, -C.RAMP_H + C.COIN_R, 'TG', s.rnd);
+  const c = pusherCoin(cx, -C.RAMP_H + C.COIN_R, 'TG', s.rnd, tier);
   c.vy = 150;
   s.coins.push(c);
   s.dropped++;
@@ -351,22 +334,9 @@ function pusherStep(s, dt) {
       c.vy *= damp;
     }
 
-    if (c.y < C.GUTTER_TOP) {
-      // walled: the ramp and the top deck funnel coins in rather than losing them
-      const hw = c.y < 0 ? rampHalfWidthAt(c.y) : halfWidthAt(c.y);
-      if (c.x < cxHalf - hw + c.cr) { c.x = cxHalf - hw + c.cr; c.vx = Math.abs(c.vx) * C.WALL_REST + C.WALL_NUDGE; }
-      if (c.x > cxHalf + hw - c.cr) { c.x = cxHalf + hw - c.cr; c.vx = -Math.abs(c.vx) * C.WALL_REST - C.WALL_NUDGE; }
-    } else {
-      // Past the DECK edge there is nothing underneath and the coin goes; the
-      // CABINET wall still bounces. Both were missing before -- there was no
-      // wall at all below the gutter line, so coins leaked out even with the
-      // inset at zero and the dial had no off position.
-      const dhw = deckHalfWidthAt(c.y);
-      const hw = halfWidthAt(c.y);
-      if (c.x < cxHalf - dhw || c.x > cxHalf + dhw) c.gutter = true;
-      if (c.x < cxHalf - hw + c.cr) { c.x = cxHalf - hw + c.cr; c.vx = Math.abs(c.vx) * C.WALL_REST + C.WALL_NUDGE; }
-      if (c.x > cxHalf + hw - c.cr) { c.x = cxHalf + hw - c.cr; c.vx = -Math.abs(c.vx) * C.WALL_REST - C.WALL_NUDGE; }
-    }
+    const hw = c.y < 0 ? rampHalfWidthAt(c.y) : halfWidthAt(c.y);
+    if (c.x < cxHalf - hw + c.cr) { c.x = cxHalf - hw + c.cr; c.vx = Math.abs(c.vx) * C.WALL_REST + C.WALL_NUDGE; }
+    if (c.x > cxHalf + hw - c.cr) { c.x = cxHalf + hw - c.cr; c.vx = -Math.abs(c.vx) * C.WALL_REST - C.WALL_NUDGE; }
     if (c.y - c.cr < -C.RAMP_H) { c.y = -C.RAMP_H + c.cr; c.vy = Math.abs(c.vy) * C.WALL_REST; }
     if (c.falling && c.y - c.cr >= c.dest) { c.falling = false; c.y = Math.max(c.y, c.dest + c.cr - 0.01); }
 
@@ -412,7 +382,7 @@ function pusherStep(s, dt) {
       if (ad3 && c.y < p3.frontY + c.cr) c.vy = Math.max(c.vy, v3 * 0.9);
       // The ledge is a SOFT wall. Coins pile against it and the pressure of the
       // pile behind pushes the front ones over -- which is the whole game, and
-      // why the return cannot be computed from a table.
+      // why how long a coin takes can only be measured.
       if (c.y + c.cr > C.LEDGE_Y) {
         const over = (c.y + c.cr) - C.LEDGE_Y;
         c.y -= over * 0.02;
@@ -423,8 +393,8 @@ function pusherStep(s, dt) {
   }
 
   // --- coin-coin relaxation. Two broad phases picked by count; both resolve
-  // each unordered pair once per pass with identical maths, so the behaviour
-  // does not change when the board crosses the threshold.
+  // each unordered pair once per pass with the same maths, in a different order,
+  // so runs diverge in detail across the threshold but not in kind.
   const coins = s.coins;
   const n = coins.length;
   if (n <= C.GRID_THRESHOLD) {
@@ -474,8 +444,7 @@ function pusherStep(s, dt) {
   let paid = 0;
   const survivors = [];
   for (const c of s.coins) {
-    if (c.stage === 'FG' && c.y > C.LEDGE_Y) { paid++; continue; }
-    if (c.gutter) { s.lost++; continue; }
+    if (c.stage === 'FG' && c.y > C.LEDGE_Y) { paid++; s.out.push({ x: c.x, tier: c.tier }); continue; }
     const sp = Math.hypot(c.vx, c.vy);
     if (sp < C.STUCK_SPEED && !c.falling) {
       c.idle += dt;
@@ -505,7 +474,7 @@ function pusherRun(s, seconds) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    PUSHERCFG, pusherRng, pusherAt, halfWidthAt, rampHalfWidthAt,
-    pusherMake, pusherDrop, pusherStep, pusherRun, deckHalfWidthAt,
+    PUSHERCFG, pusherRng, pusherAt, halfWidthAt, rampHalfWidthAt, pusherMake,
+    pusherLay, pusherDeal, pusherTopUp, pusherPack, pusherUnpack, pusherDrop, pusherStep, pusherRun,
   };
 }

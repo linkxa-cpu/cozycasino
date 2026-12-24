@@ -47,6 +47,11 @@ eval(src + `
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
+  pcabLoad, pcabDeal, pcabSave, pcabFire, pcabStepTime, pcabCollect, pcabWorth, pcabTier, pcabOpen, pcabClose,
+  pusherMake, pusherPack, pusherUnpack, pusherDrop, pusherRun, pusherTopUp, pusherLay, PUSHERCFG, PCOINS, PCAB_KEY, BANK,
+  get pcab(){return pcab}, set pcab(v){pcab=v}, get pcabHand(){return pcabHand}, set pcabHand(v){pcabHand=v},
+  get pcabDay(){return pcabDay}, set pcabDay(v){pcabDay=v}, get pcabToday(){return pcabToday},
+  set pcabCool(v){pcabCool=v}, get pcabNext(){return pcabNext},
   owns, unlockAllSet, loadTheme, saveTheme, buyTheme,
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
@@ -973,7 +978,7 @@ console.log('\n-- the scratchers, and the trick they refuse --');
 // now drifted once -- a `children` list added here and not there. Catch it.
 {
   const mine = fs.readFileSync(__dirname + '/test.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
-  const theirs = fs.readFileSync(__dirname + '/_stubs.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
+  const theirs = fs.readFileSync(__dirname + '/../tools/_stubs.js', 'utf8').match(/const elStub = [\s\S]*?\n\s*get: \(t, k\)/);
   t('the two copies of the DOM stub still match',
     !!mine && !!theirs && mine[0] === theirs[0], true);
 }
@@ -1427,7 +1432,9 @@ console.log('\n-- the floor --');
   // Tiles are navigation, not disclosure. What a cabinet pays is published
   // inside the cabinet, where someone is deciding whether to play it.
   const grid = html.slice(html.indexOf('<div id="cabgrid">'), html.indexOf('<div id="shopgrid">'));
-  t('no tile carries a payout or a status', /<span/.test(grid), false);
+  // The one word allowed is FREE, on the two cabinets that make money for nothing.
+  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free">FREE<\/span>/g, '')), false);
+  t('the board and the pusher lead, free ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 2).map(m => m[1]).join(), 'board,pusher/board,pusher');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -1796,6 +1803,90 @@ console.log('\n-- whole lines, and the published return being true --');
   const names = G.SYMBOLSETS.classic.names;
   const missing = names.filter(n => meta.toLowerCase().indexOf(stem(n)) < 0);
   t('and names the default symbols   ', missing.join(',') || 'none', 'none');
+}
+
+
+/* ---------- the coin pusher: a free, permanent, frozen deck ---------- */
+{
+  const C = G.CFG, K = G.PCAB_KEY(), PC = G.PUSHERCFG;
+  const kinds = d => [0, 1, 2].map(t => d.coins.filter(c => c.tier === t).length).join('/');
+  const reload = () => { G.pcab = null; G.pcabDay = ''; G.pcabHand = [0, 0]; G.pcabLoad(); };
+
+  // physics: nothing is ever lost, and a seed repeats
+  const run = sd => { const s = G.pusherMake(sd); for (let i = 0; i < 120; i++) { G.pusherDrop(s, 100 + (i * 97) % 400, i % 3); G.pusherRun(s, 1); } return s; };
+  const a = run(4), b = run(4);
+  t('pusher: every coin is accounted for', a.banked + a.coins.length, 65 + a.dropped);
+  t('pusher: same seed, same deck      ', JSON.stringify(G.pusherPack(a)), JSON.stringify(G.pusherPack(b)));
+  t('pusher: payouts carry their tier  ', a.out.length === a.banked && a.out.some(o => o.tier === 2), true);
+
+  // the first visit
+  localStorage.removeItem(K); reload();
+  t('pusher: the starter tray is bronze', kinds(G.pcab), '65/0/0');
+  t('pusher: the day is dealt          ', G.pcabDeal(), true);
+  t('pusher: ten silver and a gold land', kinds(G.pcab), '65/10/1');
+  t('pusher: twenty silver in hand     ', G.pcabHand[0], C.PUSHER_HAND);
+  t('pusher: dealt once, not twice     ', G.pcabDeal(), false);
+
+  // everyone gets the same coins in the same places
+  const lay = sd => { const s = G.pusherMake(sd); s.coins = []; G.pusherTopUp(s, 777, 10); return JSON.stringify(G.pusherPack(s).k); };
+  t('pusher: the day is shared         ', lay(1), lay(2));
+
+  // reload: same deck, no second deal, no free coins
+  G.pusherRun(G.pcab, 2); G.pcab.out.length = 0; G.pcabSave();
+  const was = JSON.stringify(G.pusherPack(G.pcab)), hand = G.pcabHand.join();
+  reload();
+  t('pusher: the deck survives a reload', JSON.stringify(G.pusherPack(G.pcab)), was);
+  t('pusher: and so does the hand      ', G.pcabHand.join(), hand);
+  t('pusher: a reload deals nothing    ', G.pcabDeal(), false);
+
+  // away a fortnight: one top-up, a fresh hand, and nothing has moved
+  G.pcabHand = [7, 0]; G.pcabDay = '2020-01-01'; G.pcabSave();
+  const before = G.pcab.coins.length, pos = JSON.stringify(G.pusherPack(G.pcab).k.slice(0, before));
+  reload();
+  t('pusher: nothing moves while away  ', JSON.stringify(G.pusherPack(G.pcab).k), pos);
+  G.pcabDeal();
+  t('pusher: missed days are not stored', G.pcab.coins.length - before, C.PUSHER_TOPUP + 1);
+  t('pusher: an unspent hand expires   ', G.pcabHand[0], C.PUSHER_HAND);
+
+  // the hand: gold, then silver, then bronze for ever
+  G.pcabHand = [1, 1]; const tiers = [];
+  for (let i = 0; i < 4; i++) { G.pcabCool = 0; G.pcabFire(300); tiers.push(G.pcab.coins[G.pcab.coins.length - 1].tier); }
+  t('pusher: gold, silver, then bronze ', tiers.join(), '2,1,0,0');
+  t('pusher: bronze costs nothing      ', G.pcabHand.join(), '0,0');
+
+  // a fast second tap waits its turn where it was aimed
+  G.pcabCool = .4; const n0 = G.pcab.coins.length; G.pcabFire(200);
+  t('pusher: an early tap is kept      ', G.pcab.coins.length === n0 && G.pcabNext === 200, true);
+  G.pcabStepTime(.05); for (let i = 0; i < 10; i++) G.pcabStepTime(.05);
+  t('pusher: and then dropped          ', G.pcabNext, null);
+
+  // a full deck refuses without spending the coin, and still takes a top-up
+  G.pcab = G.pusherMake(9); while (G.pcab.coins.length < PC.DROP_CAP) G.pusherLay(G.pcab, 'TG', 0, G.pcab.rnd);
+  G.pcabHand = [5, 0]; G.pcabCool = 0; G.pcabFire(300);
+  t('pusher: full keeps your coin      ', G.pcabHand[0], 5);
+  t('pusher: a top-up always fits      ', PC.COIN_CAP - PC.DROP_CAP > C.PUSHER_TOPUP + 1, true);
+
+  // money: paid once, and the deck is saved without the coin before a reload can bring it back
+  G.pcab.out = [{ x: 300, tier: 1 }, { x: 300, tier: 0 }]; const w = G.BANK.wallet, d0 = G.pcabToday;
+  G.pcabCollect(); G.pcabCollect();
+  t('pusher: silver and bronze pay $51 ', G.BANK.wallet - w, 51);
+  t('pusher: and count toward today    ', G.pcabToday - d0, 51);
+  G.pcab = G.pusherMake(2); G.pusherRun(G.pcab, 8); const paid = G.pcab.out.length; G.pcabCollect();
+  const left = G.pcab.coins.length; reload();
+  t('pusher: a paid coin stays paid    ', paid > 0 && G.pcab.coins.length === left, true);
+
+  // the save degrades, never throws, never costs a deck for one bad number
+  const pk = G.pusherPack(G.pusherMake(3)); pk.c = 1; pk.k[0][0] = 'x'; pk.k[1][5] = 9;
+  t('pusher: one bad coin, one lost    ', G.pusherUnpack(pk, 1).coins.length, 63);
+  let bad = 0;
+  for (const junk of ['{', 'null', '[]', '{"deck":5}', '{"deck":{"c":0,"k":7}}', '{"deck":{"c":0,"k":[null]},"hand":"x"}']) {
+    localStorage.setItem(K, junk); try { reload(); if (!G.pcab) bad++; } catch (e) { bad++; }
+  }
+  t('pusher: junk in the save is safe  ', bad, 0);
+  localStorage.setItem(K, JSON.stringify({ day: 'x', hand: [9999, 50], deck: G.pusherPack(G.pusherMake(1)) })); reload();
+  t('pusher: a hand cannot be inflated ', G.pcabHand.join(), C.PUSHER_HAND + ',1');
+  t('pusher: the fallback coins exist  ', G.PCOINS.classic.length, 3);
+  localStorage.removeItem(K);
 }
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

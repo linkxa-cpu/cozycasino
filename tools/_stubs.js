@@ -2,15 +2,10 @@
 // loads them. The old harness read a single pre-split file that no longer
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
-const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pushercab.js','bjstrategy.js','blackjack.js','boot.js'];
-const ORDER = fs.readFileSync('index.html','utf8')
+// The list comes FROM index.html. This file and its twin each used to carry a
+// copy and check it, which meant adding a module broke nine harnesses.
+global.MODULES = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
-if (ORDER.join() !== FILES.join()) {
-  console.log('FAIL  module list drifted from index.html\n  html: ' + ORDER.join() + '\n  test: ' + FILES.join());
-  process.exit(1);
-}
 
 /* ---- the least DOM a browser-shaped program will start on ---- */
 const noop = () => {};

@@ -1,8 +1,7 @@
 // RTP for both new cabinets, run through the SHIPPED code rather than a copy.
 require('./_stubs.js');
 const fs = require('fs');
-const FILES = ['cfg.js','board.js','audio.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','boot.js'];
+const FILES = MODULES;
 eval(fs.readFileSync.length && FILES.map(f => fs.readFileSync(f,'utf8')).join('\n;\n') +
   ';global.__g = { CFG, bingoCard, BINGO_LINES, bingoPayMult, bIdx, diceScore, diceTotal, dicePayMult, DICE_CATS, rnd };');
 const G = global.__g;

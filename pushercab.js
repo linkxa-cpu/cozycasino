@@ -1,76 +1,122 @@
 /* ======================= The coin pusher =======================
-   The cabinet around pusher.js. The physics lives in that file and knows
-   nothing about money, canvases or this game; this one takes the wallet, the
-   drop button, the canvas and the published numbers, and leaves the cascade
-   alone. That split is not tidiness: the return here cannot be computed from
-   a paytable the way every other cabinet's can, so it has to be measured by
-   running the real physics headless, and physics that needed a canvas could
-   not be measured at all.
+   The cabinet around pusher.js: the daily hand, the save, the aim, the money
+   and the drawing. The physics file knows none of that, so it can be run
+   headless for weeks at a time (tools/pushersoak.js).
 
-   THE BED RESETS EVERY VISIT. The pusher is stateless between visits, like
-   the slot and the wheel, so the whole class of part-finished-cabinet reload
-   bugs never applies to it. A real pusher's charm is that the bed is where
-   you left it, and that was the tempting version -- but a bed that is FULLER
-   when you come back is accrual, which is the thing this game refuses.
+   FREE, beside the match board. Each day lays a few coins on the deck and
+   deals a hand; when the hand is gone there is bronze for as long as anyone
+   likes, so nobody is ever locked out.
 
-   WHICH MEANS THE TRAY HAS TO BE SEEDED, because a pusher with an empty tray
-   pays nothing for the first several drops and a real one is always already
-   loaded. Seeding free mass creates an obvious exploit -- arrive, shove,
-   collect, leave, repeat -- so there is an entry fee, and it is priced
-   against the measured worth of the seed rather than guessed.
+   THE DECK IS PERMANENT AND FROZEN. It is the player's, it is exactly as they
+   left it, and nothing moves or accrues while they are away: the save holds
+   positions and no clock. A new day replaces the hand and adds ONE top-up,
+   however many days were missed. No countdown, no streak, no reminder.
 
-   Coins take the active palette; the pushers never do. Same rule as BAR and
-   the 7: mechanical parts hold their identity. */
+   A payout and the deck are written in the same breath. The wallet has always
+   saved on every change; if the deck saved less often, closing the tab after
+   a coin paid would bring that coin back to be paid again. */
 
-let pcab = null;            // the live board, or null when nobody is seated
-let pcabRaf = 0;
-let pcabLast = 0;
-let pcabAimX = 0;
-let pcabAimDir = 1;
-let pcabPaid = 0;           // cash banked this visit
-let pcabSpent = 0;          // entry + drops this visit
-let pcabFloat = [];         // little +$ marks over the ledge
+const PCAB_KEY = () => SAVE_KEY + '.pusher';
+const PTAU = Math.PI * 2;
+const PTIER = ['bronze', 'silver', 'gold'];
 
-const PCAB_AIM_SWEEP = 300; // px/s, in board coordinates
+let pcab = null;            // the live deck
+let pcabDay = '';           // the day the hand belongs to
+let pcabHand = [0, 0];      // silver, gold still to drop today
+let pcabToday = 0;          // cash taken today
+let pcabRaf = 0, pcabLast = 0, pcabTick = 0;
+let pcabAimX = 300;
+let pcabKeys = 0;           // -1, 0, 1 while an arrow is held
+let pcabCool = 0;           // seconds until the slot takes another coin
+let pcabNext = null;        // a drop asked for while the slot was busy
+let pcabFloat = [];
 
-function pcabSeated() { return !!pcab; }
+/* ---------- the save, and the day ---------- */
 
-/* ---------- sitting down and leaving ---------- */
-
-function pcabSit() {
-  initAudio();
-  if (pcab) return;
-  if (!bankSpend(CFG.PUSHER_ENTRY)) { SFX.refuse(); return; }
-  pcab = pusherMake((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0);
-  pcabPaid = 0;
-  pcabSpent = CFG.PUSHER_ENTRY;
-  pcabFloat = [];
-  pcabAimX = PUSHERCFG.FIELD_W / 2;
-  pusherRun(pcab, 2.5);                 // let the loaded tray come to rest
-  SFX.coins(2);
-  pcabSync();
-}
-
-// Walking away is the only ending. Nothing is kept, nothing accrues, and the
-// next visit starts from a freshly loaded tray -- which is what the entry
-// pays for.
-function pcabLeave() {
-  pcab = null;
-  pcabFloat = [];
-  pcabSync();
-}
-
-function pcabDrop() {
+function pcabSave() {
   if (!pcab) return;
-  if (pcab.coins.length >= PUSHERCFG.COIN_CAP) { SFX.refuse(); return; }
-  if (!bankSpend(CFG.PUSHER_DROP)) { SFX.refuse(); return; }
-  pcabSpent += CFG.PUSHER_DROP;
-  pusherDrop(pcab, pcabAimX);
-  SFX.tick();
-  pcabSync();
+  try {
+    localStorage.setItem(PCAB_KEY(), JSON.stringify({
+      day: pcabDay, hand: pcabHand, today: pcabToday, deck: pusherPack(pcab) }));
+  } catch (e) { /* ignore */ }
+}
+function pcabLoad() {
+  if (pcab) return;
+  const seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
+  try {
+    const o = JSON.parse(localStorage.getItem(PCAB_KEY()) || 'null');
+    const deck = o && pusherUnpack(o.deck, seed);
+    if (deck) {
+      const n = (v, max) => Math.min(max, Math.max(0, v | 0));
+      pcab = deck;
+      pcabDay = String(o.day || '');
+      pcabHand = Array.isArray(o.hand) ? [n(o.hand[0], CFG.PUSHER_HAND), n(o.hand[1], 1)] : [0, 0];
+      pcabToday = Math.max(0, +o.today || 0);
+    }
+  } catch (e) { /* unreadable: start a fresh deck */ }
+  if (!pcab) { pcab = pusherMake(seed); pcabDay = ''; }
+}
+// Deal the day once. Compared for "different", not "later": a clock that is
+// wrong once must not lock the player out until the calendar catches up.
+function pcabDeal() {
+  const day = luckyDay();
+  if (!pcab || pcabDay === day) return false;
+  const gold = pusherTopUp(pcab, luckyHash('cozy-casino/pusher/' + day), CFG.PUSHER_TOPUP);
+  pcabDay = day;
+  pcabHand = [CFG.PUSHER_HAND, gold];
+  pcabToday = 0;
+  pcabSave();
+  return true;
+}
+const pcabWorth = () => pcab ? pcab.coins.reduce((t, c) => t + CFG.PUSHER_PAYS[c.tier], 0) : 0;
+// Gold first, so it cannot be left to expire; bronze when the hand is empty.
+const pcabTier = () => pcabHand[1] > 0 ? 2 : pcabHand[0] > 0 ? 1 : 0;
+
+/* ---------- playing ---------- */
+
+function pcabClampAim(x) {
+  const C = PUSHERCFG, w = C.RAMP_BOT_WIDTH - C.COIN_R;
+  return Math.max(C.FIELD_W / 2 - w, Math.min(C.FIELD_W / 2 + w, x));
+}
+// Ask for a drop. The slot takes one coin at a time; a tap that arrives early
+// is kept and dropped where it was aimed, not swallowed.
+function pcabFire(x) {
+  initAudio();
+  if (!pcab) return;
+  if (x !== undefined) pcabAimX = pcabClampAim(x);
+  if (pcabCool > 0) { pcabNext = pcabAimX; return; }
+  pcabRelease(pcabAimX);
+}
+function pcabRelease(x) {
+  pcabDeal();                              // midnight may have passed mid-session
+  const tier = pcabTier();
+  if (!pusherDrop(pcab, x, tier)) {        // full: nothing leaves the hand
+    SFX.refuse();
+    pcabSay('The deck is full. Give the pushers a moment.');
+    return;
+  }
+  if (tier) pcabHand[tier - 1]--;
+  pcabCool = CFG.PUSHER_GAP_MS / 1000;
+  if (tier === 2) SFX.uncover(); else SFX.tick();
+  pcabSay(tier && !pcabTier() ? 'That was the last of today\u2019s hand. Bronze from here, as many as you like.' : '');
+  pcabSave(); pcabSync();
 }
 
-/* ---------- the loop ---------- */
+function pcabCollect() {
+  if (!pcab.out.length) return;
+  let cash = 0, top = 0;
+  for (const o of pcab.out) {
+    const n = CFG.PUSHER_PAYS[o.tier];
+    cash += n; top = Math.max(top, o.tier);
+    pcabFloat.push({ x: o.x, t: 0, n: n, tier: o.tier });
+  }
+  pcab.out.length = 0;
+  pcabToday += cash;
+  pcabSave();                              // the deck first, then the wallet
+  bankEarn(cash);
+  if (top === 2) SFX.seven(); else if (top === 1) SFX.coins(1); else SFX.tick();
+  pcabSync();
+}
 
 function pcabFrame(now) {
   if (screenNow !== 'pusher') { pcabRaf = 0; return; }
@@ -78,232 +124,252 @@ function pcabFrame(now) {
   let dt = (now - pcabLast) / 1000;
   pcabLast = now;
   if (!(dt > 0)) return;
-  if (dt > 0.25) dt = 0.25;             // a backgrounded tab must not fast-forward the board
-
-  if (pcab) {
-    // the drop marker sweeps the mouth; tapping drops where it is
-    const lo = PUSHERCFG.FIELD_W / 2 - PUSHERCFG.RAMP_BOT_WIDTH + PUSHERCFG.COIN_R;
-    const hi = PUSHERCFG.FIELD_W / 2 + PUSHERCFG.RAMP_BOT_WIDTH - PUSHERCFG.COIN_R;
-    pcabAimX += pcabAimDir * PCAB_AIM_SWEEP * dt;
-    if (pcabAimX >= hi) { pcabAimX = hi; pcabAimDir = -1; }
-    if (pcabAimX <= lo) { pcabAimX = lo; pcabAimDir = 1; }
-
-    const before = pcab.coins.length;
-    const paid = pusherRun(pcab, dt);
-    if (paid > 0) {
-      const cash = paid * CFG.PUSHER_PAY;
-      bankEarn(cash);
-      pcabPaid += cash;
-      pcabFloat.push({ x: PUSHERCFG.FIELD_W / 2, t: 0, n: cash });
-      SFX.coins(Math.min(paid, 3));
-      pcabSync();
-    }
-    if (before !== pcab.coins.length) pcabSync();
-    for (const f of pcabFloat) f.t += dt;
-    pcabFloat = pcabFloat.filter(f => f.t < 1.1);
-  }
+  if (dt > 0.1) dt = 0.1;                  // time away is never made up
+  pcabStepTime(dt);
   pcabRender();
 }
-
-function pcabStart() {
-  if (pcabRaf) return;
-  pcabLast = performance.now();
-  pcabRaf = requestAnimationFrame(pcabFrame);
+function pcabStepTime(dt) {
+  if (!pcab) return;
+  if (pcabKeys) pcabAimX = pcabClampAim(pcabAimX + pcabKeys * 330 * dt);
+  if (pcabCool > 0) pcabCool -= dt;
+  if (pcabCool <= 0 && pcabNext !== null) { const x = pcabNext; pcabNext = null; pcabRelease(x); }
+  pusherRun(pcab, dt);
+  pcabCollect();
+  for (const f of pcabFloat) f.t += dt;
+  pcabFloat = pcabFloat.filter(f => f.t < 1.2);
+  pcabTick += dt;
+  if (pcabTick > 2) { pcabTick = 0; if (pcabDeal()) pcabSync(); pcabSave(); }
 }
 
-/* ---------- drawing ---------- */
+function pcabOpen() {
+  pcabLoad();
+  pcabSay(pcabDeal() ? 'Today\u2019s coins are on the deck and in your hand.' : '');
+  pcabBuildPanel(); pcabSync();
+  if (!pcabRaf) { pcabLast = performance.now(); pcabRaf = requestAnimationFrame(pcabFrame); }
+}
+function pcabClose() { pcabKeys = 0; pcabNext = null; pcabSave(); }
+
+/* ---------- input: tap or click to drop there, arrows and space ---------- */
+
+function pcabX(e) {
+  const r = document.getElementById('pcv').getBoundingClientRect();
+  return (e.clientX - r.left) / r.width * PUSHERCFG.FIELD_W;
+}
+function pcabWire() {
+  const cv = document.getElementById('pcv');
+  cv.addEventListener('pointermove', e => { pcabAimX = pcabClampAim(pcabX(e)); });
+  cv.addEventListener('click', e => pcabFire(pcabX(e)));
+  document.getElementById('pdrop').addEventListener('click', () => pcabFire());
+  window.addEventListener('keydown', e => {
+    if (screenNow !== 'pusher' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT') return;           // the volume sliders use arrows too
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      pcabKeys = e.key === 'ArrowLeft' ? -1 : 1; e.preventDefault();
+    } else if (e.key === ' ' && tag !== 'BUTTON') {   // a focused button presses itself
+      e.preventDefault();
+      if (!e.repeat) pcabFire();
+    }
+  });
+  window.addEventListener('keyup', e => {
+    if ((e.key === 'ArrowLeft' && pcabKeys < 0) || (e.key === 'ArrowRight' && pcabKeys > 0)) pcabKeys = 0;
+  });
+  window.addEventListener('blur', () => { pcabKeys = 0; });
+  window.addEventListener('pagehide', pcabSave);
+}
+
+/* ---------- the coins ----------
+   Three tiers told apart by MARK and rim before colour. A symbol set may bring
+   its own three faces by adding an entry here; any set without one uses the
+   struck coins, so a new set can never leave the cabinet unreadable. */
+
+const PCOINS = { classic: [pcoinBronze, pcoinSilver, pcoinGold] };
+
+function pcoinDisc(g, r, base, dark, light, rim) {
+  const f = g.createLinearGradient(-r * .6, -r, r * .6, r);
+  f.addColorStop(0, light); f.addColorStop(.45, base); f.addColorStop(1, dark);
+  g.fillStyle = f; g.strokeStyle = rim; g.lineWidth = r * .13;
+  g.beginPath(); g.arc(0, 0, r * .93, 0, PTAU); g.fill(); g.stroke();
+}
+function pcoinBronze(g, r) {               // plain, dull, struck with an X
+  pcoinDisc(g, r, '#a9632f', '#6d3a17', '#cf8b52', '#3f1f0b');
+  g.strokeStyle = '#3f1f0b'; g.lineWidth = r * .2; g.lineCap = 'round';
+  const a = r * .34;
+  g.beginPath(); g.moveTo(-a, -a); g.lineTo(a, a); g.moveTo(a, -a); g.lineTo(-a, a); g.stroke();
+}
+function pcoinSilver(g, r) {               // bright, ringed, a crown
+  pcoinDisc(g, r, '#dbe3ec', '#98a6b8', '#ffffff', '#4a5666');
+  g.strokeStyle = '#7b899b'; g.lineWidth = r * .07;
+  g.beginPath(); g.arc(0, 0, r * .74, 0, PTAU); g.stroke();
+  g.fillStyle = '#3b4757';
+  g.beginPath();
+  g.moveTo(-r * .46, r * .34); g.lineTo(-r * .5, -r * .26); g.lineTo(-r * .22, r * .02);
+  g.lineTo(0, -r * .44); g.lineTo(r * .22, r * .02); g.lineTo(r * .5, -r * .26);
+  g.lineTo(r * .46, r * .34); g.closePath(); g.fill();
+}
+function pcoinGold(g, r) {                 // a scalloped edge and a six-point star
+  g.save();
+  g.shadowColor = 'rgba(255,214,90,.9)'; g.shadowBlur = r * .5;
+  g.fillStyle = '#ffd23f'; g.strokeStyle = '#6b4300'; g.lineWidth = r * .1;
+  g.beginPath();
+  for (let i = 0; i <= 48; i++) {
+    const a = i / 48 * PTAU, q = r * (1.06 + .08 * Math.cos(a * 12));
+    if (i) g.lineTo(Math.cos(a) * q, Math.sin(a) * q); else g.moveTo(Math.cos(a) * q, Math.sin(a) * q);
+  }
+  g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke(); g.restore();
+  pcoinDisc(g, r * .84, '#ffcf33', '#d08f00', '#fff3b0', '#8a5a00');
+  g.fillStyle = '#6b4300';
+  for (const turn of [0, Math.PI]) {
+    g.beginPath();
+    for (let i = 0; i < 3; i++) {
+      const a = turn - Math.PI / 2 + i * PTAU / 3;
+      if (i) g.lineTo(Math.cos(a) * r * .5, Math.sin(a) * r * .5); else g.moveTo(Math.cos(a) * r * .5, Math.sin(a) * r * .5);
+    }
+    g.closePath(); g.fill();
+  }
+}
+function pcoinPaint(g, tier, r) {
+  g.save(); g.lineJoin = 'round';
+  (PCOINS[theme.symbols] || PCOINS.classic)[tier](g, r);
+  g.restore();
+}
+// Up to 180 coins a frame, each with gradients: painted once, then stamped.
+let pcoinCache = { key: '', cv: [] };
+function pcoinSprite(tier, sc) {
+  const key = (PCOINS[theme.symbols] ? theme.symbols : 'classic') + '/' + sc.toFixed(3);
+  if (pcoinCache.key !== key) {
+    pcoinCache = { key: key, cv: [0, 1, 2].map(t => {
+      const c = document.createElement('canvas'); c.width = c.height = Math.ceil(56 * sc);
+      const g = c.getContext('2d'); g.setTransform(sc, 0, 0, sc, 28 * sc, 28 * sc);
+      pcoinPaint(g, t, PUSHERCFG.COIN_R * .88);
+      return c;
+    }) };
+  }
+  return pcoinCache.cv[tier];
+}
+
+/* ---------- the machine ---------- */
+
+// One plate. Every corner is on the line it belongs to: stepping the outline
+// six pixels at a time without closing on the exact back edge is what tilted
+// the plates as they moved.
+function pcabPlate(g, p, side) {
+  const cx = PUSHERCFG.FIELD_W / 2, lip = 11;
+  const edge = y => cx + side * halfWidthAt(y);
+  const path = (a, b) => {
+    g.beginPath(); g.moveTo(cx, a); g.lineTo(edge(a), a);
+    for (let y = Math.ceil(a / 10) * 10; y < b; y += 10) if (y > a) g.lineTo(edge(y), y);
+    g.lineTo(edge(b), b); g.lineTo(cx, b); g.closePath();
+  };
+  const sh = g.createLinearGradient(0, p.frontY, 0, p.frontY + 26);
+  sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = sh; path(p.frontY, p.frontY + 26); g.fill();
+  const top = g.createLinearGradient(0, p.backY, 0, p.frontY);
+  top.addColorStop(0, '#38220f'); top.addColorStop(.22, '#5b3a1b'); top.addColorStop(1, '#7c532a');
+  g.fillStyle = top; path(p.backY, p.frontY - lip); g.fill();
+  const face = g.createLinearGradient(0, p.frontY - lip, 0, p.frontY);
+  face.addColorStop(0, '#ffe2a0'); face.addColorStop(.25, '#c8923c'); face.addColorStop(1, '#5d3d12');
+  g.fillStyle = face; path(p.frontY - lip, p.frontY); g.fill();
+  g.fillStyle = 'rgba(0,0,0,.55)'; path(p.backY, p.backY + 4); g.fill();
+}
 
 function pcabRender() {
   const cv = document.getElementById('pcv');
-  if (!cv) return;
-  const g = cv.getContext('2d');
-  const C = PUSHERCFG;
-  const v = PALETTES[theme.palette] || PALETTES.classic;
-
-  // fit the board into the canvas, which is sized by CSS to the phone's width
+  if (!cv || !pcab) return;
+  const g = cv.getContext('2d'), C = PUSHERCFG, v = pal(), cx = C.FIELD_W / 2;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const wantW = Math.round(cv.clientWidth * dpr), wantH = Math.round(cv.clientHeight * dpr);
-  if (cv.width !== wantW || cv.height !== wantH) { cv.width = wantW; cv.height = wantH; }
-  const sc = cv.width / C.FIELD_W;
+  const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (!W || !H) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const sc = W / C.FIELD_W;
+  g.setTransform(sc, 0, 0, sc, 0, C.RAMP_H * sc);
 
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, cv.width, cv.height);
-  g.setTransform(sc, 0, 0, sc, 0, C.RAMP_H * sc);   // board y=0 sits below the ramp
+  g.fillStyle = v.felt2; g.fillRect(0, -C.RAMP_H, C.FIELD_W, C.TOTAL_H);
+  const wall = side => {
+    const at = y => cx + side * (y < 0 ? rampHalfWidthAt(y) : halfWidthAt(y));
+    for (let y = -C.RAMP_H; y < C.FIELD_H; y += 10) g.lineTo(at(y), y);
+    g.lineTo(at(C.FIELD_H), C.FIELD_H);
+  };
+  const bed = g.createLinearGradient(0, -C.RAMP_H, 0, C.FIELD_H);
+  bed.addColorStop(0, v.table2); bed.addColorStop(.22, v.table); bed.addColorStop(1, v.table2);
+  g.fillStyle = bed;
+  g.beginPath(); g.moveTo(cx, -C.RAMP_H); wall(-1); g.lineTo(cx, C.FIELD_H); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(cx, -C.RAMP_H); wall(1); g.lineTo(cx, C.FIELD_H); g.closePath(); g.fill();
 
-  const cx = C.FIELD_W / 2;
-
-  // the room behind, then the table
-  g.fillStyle = v.felt;
-  g.fillRect(0, -C.RAMP_H, C.FIELD_W, C.TOTAL_H);
-  g.fillStyle = v.table;
-  g.beginPath();
-  g.moveTo(cx - rampHalfWidthAt(-C.RAMP_H), -C.RAMP_H);
-  for (let y = -C.RAMP_H; y <= 0; y += 6) g.lineTo(cx - rampHalfWidthAt(y), y);
-  for (let y = 0; y <= C.FIELD_H; y += 6) g.lineTo(cx - halfWidthAt(y), y);
-  for (let y = C.FIELD_H; y >= 0; y -= 6) g.lineTo(cx + halfWidthAt(y), y);
-  for (let y = 0; y >= -C.RAMP_H; y -= 6) g.lineTo(cx + rampHalfWidthAt(y), y);
-  g.closePath();
-  g.fill();
-
-  // THE GUTTERS, drawn as what they are: the deck stops and there is a channel
-  // either side. This is where the house's margin comes from, so it is shown
-  // rather than hidden -- a player can watch a coin go into it.
-  g.fillStyle = v.felt2 || v.felt;
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(cx + side * deckHalfWidthAt(C.GUTTER_TOP), C.GUTTER_TOP);
-    for (let y = C.GUTTER_TOP; y <= C.FIELD_H; y += 6) g.lineTo(cx + side * deckHalfWidthAt(y), y);
-    for (let y = C.FIELD_H; y >= C.GUTTER_TOP; y -= 6) g.lineTo(cx + side * halfWidthAt(y), y);
-    g.closePath();
-    g.fill();
+  // the plates are never themed: mechanical parts hold their identity
+  for (const k of ['p1', 'p2', 'p3']) {
+    if (pcab[k + 'L']) pcabPlate(g, pcab[k + 'L'], -1);
+    if (pcab[k + 'R']) pcabPlate(g, pcab[k + 'R'], 1);
   }
-  g.strokeStyle = 'rgba(0,0,0,.45)';
-  g.lineWidth = 2.5;
-  for (const side of [-1, 1]) {
-    g.beginPath();
-    for (let y = C.GUTTER_TOP; y <= C.FIELD_H; y += 6) {
-      const x = cx + side * deckHalfWidthAt(y);
-      y === C.GUTTER_TOP ? g.moveTo(x, y) : g.lineTo(x, y);
-    }
-    g.stroke();
-  }
+  g.strokeStyle = v.gold; g.lineWidth = 3; g.globalAlpha = .55;
+  for (const side of [-1, 1]) { g.beginPath(); wall(side); g.stroke(); }
+  g.globalAlpha = 1;
 
-  // the three pushers, left and right in antiphase. NEVER themed: mechanical
-  // parts hold their identity, the same rule as BAR and the 7.
-  if (pcab) {
-    const decks = [[pcab.p1L, -1], [pcab.p2L, -1], [pcab.p3L, -1],
-                   [pcab.p1R, 1], [pcab.p2R, 1], [pcab.p3R, 1]];
-    for (const [p, side] of decks) {
-      if (!p) continue;
-      const back = Math.max(p.backY, -4);
-      g.fillStyle = '#5e3d1c';
-      g.beginPath();
-      const inner = y => cx, outer = y => cx + side * deckHalfWidthAt(y);
-      g.moveTo(inner(back), back);
-      for (let y = back; y <= p.frontY; y += 6) g.lineTo(inner(y), y);
-      g.lineTo(outer(p.frontY), p.frontY);
-      for (let y = p.frontY; y >= back; y -= 6) g.lineTo(outer(y), y);
-      g.closePath();
-      g.fill();
-      g.strokeStyle = 'rgba(220,170,90,.9)';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(inner(p.frontY), p.frontY);
-      g.lineTo(outer(p.frontY), p.frontY);
-      g.stroke();
-      g.strokeStyle = 'rgba(40,24,8,.8)';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(inner(back), back);
-      g.lineTo(outer(back), back);
-      g.stroke();
-    }
-  }
+  // the edge they pay over
+  g.fillStyle = v.gold; g.fillRect(cx - halfWidthAt(C.LEDGE_Y), C.LEDGE_Y, 2 * halfWidthAt(C.LEDGE_Y), 8);
 
-  // the ledge: the line coins pay over
-  g.strokeStyle = v.gold;
-  g.lineWidth = 3;
-  g.beginPath();
-  g.moveTo(cx - halfWidthAt(C.LEDGE_Y), C.LEDGE_Y);
-  g.lineTo(cx + halfWidthAt(C.LEDGE_Y), C.LEDGE_Y);
-  g.stroke();
-
-  // the coins. These DO take the palette -- a coin is the themed part.
-  if (pcab) {
+  for (let tier = 0; tier < 3; tier++) {   // gold is stamped last, so it is never buried
+    const sp = pcoinSprite(tier, sc);
     for (const c of pcab.coins) {
-      const r = c.r * 0.82;
-      const flip = c.flip > 0 ? Math.abs(Math.cos((1 - c.flip / C.FLIP_TIME) * Math.PI)) : 1;
-      g.save();
-      g.translate(c.x, c.y);
-      g.scale(1, Math.max(0.12, flip));
-      const grd = g.createLinearGradient(-r, -r, r, r);
-      grd.addColorStop(0, v.gold);
-      grd.addColorStop(1, 'rgba(0,0,0,.45)');
-      g.fillStyle = grd;
-      g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 2;
-      g.stroke();
-      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.4;
-      g.beginPath(); g.arc(0, 0, r * 0.62, 0, Math.PI * 2); g.stroke();
+      if (c.tier !== tier) continue;
+      const flip = c.flip > 0 ? Math.max(.12, Math.abs(Math.cos((1 - c.flip / C.FLIP_TIME) * Math.PI))) : 1;
+      g.save(); g.translate(c.x, c.y);
+      if (flip === 1) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(1.5, 4, C.COIN_R * .9, 0, PTAU); g.fill(); }
+      g.scale(1, flip); g.rotate(c.tilt);
+      g.drawImage(sp, -28, -28, 56, 56);
       g.restore();
     }
   }
 
-  // the drop marker, sweeping the mouth
-  if (pcab) {
-    g.fillStyle = 'rgba(255,255,255,.22)';
-    g.strokeStyle = v.ink;
-    g.lineWidth = 2;
-    g.beginPath(); g.arc(pcabAimX, -C.RAMP_H + C.COIN_R + 6, C.COIN_R * 0.7, 0, Math.PI * 2);
-    g.fill(); g.stroke();
-  }
+  // where the next coin goes, and which one it is
+  const ay = -C.RAMP_H + 34;
+  g.strokeStyle = v.ink; g.globalAlpha = .4; g.lineWidth = 2; g.setLineDash([7, 9]);
+  g.beginPath(); g.moveTo(pcabAimX, ay + 26); g.lineTo(pcabAimX, 30); g.stroke();
+  g.setLineDash([]);
+  g.globalAlpha = pcabCool > 0 ? .45 : 1;
+  g.drawImage(pcoinSprite(pcabTier(), sc), pcabAimX - 34, ay - 34, 68, 68);
 
-  // what just paid
-  g.textAlign = 'center';
+  g.textAlign = 'center'; g.lineJoin = 'round';
   for (const f of pcabFloat) {
-    g.globalAlpha = Math.max(0, 1 - f.t / 1.1);
-    g.fillStyle = v.gold;
-    g.font = 'bold 30px system-ui, sans-serif';
-    g.fillText('+$' + f.n.toLocaleString(), f.x, C.LEDGE_Y - 14 - f.t * 46);
+    g.globalAlpha = Math.max(0, 1 - f.t / 1.2);
+    g.font = 'bold ' + [28, 36, 54][f.tier] + 'px system-ui, sans-serif';
+    const x = Math.max(60, Math.min(C.FIELD_W - 60, f.x)), y = C.LEDGE_Y - 26 - f.t * 60;
+    g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText('+$' + f.n, x, y);
+    g.fillStyle = f.tier === 2 ? '#ffd23f' : '#ffffff'; g.fillText('+$' + f.n, x, y);
   }
   g.globalAlpha = 1;
   g.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-/* ---------- the panel ---------- */
+/* ---------- the words ---------- */
 
+function pcabSay(s) { document.getElementById('psay').textContent = s; }
 function pcabSync() {
-  const seat = document.getElementById('pseat');
-  const drop = document.getElementById('pdrop');
-  const leave = document.getElementById('pleave');
-  const net = document.getElementById('pnet');
-  if (!seat) return;
-
-  seat.style.display = pcab ? 'none' : '';
-  drop.style.display = pcab ? '' : 'none';
-  leave.style.display = pcab ? '' : 'none';
-  seat.textContent = 'Sit down — $' + CFG.PUSHER_ENTRY.toLocaleString();
-  drop.textContent = 'Drop a coin — $' + CFG.PUSHER_DROP.toLocaleString();
-
-  if (!pcab) {
-    net.textContent = '';
-    net.className = '';
-    return;
-  }
-  const n = pcabPaid - pcabSpent;
-  const drops = pcab.dropped;
-  net.className = n > 0 ? 'up' : n < 0 ? 'down' : '';
-  net.textContent = (n >= 0 ? '+$' : '\u2212$') + Math.abs(n).toLocaleString()
-    + '  \u00b7  ' + drops + (drops === 1 ? ' drop' : ' drops')
-    + '  \u00b7  ' + pcab.coins.length + ' on the deck';
+  if (!pcab) return;
+  const $ = n => '$' + Math.round(n).toLocaleString(), hand = pcabHand[0] + pcabHand[1];
+  document.getElementById('pnet').textContent = 'Your deck holds ' + $(pcabWorth());
+  document.getElementById('pdet').textContent = (hand
+    ? hand + (hand === 1 ? ' good coin' : ' good coins') + ' left today' : 'Playing bronze')
+    + '  \u00b7  ' + $(pcabToday) + ' won today';
+  document.getElementById('pdrop').textContent = 'Drop ' + PTIER[pcabTier()];
 }
-
 function pcabBuildPanel() {
-  const p = document.getElementById('prtp');
-  if (!p) return;
-  p.innerHTML =
-    '<b>Two numbers, because one would hide an assumption.</b> Sitting down costs $' +
-    CFG.PUSHER_ENTRY.toLocaleString() + ' and loads the tray. After that each coin costs $' +
-    CFG.PUSHER_DROP.toLocaleString() + ' and each coin over the front edge pays $' +
-    CFG.PUSHER_PAY.toLocaleString() + '. Measured over the real physics, the pusher returns <b>' +
-    CFG.PUSHER_RETURN.toFixed(2) + '%</b> per coin dropped.';
-
-  const rows = CFG.PUSHER_VISIT.map(([d, pc]) =>
-    '<tr><td>' + d + '</td><td>' + pc.toFixed(1) + '%</td></tr>').join('');
-  document.getElementById('pvisit').innerHTML =
-    '<table class="ptab"><thead><tr><th>drops</th><th>you get back</th></tr></thead><tbody>' +
-    rows + '</tbody></table>';
-
+  const P = CFG.PUSHER_PAYS, $ = n => '$' + n.toLocaleString();
+  const day = (CFG.PUSHER_HAND + CFG.PUSHER_TOPUP) * P[1];
+  const rows = [[2, 'One or two a day'], [1, CFG.PUSHER_HAND + ' in your hand, ' + CFG.PUSHER_TOPUP + ' on the deck, daily'],
+                [0, 'As many as you like']];
+  document.getElementById('ppay').innerHTML = rows.map(([t, s]) =>
+    '<tr><td><canvas class="pcoin" width="88" height="88" data-tier="' + t + '"></canvas></td><td>' +
+    PTIER[t][0].toUpperCase() + PTIER[t].slice(1) + '<br><span class="pdim">' + s + '</span></td><td class="m">' +
+    $(P[t]) + '</td></tr>').join('');
+  document.querySelectorAll('#ppay canvas').forEach(c => {
+    const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 44, 44); pcoinPaint(g, +c.dataset.tier, 17);
+  });
   document.getElementById('pfair').textContent =
-    'The deck you sit down to is already loaded, with a row queued at the edge \u2014 that is ' +
-    'what the sit-down buys. Whatever is still on the deck when you walk away stays with the ' +
-    'house, so a short visit gets less of it back, and the table above says exactly how much ' +
-    'rather than leaving you to discover it. The drops themselves are very nearly fair: at ' +
-    CFG.PUSHER_RETURN.toFixed(1) + '% per coin, almost the whole cost of playing is the ' +
-    'sit-down and the deck you leave behind, not a cut taken on each drop. Sitting here all ' +
-    'day cannot beat the house either, because that figure is under 100% \u2014 a long visit ' +
-    'gets closer to it and never passes it. The deck is cleared and reloaded every time you ' +
-    'sit down, so nothing builds up here while you are away and nothing is lost by leaving ' +
-    'whenever you like. A pusher has no paytable, so none of this was worked out on paper ' +
-    '\u2014 it came from running the cabinet\u2019s own physics for tens of thousands of coins.';
+    'This one is free. Nothing is lost off the sides, so every coin on the deck pays when it goes over the front. ' +
+    'A day\u2019s good coins are worth ' + $(day + P[2]) + ' or ' + $(day + 2 * P[2]) +
+    ', and everyone gets the same ones on the same day.';
+  document.getElementById('pkeep').textContent =
+    'The deck is yours and stays exactly as you leave it. Nothing moves while you are away. ' +
+    'Good coins you have not dropped do not carry over to tomorrow, and missed days are not saved up.';
 }

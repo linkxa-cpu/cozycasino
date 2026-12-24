@@ -29,6 +29,7 @@ SET = [('floor',"()=>showScreen('floor')"),
        ('bingo',"()=>{showScreen('bingo');bingoNew();for(let k=0;k<22;k++)bingoStep(CFG.BINGO_BALL_MS+1);bingoRender();}"),
        ('scratch',"()=>{showScreen('scratch');scBuy();scRevealAll();}"),
        ('lucky',"()=>{showScreen('lucky');luckyLoad();luckyBuildPanel();luckyRender();luckyPick(7);}"),
+       ('pusher',"()=>{showScreen('pusher');}"),
        ('looks',"()=>{BANK.chips=4;showScreen('looks');}"),
        ('upgrades',"()=>{BANK.chips=9;showScreen('upgrades');}"),
        ('blackjack',"()=>{showScreen('blackjack');bjBuild();BANK.wallet=5e5;bjPhase='idle';bjShoe=[{r:7,s:3},{r:7,s:1},{r:11,s:0},{r:5,s:2},{r:9,s:4},{r:2,s:5}];bjPos=0;bjDeal();bjSplit();}")]
