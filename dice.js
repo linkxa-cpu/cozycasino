@@ -141,6 +141,11 @@ const DMAT = {
   planks:  s => [23.5, 39, 61, 76.5].map(x => DLINE('M' + x + ' 9V86', '#2a0502', 2.2, .28)).join('') + DLINE('M12 12h.1M88 12h.1M12 82h.1M88 82h.1', s, 3.6, .8),
   // tent canvas: two rows of stitching along each hem
   canvas:  s => DLINE('M14 16H86M14 80H86', s, 2, .55) + DLINE('M18 20H82M18 76H82', s, 1.4, .3),
+  // a stem up each side, leaves turned outward
+  vine:    s => DLINE('M10.5 78C8 60 13 48 10.5 34S9 18 14 12M89.5 78C92 60 87 48 89.5 34S91 18 86 12', s, 2.2, .75) + DLINE('M11 62L17 58M11 40L17 36M89 62L83 58M89 40L83 36', s, 3, .6),
+  towel:   () => [[7, 9], [79, 9]].map(p => '<rect x="' + p[0] + '" y="6.5" width="14" height="81" fill="#ff9a6a" opacity=".32"/>').join('') + DLINE('M50 9V85', '#2aa6c4', 7, .13),
+  awning:  s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => i % 2 ? '' : '<path d="M' + (10 + i * 10) + ' 7H' + (20 + i * 10) + 'V11.5Q' + (15 + i * 10) + ' 16 ' + (10 + i * 10) + ' 11.5Z" fill="' + s + '" opacity=".85"/>').join(''),
+  ruled:   s => [18, 32.5, 47, 61.5, 76].map(y => DLINE('M9 ' + y + 'H91', s, 1.5, .6)).join('') + DLINE('M14 8V86', '#f07a86', 1.6, .8),
   // along the edge only, so none can be taken for a pip
   sprinkles: () => [[14, 11, 18, 9], [30, 9, 36, 11], [48, 10, 53, 8], [66, 9, 71, 11], [84, 10, 88, 14], [10, 28, 9, 33], [9, 52, 11, 57], [10, 72, 9, 77], [91, 30, 90, 35], [90, 54, 92, 59], [91, 74, 90, 79], [20, 84, 25, 83], [40, 83, 46, 84.5], [60, 84.5, 65, 83], [78, 83, 83, 84.5]]
              .map((p, i) => DLINE('M' + p[0] + ' ' + p[1] + 'L' + p[2] + ' ' + p[3], ['#ff4f8e', '#2f9ae8', '#f2b01c', '#35b56c', '#9a5cf0'][i % 5], 3, .95)).join(''),
@@ -190,6 +195,14 @@ const DPIP = (() => {
         'C' + f(.7, 1.5) + ' ' + f(.18, 1.5) + ' ' + f(.18, 1.15) + 'V' + (y + r * .95).toFixed(1) + 'C' + f(.15, .7) + ' ' + f(-1.1, .75) + ' ' + f(-1.1, -.2) + 'Z" fill="' + c + '"/>' + dot(x - r * .4, y - r * .42, r * .2, '#fff', .7); },
     clover: (x, y, r, c) => [0, 1, 2].map(i => { const a = i * Math.PI * 2 / 3 - Math.PI / 2; return [-.42, .42].map(k => dot(x + Math.cos(a + k) * r * .74, y + Math.sin(a + k) * r * .74 - r * .1, r * .4, c)).join('') + dot(x + Math.cos(a) * r * .42, y + Math.sin(a) * r * .42 - r * .1, r * .36, c); }).join('') +
       '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Q' + (x + r * .05).toFixed(1) + ' ' + (y + r * .8).toFixed(1) + ' ' + (x + r * .4).toFixed(1) + ' ' + (y + r * 1.25).toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .3).toFixed(1) + '" stroke-linecap="round"/>',
+    bfly:  (x, y, r, c) => [-1, 1].map(k => { const f = (dx, dy) => (x + k * dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(0, .1) + 'C' + f(.3, -1.1) + ' ' + f(1.5, -1.5) + ' ' + f(1.3, -.4) + 'C' + f(1.25, .1) + ' ' + f(.8, .15) + ' ' + f(.6, .15) + 'C' + f(1.3, .3) + ' ' + f(1.1, 1.2) + ' ' + f(.5, 1.05) + 'C' + f(.15, .95) + ' ' + f(.05, .5) + ' ' + f(0, .1) + 'Z" fill="' + c + '"/>'; }).join('') +
+      '<rect x="' + (x - r * .14).toFixed(1) + '" y="' + (y - r * .75).toFixed(1) + '" width="' + (r * .28).toFixed(1) + '" height="' + (r * 1.6).toFixed(1) + '" rx="' + (r * .14).toFixed(1) + '" fill="' + c + '"/>',
+    sun:   (x, y, r, c) => dot(x, y, r * .74, c) + [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4; return '<path d="M' + (x + Math.cos(a) * r * .95).toFixed(1) + ' ' + (y + Math.sin(a) * r * .95).toFixed(1) + 'L' + (x + Math.cos(a) * r * 1.3).toFixed(1) + ' ' + (y + Math.sin(a) * r * 1.3).toFixed(1) + '" stroke="' + c + '" stroke-width="' + (r * .32).toFixed(1) + '" stroke-linecap="round"/>'; }).join(''),
+    // a pennant on its pole
+    flag:  (x, y, r, c) => '<path d="M' + (x - r * .75).toFixed(1) + ' ' + (y - r * 1.2).toFixed(1) + 'V' + (y + r * 1.3).toFixed(1) + '" stroke="' + c + '" stroke-width="' + (r * .32).toFixed(1) + '" stroke-linecap="round"/><path d="M' + (x - r * .6).toFixed(1) + ' ' + (y - r * 1.2).toFixed(1) + 'L' + (x + r * 1.2).toFixed(1) + ' ' + (y - r * .35).toFixed(1) + 'L' + (x - r * .6).toFixed(1) + ' ' + (y + r * .5).toFixed(1) + 'Z" fill="' + c + '"/>',
+    apple: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(0, -.5) + 'C' + f(.35, -.95) + ' ' + f(1.2, -.8) + ' ' + f(1.15, .1) + 'C' + f(1.1, .8) + ' ' + f(.6, 1.35) + ' ' + f(.25, 1.25) + 'Q' + f(0, 1.18) + ' ' + f(-.25, 1.25) + 'C' + f(-.6, 1.35) + ' ' + f(-1.1, .8) + ' ' + f(-1.15, .1) + 'C' + f(-1.2, -.8) + ' ' + f(-.35, -.95) + ' ' + f(0, -.5) + 'Z" fill="' + c + '"/><path d="M' + f(0, -.6) + 'Q' + f(.05, -1.1) + ' ' + f(.4, -1.35) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .28).toFixed(1) + '" stroke-linecap="round"/>'; },
     // two boughs and a trunk
     pine:  (x, y, r, c) => { r *= .86; const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(0, -1.4) + 'L' + f(.8, -.2) + 'H' + (x + .42 * r).toFixed(1) + 'L' + f(1.12, .85) + 'H' + (x + .26 * r).toFixed(1) + 'V' + (y + 1.4 * r).toFixed(1) + 'H' + (x - .26 * r).toFixed(1) +

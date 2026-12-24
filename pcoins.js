@@ -485,6 +485,37 @@ function pBalloon(g, r, tier) {
   g.save(); g.rotate(.45); g.fillStyle = 'rgba(255,255,255,' + (tier ? .85 : .6) + ')'; g.beginPath(); g.ellipse(-.52 * r, -.4 * r, .11 * r, .24 * r, 0, 0, PTAU); g.fill(); g.restore();
 }
 
+/* ---------- Flower Shop: a flower head ---------- */
+function pBloom(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,215,90');
+  const e = tier === 2 ? '#fffbe6' : PEDGE, f = [PGLASS, pFill(g, r, '#ff9cc8', '#d62a7c'), pFill(g, r, '#fffbd0', '#ffb81c')][tier], P = () => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; g.arc(Math.cos(a) * .56 * r, Math.sin(a) * .56 * r, .40 * r, a - 1.45, a + 1.45); } g.closePath(); };
+  P(); g.fillStyle = f; g.fill(); pEdge(g, r, e, .1); g.beginPath(); g.arc(0, 0, .29 * r, 0, PTAU); g.fillStyle = ['rgba(20,24,30,.3)', '#ffd84a', '#ffffff'][tier]; g.fill(); pEdge(g, r, e, .07);
+}
+/* ---------- Beach Day: a pail from above, and what is in it ---------- */
+function pPail(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,215,80');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.lineCap = 'round'; g.beginPath(); g.moveTo(-.72 * r, -.2 * r); g.bezierCurveTo(-.6 * r, -1.25 * r, .6 * r, -1.25 * r, .72 * r, -.2 * r); pEdge(g, r, e, .09);
+  g.beginPath(); g.moveTo(-.8 * r, -.24 * r); g.lineTo(.8 * r, -.24 * r); g.lineTo(.56 * r, .92 * r); g.lineTo(-.56 * r, .92 * r); g.closePath(); g.fillStyle = [PGLASS, pFill(g, r, '#7cc6ff', '#1f66d0'), pFill(g, r, '#fff6b0', '#f0a40c')][tier]; g.fill(); pEdge(g, r, e, .1);
+  if (tier) { g.beginPath(); g.moveTo(-.76 * r, -.24 * r); g.quadraticCurveTo(-.4 * r, -.66 * r, 0, -.5 * r); g.quadraticCurveTo(.4 * r, -.7 * r, .76 * r, -.24 * r); g.closePath(); g.fillStyle = tier === 1 ? '#ffdf9a' : '#ffffff'; g.fill(); pEdge(g, r, e, .07); g.fillStyle = tier === 1 ? '#ffd23a' : '#ffffff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = (i % 2 ? .13 : .32) * r; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, .34 * r + Math.sin(a) * q); } g.fill(); }
+}
+/* ---------- County Fair: a duck from the duck pond ---------- */
+function pDuck(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,235,120');
+  const e = tier === 2 ? '#fffbe6' : PEDGE;
+  g.beginPath(); g.moveTo(.62 * r, -.5 * r); g.quadraticCurveTo(1.12 * r, -.5 * r, 1.06 * r, -.24 * r); g.quadraticCurveTo(.86 * r, -.1 * r, .56 * r, -.2 * r); g.closePath(); g.fillStyle = [PGLASS, '#ff7a1c', '#ffffff'][tier]; g.fill(); pEdge(g, r, e, .07);
+  g.beginPath(); g.moveTo(-.98 * r, -.12 * r); g.quadraticCurveTo(-.62 * r, .1 * r, -.16 * r, -.04 * r); g.bezierCurveTo(-.36 * r, -.5 * r, -.06 * r, -.96 * r, .34 * r, -.94 * r); g.bezierCurveTo(.76 * r, -.92 * r, .88 * r, -.42 * r, .56 * r, -.08 * r); g.bezierCurveTo(.98 * r, .2 * r, .86 * r, .86 * r, .26 * r, .88 * r); g.lineTo(-.34 * r, .88 * r); g.bezierCurveTo(-.86 * r, .86 * r, -1.06 * r, .34 * r, -.98 * r, -.12 * r); g.closePath();
+  g.fillStyle = [PGLASS, pFill(g, r, '#ffe95a', '#f2a80c'), pFill(g, r, '#ffffff', '#ffd84a')][tier]; g.fill(); pEdge(g, r, e, .1);
+  g.beginPath(); g.moveTo(-.5 * r, .28 * r); g.quadraticCurveTo(-.1 * r, .66 * r, .34 * r, .3 * r); g.strokeStyle = ['rgba(228,239,246,.8)', '#a86200', '#d08a00'][tier]; g.lineWidth = r * .1; g.lineCap = 'round'; g.stroke();
+  pDot(g, r, .42, -.5, .13, tier ? '#1c1408' : PEDGE); if (tier) pDot(g, r, .46, -.55, .045, '#ffffff');
+}
+/* ---------- Back to School: an apple ---------- */
+function pApple(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,220,80');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -.5 * r); g.quadraticCurveTo(.02 * r, -.86 * r, .2 * r, -1.0 * r); pEdge(g, r, e, .11); g.beginPath(); g.moveTo(.1 * r, -.66 * r); g.quadraticCurveTo(.3 * r, -1.04 * r, .72 * r, -.92 * r); g.quadraticCurveTo(.56 * r, -.56 * r, .1 * r, -.66 * r); g.fillStyle = [PGLASS, '#6fd05a', '#fff6b0'][tier]; g.fill(); pEdge(g, r, e, .06);
+  g.beginPath(); g.moveTo(0, -.46 * r); g.bezierCurveTo(.3 * r, -.74 * r, .92 * r, -.6 * r, .88 * r, .1 * r); g.bezierCurveTo(.84 * r, .66 * r, .46 * r, 1.0 * r, .2 * r, .92 * r); g.quadraticCurveTo(0, .86 * r, -.2 * r, .92 * r); g.bezierCurveTo(-.46 * r, 1.0 * r, -.84 * r, .66 * r, -.88 * r, .1 * r); g.bezierCurveTo(-.92 * r, -.6 * r, -.3 * r, -.74 * r, 0, -.46 * r); g.closePath(); g.fillStyle = [PGLASS, pFill(g, r, '#ff8074', '#b80f26'), pFill(g, r, '#fffbd0', '#ffb81c')][tier]; g.fill(); pEdge(g, r, e, .1);
+  g.fillStyle = 'rgba(255,255,255,' + (tier ? .85 : .55) + ')'; g.beginPath(); g.ellipse(-.46 * r, -.08 * r, .12 * r, .25 * r, .35, 0, PTAU); g.fill();
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -520,7 +551,11 @@ const PCOINS = {
   studio:   { n: ['empty tin', 'paint tin', 'golden tin'],           paint: pThree(pTin) },
   stpat:    { n: ['clear shamrock', 'green shamrock', 'golden shamrock'], paint: pThree(pClover) },
   camping:  { n: ['empty jar', 'berry jar', 'firefly jar'],            paint: pThree(pJar) },
-  bday:     { n: ['clear balloon', 'red balloon', 'golden balloon'],  paint: pThree(pBalloon) }
+  bday:     { n: ['clear balloon', 'red balloon', 'golden balloon'],  paint: pThree(pBalloon) },
+  flower:   { n: ['clear bloom', 'pink bloom', 'golden bloom'],       paint: pThree(pBloom) },
+  beach:    { n: ['empty pail', 'sand pail', 'treasure pail'],        paint: pThree(pPail) },
+  fair:     { n: ['clear duck', 'yellow duck', 'glowing duck'],       paint: pThree(pDuck) },
+  school:   { n: ['clear apple', 'red apple', 'golden apple'],        paint: pThree(pApple) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
