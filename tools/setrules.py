@@ -9,7 +9,7 @@
 #   SHAPE   how far any two outlines overlap (the same figure as setshapes.py)
 #   ROOM    how much of its square a symbol fills
 # A pair is only a real problem when shape AND colour agree, so the two are
-# multiplied. It flags; a person decides. J's notes on 65 sets were the test
+# multiplied. The rules are soft: it flags, and a person decides. J's notes on 65 sets were the test
 # of it: see SETS.md for how well it agreed with her.
 from playwright.sync_api import sync_playwright
 import pathlib, itertools, sys, colorsys
