@@ -255,6 +255,11 @@ cabRestore();
 wireFloor();
 themeTheReels();
 unlockAllSet(theme.unlockAll);   // paints the button to match what was saved
-buildThemePicker();
 showScreen('floor');
+// a phone may empty a canvas while the page is away, so nothing kept is trusted
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  rouFaceKey = rouTextKey = ''; slotStrip = { key: '' }; slotRestC = { key: '' }; pcabStillC = { key: '' }; bgCache = null;
+  symStamps.clear(); redrawAll();
+});
 requestAnimationFrame(frame);

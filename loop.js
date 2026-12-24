@@ -2,6 +2,40 @@
 
 /* ============================ loop ============================ */
 let last = performance.now();
+
+/* A cabinet at rest is not redrawn. Each one says whether anything is moving
+   and what its picture depends on; a still picture is drawn again only when
+   that changes, or every so often: quickly where a piece glows, once a second
+   where nothing does, in case the phone threw the canvas away behind us. */
+let drawn = {};
+const redrawAll = () => { drawn = {}; };
+function dueDraw(name, moving, sig, every, now) {
+  const d = drawn[name];
+  if (!moving && d && d.sig === sig && Math.abs(now - d.at) < every) return false;
+  drawn[name] = { sig: moving ? null : sig, at: now };
+  return true;
+}
+function boardDue(now) {
+  let moving = !bgCache || !!hint || (phase !== 'idle' && phase !== 'over') ||
+    (floaters.length > 0 && phase !== 'over') || (!!nudge && performance.now() - nudge.t0 <= CFG.NUDGE_MS + 40);
+  let glow = false, sig = [theme.symbols, theme.palette, boardPx, phase, sel].join();
+  for (let i = 0; i < NCELL; i++) {
+    const p = board[i];
+    if (p) {
+      if (p.dy || (p.sc !== undefined && p.sc < 1)) moving = true;
+      if (p.kind !== 'sym') glow = true;
+      sig += p.kind === 'sym' ? p.sym : p.kind;
+    }
+    sig += covers[i] > 0 ? '/' + covers[i] + ',' : ',';
+  }
+  return dueDraw('board', moving, sig, glow ? 30 : 1000, now);
+}
+const slotDue = now => dueDraw('slot', !!slot,
+  [theme.symbols, theme.palette, slotCell, slotRest, BANK.lines, slotHits.length, slotNetUp, CFG.SLOT_STRIP].join(),
+  slotHits.length ? 30 : 90, now);            // BAR and 7 glow at rest, slowly
+const rouDue = now => dueDraw('rou', !!rou,
+  [theme.palette, rouPx, rouAngle, rouBallA, rouBallR, rouLast].join(), 1000, now);
+
 function frame(now) {
   // clamped at BOTH ends: capped so a backgrounded tab does not fast-forward
   // the board on its first frame back, and floored at 0 so a clock that
@@ -102,8 +136,8 @@ function frame(now) {
   rouStep(dt);
   // the draw waits for you: leave the cabinet and it stops where it was
   if (screenNow === 'bingo') bingoStep(dt);
-  if (screenNow === 'board') render();
-  else if (screenNow === 'slot') slotRender();
-  else if (screenNow === 'rou') rouRender();
+  if (screenNow === 'board') { if (boardDue(now)) render(); }
+  else if (screenNow === 'slot') { if (slotDue(now)) slotRender(); }
+  else if (screenNow === 'rou') { if (rouDue(now)) rouRender(); }
   requestAnimationFrame(frame);
 }

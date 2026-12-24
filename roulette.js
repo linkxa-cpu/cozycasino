@@ -249,13 +249,22 @@ function rouLayout() {
   cvs.width = rouPx * d; cvs.height = rouPx * d;
   cvs.style.width = rouPx + 'px'; cvs.style.height = rouPx + 'px';
   cvs.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+  document.getElementById('roubox').style.width = document.getElementById('roubox').style.height = rouPx + 'px';
+  rouTextKey = '';                       // sizing a canvas wipes it
+  redrawAll();
   document.getElementById('rouwheel').style.setProperty('--small', (150 / rouPx).toFixed(3));
 }
-function rouRender() {
-  const g = document.getElementById('roucv').getContext('2d');
-  const S = rouPx, cx = S / 2, cy = S / 2, R = S / 2 - 8;
-  g.clearRect(0, 0, S, S);
-  g.save(); g.translate(cx, cy); g.rotate(rouAngle);
+// Thirty-seven pockets and their numbers, painted once onto a layer of their
+// own. Turning that layer is the phone's job, not the canvas's: repainting the
+// wheel, or even copying a finished one, was three frames' work every frame.
+let rouFaceKey = '', rouTextKey = '';
+function rouPaintFace() {
+  const d = dpr2(), S = rouPx, R = S / 2 - 8, key = [theme.palette, S, d].join();
+  if (rouFaceKey === key) return;
+  rouFaceKey = key;
+  const c = document.getElementById('rouface');
+  c.width = c.height = Math.round(S * d); c.style.width = c.style.height = S + 'px';
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, S / 2 * d, S / 2 * d);
   const per = Math.PI * 2 / 37;
   for (let i = 0; i < 37; i++) {
     const n = ROU_WHEEL[i], a0 = i * per, a1 = a0 + per;
@@ -274,15 +283,22 @@ function rouRender() {
   g.beginPath(); g.arc(0, 0, R * .54, 0, 7);
   g.fillStyle = pal().table2; g.fill();
   g.strokeStyle = 'rgba(232,191,90,.5)'; g.lineWidth = 2; g.stroke();
-  g.restore();
-
+  const ball = document.getElementById('rouball'), w = 2 * Math.max(5, S * .022);
+  ball.style.width = ball.style.height = w + 'px';
+}
+function rouRender() {
+  const S = rouPx, cx = S / 2, cy = S / 2, R = S / 2 - 8, br = Math.max(5, S * .022);
+  rouPaintFace();
+  document.getElementById('rouface').style.transform = 'rotate(' + rouAngle.toFixed(4) + 'rad)';
   // the ball orbits against the wheel and drops to the pocket ring as it slows
-  const bx = cx + Math.cos(rouBallA) * R * rouBallR;
-  const by = cy + Math.sin(rouBallA) * R * rouBallR;
-  g.beginPath(); g.arc(bx, by, Math.max(5, S * .022), 0, 7);
-  g.fillStyle = '#f7f3e6'; g.fill();
-  g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1; g.stroke();
-
+  const bx = cx + Math.cos(rouBallA) * R * rouBallR, by = cy + Math.sin(rouBallA) * R * rouBallR;
+  document.getElementById('rouball').style.transform = 'translate(' + (bx - br).toFixed(2) + 'px,' + (by - br).toFixed(2) + 'px)';
+  // the middle says one thing at a time, so it is written only when that changes
+  const key = [S, !!rou, rouLast].join();
+  if (rouTextKey === key) return;
+  rouTextKey = key;
+  const g = document.getElementById('roucv').getContext('2d');
+  g.clearRect(0, 0, S, S);
   g.fillStyle = '#e8bf5a';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (rou) {

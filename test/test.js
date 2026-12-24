@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
@@ -1902,6 +1902,18 @@ console.log('\n-- whole lines, and the published return being true --');
   localStorage.setItem(G.SOL_KEY(), '{"t":[[1],[1]]}'); G.sol = null; G.solLoad();
   t('junk in the save is ignored', G.sol, null);
   localStorage.removeItem(G.SOL_KEY());
+}
+
+/* ---------- nothing is rebuilt or redrawn that nobody can see change ---------- */
+{
+  const src = f => fs.readFileSync(__dirname + '/../' + f, 'utf8'), bar = src('floor.js');
+  const body = bar.slice(bar.indexOf('function syncBar()'), bar.indexOf('/* ---------- the upgrade shop'));
+  t('a wallet change builds a shop only while it is open', /screenNow === 'looks'\) buildThemePickerRefresh/.test(body) && /screenNow === 'upgrades'\) buildShop/.test(body), true);
+  G.redrawAll();
+  t('a still picture is drawn once', [G.dueDraw('x', false, 'a', 1000, 0), G.dueDraw('x', false, 'a', 1000, 16)].join(), 'true,false');
+  t('again when it changes', G.dueDraw('x', false, 'b', 1000, 32), true);
+  t('and now and then in any case', G.dueDraw('x', false, 'b', 1000, 1100), true);
+  t('a moving one every time, and once more when it stops', [G.dueDraw('x', true, 'b', 1000, 1116), G.dueDraw('x', true, 'b', 1000, 1132), G.dueDraw('x', false, 'b', 1000, 1148), G.dueDraw('x', false, 'b', 1000, 1164)].join(), 'true,true,true,false');
 }
 
 /* ---------- one look free every month ---------- */

@@ -196,6 +196,14 @@ function pcoinSprite(tier, sc) {
       g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 0, c.width, c.height);
       return c;
     });
+    // and the two together: a coin lying flat is one stamp, not two
+    pcoinCache.lit = pcoinCache.cv.map((cv, t) => {
+      const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+      const g = c.getContext('2d');
+      if (t < 2) g.drawImage(pcoinCache.sh[t], 1.5 * sc, 4 * sc);   // the high tier glows, so it casts none
+      g.drawImage(cv, 0, 0);
+      return c;
+    });
   }
   return pcoinCache.cv[tier];
 }
@@ -225,17 +233,16 @@ function pcabPlate(g, p, side) {
   g.fillStyle = 'rgba(0,0,0,.55)'; path(p.backY, p.backY + 4); g.fill();
 }
 
-function pcabRender() {
-  const cv = document.getElementById('pcv');
-  if (!cv || !pcab) return;
-  const g = cv.getContext('2d'), C = PUSHERCFG, v = pal(), cx = C.FIELD_W / 2;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
-  if (!W || !H) return;
-  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const sc = W / C.FIELD_W;
-  g.setTransform(sc, 0, 0, sc, 0, C.RAMP_H * sc);
-
+// Everything on the machine that never moves, painted once: the bed under the
+// plates, and the rails and the ledge over them.
+let pcabStillC = { key: '' };
+function pcabStill(W, H, sc) {
+  const key = [theme.palette, W, H].join();
+  if (pcabStillC.key === key) return pcabStillC;
+  const C = PUSHERCFG, v = pal(), cx = C.FIELD_W / 2;
+  const sheet = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').setTransform(sc, 0, 0, sc, 0, C.RAMP_H * sc); return c; };
+  const bedC = sheet(), railC = sheet();
+  let g = bedC.getContext('2d');
   g.fillStyle = v.felt2; g.fillRect(0, -C.RAMP_H, C.FIELD_W, C.TOTAL_H);
   const wall = side => {
     const at = y => cx + side * (y < 0 ? rampHalfWidthAt(y) : halfWidthAt(y));
@@ -248,11 +255,7 @@ function pcabRender() {
   g.beginPath(); g.moveTo(cx, -C.RAMP_H); wall(-1); g.lineTo(cx, C.FIELD_H); g.closePath(); g.fill();
   g.beginPath(); g.moveTo(cx, -C.RAMP_H); wall(1); g.lineTo(cx, C.FIELD_H); g.closePath(); g.fill();
 
-  // the plates are never themed: mechanical parts hold their identity
-  for (const k of ['p1', 'p2', 'p3']) {
-    if (pcab[k + 'L']) pcabPlate(g, pcab[k + 'L'], -1);
-    if (pcab[k + 'R']) pcabPlate(g, pcab[k + 'R'], 1);
-  }
+  g = railC.getContext('2d');
   g.strokeStyle = v.gold; g.lineWidth = 3; g.globalAlpha = .55;
   for (const side of [-1, 1]) { g.beginPath(); wall(side); g.stroke(); }
   g.globalAlpha = 1;
@@ -260,17 +263,39 @@ function pcabRender() {
   // the edge they pay over
   g.fillStyle = v.gold; g.fillRect(cx - halfWidthAt(C.LEDGE_Y), C.LEDGE_Y, 2 * halfWidthAt(C.LEDGE_Y), 8);
 
+  return (pcabStillC = { key, bed: bedC, rails: railC });
+}
+
+function pcabRender() {
+  const cv = document.getElementById('pcv');
+  if (!cv || !pcab) return;
+  const g = cv.getContext('2d'), C = PUSHERCFG, v = pal(), cx = C.FIELD_W / 2;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
+  if (!W || !H) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const sc = W / C.FIELD_W;
+  g.setTransform(sc, 0, 0, sc, 0, C.RAMP_H * sc);
+
+  const still = pcabStill(W, H, sc);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still.bed, 0, 0); g.setTransform(sc, 0, 0, sc, 0, C.RAMP_H * sc);
+
+  // the plates are never themed: mechanical parts hold their identity
+  for (const k of ['p1', 'p2', 'p3']) {
+    if (pcab[k + 'L']) pcabPlate(g, pcab[k + 'L'], -1);
+    if (pcab[k + 'R']) pcabPlate(g, pcab[k + 'R'], 1);
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still.rails, 0, 0); g.setTransform(sc, 0, 0, sc, 0, C.RAMP_H * sc);
+
   for (let tier = 0; tier < 3; tier++) {   // gold is stamped last, so it is never buried
-    const sp = pcoinSprite(tier, sc);
+    const sp = pcoinSprite(tier, sc), lit = pcoinCache.lit[tier];
     for (const c of pcab.coins) {
       if (c.tier !== tier) continue;
       const flip = c.flip > 0 ? Math.max(.12, Math.abs(Math.cos((1 - c.flip / C.FLIP_TIME) * Math.PI))) : 1;
       g.save(); g.translate(c.x, c.y);
-      if (flip === 1 && tier < 2) {        // the high tier glows, so it casts none
-        g.save(); g.translate(1.5, 4); g.rotate(c.tilt); g.drawImage(pcoinCache.sh[tier], -28, -28, 56, 56); g.restore();
-      }
-      g.scale(1, flip); g.rotate(c.tilt);
-      g.drawImage(sp, -28, -28, 56, 56);
+      if (flip !== 1) g.scale(1, flip);
+      g.rotate(c.tilt);
+      g.drawImage(flip === 1 ? lit : sp, -28, -28, 56, 56);
       g.restore();
     }
   }

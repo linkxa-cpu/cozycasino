@@ -31,6 +31,26 @@ function drawSlotSym(g, name, cx, cy, u) {
   if (d.spec) drawSpecial(g, d.spec, cx, cy, u);
   else stampSymbol(g, d.s, cx, cy, u);
 }
+/* The whole strip painted once, tall, and slid past while the reels turn: one
+   copy a reel instead of five. It is the count that costs, not the size -- the
+   same faces off a sheet, fifteen copies a frame, were as slow as painting them.
+   Twelve stops and three more so the window never runs off the end, kept inside
+   the 4,096 pixels some phones stop at. At rest the reels are drawn live, full
+   size, because BAR and 7 glow. */
+let slotStrip = { key: '' };
+function slotStripArt() {
+  const q = Math.min(dpr2(), 4096 / (slotCell * 15));
+  const key = [theme.symbols, theme.palette, slotCell, q, CFG.SLOT_STRIP].join();
+  if (slotStrip.key === key) return slotStrip;
+  const c = document.createElement('canvas');
+  c.width = Math.round(slotCell * q); c.height = Math.floor(slotCell * 15 * q);
+  const g = c.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0);
+  for (let i = 0; i < 15; i++) {
+    const s = SLOT_SYMS[CFG.SLOT_STRIP[i % 12]], y = slotCell * (i + .5);
+    if (s.spec) drawSpecial(g, s.spec, slotCell / 2, y, slotCell * .9, 0); else drawSymbol(g, s.s, slotCell / 2, y, slotCell * .9);
+  }
+  return (slotStrip = { key, cv: c, q });
+}
 const mod12 = i => ((i % 12) + 12) % 12;
 // The single definition of which strip symbol sits at row k of a reel resting
 // at `base`. The renderer and the evaluator both go through it, so no sign
@@ -297,9 +317,33 @@ function slotLayout() {
   cvs.width = slotW * d; cvs.height = slotH * d;
   cvs.style.width = slotW + 'px'; cvs.style.height = slotH + 'px';
   cvs.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+  redrawAll();
 }
 function slotRowY(k) { return slotGap + k * slotCell + slotCell / 2; }
 function slotReelX(r) { return slotGap + r * (slotCell + slotGap); }
+
+// every cell a reel shows, including the ones just off either end
+function slotCells(r, fn) {
+  const pos = slotRest[r], ib = Math.floor(pos), f = pos - ib;
+  for (let k = -1; k <= 3; k++) fn(stripAt(ib, k), slotReelX(r) + slotCell / 2, slotGap + (k - f + .5) * slotCell);
+}
+/* The reels standing still, without BAR and 7. Those two glow and are drawn over
+   it; the other symbols do not change until the next spin.
+   It is the size of the screen exactly, so a copy is as sharp as the painting. */
+let slotRestC = { key: '' };
+function slotRestArt() {
+  const d = dpr2(), key = [theme.symbols, theme.palette, slotCell, d, slotRest, CFG.SLOT_STRIP].join();
+  if (slotRestC.key === key) return slotRestC.cv;
+  const c = document.createElement('canvas'); c.width = slotW * d; c.height = slotH * d;
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+  for (let r = 0; r < 3; r++) {
+    g.save(); g.beginPath(); g.rect(slotReelX(r), slotGap, slotCell, slotCell * 3); g.clip();
+    slotCells(r, (name, cx, cy) => { if (!SLOT_SYMS[name].spec) drawSlotSym(g, name, cx, cy, slotCell * .9); });
+    g.restore();
+  }
+  slotRestC = { key, cv: c };
+  return c;
+}
 
 function slotRender() {
   const g = document.getElementById('slotcv').getContext('2d');
@@ -316,10 +360,13 @@ function slotRender() {
     g.beginPath(); g.rect(x, slotGap, slotCell, slotCell * 3); g.clip();
     const pos = slot ? slot.reels[r].pos : slotRest[r];
     const ib = Math.floor(pos), f = pos - ib;
-    for (let k = -1; k <= 3; k++) {
-      const name = stripAt(ib, k);
-      const y = slotGap + k * slotCell - f * slotCell;
-      drawSlotSym(g, name, x + slotCell / 2, y + slotCell / 2, slotCell * .9);
+    if (slot) {
+      const S = slotStripArt(), top = mod12(ib - 1) + f;      // the stop in the top row
+      g.drawImage(S.cv, 0, Math.round(top * slotCell * S.q), S.cv.width, Math.round(slotCell * 3 * S.q), x, slotGap, slotCell, slotCell * 3);
+    } else {
+      const d = dpr2();
+      g.drawImage(slotRestArt(), x * d, slotGap * d, slotCell * d, slotCell * 3 * d, x, slotGap, slotCell, slotCell * 3);
+      slotCells(r, (name, cx, cy) => { if (SLOT_SYMS[name].spec) drawSlotSym(g, name, cx, cy, slotCell * .9); });
     }
     g.restore();
     g.strokeStyle = 'rgba(232,191,90,.4)'; g.lineWidth = 2;

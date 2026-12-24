@@ -26,6 +26,7 @@ function layout() {
   cv.style.width = boardPx + 'px'; cv.style.height = boardPx + 'px';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   bgCache = null;
+  redrawAll();                           // sizing a canvas wipes it
 }
 
 function buildBg() {
@@ -1473,7 +1474,7 @@ function buildThemePicker() {
         b.onclick = () => {
           // buying puts it on straight away: nobody buys a look to not wear it
           if (buyPair(set)) {
-            wearLook(set, p); syncBar(); buildThemePickerRefresh();
+            wearLook(set, p); syncBar();
             // it has just moved up into the list of what is yours: go with it
             const c = document.querySelector('.lookcard[data-set="' + set + '"]');
             if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' });
@@ -1586,7 +1587,7 @@ function unlockAllSet(on) {
     ? 'Back to what you bought. You were wearing ' + dropped +
       ', which you do not own, so the look went back to Fruit Machine.'
     : '';
-  buildThemePickerRefresh();
+  if (screenNow === 'looks') buildThemePickerRefresh();
 }
 
 function buildThemePickerRefresh() {
@@ -4556,7 +4557,7 @@ const SPECIALMAT = {
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 
-function drawSpecial(g, kind, cx, cy, u) {
+function drawSpecial(g, kind, cx, cy, u, at) {   // at: a fixed moment, for a painted copy
   const M = smat();
   g.save(); g.translate(cx, cy);
   // Three readings, so a glance tells you what a piece will do:
@@ -4566,7 +4567,7 @@ function drawSpecial(g, kind, cx, cy, u) {
   const armed = kind === 'bar2' || kind === 'bar3' || kind === 'bomb';
   const inert = kind === 'bar1';
   const period = armed ? 820 : 1600;
-  const t = (performance.now() % period) / period;
+  const t = ((at === undefined ? performance.now() : at) % period) / period;
   const pulse = .5 + .5 * Math.sin(t * Math.PI * 2);
 
   const ring = g.createRadialGradient(0, 0, u * .24, 0, 0, u * .54);

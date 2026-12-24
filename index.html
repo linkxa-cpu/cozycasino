@@ -200,14 +200,17 @@ button:active{transform:translateY(1px)}
 
 /* ---------- roulette ---------- */
 #rouScreen{justify-content:flex-start;gap:8px;overflow-y:auto}
-#roucv{display:block;border-radius:12px;background:#0a1f16;
-  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
 /* The wheel is small while you bet and grows over the table for the spin. It
    is laid over, not resized, so nothing under a thumb ever moves. */
 #rouwheel{position:relative;width:100%;height:150px;z-index:4;pointer-events:none}
-#rouwheel canvas{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(var(--small,.5));
-  transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.2,.5,1)}
-#rouwheel.big canvas{transform:translateX(-50%) scale(1);pointer-events:auto}
+#roubox{position:absolute;top:0;left:50%;width:300px;height:300px;transform:translateX(-50%) scale(var(--small,.5));
+  transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.2,.5,1);border-radius:12px;background:#0a1f16;
+  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
+#rouwheel.big #roubox{transform:translateX(-50%) scale(1);pointer-events:auto}
+/* the wheel and the ball are layers the phone turns by itself */
+#roubox canvas,#rouball{position:absolute;left:0;top:0;box-shadow:none;border-radius:0}
+#rouface,#rouball{will-change:transform}
+#rouball{border-radius:50%;background:#f7f3e6;box-shadow:0 0 0 1px rgba(0,0,0,.5);box-sizing:border-box}
 #roures{width:100%;max-width:620px;height:104px;overflow-y:auto;flex:none;border-radius:10px;padding:9px 12px;
   background:var(--panel);border:1px solid rgba(255,255,255,.1)}
 #roures.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
@@ -503,7 +506,7 @@ button:active{transform:translateY(1px)}
 
 <div id="rouScreen" class="screen">
   <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Pick a chip, then tap a bet. Single numbers are further down.</div></div>
-  <div id="rouwheel"><canvas id="roucv"></canvas></div>
+  <div id="rouwheel"><div id="roubox"><canvas id="rouface" aria-hidden="true"></canvas><i id="rouball"></i><canvas id="roucv"></canvas></div></div>
   <div class="ctl" id="roubets"></div>
   <div id="outside"></div>
   <div id="numgrid"></div>

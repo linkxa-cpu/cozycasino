@@ -252,7 +252,11 @@ function syncBar() {
       CFG.SLOT_STAKES[CFG.SLOT_STAKES.length - 1].toLocaleString() + ' a spin. Returns ' +
       CFG.SLOT_RTP_NOW.toFixed(2) + '% over time' + (BANK.dens ? ', on the strip you built.' : '.');
   }
-  buildShop();
+  // Thirty-eight look cards and the whole upgrade list used to be rebuilt here
+  // on every change of the wallet, from every cabinet: a tenth of a second for
+  // each card up in solitaire. A shop nobody can see is built when it is opened.
+  if (screenNow === 'looks') buildThemePickerRefresh();
+  else if (screenNow === 'upgrades') buildShop();
 }
 
 /* ---------- the upgrade shop ---------- */
@@ -263,10 +267,6 @@ function syncBar() {
 function buildShop() {
   const list = document.getElementById('shoplist');
   if (!list) return;
-  // looks and upgrades share a currency, so buying either has to re-price the
-  // other; the picker rebuilds itself from scratch, so just nudge it
-  if (typeof buildThemePickerRefresh === 'function' && document.getElementById('themePick'))
-    buildThemePickerRefresh();
   const carried = BANK.loadout.length;
   const note = document.getElementById('shopnote');
   if (note) note.textContent = 'Bought with the cash you win. Board upgrades: carry ' + CFG.LOADOUT_MAX +
@@ -316,7 +316,7 @@ function buildShop() {
         if (!bankSpend(u.cost)) return;
         BANK.owned.push(u.id);
         if (isLoadoutUp(u) && BANK.loadout.length < CFG.LOADOUT_MAX) BANK.loadout.push(u.id);
-        SFX.coins(2); bankSave(); syncBar(); buildShop();
+        SFX.coins(2); bankSave(); syncBar();
         if (typeof slotBuildStrip === 'function') slotBuildStrip();
         if (typeof bingoBuildDraw === 'function') bingoBuildDraw();
         if (typeof diceBuildRolls === 'function') diceBuildRolls();
@@ -357,7 +357,9 @@ function showScreen(n) {
   document.getElementById(SCREENS[n]).scrollTop = 0;
   document.getElementById('toFloor').style.visibility = (n === 'floor') ? 'hidden' : 'visible';
   if (n === 'board') { layout(); bgCache = null; }
-  if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl(); slotBuildStrip(); }
+  if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl(); slotBuildStrip();
+                     // painted now, or the first spin waits for it
+                     setTimeout(() => { if (screenNow === 'slot') slotStripArt(); }, 80); }
   if (n === 'rou')  { rouLayout();  houseStake(CFG.ROU_CHIPS[0]);   rouSyncCtl(); }
   if (n === 'dice') { houseStake(CFG.DICE_BUYIN);  diceBuildPaytable(); diceBuildRolls(); diceRender(); }
   if (n === 'bingo'){ houseStake(CFG.BINGO_BUYIN); bingoBuildPaytable(); bingoBuildDraw(); bingoRender(); bingoSyncCtl(); }
@@ -369,11 +371,9 @@ function showScreen(n) {
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
   // Free, so no house stake. Leaving freezes the deck and saves it.
   if (n === 'pusher') pcabOpen(); else pcabClose();
-  if (n === 'looks')  { buildThemePicker(); }
-  if (n === 'upgrades') { buildShop(); }
   if (n === 'scratch'){ houseStake(CFG.SCRATCH[scType].price); scBuildPanel(); scRender();
                         if (!scratch) scBuildFoil(); }
-  syncBar();
+  syncBar();                                   // and builds the shop, if this is one
 }
 
 /* ---------- audio settings: free, always, never an upgrade ---------- */
