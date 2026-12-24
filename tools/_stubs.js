@@ -28,6 +28,7 @@ global.document = { getElementById: elStub, createElement: elStub, body: elStub(
   documentElement: elStub(), querySelector: elStub, querySelectorAll: () => [], addEventListener: noop };
 const store = {};
 global.Path2D = function () { return new Proxy({}, { get: () => noop }); };
+global.DOMMatrix = function () { return new Proxy({}, { get: () => noop }); };
 global.localStorage = { getItem: k => (k in store ? store[k] : null),
                         setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
 global.location = { search: '', hash: '', href: 'file:///index.html', pathname: '/index.html' };

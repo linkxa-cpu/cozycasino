@@ -214,13 +214,9 @@ const SYMBOLSETS = {
   rainbow: { name: 'Rainbow',        paint: {},
              dice: { mat: 'plain', shape: 'round', rx: 26, face: '#ffffff', side: '#c3c9cf', pip: '#16181a', pips: ['#d81f3a', '#c65400', '#8f7000', '#1c8a3c', '#1c6fd0', '#8436cf'], edge: '#30353a', held: '#24282d', heldSide: '#0c0e10', heldPip: '#ffffff', heldPips: ['#ff7080', '#ff9d4a', '#ffe04a', '#5fdc7c', '#6cb8ff', '#c795ff'] },
              names: ['Circle', 'Square', 'Triangle', 'Diamond', 'Cross', 'Oval'] },
-  // Wood, water, air, earth, metal, fire. Water IS a droplet now: the reason
-  // it could not be one was that the flame beside it was a teardrop too --
-  // 0.78px apart, the closest pair found anywhere in this project. Fire is a
-  // burning heart, so the conflict is gone and the obvious shape is free.
   element: { name: 'Elements',       paint: {},
              dice: { mat: 'ice', shape: 'drop', rx: 16, face: '#c8e8f7', side: '#7fb3d1', pip: '#0d4c94', edge: '#23506b', held: '#5a1408', heldSide: '#2e0803', heldPip: '#ffb347' },
-             names: ['Wood', 'Water', 'Air', 'Earth', 'Metal', 'Fire'] },
+             names: ['Lightning', 'Water', 'Air', 'Earth', 'Ice', 'Fire'] },
   // The German and Swiss suits, which share a deck family: acorns, leaves,
   // hearts and bells are German, shields and roses Swiss. Ordered by material
   // the way tarot is -- foliage, a nut, a flower, the one red symbol, metal,
@@ -276,7 +272,7 @@ const SYMBOLSETS = {
              names: ['Button', 'Thread', 'Scissors', 'Pincushion', 'Thimble', 'Tape measure'] },
   dressup: { name: 'Dress-Up',       paint: {},
              dice: { mat: 'quilt', shape: 'pea', rx: 24, face: '#c9166f', side: '#7d0a43', pip: '#fff6fb', edge: '#ffb3da', held: '#ffe4f2', heldSide: '#d99bbd', heldPip: '#a80f5b' },
-             names: ['Heel', 'Hairbrush', 'Lipstick', 'Mirror', 'Handbag', 'Sunglasses'] },
+             names: ['Hair dryer', 'Hairbrush', 'Lipstick', 'Compact', 'Handbag', 'Sunglasses'] },
   office:  { name: 'Office',         paint: {},
              dice: { mat: 'note', shape: 'pea', rx: 5, face: '#ffe15c', side: '#c9a21d', pip: '#b3132b', edge: '#7a5c06', held: '#1c579f', heldSide: '#0d3263', heldPip: '#fff3b8' },
              names: ['Paper clip', 'Pen', 'Legal pad', 'Tape', 'Stapler', 'Coffee'] }
@@ -1575,105 +1571,35 @@ RP[5] = (g, u) => {                      // oval, purple -- flattened, which is
 };
 
 
-/* ---------- Elements: wood, water, air, earth, metal, fire ----------
-   The set that had a real design problem on paper: fire, water and air are all
-   amorphous, and earth, metal and wood all want to be a solid lump. Measured,
-   the worry was justified and worse than expected -- a flame and a droplet sit
-   0.78px apart at 44px, the closest pair found anywhere in this project,
-   because both are teardrops with a point on top.
+/* ---------- Elements: lightning, water, air, earth, ice, fire ----------
+   It was wood, water, air, earth, metal, fire: two systems at once, with a
+   log and a chain standing in for elements and a fire that read as a heart.
 
-   So water is a WAVE. That single change takes the set's floor from 0.78px to
-   2.71px and every pair is then comfortable. A crystal for earth is out for
-   the same reason, 0.91px from the flame; a cube works. */
+   A flame and a droplet are the trap in this set. Both are a teardrop with a
+   point on top, and drawn the obvious way they share 89% of their outline. So
+   the fire has three tongues and fills the cell, and the droplet stays slim. */
 const EP = SYMBOLSETS.element.paint;
 
-EP[0] = (g, u) => {                      // wood -- a cut log
-  // Was a leaf, which the German set already owns, and a leaf is a plant
-  // rather than a material: the other five here are all stuff you could pick
-  // up. A log is wood as a material, and the ring face is a silhouette
-  // nothing else in the set comes near.
-  g.save(); g.rotate(-.42);
-  const L = u * .40, R = u * .21;
-  const bark = g.createLinearGradient(0, -R, 0, R);
-  bark.addColorStop(0, '#9a6b3c'); bark.addColorStop(.55, '#6e4826'); bark.addColorStop(1, '#4a2e16');
-  g.fillStyle = bark; g.strokeStyle = '#2e1b0b'; g.lineWidth = u * .026;
-  g.beginPath();                         // the barrel
-  g.moveTo(-L, -R); g.lineTo(L, -R);
-  g.ellipse(L, 0, R * .42, R, 0, -Math.PI / 2, Math.PI / 2);
-  g.lineTo(-L, R);
-  // Anticlockwise here swept the arc through angle 0 -- the RIGHT side of
-  // that ellipse -- so the end was scooped INTO the log. Clockwise takes it
-  // through PI and the end bulges out, which is what a cut log does.
-  g.ellipse(-L, 0, R * .42, R, 0, Math.PI / 2, -Math.PI / 2);
-  g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(32,18,8,.45)'; g.lineWidth = u * .016;
-  for (const t of [-.5, 0, .55]) {       // bark running along it
-    g.beginPath();
-    g.moveTo(-L * .7, t * R); g.lineTo(L * .55, t * R * 1.15); g.stroke();
-  }
-  const face = g.createLinearGradient(L - R * .4, -R, L + R * .4, R);
-  face.addColorStop(0, '#e8c48c'); face.addColorStop(1, '#bb8f52');
-  g.fillStyle = face; g.strokeStyle = '#2e1b0b'; g.lineWidth = u * .026;
-  g.beginPath(); g.ellipse(L, 0, R * .42, R, 0, 0, 7); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(94,60,24,.65)'; g.lineWidth = u * .015;
-  for (const k of [.68, .40, .16]) {     // the rings, which say "cut"
-    g.beginPath(); g.ellipse(L, 0, R * .42 * k, R * k, 0, 0, 7); g.stroke();
-  }
-  g.restore();
-};
+EP[0] = inCell(g => {                    // lightning
+  const d = 'M.12 -.47L-.31 .07H-.055L-.17 .47L.32 -.11H.055L.25 -.47Z';
+  cPath(g, d, cGrad(g, -.2, -.4, .2, .4, '#fff7b0', '#ffd62e', '#f29a00'), '#6b4300', .034);
+  cPath(g, 'M.10 -.40L-.18 -.02M.0 .02L-.09 .30', null, 'rgba(255,255,255,.8)', .032);
+});
 
-EP[1] = (g, u) => {                      // water -- a droplet
-  // A droplet, not the wave. Against the whirlwind beside it the wave was
-  // the second thing in the set made of swooping curves; a droplet is the
-  // one shape that says water with no movement in it at all.
-  const gr = g.createRadialGradient(-u * .10, u * .06, u * .03, 0, u * .10, u * .42);
-  gr.addColorStop(0, '#bfeaff'); gr.addColorStop(.45, '#4aa8df'); gr.addColorStop(1, '#14639e');
-  g.fillStyle = gr; g.strokeStyle = '#0a3f66'; g.lineWidth = u * .026;
-  g.lineJoin = 'round';
-  g.beginPath();
-  g.moveTo(0, -u * .46);                                   // the point
-  g.bezierCurveTo(u * .09, -u * .26, u * .34, -u * .02, u * .34, u * .14);
-  g.bezierCurveTo(u * .34, u * .33, u * .19, u * .45, 0, u * .45);
-  g.bezierCurveTo(-u * .19, u * .45, -u * .34, u * .33, -u * .34, u * .14);
-  g.bezierCurveTo(-u * .34, -u * .02, -u * .09, -u * .26, 0, -u * .46);
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.55)';   // the highlight every droplet has
-  g.beginPath(); g.ellipse(-u * .12, u * .16, u * .055, u * .105, -.25, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.30)';
-  g.beginPath(); g.ellipse(-u * .04, u * .28, u * .030, u * .048, -.25, 0, 7); g.fill();
-  g.lineJoin = 'miter';
-};
+EP[1] = inCell(g => {                    // water
+  const d = 'M0 -.47C.08 -.28 .335 -.08 .335 .145C.335 .33 .19 .46 0 .46C-.19 .46 -.335 .33 -.335 .145C-.335 -.08 -.08 -.28 0 -.47Z';
+  cPath(g, d, cGrad(g, -.2, -.4, .2, .45, '#a5e2ff', '#2f9bf0', '#0f4fae'), '#082c66', .03);
+  g.save(); g.clip(new Path2D(d)); cPath(g, 'M-.4 .18Q-.27 .06 -.13 .16T.13 .16T.4 .12V.5H-.4Z', 'rgba(10,60,160,.55)', 'rgba(190,235,255,.85)', .026); g.restore();
+  cPath(g, 'M-.17 -.06C-.23 .02 -.245 .08 -.24 .15', null, 'rgba(255,255,255,.9)', .045);
+});
 
-EP[2] = (g, u) => {                      // air -- a whirlwind
-  // A straight cone came out a laboratory funnel. A whirlwind leans and
-  // tapers to a tail off to one side, and the bands that wrap it have to be
-  // dark enough to see -- the first pass drew them at .5 alpha on near-white
-  // and they vanished at cell size.
-  const gr = g.createLinearGradient(-u * .30, -u * .40, u * .20, u * .42);
-  gr.addColorStop(0, '#f4fafd'); gr.addColorStop(.55, '#b4d4e9'); gr.addColorStop(1, '#6e9bba');
-  g.fillStyle = gr; g.strokeStyle = '#33617f'; g.lineWidth = u * .026;
-  g.lineJoin = 'round';
-  g.beginPath();
-  g.moveTo(-u * .44, -u * .34);                                   // the wide mouth
-  g.bezierCurveTo(-u * .16, -u * .47, u * .30, -u * .44, u * .42, -u * .28);
-  g.bezierCurveTo(u * .30, -u * .06, u * .06, u * .08, u * .01, u * .26);
-  g.bezierCurveTo(-u * .01, u * .36, u * .06, u * .40, u * .16, u * .41);  // the tail, flicked
-  g.bezierCurveTo(u * .02, u * .46, -u * .16, u * .40, -u * .14, u * .24);
-  g.bezierCurveTo(-u * .12, u * .06, -u * .30, -u * .12, -u * .44, -u * .34);
-  g.closePath(); g.fill(); g.stroke();
-  g.save();
-  g.clip();                              // the spin, kept inside the funnel
-  g.strokeStyle = 'rgba(40,86,114,.55)'; g.lineWidth = u * .030; g.lineCap = 'round';
-  for (const [y, x0, x1, dip] of [[-.26, -.40, .38, .10], [-.10, -.30, .26, .085],
-                                  [.04, -.21, .14, .07], [.17, -.14, .07, .05]]) {
-    g.beginPath();
-    g.moveTo(u * x0, u * y);
-    g.quadraticCurveTo(u * (x0 + x1) / 2, u * (y + dip), u * x1, u * (y - dip * .25));
-    g.stroke();
-  }
-  g.restore();
-  g.lineCap = 'butt'; g.lineJoin = 'miter';
-};
+EP[2] = inCell(g => {                    // air
+  g.lineCap = 'round';
+  const B = [[-.36, .0, .40, .105], [-.215, .03, .335, .095], [-.075, -.01, .255, .085], [.06, .04, .185, .075], [.185, .0, .12, .065], [.30, .05, .065, .055], [.40, .10, .02, .045]];
+  for (const [y, x, w, h] of B) { cPath(g, `M${x - w} ${y}Q${x} ${y + .07} ${x + w} ${y}`, null, '#3b3466', h + .062); }
+  B.forEach(([y, x, w, h], i) => { cPath(g, `M${x - w} ${y}Q${x} ${y + .07} ${x + w} ${y}`, null, i % 2 ? '#b9a9ee' : '#ece6ff', h);
+    if (w > .1) cPath(g, `M${x - w * .8} ${y - h * .12}Q${x - w * .4} ${y + .03} ${x} ${y + .02}`, null, 'rgba(255,255,255,.85)', .022); });
+}, 0, -.005);
 
 EP[3] = inCell(g => {                    // earth
   const R = .43;
@@ -1689,75 +1615,20 @@ EP[3] = inCell(g => {                    // earth
   g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(-.21, -.24, .10, .05, -.7, 0, 7); g.fill();
 });
 
-EP[4] = (g, u) => {                      // metal -- two chain links
-  // An ingot is metal, but a trapezoid is a weak silhouette and it sat close
-  // to the old earth cube. Chain is metal doing something.
-  //
-  // Making them interlock is the whole job. Two rings drawn one after the
-  // other read as one lying ON the other; a real link is in front along one
-  // edge of the crossing and behind along the other. So both are drawn, then
-  // the first is drawn again inside a QUARTER of the plane -- past the
-  // midpoint, on one side of the chain's axis -- which gives over on one
-  // edge and under on the other. They also have to overlap properly: the
-  // first pass set the centres a full length apart and they merely touched.
-  // Thinner metal and a taller hole: at lw .10 against RY .125 the hole all
-  // but closed and they read as two washers lying on each other.
-  const lw = u * .082, RX = u * .255, RY = u * .150, C = .150;
-  const link = (cx, cy) => {
-    g.strokeStyle = '#2b333b'; g.lineWidth = lw + u * .030;
-    // The ovals were rotated -45 while the chain runs +45, so each link lay
-    // ACROSS the chain instead of along it -- two washers set side by side.
-    g.beginPath(); g.ellipse(cx * u, cy * u, RX, RY, Math.PI / 4, 0, 7); g.stroke();
-    const gr = g.createLinearGradient((cx - .22) * u, (cy - .22) * u, (cx + .22) * u, (cy + .22) * u);
-    gr.addColorStop(0, '#f6f9fb'); gr.addColorStop(.42, '#b8c3cd'); gr.addColorStop(1, '#6b767f');
-    g.strokeStyle = gr; g.lineWidth = lw;
-    g.beginPath(); g.ellipse(cx * u, cy * u, RX, RY, Math.PI / 4, 0, 7); g.stroke();
-  };
-  link(-C, -C);                          // upper-left link
-  link(C, C);                            // lower-right, over it
-  g.save();                              // then the upper one back over, on one edge
-  const F = u * 3, d = Math.SQRT1_2;
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.lineTo(F * d, F * d);
-  g.lineTo(F * d - F * d, F * d + F * d);
-  g.lineTo(-F * d, F * d);
-  g.closePath(); g.clip();
-  link(-C, -C);
-  g.restore();
-};
+EP[4] = inCell(g => {                    // ice -- open between the arms, or it fills in to a disc like the globe
+  const p = new Path2D(), arm = new Path2D('M0 0V-.44M0 -.25L-.105 -.355M0 -.25L.105 -.355');
+  for (let i = 0; i < 6; i++) p.addPath(arm, new DOMMatrix().rotate(i * 60));
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#0d5570'; g.lineWidth = .102; g.stroke(p);
+  g.strokeStyle = cGrad(g, -.3, -.4, .3, .4, '#ffffff', '#c4fbff', '#6fe0ee'); g.lineWidth = .06; g.stroke(p);
+  cPath(g, 'M0 -.095L.082 -.0475V.0475L0 .095L-.082 .0475V-.0475Z', '#ffffff', '#0d5570', .02);
+});
 
-EP[5] = (g, u) => {                      // fire -- a burning heart
-  // The heart burns: flames behind, heart in front. A plain flame measured
-  // 79.1% against the globe -- two blobs of a size -- and the set now has
-  // the droplet in teardrop territory too. This has a silhouette of its own.
-  const fl = g.createLinearGradient(0, u * .10, 0, -u * .48);
-  fl.addColorStop(0, '#ffcf4a'); fl.addColorStop(.45, '#f3761f'); fl.addColorStop(1, '#d63a16');
-  g.fillStyle = fl; g.strokeStyle = '#7d2208'; g.lineWidth = u * .024;
-  g.lineJoin = 'round';
-  g.beginPath();                          // three licks over the top
-  g.moveTo(-u * .30, -u * .04);
-  g.bezierCurveTo(-u * .34, -u * .26, -u * .20, -u * .30, -u * .17, -u * .44);
-  g.bezierCurveTo(-u * .08, -u * .30, -u * .09, -u * .22, -u * .05, -u * .20);
-  g.bezierCurveTo(-u * .02, -u * .34, u * .02, -u * .44, u * .03, -u * .49);
-  g.bezierCurveTo(u * .12, -u * .34, u * .13, -u * .24, u * .16, -u * .22);
-  g.bezierCurveTo(u * .20, -u * .30, u * .26, -u * .32, u * .285, -u * .42);
-  g.bezierCurveTo(u * .37, -u * .24, u * .34, -u * .12, u * .30, -u * .02);
-  g.closePath(); g.fill(); g.stroke();
-  const hr = g.createLinearGradient(0, -u * .22, 0, u * .42);
-  hr.addColorStop(0, '#ff8f7a'); hr.addColorStop(1, '#c81f2e');
-  g.fillStyle = hr; g.strokeStyle = '#6d0d16'; g.lineWidth = u * .026;
-  g.beginPath();                          // the heart, over them
-  g.moveTo(0, u * .44);
-  g.bezierCurveTo(-u * .46, u * .12, -u * .36, -u * .22, -u * .16, -u * .22);
-  g.bezierCurveTo(-u * .06, -u * .22, 0, -u * .14, 0, -u * .04);
-  g.bezierCurveTo(0, -u * .14, u * .06, -u * .22, u * .16, -u * .22);
-  g.bezierCurveTo(u * .36, -u * .22, u * .46, u * .12, 0, u * .44);
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,.38)';
-  g.beginPath(); g.ellipse(-u * .17, -u * .04, u * .085, u * .050, -.5, 0, 7); g.fill();
-  g.lineJoin = 'miter';
-};
+EP[5] = inCell(g => {                    // fire -- three tongues, because one is a droplet
+  cPath(g, 'M.02 -.48C.06 -.34 .15 -.27 .19 -.13C.26 -.17 .31 -.24 .32 -.36C.44 -.18 .48 .0 .46 .13C.43 .35 .23 .47 0 .47C-.24 .47 -.44 .34 -.46 .11C-.47 -.02 -.44 -.14 -.37 -.28C-.34 -.17 -.29 -.11 -.22 -.07C-.19 -.23 -.06 -.32 .02 -.48Z', cGrad(g, 0, -.45, 0, .45, '#ff7a2e', '#f2371f', '#b3101c'), '#5c0610', .03);
+  cPath(g, 'M.02 -.22C.05 -.08 .14 -.02 .17 .08C.21 .06 .25 .02 .27 -.05C.33 .06 .34 .14 .32 .22C.28 .35 .16 .42 0 .42C-.17 .42 -.29 .34 -.32 .20C-.34 .10 -.32 .04 -.28 -.04C-.26 .03 -.22 .07 -.17 .09C-.15 -.03 -.03 -.10 .02 -.22Z', '#ffa62b');
+  cPath(g, 'M.01 .05C.04 .13 .15 .17 .15 .27C.15 .36 .08 .41 0 .41C-.09 .41 -.15 .36 -.15 .27C-.15 .18 -.03 .14 .01 .05Z', '#fff0a0');
+});
 
 
 /* ---------- Acorns & Bells: the German and Swiss suits ----------
@@ -2792,16 +2663,16 @@ WP[5] = inCell(g => {                    // tape measure
 
 /* ---------- Dress-Up ---------- */
 const UP = SYMBOLSETS.dressup.paint;
-UP[0] = inCell(g => {                    // high heel
-  const line = '#5e0838';
-  cPath(g, 'M-.47 .27C-.45 .15 -.27 .10 -.12 -.04C.04 -.19 .14 -.36 .27 -.42C.38 -.45 .43 -.35 .42 -.22C.41 -.06 .385 .06 .385 .42H.295C.295 .18 .27 .08 .20 .07C.08 .09 -.02 .24 -.14 .33C-.23 .39 -.46 .40 -.47 .27Z',
-    cGrad(g, -.3, -.3, .3, .3, '#ff9ed2', '#ff4fa8', '#c7156f'), line, .03);
-  cPath(g, 'M-.13 -.02C.03 -.14 .17 -.31 .275 -.40C.30 -.22 .13 .05 -.05 .055C-.11 .055 -.14 .02 -.13 -.02Z', '#7d0f4d', line, .02);
-  cPath(g, 'M-.45 .305C-.36 .335 -.24 .32 -.15 .25C-.05 .17 .05 .05 .20 .03', null, 'rgba(255,225,242,.65)', .022);
-  for (const k of [-1, 1]) { g.save(); g.translate(-.15, .06); g.rotate(-.6); g.scale(k, 1);
-    cPath(g, 'M0 0C.04 -.10 .16 -.12 .17 -.03C.17 .06 .06 .07 0 0Z', '#fff0f8', line, .022); g.restore(); }
-  cDot(g, -.15, .06, .036, '#ffd94d', line, .018);
-}, 0.025, 0);
+UP[0] = inCell(g => {                    // hair dryer
+  const line = '#064448', c = ['#b8fff2', '#38cfc3', '#0f8088'];
+  cPath(g, 'M.03 .00H.23L.19 .41Q.18 .47 .12 .47H.02Q-.05 .47 -.04 .41Z', cGrad(g, -.04, 0, .22, 0, ...c), line, .03);
+  cPath(g, 'M-.47 -.36H-.33V-.03H-.47Q-.49 -.03 -.49 -.06V-.33Q-.49 -.36 -.47 -.36Z', cGrad(g, 0, -.36, 0, -.03, '#ffffff', '#c3ced9', '#7f8e9d'), '#2c3947', .026);
+  cPath(g, 'M-.35 -.31C-.14 -.36 .04 -.45 .22 -.45C.39 -.45 .48 -.33 .48 -.19C.48 -.05 .38 .06 .22 .06C.04 .06 -.14 -.03 -.35 -.07Z', cGrad(g, 0, -.45, 0, .06, ...c), line, .03);
+  cPath(g, 'M-.27 -.255C-.10 -.29 .04 -.36 .19 -.375', null, 'rgba(255,255,255,.8)', .035);
+  cDot(g, .235, -.195, .135, '#0f6a72', line, .022);
+  for (const y of [-.25, -.195, -.14]) { const w = Math.sqrt(.0121 - (y + .195) ** 2); cPath(g, `M${.235 - w} ${y}H${.235 + w}`, null, '#9af0e6', .024); }
+  cPath(g, 'M.075 .13H.145V.28H.075Z', '#ff7fc0', line, .02); cPath(g, 'M.09 .165H.13', null, '#ffffff', .02);
+});
 UP[1] = inCell(g => {                    // hairbrush
   const line = '#32105e'; g.rotate(.62);
   cPath(g, 'M-.055 .02H.055L.075 .40Q.075 .49 0 .49Q-.075 .49 -.075 .40Z', cGrad(g, -.07, 0, .07, 0, '#cda4ff', '#8b4fe0', '#5a26a8'), line, .028);
@@ -2818,14 +2689,19 @@ UP[2] = inCell(g => {                    // lipstick
   cPath(g, 'M-.205 .11H.205V.43Q.205 .475 .16 .475H-.16Q-.205 .475 -.205 .43Z', cGrad(g, -.2, 0, .2, 0, '#6a6d86', '#2f3146', '#171826'), '#c9cbe0', .024);
   cPath(g, 'M-.205 .19H.205V.235H-.205Z', cGrad(g, -.2, 0, .2, 0, ...gold)); cPath(g, 'M-.14 .27V.42', null, 'rgba(255,255,255,.55)', .03);
 });
-UP[3] = inCell(g => {                    // hand mirror
-  const line = '#064448', c = ['#b8fff2', '#38cfc3', '#0f8088']; g.rotate(-.42);
-  cPath(g, 'M-.05 .10H.05L.07 .40Q.075 .49 0 .49Q-.075 .49 -.07 .40Z', cGrad(g, -.07, 0, .07, 0, ...c), line, .028);
-  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; cDot(g, Math.cos(a) * .255, -.165 + Math.sin(a) * .255, .068, c[1], line, .028); }
-  cDot(g, 0, -.165, .285, cGrad(g, -.2, -.4, .2, .1, ...c), line, .01);
-  cDot(g, 0, -.165, .205, cGrad(g, -.15, -.35, .15, .05, '#ffffff', '#cfe9ff', '#8fb9e6'), line, .022);
-  cPath(g, 'M-.11 -.11L.03 -.29M-.05 -.06L.11 -.26', null, '#ffffff', .035);
-}, 0.07, 0.01);
+UP[3] = inCell(g => {                    // compact
+  const line = '#5e0838', gold = ['#fff3bd', '#f0bd42', '#a87010'];
+  cPath(g, 'M-.40 .24V.31C-.40 .41 -.22 .475 0 .475C.22 .475 .40 .41 .40 .31V.24Z', cGrad(g, -.4, 0, .4, 0, '#ff8cc9', '#e33591', '#a30f5c'), line, .028);
+  g.beginPath(); g.ellipse(0, .235, .40, .165, 0, 0, 7); g.fillStyle = cGrad(g, -.3, .1, .3, .4, '#ffc0e2', '#ff6fb8'); g.fill(); g.strokeStyle = line; g.lineWidth = .028; g.stroke();
+  g.beginPath(); g.ellipse(0, .235, .305, .112, 0, 0, 7); g.fillStyle = '#f3c39a'; g.fill(); g.strokeStyle = '#8a4a2a'; g.lineWidth = .02; g.stroke();
+  cPath(g, 'M-.20 .225Q-.08 .185 .02 .20M-.14 .27Q0 .235 .12 .25', null, 'rgba(255,240,220,.9)', .02);
+  cPath(g, 'M-.10 .04H.10V.115H-.10Z', cGrad(g, -.1, 0, .1, 0, ...gold), '#573404', .022);
+  cDot(g, 0, -.185, .285, cGrad(g, -.2, -.45, .2, .1, '#ffc0e2', '#ff5fb0', '#b5146a'), line, .028);
+  cDot(g, 0, -.185, .215, cGrad(g, -.15, -.38, .15, .02, '#ffffff', '#cfe9ff', '#8fb9e6'), '#a87010', .026);
+  cPath(g, 'M-.12 -.13L.04 -.32M-.05 -.08L.13 -.29', null, '#ffffff', .036);
+  g.beginPath(); g.ellipse(.15, .19, .125, .085, -.2, 0, 7); g.fillStyle = cGrad(g, 0, .1, .2, .28, '#ffffff', '#ffd7ea'); g.fill(); g.strokeStyle = line; g.lineWidth = .02; g.stroke();
+  cPath(g, 'M.08 .185Q.15 .14 .22 .165', null, '#ff5fb0', .03);
+});
 UP[4] = inCell(g => {                    // handbag
   const line = '#6b4300';
   cPath(g, 'M-.19 -.12V-.24Q-.19 -.42 0 -.42Q.19 -.42 .19 -.24V-.12', null, line, .105); cPath(g, 'M-.19 -.12V-.24Q-.19 -.42 0 -.42Q.19 -.42 .19 -.24V-.12', null, '#ffe48a', .052);
@@ -2873,16 +2749,19 @@ OP[2] = inCell(g => {                    // legal pad
   cPath(g, 'M-.35 -.46H.35V-.27H-.35Z', cGrad(g, 0, -.46, 0, -.27, '#b56b3a', '#743a17'), '#3d1b07', .028);
   for (const x of [-.2, 0, .2]) cPath(g, `M${x - .05} -.365H${x + .05}`, null, '#e9eef3', .026);
 }, 0.02, 0);
-OP[3] = inCell(g => {                    // tape dispenser
-  const line = '#2c125c';
-  cPath(g, 'M-.44 .41V.05L-.47 -.05H-.34L-.29 .08Q-.24 .20 -.08 .21Q.14 .22 .27 .10Q.33 .04 .36 -.04Q.47 .06 .47 .24V.41Q.47 .46 .42 .46H-.39Q-.44 .46 -.44 .41Z', cGrad(g, -.4, 0, .4, .4, '#c9a6ff', '#8552e6', '#4f22a0'), line, .03);
-  cPath(g, 'M-.40 -.095L-.03 -.405', null, '#6b4a12', .085); cPath(g, 'M-.40 -.095L-.03 -.405', null, '#fff3cc', .042);
-  cDot(g, .09, -.115, .305, cGrad(g, -.2, -.35, .28, .15, '#fff6d6', '#f3d795', '#c4933c'), '#6b4a12', .028);
-  for (const r of [.265, .225]) cDot(g, .09, -.115, r, null, 'rgba(107,74,18,.4)', .013);
-  cDot(g, .09, -.115, .165, cGrad(g, 0, -.25, .15, .05, '#b98cff', '#6a38c8'), '#6b4a12', .024); cDot(g, .09, -.115, .06, '#2c125c');
-  cPath(g, 'M-.495 -.045L-.465 -.105L-.435 -.055L-.405 -.105L-.375 -.055L-.345 -.105L-.315 -.045Z', '#eef3f7', '#33404d', .02);
-  cPath(g, 'M-.35 .36H.37', null, 'rgba(255,255,255,.45)', .03);
-}, .01, -.01);
+OP[3] = inCell(g => {                    // tape
+  const line = '#2c125c', X = -.10, Y = .01;
+  // a real ring, so the table shows through the middle of it
+  const ring = (a, b, fill) => { g.beginPath(); g.arc(X, Y, a, 0, Math.PI * 2); g.moveTo(X + b, Y); g.arc(X, Y, b, 0, Math.PI * 2, true); g.fillStyle = fill; g.fill(); };
+  cPath(g, 'M-.06 .392Q.10 .37 .20 .19H.47L.435 .235L.47 .28L.435 .325L.47 .37L.44 .41H-.06Z', cGrad(g, 0, .19, .47, .4, '#a877f2', '#cdb0ff'), line, .028);
+  cPath(g, 'M.27 .25H.39', null, 'rgba(255,255,255,.65)', .03);
+  ring(.385, .19, cBall(g, X, Y, .385, '#d9c0ff', '#9560ee', '#5626ac'));
+  ring(.195, .135, cGrad(g, -.2, -.15, .1, .2, '#f0cf9c', '#b98246'));
+  cDot(g, X, Y, .385, null, line, .03);
+  for (const r of [.33, .285, .24]) cDot(g, X, Y, r, null, 'rgba(44,18,92,.35)', .014);
+  cDot(g, X, Y, .195, null, line, .024); cDot(g, X, Y, .135, null, '#5a3510', .024);
+  g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = .035; g.lineCap = 'round'; g.beginPath(); g.arc(X, Y, .33, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
+});
 OP[4] = inCell(g => {                    // stapler
   const line = '#5a0812';
   cPath(g, 'M-.46 .30H.46V.39H-.46Z', cGrad(g, 0, .30, 0, .39, '#7d8996', '#3a444e'), '#1a2128', .028);
