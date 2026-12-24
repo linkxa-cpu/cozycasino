@@ -158,6 +158,16 @@ const DMAT = {
   ashlar:  s => DLINE('M9 30H19M81 30H91M9 64H19M81 64H91M35 9V16M65 9V16M50 79V87M20 79V87M80 79V87', s, 2.2, .75) + DLINE('M9 16H91M9 79H91', s, 1.8, .45),
   // two rows of knitting, at the head and the foot
   knit:    s => [10, 82].map(y => [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => DLINE('M' + (11.5 + i * 8.8) + ' ' + y + 'l3.3 4.2l3.3 -4.2', s, 2.6, .85)).join('')).join(''),
+  // steel plate: raised bars leaning in turn along the head and the foot
+  tread:   s => [12.5, 82.5].map(y => [0, 1, 2, 3, 4, 5, 6, 7].map(i => DLINE('M' + (13.5 + i * 10) + ' ' + (y + (i % 2 ? 2 : -2)) + 'l5 ' + (i % 2 ? -4 : 4), s, 2.6, .6)).join('')).join(''),
+  // track down each side
+  rails:   s => [10, 90].map(x => [16, 27, 38, 49, 60, 71, 82].map(y => DLINE('M' + (x - 2.4) + ' ' + y + 'h4.8', s, 2.6, .55)).join('')).join('') + DLINE('M8.6 12V86M11.6 12V86M88.4 12V86M91.4 12V86', s, 1.3, .8),
+  // birch bark: short dark scars, all of them at the edges
+  birch:   s => DLINE('M9 18H19M81 14H91M9 34H16M84 36H91M9 51H18M82 57H91M9 70H15M83 76H91M11 83H22M70 11H78M36 84.5H46M28 10.5H36', s, 2.6, .6),
+  stripes: s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => DLINE('M' + (13 + i * 10) + ' 14l5 -5M' + (13 + i * 10) + ' 87l5 -5', s, 4, .75)).join(''),
+  zebra:   s => DLINE('M8 18Q15 20 19 16M8 31Q14 33 17 30M8 44Q15 47 19 43M8 57Q14 59 17 56M8 70Q15 73 19 69M92 18Q85 20 81 16M92 31Q86 33 83 30M92 44Q85 47 81 43M92 57Q86 59 83 56M92 70Q85 73 81 69M30 9Q31 13 28 15M50 9Q51 13 49 15M70 9Q69 13 72 15', s, 3.2, .6),
+  // the edges of the pages, under the cover
+  pages:   s => DLINE('M14 80.5H90M14 83.5H90M14 86.5H88', s, 1.3, .8) + DLINE('M14 9V86', s, 2.4, .6),
   // along the edge only, so none can be taken for a pip
   sprinkles: () => [[14, 11, 18, 9], [30, 9, 36, 11], [48, 10, 53, 8], [66, 9, 71, 11], [84, 10, 88, 14], [10, 28, 9, 33], [9, 52, 11, 57], [10, 72, 9, 77], [91, 30, 90, 35], [90, 54, 92, 59], [91, 74, 90, 79], [20, 84, 25, 83], [40, 83, 46, 84.5], [60, 84.5, 65, 83], [78, 83, 83, 84.5]]
              .map((p, i) => DLINE('M' + p[0] + ' ' + p[1] + 'L' + p[2] + ' ' + p[3], ['#ff4f8e', '#2f9ae8', '#f2b01c', '#35b56c', '#9a5cf0'][i % 5], 3, .95)).join(''),
@@ -226,6 +236,21 @@ const DPIP = (() => {
       return '<path d="M' + f(-.9, .95) + 'L' + f(-1.15, -.6) + 'L' + f(-.5, .02) + 'L' + f(0, -1.1) + 'L' + f(.5, .02) + 'L' + f(1.15, -.6) + 'L' + f(.9, .95) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + f(-.72, .56) + 'H' + (x + r * .72).toFixed(1) + '" stroke="' + face + '" stroke-width="' + (r * .2).toFixed(1) + '"/>'; },
     flake: (x, y, r, c) => [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 - Math.PI / 2, q = (b, k) => (x + Math.cos(b) * r * k).toFixed(1) + ' ' + (y + Math.sin(b) * r * k).toFixed(1);
       return '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + q(a, 1.3) + 'M' + q(a - .42, 1.12) + 'L' + q(a, .72) + 'L' + q(a + .42, 1.12) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .27).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }).join(''),
+    // a hex nut
+    nut:   (x, y, r, c, face) => { let p = ''; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; p += (i ? ' ' : '') + (x + Math.cos(a) * r * 1.22).toFixed(1) + ',' + (y + Math.sin(a) * r * 1.22).toFixed(1); }
+      return '<polygon points="' + p + '" fill="' + c + '" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/>' + dot(x, y, r * .46, face); },
+    // an engine's wheel
+    spoke: (x, y, r, c) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r * .98).toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .42).toFixed(1) + '"/>' + [0, 1, 2].map(i => { const a = i * Math.PI / 3 + .52; return '<path d="M' + (x - Math.cos(a) * r).toFixed(1) + ' ' + (y - Math.sin(a) * r).toFixed(1) + 'L' + (x + Math.cos(a) * r).toFixed(1) + ' ' + (y + Math.sin(a) * r).toFixed(1) + '" stroke="' + c + '" stroke-width="' + (r * .26).toFixed(1) + '"/>'; }).join('') + dot(x, y, r * .34, c),
+    fish:  (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(1.45, 0) + 'C' + f(.95, -.95) + ' ' + f(-.1, -1.05) + ' ' + f(-.7, -.15) + 'L' + f(-1.4, -.85) + 'Q' + f(-1.1, 0) + ' ' + f(-1.4, .85) + 'L' + f(-.7, .15) + 'C' + f(-.1, 1.05) + ' ' + f(.95, .95) + ' ' + f(1.45, 0) + 'Z" fill="' + c + '"/>' + dot(x + r * .74, y - r * .2, r * .19, face); },
+    // a wrapped sweet
+    sweet: (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return [-1, 1].map(k => '<path d="M' + f(.45 * k, 0) + 'L' + f(1.42 * k, -.8) + 'Q' + f(1.15 * k, 0) + ' ' + f(1.42 * k, .8) + 'Z" fill="' + c + '"/>').join('') + dot(x, y, r * .84, c) + '<path d="M' + f(-.32, .42) + 'L' + f(.32, -.42) + '" stroke="' + face + '" stroke-width="' + (r * .28).toFixed(1) + '" stroke-linecap="round"/>'; },
+    // three scratches
+    claw:  (x, y, r, c) => [-.78, 0, .78].map((d, i) => { const h = i === 1 ? 1.02 : .8; return '<path d="M' + (x + (d + .24) * r).toFixed(1) + ' ' + (y - h * r).toFixed(1) + 'L' + (x + (d - .24) * r).toFixed(1) + ' ' + (y + h * r).toFixed(1) + '" stroke="' + c + '" stroke-width="' + (r * .44).toFixed(1) + '" stroke-linecap="round"/>'; }).join(''),
+    // an open book
+    book:  (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(0, -.62) + 'Q' + f(-.7, -1.1) + ' ' + f(-1.4, -.8) + 'V' + (y + .72 * r).toFixed(1) + 'Q' + f(-.7, .45) + ' ' + f(0, .95) + 'Q' + f(.7, .45) + ' ' + f(1.4, .72) + 'V' + (y - .8 * r).toFixed(1) + 'Q' + f(.7, -1.1) + ' ' + f(0, -.62) + 'Z" fill="' + c + '"/><path d="M' + f(0, -.5) + 'V' + (y + .8 * r).toFixed(1) + '" stroke="' + face + '" stroke-width="' + (r * .22).toFixed(1) + '"/>'; },
     // X marks the spot: two strokes of a brush
     xmark: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(-.88, -.92) + 'Q' + f(.1, -.1) + ' ' + f(.9, .95) + 'M' + f(.9, -.85) + 'Q' + f(-.1, .0) + ' ' + f(-.92, .9) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .62).toFixed(1) + '" stroke-linecap="round"/>'; },

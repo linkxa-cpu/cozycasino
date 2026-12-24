@@ -574,6 +574,54 @@ function pGlobe(g, r, tier) {
 }
 
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
+/* ---------- Garage: a hubcap ---------- */
+function pHub(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,96');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.beginPath(); g.arc(0, 0, .92 * r, 0, PTAU); g.fillStyle = [PGLASS, pFill(g, r, '#ffffff', '#8ca2c0'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .1);
+  if (tier) { g.beginPath(); g.arc(0, 0, .62 * r, 0, PTAU); g.fillStyle = tier === 2 ? '#ffffff' : '#e8283c'; g.fill(); g.strokeStyle = PDARK; g.lineWidth = r * .07; g.stroke(); }
+  for (let i = 0; i < 5; i++) { const a = i * PTAU / 5 - PTAU / 4; g.beginPath(); g.moveTo(Math.cos(a) * .2 * r, Math.sin(a) * .2 * r); g.lineTo(Math.cos(a) * .56 * r, Math.sin(a) * .56 * r); g.strokeStyle = ['rgba(228,239,246,.55)', '#ffffff', '#d8760a'][tier]; g.lineWidth = r * .17; g.lineCap = 'round'; g.stroke(); }
+}
+/* ---------- Train Station: a signal lantern ---------- */
+function pSignal(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,216,90');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.beginPath(); g.arc(0, -.55 * r, .42 * r, Math.PI, 0); g.strokeStyle = PDARK; g.lineWidth = r * .24; g.stroke(); g.strokeStyle = e; g.lineWidth = r * .11; g.stroke();
+  pPoly(g, r, [[-.34, -.66], [.34, -.66], [.52, -.38], [-.52, -.38]]); g.fillStyle = ['rgba(150,170,186,.7)', '#33486a', '#ffffff'][tier]; g.fill(); pEdge(g, r, e, .08);
+  g.beginPath(); g.moveTo(-.44 * r, -.38 * r); g.bezierCurveTo(-.92 * r, -.05 * r, -.86 * r, .4 * r, -.5 * r, .62 * r); g.lineTo(.5 * r, .62 * r); g.bezierCurveTo(.86 * r, .4 * r, .92 * r, -.05 * r, .44 * r, -.38 * r); g.closePath(); g.fillStyle = [PGLASS, pFill(g, r, '#ff8a80', '#c01428'), pFill(g, r, '#ffffff', '#ffb014')][tier]; g.fill(); pEdge(g, r, e, .1);
+  if (tier) { g.beginPath(); g.moveTo(0, -.22 * r); g.bezierCurveTo(.38 * r, .15 * r, .28 * r, .46 * r, 0, .46 * r); g.bezierCurveTo(-.28 * r, .46 * r, -.38 * r, .15 * r, 0, -.22 * r); g.fillStyle = tier === 2 ? '#e8660a' : '#ffe06a'; g.fill(); }
+  pPoly(g, r, [[-.62, .62], [.62, .62], [.62, .96], [-.62, .96]]); g.fillStyle = ['rgba(150,170,186,.7)', '#33486a', '#ffffff'][tier]; g.fill(); pEdge(g, r, e, .08);
+}
+/* ---------- Up North: a fishing bobber ---------- */
+function pBobber(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,214,96');
+  const e = tier === 2 ? '#fffbe6' : PEDGE, ball = () => { g.beginPath(); g.arc(0, .1 * r, .78 * r, 0, PTAU); };
+  g.beginPath(); g.rect(-.13 * r, -1.04 * r, .26 * r, .5 * r); g.fillStyle = ['rgba(150,170,186,.7)', '#ffd84a', '#ffffff'][tier]; g.fill(); pEdge(g, r, e, .06);
+  ball(); g.fillStyle = [PGLASS, '#ffffff', pFill(g, r, '#fffbe0', '#ffd24a')][tier]; g.fill(); if (tier) { g.save(); ball(); g.clip(); g.fillStyle = tier === 2 ? '#f08a0a' : '#e8283c'; g.fillRect(-r, -r, 2 * r, 1.04 * r); g.fillStyle = PDARK; g.fillRect(-r, .02 * r, 2 * r, .1 * r); g.restore(); }
+  ball(); pEdge(g, r, e, .1); if (!tier) { g.beginPath(); g.moveTo(-.76 * r, .07 * r); g.lineTo(.76 * r, .07 * r); g.strokeStyle = e; g.lineWidth = r * .07; g.stroke(); }
+  g.beginPath(); g.arc(0, .1 * r, .54 * r, Math.PI * 1.1, Math.PI * 1.42); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = r * .12; g.lineCap = 'round'; g.stroke();
+}
+/* ---------- Candy Shop: a peppermint ---------- */
+function pMint(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,214,96');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.beginPath(); g.arc(0, 0, .9 * r, 0, PTAU); g.fillStyle = [PGLASS, '#ffffff', '#fff8d0'][tier]; g.fill();
+  if (tier) pinwheel(g, 0, 0, .86 * r, 10, tier === 2 ? ['#ff9a0a', '#fff6c0'] : ['#e8283c', '#ffffff']);
+  else for (let i = 0; i < 5; i++) { const a = i * PTAU / 5; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(Math.cos(a - .75) * .55 * r, Math.sin(a - .75) * .55 * r, Math.cos(a) * .84 * r, Math.sin(a) * .84 * r); g.strokeStyle = 'rgba(228,239,246,.5)'; g.lineWidth = r * .1; g.stroke(); }
+  g.beginPath(); g.arc(0, 0, .9 * r, 0, PTAU); pEdge(g, r, e, .1); g.beginPath(); g.arc(0, 0, .66 * r, Math.PI * 1.1, Math.PI * 1.42); g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = r * .12; g.lineCap = 'round'; g.stroke();
+}
+/* ---------- Safari: a paw print ---------- */
+function pPaw(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,84');
+  const e = tier === 2 ? '#fffbe6' : PEDGE, f = [PGLASS, pFill(g, r, '#ffb066', '#d84c0a'), pFill(g, r, '#fff6b8', '#ffae14')][tier];
+  for (const [x, y, a] of [[-.7, -.1, -.5], [-.27, -.62, -.15], [.27, -.62, .15], [.7, -.1, .5]]) { g.beginPath(); g.ellipse(x * r, y * r, .22 * r, .3 * r, a, 0, PTAU); g.fillStyle = f; g.fill(); pEdge(g, r, e, .07); }
+  g.beginPath(); g.moveTo(0, -.18 * r); g.bezierCurveTo(.42 * r, -.18 * r, .82 * r, .46 * r, .56 * r, .76 * r); g.bezierCurveTo(.36 * r, .96 * r, .2 * r, .72 * r, 0, .72 * r); g.bezierCurveTo(-.2 * r, .72 * r, -.36 * r, .96 * r, -.56 * r, .76 * r); g.bezierCurveTo(-.82 * r, .46 * r, -.42 * r, -.18 * r, 0, -.18 * r); g.closePath(); g.fillStyle = f; g.fill(); pEdge(g, r, e, .09);
+}
+/* ---------- Reading Nook: a book ---------- */
+function pBook(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,214,110');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; pPoly(g, r, [[-.66, -.9], [.7, -.9], [.7, .9], [-.66, .9]]); g.fillStyle = [PGLASS, pFill(g, r, '#74b0ff', '#1c4cb8'), pFill(g, r, '#fff6b8', '#ffae14')][tier]; g.fill();
+  if (tier) { pPoly(g, r, [[-.6, .62], [.66, .62], [.66, .84], [-.6, .84]]); g.fillStyle = '#ffffff'; g.fill(); g.fillStyle = tier === 2 ? '#d8760a' : '#123a94'; g.fillRect(-.62 * r, -.88 * r, .24 * r, 1.5 * r); }
+  pPoly(g, r, [[-.66, -.9], [.7, -.9], [.7, .9], [-.66, .9]]); pEdge(g, r, e, .1); g.beginPath(); g.moveTo(-.12 * r, -.5 * r); g.lineTo(.46 * r, -.5 * r); g.moveTo(-.02 * r, -.2 * r); g.lineTo(.36 * r, -.2 * r); g.strokeStyle = ['rgba(228,239,246,.6)', '#ffe28a', '#ffffff'][tier]; g.lineWidth = r * .14; g.lineCap = 'round'; g.stroke();
+}
+
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
   dreamy:   { n: ['crescent moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
@@ -618,7 +666,13 @@ const PCOINS = {
   space:    { n: ['clear planet', 'blue planet', 'golden planet'],     paint: pThree(pPlanet) },
   pirate:   { n: ['empty bottle', 'message bottle', 'golden bottle'],  paint: pThree(pBottle) },
   castle:   { n: ['blank shield', 'red shield', 'golden shield'],     paint: pThree(pShield) },
-  winter:   { n: ['empty snow globe', 'blue snow globe', 'golden snow globe'], paint: pThree(pGlobe) }
+  winter:   { n: ['empty snow globe', 'blue snow globe', 'golden snow globe'], paint: pThree(pGlobe) },
+  garage:   { n: ['blank hubcap', 'red hubcap', 'golden hubcap'],     paint: pThree(pHub) },
+  train:    { n: ['dark lantern', 'red lantern', 'golden lantern'],    paint: pThree(pSignal) },
+  upnorth:  { n: ['clear bobber', 'red bobber', 'golden bobber'],     paint: pThree(pBobber) },
+  candy:    { n: ['clear mint', 'peppermint', 'golden mint'],         paint: pThree(pMint) },
+  safari:   { n: ['empty paw print', 'orange paw print', 'golden paw print'], paint: pThree(pPaw) },
+  nook:     { n: ['blank book', 'blue book', 'golden book'],          paint: pThree(pBook) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
