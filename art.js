@@ -3690,7 +3690,7 @@ NYP[5] = inCell(g => {                   // champagne glasses
 /* ---------- Art Studio ---------- */
 const ASP = SYMBOLSETS.studio.paint;
 ASP[0] = inCell(g => {                   // palette
-  g.rotate(-.30); g.scale(.98, .93);     // tilted, clear of the easel
+  g.rotate(-.18); g.scale(1, .84);     // a flat oval, clear of the easel
   const line = '#5a3208';
   g.beginPath(); g.ellipse(.17, .19, .082, .066, -.4, 0, 7); const hole = new Path2D(); hole.ellipse(.17, .19, .082, .066, -.4, 0, Math.PI * 2);
   const p = new Path2D('M-.02 -.40C.28 -.42 .48 -.24 .46 -.02C.45 .12 .36 .12 .32 .20C.29 .28 .34 .34 .24 .39C.02 .46 -.46 .34 -.46 -.02C-.46 -.24 -.28 -.39 -.02 -.40Z'); p.addPath(hole);
