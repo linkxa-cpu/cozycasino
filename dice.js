@@ -179,6 +179,12 @@ const DPIP = (() => {
     tire:  (x, y, r, c, face) => dot(x, y, r * 1.16, c) + dot(x, y, r * .6, face) + dot(x, y, r * .26, c),
     egg:   (x, y, r, c) => '<path d="M' + x.toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + 'C' + (x + r * .75).toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + ' ' + (x + r * 1.65).toFixed(1) + ' ' + (y + r * 1.15).toFixed(1) + ' ' + x.toFixed(1) + ' ' + (y + r * 1.15).toFixed(1) +
       'C' + (x - r * 1.65).toFixed(1) + ' ' + (y + r * 1.15).toFixed(1) + ' ' + (x - r * .75).toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + ' ' + x.toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + 'Z" fill="' + c + '"/>',
+    // a dab of paint with one run in it
+    splat: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(-1.1, -.2) + 'C' + f(-1.1, -.95) + ' ' + f(-.35, -1.15) + ' ' + f(.15, -1.05) + 'C' + f(.85, -1.0) + ' ' + f(1.2, -.5) + ' ' + f(1.05, .05) + 'C' + f(.95, .5) + ' ' + f(.72, .45) + ' ' + f(.7, .8) + 'V' + (y + r * 1.15).toFixed(1) +
+        'C' + f(.7, 1.5) + ' ' + f(.18, 1.5) + ' ' + f(.18, 1.15) + 'V' + (y + r * .95).toFixed(1) + 'C' + f(.15, .7) + ' ' + f(-1.1, .75) + ' ' + f(-1.1, -.2) + 'Z" fill="' + c + '"/>' + dot(x - r * .4, y - r * .42, r * .2, '#fff', .7); },
+    clover: (x, y, r, c) => [0, 1, 2].map(i => { const a = i * Math.PI * 2 / 3 - Math.PI / 2; return [-.42, .42].map(k => dot(x + Math.cos(a + k) * r * .74, y + Math.sin(a + k) * r * .74 - r * .1, r * .4, c)).join('') + dot(x + Math.cos(a) * r * .42, y + Math.sin(a) * r * .42 - r * .1, r * .36, c); }).join('') +
+      '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'Q' + (x + r * .05).toFixed(1) + ' ' + (y + r * .8).toFixed(1) + ' ' + (x + r * .4).toFixed(1) + ' ' + (y + r * 1.25).toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .3).toFixed(1) + '" stroke-linecap="round"/>',
     pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
     button: (x, y, r, c, face) => dot(x, y, r * 1.14, c) +
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => dot(x + q[0] * r * .34, y + q[1] * r * .34, r * .19, face)).join(''),

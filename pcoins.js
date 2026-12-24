@@ -440,6 +440,30 @@ function pNest(g, r, tier) {
   g.strokeStyle = tier ? 'rgba(60,28,4,.6)' : 'rgba(228,239,246,.7)'; g.lineWidth = r * .06; for (const [a, b, c, e] of [[-.62, .42, .1, .66], [-.3, .72, .5, .42], [-.7, .56, -.2, .76], [.2, .76, .72, .5]]) { g.beginPath(); g.moveTo(a * r, b * r); g.lineTo(c * r, e * r); g.stroke(); }
 }
 
+/* ---------- New Year's: a wide champagne glass ---------- */
+function pCoupe(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,220,110', -.15);
+  const e = tier === 2 ? '#fffbe6' : PEDGE;
+  g.beginPath(); g.moveTo(0, .1 * r); g.lineTo(0, .84 * r); pEdge(g, r, e, .15); g.beginPath(); g.moveTo(-.46 * r, .9 * r); g.lineTo(.46 * r, .9 * r); pEdge(g, r, e, .15);
+  const bowl = () => { g.beginPath(); g.moveTo(-.94 * r, -.74 * r); g.lineTo(.94 * r, -.74 * r); g.bezierCurveTo(.9 * r, -.05 * r, .45 * r, .2 * r, 0, .22 * r); g.bezierCurveTo(-.45 * r, .2 * r, -.9 * r, -.05 * r, -.94 * r, -.74 * r); g.closePath(); };
+  g.save(); bowl(); g.fillStyle = PGLASS; g.fill(); g.clip(); if (tier) { g.fillStyle = tier === 1 ? pFill(g, r, '#ff9fd0', '#d8358a') : pFill(g, r, '#fffbd0', '#ffb81c'); g.fillRect(-r, -.5 * r, 2 * r, r); g.fillStyle = '#ffffff'; g.fillRect(-r, -.54 * r, 2 * r, .1 * r); }
+  g.restore(); bowl(); pEdge(g, r, e, .1); if (tier) for (const [x, y] of [[-.3, -.26], [.1, -.12], [.38, -.3]]) pDot(g, r, x, y, .08, '#ffffff');
+}
+/* ---------- Art Studio: a paint tin from above ---------- */
+function pTin(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,205,70');
+  g.beginPath(); g.arc(0, 0, .94 * r, 0, PTAU); g.fillStyle = tier === 0 ? PGLASS : tier === 1 ? pFill(g, r, '#ffffff', '#8e9cab') : pFill(g, r, '#fff0a0', '#c98a06'); g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .09);
+  g.beginPath(); g.arc(0, 0, .68 * r, 0, PTAU); g.fillStyle = ['rgba(20,24,30,.35)', pFill(g, r, '#7fc4ff', '#1c5cc8'), pFill(g, r, '#fffbd0', '#ffb81c')][tier]; g.fill(); g.strokeStyle = ['rgba(228,239,246,.75)', '#33404d', '#8a5000'][tier]; g.lineWidth = r * .08; g.stroke();
+  if (tier) { g.strokeStyle = tier === 1 ? '#d6efff' : '#c98a06'; g.lineWidth = r * .13; g.lineCap = 'round'; g.beginPath(); g.moveTo(.06 * r, .02 * r); g.bezierCurveTo(.2 * r, -.14 * r, -.16 * r, -.26 * r, -.24 * r, 0); g.bezierCurveTo(-.3 * r, .34 * r, .3 * r, .42 * r, .42 * r, .06 * r); g.stroke(); }
+}
+/* ---------- St. Patrick's Day: a shamrock ---------- */
+function pClover(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,215,80');
+  const e = ['#dff2e4', '#c8ffb8', '#fffbe6'][tier]; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, .1 * r); g.quadraticCurveTo(.05 * r, .7 * r, .34 * r, .98 * r); pEdge(g, r, e, .16);
+  const f = [PGLASS, pFill(g, r, '#7fe07a', '#17803a'), pFill(g, r, '#fff6b0', '#eda200')][tier];
+  for (const a of [2.02, -2.02, 0]) { g.save(); g.translate(0, .1 * r); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-.24 * r, -.18 * r, -.6 * r, -.4 * r, -.56 * r, -.74 * r); g.bezierCurveTo(-.52 * r, -1.06 * r, -.16 * r, -1.1 * r, 0, -.84 * r); g.bezierCurveTo(.16 * r, -1.1 * r, .52 * r, -1.06 * r, .56 * r, -.74 * r); g.bezierCurveTo(.6 * r, -.4 * r, .24 * r, -.18 * r, 0, 0); g.closePath(); g.fillStyle = f; g.fill(); pEdge(g, r, e, .09); g.restore(); }
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -470,7 +494,10 @@ const PCOINS = {
   retro:    { n: ['flat cell', 'charged cell', 'glowing cell'],    paint: pThree(pBattery) },
   bfast:    { n: ['empty glass', 'juice glass', 'golden glass'],     paint: pThree(pGlass) },
   racing:   { n: ['bare rim', 'racing tire', 'golden tire'],         paint: pThree(pTire) },
-  farm:     { n: ['empty nest', 'full nest', 'golden nest'],         paint: pThree(pNest) }
+  farm:     { n: ['empty nest', 'full nest', 'golden nest'],         paint: pThree(pNest) },
+  newyear:  { n: ['empty glass', 'pink fizz glass', 'golden glass'], paint: pThree(pCoupe) },
+  studio:   { n: ['empty tin', 'paint tin', 'golden tin'],           paint: pThree(pTin) },
+  stpat:    { n: ['clear shamrock', 'green shamrock', 'golden shamrock'], paint: pThree(pClover) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
