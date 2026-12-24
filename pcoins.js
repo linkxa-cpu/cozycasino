@@ -692,25 +692,12 @@ function pVial(g, r, tier) {
   const e = tier === 2 ? '#fffbe6' : PEDGE, v = () => { g.beginPath(); g.moveTo(-.26 * r, -.98 * r); g.lineTo(.26 * r, -.98 * r); g.lineTo(.26 * r, -.34 * r); g.lineTo(.82 * r, .62 * r); g.quadraticCurveTo(.9 * r, .98 * r, .54 * r, .98 * r); g.lineTo(-.54 * r, .98 * r); g.quadraticCurveTo(-.9 * r, .98 * r, -.82 * r, .62 * r); g.lineTo(-.26 * r, -.34 * r); g.closePath(); };
   v(); g.fillStyle = tier ? '#f0fff4' : PGLASS; g.fill(); if (tier) { g.save(); v(); g.clip(); g.fillStyle = tier === 2 ? pFill(g, r, '#ffe45a', '#ff9a0a') : pFill(g, r, '#b8ff4a', '#1c9a28'); g.fillRect(-r, .02 * r, 2 * r, r); pDot(g, r, -.2, .5, .15, 'rgba(255,255,255,.8)'); pDot(g, r, .28, .34, .1, 'rgba(255,255,255,.8)'); pDot(g, r, .2, .74, .1, 'rgba(255,255,255,.8)'); g.restore(); } v(); pEdge(g, r, e, .1); g.beginPath(); g.moveTo(-.38 * r, -.98 * r); g.lineTo(.38 * r, -.98 * r); g.lineCap = 'round'; pEdge(g, r, e, .13);
 }
-/* ---------- Mythical Beasts: a unicorn's shoe ---------- */
-function pShoe(g, r, tier) {
-  if (tier === 2) pGlow(g, r, '255,210,96');
-  const e = tier === 2 ? '#fffbe6' : PEDGE, u = () => { g.beginPath(); g.moveTo(-.56 * r, .94 * r); g.bezierCurveTo(-1.24 * r, -.2 * r, -.86 * r, -.96 * r, 0, -.96 * r); g.bezierCurveTo(.86 * r, -.96 * r, 1.24 * r, -.2 * r, .56 * r, .94 * r); g.lineTo(.2 * r, .8 * r); g.bezierCurveTo(.66 * r, .0, .5 * r, -.44 * r, 0, -.44 * r); g.bezierCurveTo(-.5 * r, -.44 * r, -.66 * r, .0, -.2 * r, .8 * r); g.closePath(); };
-  u(); g.fillStyle = [PGLASS, pFill(g, r, '#e4b8ff', '#7a34d8'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .09); for (const [x, y] of [[0, -.7], [-.47, -.5], [.47, -.5], [-.66, -.02], [.66, -.02], [-.54, .48], [.54, .48]]) pDot(g, r, x, y, .075, ['rgba(228,239,246,.7)', '#2a0c5c', '#8a4404'][tier]);
-}
 
 /* ---------- Classic Monsters: a coffin ---------- */
 function pCoffin(g, r, tier) {
   if (tier === 2) pGlow(g, r, '255,206,96');
   const e = tier === 2 ? '#fffbe6' : PEDGE; pPoly(g, r, [[-.34, -1.0], [.34, -1.0], [.68, -.42], [.38, 1.0], [-.38, 1.0], [-.68, -.42]]); g.fillStyle = [PGLASS, pFill(g, r, '#ff7a80', '#9c0c28'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .1);
   g.beginPath(); g.arc(-.02 * r, -.22 * r, .34 * r, Math.PI * .28, Math.PI * 1.72); g.quadraticCurveTo(-.12 * r, -.22 * r, -.02 * r + .34 * r * Math.cos(Math.PI * .28), -.22 * r + .34 * r * Math.sin(Math.PI * .28)); g.closePath(); g.fillStyle = ['rgba(228,239,246,.6)', '#ffe0a0', '#a85a04'][tier]; g.fill();
-}
-/* ---------- Greek Myths: a drachma, with its owl ---------- */
-function pDrachma(g, r, tier) {
-  if (tier === 2) pGlow(g, r, '255,210,96');
-  const e = tier === 2 ? '#fffbe6' : PEDGE; pScallop(g, r, .9, 7, .025); g.fillStyle = [PGLASS, pFill(g, r, '#ffffff', '#8aa0c0'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .1);
-  const c = ['rgba(228,239,246,.55)', '#33507c', '#a85004'][tier]; g.beginPath(); g.moveTo(-.44 * r, -.62 * r); g.quadraticCurveTo(0, -.4 * r, .44 * r, -.62 * r); g.bezierCurveTo(.56 * r, -.1 * r, .5 * r, .5 * r, 0, .66 * r); g.bezierCurveTo(-.5 * r, .5 * r, -.56 * r, -.1 * r, -.44 * r, -.62 * r); g.closePath(); if (tier) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = r * .1; g.stroke(); }
-  if (tier) { for (const k of [-1, 1]) { pDot(g, r, k * .2, -.2, .17, '#ffffff'); pDot(g, r, k * .2, -.2, .075, '#14100c'); } pPoly(g, r, [[-.08, -.04], [.08, -.04], [0, .14]]); g.fillStyle = '#ffd23a'; g.fill(); }
 }
 /* ---------- Fairy Tales: a magic bean ---------- */
 function pBean(g, r, tier) {
@@ -801,7 +788,6 @@ const PCOINS = {
   lab:      { n: ['empty vial', 'green vial', 'golden vial'],         paint: pThree(pVial) },
   quilt:    { n: ['paper hexagon', 'calico hexagon', 'golden hexagon'], paint: pThree(pHexie) },
   quilt2:   { n: ['muslin yo-yo', 'gingham yo-yo', 'golden yo-yo'],  paint: pThree(pYoyo) },
-  myth:     { n: ['blank drachma', 'silver drachma', 'golden drachma'], paint: pThree(pDrachma) },
   horror:   { n: ['empty coffin', 'red coffin', 'golden coffin'],     paint: pThree(pCoffin) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;

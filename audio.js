@@ -20,9 +20,49 @@ function voice(freq, dur, vol, opts) {
     o.start(now); o.stop(now + dur + .02);
   } catch (e) { /* audio refused */ }
 }
+// Things that knock, roll and thump are noise with a shape on it, not notes.
+let hissBuf = null;
+function hissNoise() {
+  if (hissBuf) return hissBuf;
+  const n = Math.floor(actx.sampleRate * 1.6); hissBuf = actx.createBuffer(1, n, actx.sampleRate);
+  const d = hissBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return hissBuf;
+}
+function hiss(dur, vol, opts) {
+  if (muted || SFXV <= 0 || !actx) return;
+  try {
+    const o = opts || {}, now = actx.currentTime + (o.at || 0), s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = hissNoise(); s.loop = true; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1800, now); f.Q.value = o.q || 1.2;
+    if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, now + dur);
+    g.gain.setValueAtTime(.0001, now); g.gain.exponentialRampToValueAtTime(Math.max(.0002, vol * SFXV), now + Math.min(o.attack || .003, dur * .5)); g.gain.exponentialRampToValueAtTime(.0001, now + dur);
+    s.connect(f); f.connect(g); g.connect(actx.destination); s.start(now, Math.random()); s.stop(now + dur + .02);
+  } catch (e) { /* audio refused */ }
+}
+/* One sound that lasts as long as something is turning. rollSet() is called
+   every frame with how loud and how bright; miss a few frames, because the page
+   was hidden or the game stopped, and it fades out by itself. */
+let roll = null;
+function rollSet(vol, freq) {
+  if (muted || SFXV <= 0 || !actx) return;
+  try {
+    const now = actx.currentTime;
+    if (!roll) {
+      roll = { s: actx.createBufferSource(), f: actx.createBiquadFilter(), g: actx.createGain() };
+      roll.s.buffer = hissNoise(); roll.s.loop = true; roll.f.type = 'bandpass'; roll.f.Q.value = 2.4; roll.g.gain.value = .0001;
+      roll.s.connect(roll.f); roll.f.connect(roll.g); roll.g.connect(actx.destination); roll.s.start();
+    }
+    roll.f.frequency.setTargetAtTime(freq, now, .05);
+    roll.g.gain.cancelScheduledValues(now); roll.g.gain.setTargetAtTime(Math.max(.0001, vol * SFXV), now, .03); roll.g.gain.setTargetAtTime(.0001, now + .16, .05);
+  } catch (e) { /* audio refused */ }
+}
+function rollStop() {
+  if (!roll) return;
+  const r = roll; roll = null;
+  try { r.g.gain.cancelScheduledValues(actx.currentTime); r.g.gain.setTargetAtTime(.0001, actx.currentTime, .03); r.s.stop(actx.currentTime + .3); } catch (e) { /* already gone */ }
+}
 // a run of notes, for fanfares and coin falls
 function arp(notes, step, dur, vol, opts) {
-  notes.forEach((f, i) => voice(f, dur, vol, Object.assign({ at: i * step }, opts || {})));
+  notes.forEach((f, i) => voice(f, dur, vol, Object.assign({}, opts || {}, { at: i * step + ((opts && opts.at) || 0) })));
 }
 const SFX = {
   swap:    () => voice(430, .05, .05),
@@ -47,7 +87,18 @@ const SFX = {
   lastReel: () => voice(220, .5, .035, { type: 'sine', to: 440 }),
   level:   () => { arp([392, 523, 659, 784], .09, .34, .08);
                    voice(1047, .7, .055, { at: .36 }); },
-  wear:    () => voice(240, .1, .05, { to: 150 })
+  wear:    () => voice(240, .1, .05, { to: 150 }),
+  // ---- bingo: the cage turns over, a ball knocks down the chute
+  ball:    () => { for (const [at, v] of [[0, .05], [.05, .035], [.09, .045], [.15, .03]]) hiss(.03, v, { at, f: 2300 + at * 3000, q: 3 });
+                   voice(620, .06, .07, { at: .22, type: 'sine', to: 430 }); hiss(.02, .05, { at: .22, f: 1500 }); voice(700, .04, .03, { at: .33, type: 'sine', to: 540 }); },
+  // a rubber stamp: the thump, then the ink letting go
+  stamp:   n => { for (let i = 0; i < Math.min(n || 1, 3); i++) { const at = .36 + i * .11; voice(170, .11, .11, { at, type: 'sine', to: 62 }); hiss(.05, .07, { at, type: 'lowpass', f: 1100, q: .6 }); hiss(.03, .018, { at: at + .09, f: 3600 }); } },
+  // a line fills in cell by cell, and each one after it starts a step higher
+  line:    n => { const b = 523 * Math.pow(1.122, Math.min(n || 0, 5)); arp([b, b * 1.125, b * 1.25, b * 1.5, b * 2], .085, .34, .065, { at: 0 }); voice(b * 3, .6, .03, { at: .42, type: 'sine' }); voice(b, .7, .035, { at: .42, type: 'sine' }); },
+  // ---- roulette: clay on cloth, ivory on wood
+  chip:    () => { voice(2350, .05, .03, { type: 'sine', to: 2100 }); voice(3400, .04, .018, { at: .004, type: 'sine' }); voice(2050, .06, .026, { at: .055, type: 'sine', to: 1900 }); hiss(.02, .03, { f: 3000 }); },
+  knock:   v => { const k = v || 1; voice(1250, .045, .06 * k, { type: 'sine', to: 820 }); hiss(.022, .07 * k, { f: 2600, q: 1.6 }); },
+  seat:    () => { voice(520, .1, .09, { type: 'sine', to: 300 }); hiss(.04, .06, { f: 1300 }); voice(780, .05, .03, { at: .07, type: 'sine', to: 600 }); }
 };
 // kept so older call sites still make a sound
 function beep(freq, dur, vol) { voice(freq, dur, vol); }

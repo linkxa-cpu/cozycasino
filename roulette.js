@@ -103,7 +103,7 @@ function rouPlace(bet) {
   const same = rouSlip.find(s => s.key === bet.type + ':' + bet.nums.join(','));
   if (same) same.amount += amt;
   else rouSlip.push({ key: bet.type + ':' + bet.nums.join(','), bet: bet, amount: amt });
-  SFX.swap();
+  SFX.chip(); rouMark(null);
   document.getElementById('betpanel').classList.remove('on');
   rouSay('Ƶ' + amt.toLocaleString() + ' on ' + rouLabel(bet) + '.', 'Undo takes the last bet back. The full list is under the numbers.', null);
   cabSave(); rouSyncCtl();
@@ -136,38 +136,56 @@ function rouSpinStart() {
   const want = ballA - (at * per + per / 2);
   const m2 = x => ((x % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
   const turns = CFG.ROU_TURNS;
-  const bturns = CFG.ROU_BALL_TURNS;
   const delta = m2(rouAngle - want) + Math.PI * 2 * turns;
   rou = {
-    t: 0, from: rouAngle, to: rouAngle - delta, pocket: pocket, tickT: 0,
-    ballFrom: ballA - Math.PI * 2 * bturns, ballTo: ballA
+    t: 0, from: rouAngle, to: rouAngle - delta, pocket: pocket, k: 0, ballTo: ballA
   };
-  rouBallA = rou.ballFrom;
-  rouBallR = CFG.ROU_BALL_R_OUT;
-  rouLast = null;
+  rouBallAt(0);
+  rouLast = null; rouMark(null);
   document.getElementById('betpanel').classList.remove('on');
   document.getElementById('rouScreen').scrollTop = 0;
   rouGrow(true); cabSave(); rouSyncCtl();
   rouSay('Spinning…', 'Staked Ƶ' + rouStaked().toLocaleString() + ' on ' + rouSlip.length +
     (rouSlip.length === 1 ? ' bet.' : ' bets.'), null);
 }
+/* The ball's whole trip, k from 0 to 1. It runs the rim against the wheel,
+   losing pace; falls; clips a fret and hops; and drops into its pocket while the
+   wheel is still turning, so it rides round with the wheel to where they both
+   stop. The pocket was drawn before any of this. The hops are the same height
+   every spin and are never aimed at a number, so a near miss is only ever luck. */
+const ROU_SEAT = .76, ROU_FALL = [.44, .57, .675, ROU_SEAT];
+const ROU_KNOCKS = [[.50, .7], [.57, 1], [.675, .75], [.70, .4], [.725, .3]];
+const rouWheelAt = k => rou.from + (rou.to - rou.from) * (1 - Math.pow(1 - k, 2.4));
+function rouBallAt(k) {
+  const O = CFG.ROU_BALL_R_OUT, I = CFG.ROU_BALL_R_IN, F = I + .10, hop = x => 4 * x * (1 - x), off = rou.ballTo - rou.to;
+  if (k >= ROU_SEAT) { rouBallA = rouWheelAt(k) + off; rouBallR = I; rouBallH = 0; return; }
+  const u = 1 - k / ROU_SEAT;
+  rouBallA = rouWheelAt(ROU_SEAT) + off - Math.PI * 2 * CFG.ROU_BALL_TURNS * u * u;
+  const [a, b, c, d] = ROU_FALL; rouBallH = 0;
+  if (k < a) rouBallR = O;
+  else if (k < b) { const x = (k - a) / (b - a); rouBallR = O + (F - O) * x * x; }
+  else if (k < c) { const x = (k - b) / (c - b); rouBallR = F + .07 * hop(x); rouBallH = hop(x); }
+  else { const x = (k - c) / (d - c); rouBallR = F + (I - F) * x + .035 * hop(x); rouBallH = .5 * hop(x); }
+}
+let rouBallH = 0;
+// the number that came up, and every bet that covers it, marked on the table
+function rouMark(pocket) {
+  document.querySelectorAll('#numgrid button').forEach(b => b.classList.toggle('hit', pocket !== null && +b.dataset.num === pocket));
+  document.querySelectorAll('#outside button').forEach(b => b.classList.toggle('hit', pocket !== null && b.dataset.key.split(':')[1].split(',').indexOf(String(pocket)) >= 0));
+}
 function rouStep(dt) {
   if (!rou) return;
   rou.t += dt;
   const k = Math.min(1, rou.t / CFG.ROU_SPIN_MS);
-  const e = 1 - Math.pow(1 - k, 3);
-  rouAngle = rou.from + (rou.to - rou.from) * e;
-  // the ball runs against the wheel and gives up its pace sooner
-  const eb = 1 - Math.pow(1 - k, 2.2);
-  rouBallA = rou.ballFrom + (rou.ballTo - rou.ballFrom) * eb;
-  // and spirals down off the outer track in the back half of the spin
-  const d = Math.max(0, (k - .55) / .45), s = d * d * (3 - 2 * d);
-  rouBallR = CFG.ROU_BALL_R_OUT + (CFG.ROU_BALL_R_IN - CFG.ROU_BALL_R_OUT) * s;
-  rou.tickT += dt;
-  if (k < 1 && rou.tickT > 110) { rou.tickT = 0; SFX.tick(); }
+  rouAngle = rouWheelAt(k); rouBallAt(k);
+  // the ball sounds nearer and further as it goes round, and drops as it slows
+  if (k < ROU_FALL[1]) { const v = 1 - k / ROU_SEAT; rollSet((.03 + .075 * v) * (.72 + .28 * Math.sin(rouBallA)), 700 + 1500 * v); } else rollStop();
+  for (const [at, v] of ROU_KNOCKS) if (rou.k < at && k >= at) SFX.knock(v);
+  if (rou.k < ROU_SEAT && k >= ROU_SEAT) SFX.seat();
+  rou.k = k;
   // Draw from here, same as the reels: the angle was advancing all along but
   // nothing repainted the wheel, so it sat still and then showed the answer.
-  if (k >= 1) { rouAngle = rou.to; rouBallA = rou.ballTo; rouBallR = CFG.ROU_BALL_R_IN; }
+  if (k >= 1) { rouAngle = rou.to; rouBallA = rou.ballTo; rouBallR = CFG.ROU_BALL_R_IN; rouBallH = 0; }
   rouRender();
   if (k >= 1) rouSettle();
 }
@@ -190,7 +208,7 @@ function rouSettle() {
   if (rouHist.length > 10) rouHist.length = 10;
   rouLast = pocket;
   rouSlip = [];
-  rou = null;
+  rou = null; rollStop(); rouMark(pocket);
   cabSave();
   // long enough to see where the ball sat, then out of the way of the bets
   rouShrink = setTimeout(() => rouGrow(false), 1800);
@@ -207,7 +225,7 @@ function rouSettle() {
   if (ret === 0) {
     head = where + ' · −' + money(staked); cls = 'down';
     detail = 'Nothing covered that pocket.';
-    SFX.tick();
+    SFX.wear();
   } else if (ret < staked) {
     head = where + ' · −' + money(-net); cls = 'down';
     detail = money(ret) + ' back on ' + money(staked) + '   ' + won.join('   ');
@@ -265,26 +283,42 @@ function rouPaintFace() {
   const c = document.getElementById('rouface');
   c.width = c.height = Math.round(S * d); c.style.width = c.style.height = S + 'px';
   const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, S / 2 * d, S / 2 * d);
-  const per = Math.PI * 2 / 37;
+  const per = Math.PI * 2 / 37, P = pal(), RO = R * .87, RI = R * .53;
   for (let i = 0; i < 37; i++) {
-    const n = ROU_WHEEL[i], a0 = i * per, a1 = a0 + per;
-    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a0, a1); g.closePath();
-    g.fillStyle = n === 0 ? '#176b3a' : (isRed(n) ? '#8e2437' : '#1a1f22');
-    g.fill();
-    g.strokeStyle = 'rgba(232,191,90,.35)'; g.lineWidth = 1; g.stroke();
+    const n = ROU_WHEEL[i], a0 = i * per, a1 = a0 + per, c = n === 0 ? ['#2aa85c', '#0e5a2c'] : isRed(n) ? ['#d8324a', '#7e1428'] : ['#3a434a', '#0e1215'];
+    // a pocket is deep at the back, so it darkens toward the middle
+    const f = g.createRadialGradient(0, 0, RI, 0, 0, RO); f.addColorStop(0, c[1]); f.addColorStop(.42, c[1]); f.addColorStop(.62, c[0]); f.addColorStop(1, c[0]);
+    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, RO, a0, a1); g.closePath(); g.fillStyle = f; g.fill();
     g.save();
-    g.rotate(a0 + per / 2); g.translate(R * .8, 0); g.rotate(Math.PI / 2);
-    g.fillStyle = '#f2efe6';
-    g.font = '700 ' + Math.max(11, Math.round(S * .048)) + 'px ui-sans-serif,system-ui,sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(String(n), 0, 0);
+    g.rotate(a0 + per / 2); g.translate(R * .785, 0); g.rotate(Math.PI / 2);
+    g.fillStyle = '#ffffff'; g.font = '800 ' + Math.max(11, Math.round(S * .048)) + 'px ui-sans-serif,system-ui,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 0, 0);
     g.restore();
   }
-  g.beginPath(); g.arc(0, 0, R * .54, 0, 7);
-  g.fillStyle = pal().table2; g.fill();
-  g.strokeStyle = 'rgba(232,191,90,.5)'; g.lineWidth = 2; g.stroke();
+  // the frets, and the brass rings either side of the pockets
+  g.lineCap = 'round';
+  for (let i = 0; i < 37; i++) { const a = i * per, x = Math.cos(a), y = Math.sin(a); g.beginPath(); g.moveTo(x * RI, y * RI); g.lineTo(x * RO, y * RO); g.strokeStyle = 'rgba(255,226,150,.75)'; g.lineWidth = Math.max(1, S * .0042); g.stroke(); }
+  for (const [r, w] of [[RO, .012], [R * .70, .005], [RI, .012]]) { g.beginPath(); g.arc(0, 0, r, 0, 7); g.strokeStyle = '#e8bf5a'; g.lineWidth = Math.max(1, S * w); g.stroke(); }
+  // the cone, in the set's own table colour, and the turret that shows it turning
+  const cone = g.createRadialGradient(0, 0, 0, 0, 0, RI); cone.addColorStop(0, P.felt); cone.addColorStop(.7, P.table); cone.addColorStop(1, P.table2);
+  g.beginPath(); g.arc(0, 0, RI - S * .006, 0, 7); g.fillStyle = cone; g.fill();
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, RI - S * .008, a, a + Math.PI / 8); g.closePath(); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill(); }
+  for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2 + .2); const L = R * .30, w = R * .035; g.beginPath(); g.moveTo(0, -w); g.lineTo(L, -w * .55); g.lineTo(L, w * .55); g.lineTo(0, w); g.closePath(); g.fillStyle = '#e8bf5a'; g.fill(); g.strokeStyle = '#6a4610'; g.lineWidth = 1.2; g.stroke();
+    g.beginPath(); g.arc(L, 0, R * .048, 0, 7); g.fillStyle = '#ffe9a8'; g.fill(); g.stroke(); g.restore(); }
+  const hub = g.createRadialGradient(-R * .04, -R * .05, 1, 0, 0, R * .13); hub.addColorStop(0, '#fff6d0'); hub.addColorStop(.5, '#e8bf5a'); hub.addColorStop(1, '#8a5c14');
+  g.beginPath(); g.arc(0, 0, R * .12, 0, 7); g.fillStyle = hub; g.fill(); g.strokeStyle = '#6a4610'; g.lineWidth = 1.5; g.stroke();
+  rouPaintBowl(S, R, d);
   const ball = document.getElementById('rouball'), w = 2 * Math.max(5, S * .022);
   ball.style.width = ball.style.height = w + 'px';
+}
+// The bowl stands still: the wooden track the ball runs on, and its eight pins.
+function rouPaintBowl(S, R, d) {
+  const c = document.getElementById('roubowl'); c.width = c.height = Math.round(S * d); c.style.width = c.style.height = S + 'px';
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, S / 2 * d, S / 2 * d);
+  const w = g.createRadialGradient(0, 0, R * .86, 0, 0, R * 1.04); w.addColorStop(0, '#3a1c0a'); w.addColorStop(.35, '#7a4420'); w.addColorStop(.7, '#b87038'); w.addColorStop(.86, '#e0a05c'); w.addColorStop(1, '#6a3414');
+  g.beginPath(); g.arc(0, 0, R * 1.04, 0, 7); g.fillStyle = w; g.fill(); g.strokeStyle = '#e8bf5a'; g.lineWidth = Math.max(1.5, S * .008); g.stroke();
+  for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4 + Math.PI / 8); g.translate(R * .925, 0); if (i % 2) g.rotate(Math.PI / 2); const a = R * .042, b = R * .02;
+    g.beginPath(); g.moveTo(-a, 0); g.lineTo(0, -b); g.lineTo(a, 0); g.lineTo(0, b); g.closePath(); g.fillStyle = '#ffe9a8'; g.fill(); g.strokeStyle = '#4a2808'; g.lineWidth = 1; g.stroke(); g.restore(); }
 }
 function rouRender() {
   const S = rouPx, cx = S / 2, cy = S / 2, R = S / 2 - 8, br = Math.max(5, S * .022);
@@ -292,26 +326,21 @@ function rouRender() {
   document.getElementById('rouface').style.transform = 'rotate(' + rouAngle.toFixed(4) + 'rad)';
   // the ball orbits against the wheel and drops to the pocket ring as it slows
   const bx = cx + Math.cos(rouBallA) * R * rouBallR, by = cy + Math.sin(rouBallA) * R * rouBallR;
-  document.getElementById('rouball').style.transform = 'translate(' + (bx - br).toFixed(2) + 'px,' + (by - br).toFixed(2) + 'px)';
+  document.getElementById('rouball').style.transform = 'translate(' + (bx - br).toFixed(2) + 'px,' + (by - br).toFixed(2) + 'px) scale(' + (1 + .35 * rouBallH).toFixed(3) + ')';
   // the middle says one thing at a time, so it is written only when that changes
   const key = [S, !!rou, rouLast].join();
   if (rouTextKey === key) return;
   rouTextKey = key;
   const g = document.getElementById('roucv').getContext('2d');
   g.clearRect(0, 0, S, S);
-  g.fillStyle = '#e8bf5a';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (rou) {
-    g.font = '700 ' + Math.round(S * .075) + 'px ui-sans-serif,system-ui,sans-serif';
-    g.fillText('…', cx, cy);
-  } else if (rouLast !== null) {
-    g.font = '700 ' + Math.round(S * .14) + 'px ui-sans-serif,system-ui,sans-serif';
-    g.fillText(String(rouLast), cx, cy);
-  } else {
-    g.font = '600 ' + Math.round(S * .055) + 'px ui-sans-serif,system-ui,sans-serif';
-    g.fillStyle = 'rgba(232,191,90,.65)';
-    g.fillText('37 POCKETS', cx, cy);
-  }
+  if (rou || rouLast === null) return;
+  // the pocket it sits in, lit, and its number on a plate in its own colour
+  const per = Math.PI * 2 / 37; g.save(); g.translate(cx, cy);
+  g.beginPath(); g.arc(0, 0, R * .87, rouBallA - per / 2, rouBallA + per / 2); g.arc(0, 0, R * .53, rouBallA + per / 2, rouBallA - per / 2, true); g.closePath();
+  g.shadowColor = '#ffe27a'; g.shadowBlur = S * .05; g.strokeStyle = '#ffe27a'; g.lineWidth = Math.max(2.5, S * .012); g.lineJoin = 'round'; g.stroke(); g.stroke(); g.shadowBlur = 0;
+  g.beginPath(); g.arc(0, 0, R * .36, 0, 7); g.fillStyle = rouLast === 0 ? '#176b3a' : isRed(rouLast) ? '#b8243c' : '#14181b'; g.fill(); g.strokeStyle = '#e8bf5a'; g.lineWidth = Math.max(2, S * .014); g.stroke();
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + Math.round(S * .19) + 'px ui-sans-serif,system-ui,sans-serif'; g.fillText(String(rouLast), 0, S * .008);
+  g.restore();
 }
 
 function rouBuildGrid() {
@@ -397,7 +426,7 @@ function rouSyncCtl() {
   document.getElementById('rouundo').disabled = !!rou || !rouSlip.length;
   const h = document.getElementById('hist');
   h.innerHTML = rouHist.length
-    ? 'Last spins: <b>' + rouHist.join(' &middot; ') + '</b><br>' +
+    ? '<span class="lastn">Last spins ' + rouHist.map(n => '<b class="' + rouClass(n) + '">' + n + '</b>').join('') + '</span>' +
       'Each spin is independent. These numbers say nothing about the next one, and no number is ever hot or cold.'
     : 'No spins yet. Every pocket is equally likely on every spin, always.';
 }

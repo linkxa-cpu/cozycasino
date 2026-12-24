@@ -122,8 +122,18 @@ function bingoStep(dt) {
   if (bingo.at >= bingo.balls) { bingoFinish(); return; }
   const n = bingo.pool[bingo.at++];
   bingo.drawn.push(n);
+  const had = bingo.cards.map(bingoLinesDone), all = bingoLinesAll();
   if (CFG.BINGO_AUTO) bingoDaubNumber(n);   // always: a missed daub was never a decision
-  SFX.tick();
+  SFX.ball();
+  const hits = bingo.cards.filter(c => c.cells.indexOf(n) >= 0).length;
+  if (hits) SFX.stamp(hits);
+  const made = bingoLinesAll();
+  if (made > all) {
+    const on = bingo.cards.map((c, k) => bingoLinesDone(c) > had[k] ? k + 1 : 0).filter(Boolean), game = bingo;
+    setTimeout(() => { if (bingo === game && !game.over && screenNow === 'bingo') SFX.line(all); }, 520);
+    bingoSay(bingo.cards.length > 1 ? 'A line on card ' + on.join(' and ') + '!' : made - all > 1 ? made - all + ' lines at once!' : 'A line!',
+             made + (made === 1 ? ' line' : ' lines') + ' so far. Every card is paid when the draw ends.');
+  }
   bingoRender();
 }
 
@@ -185,6 +195,44 @@ function bingoSay(a, b, up) {
   document.getElementById('bingodet').textContent = b || '';
 }
 
+/* Which cells sit in a finished line, and in which order they light: the line
+   sweeps across the card rather than all of it changing at once. */
+function bingoLit(card) {
+  const lit = {};
+  for (const L of BINGO_LINES) if (L.every(i => card.daub[i])) L.forEach((i, k) => { if (!(i in lit)) lit[i] = k; });
+  return lit;
+}
+// A ball wears its column's colour, as the balls in a hall do.
+const BINGO_INK = ['#2f7be0', '#e2343f', '#7a8494', '#2f9e4c', '#e08a10'];
+const bingoCol = n => Math.floor((n - 1) / 15);
+// Three cards in play and a phone shows one, so each has a colour of its own and
+// a small copy at the top that never scrolls away. Tap one to go to that card.
+const BINGO_TINT = ['#7ec8ff', '#ffb866', '#9be88a'];
+function bingoMinis() {
+  const host = document.getElementById('bingominis'), n = bingo ? bingo.cards.length : 0;
+  host.style.display = n > 1 ? '' : 'none';
+  if (n < 2) { host.innerHTML = ''; return; }
+  if (host.childElementCount !== n) {
+    let h = '';
+    for (let k = 0; k < n; k++) {
+      h += '<button style="--cc:' + BINGO_TINT[k] + '" data-mini="' + k + '"><span class="dots" aria-hidden="true">';
+      for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++) h += '<i data-m="' + bIdx(col, row) + '"></i>';
+      h += '</span><span class="mt"></span></button>';
+    }
+    host.innerHTML = h;
+    host.querySelectorAll('[data-mini]').forEach(b => b.addEventListener('click', () => {
+      const s = document.getElementById('bingoScreen'), g = document.querySelector('.bgrid[data-card="' + b.dataset.mini + '"]');
+      if (g) s.scrollTo({ top: s.scrollTop + g.getBoundingClientRect().top - s.getBoundingClientRect().top - host.offsetHeight - 2, behavior: 'smooth' });
+    }));
+  }
+  host.querySelectorAll('[data-mini]').forEach(b => {
+    const k = +b.dataset.mini, card = bingo.cards[k], lit = bingoLit(card), L = bingoLinesDone(card);
+    b.querySelectorAll('[data-m]').forEach(d => { const i = +d.dataset.m; d.className = i in lit ? 'ln' : card.daub[i] ? 'on' : ''; });
+    b.querySelector('.mt').innerHTML = 'Card ' + (k + 1) + '<br>' + L + (L === 1 ? ' line' : ' lines');
+    b.setAttribute('aria-label', 'Go to card ' + (k + 1) + ', ' + L + (L === 1 ? ' line' : ' lines'));
+  });
+}
+
 function bingoRender() {
   const host = document.getElementById('bingogrid');
   const n = bingo ? bingo.cards.length : 1;
@@ -192,7 +240,7 @@ function bingoRender() {
   if (host.childElementCount !== n) {
     let html = '';
     for (let k = 0; k < n; k++) {
-      html += '<div class="bgrid" data-card="' + k + '">';
+      html += '<div class="bgrid' + (n > 1 ? ' many" style="--cc:' + BINGO_TINT[k] : '') + '" data-card="' + k + '">';
       if (n > 1) html += '<div class="bcap">Card ' + (k + 1) + '</div>';
       for (const c of BINGO_COLS) html += '<div class="bh">' + c + '</div>';
       for (let row = 0; row < 5; row++) for (let col = 0; col < 5; col++)
@@ -207,7 +255,8 @@ function bingoRender() {
     });
   }
   host.querySelectorAll('.bgrid').forEach(g => {
-    const ci = +g.dataset.card, card = bingo ? bingo.cards[ci] : null;
+    const ci = +g.dataset.card, card = bingo ? bingo.cards[ci] : null, lit = card ? bingoLit(card) : {};
+    const newest = bingo && !bingo.over && bingo.drawn.length ? bingo.drawn[bingo.drawn.length - 1] : -1;
     // the grid is laid out row-major in the DOM; the cells are column-major
     g.querySelectorAll('[data-bi]').forEach(b => {
       const i = +b.dataset.bi;
@@ -215,7 +264,9 @@ function bingoRender() {
       const called = bingo && bingo.drawn.indexOf(card.cells[i]) >= 0;
       b.textContent = !card ? '' : free ? 'FREE' : String(card.cells[i]);
       b.className = 'bc' + (card && card.daub[i] ? ' on' : '') +
-                    (called && card && !card.daub[i] ? ' ready' : '') + (free ? ' free' : '');
+                    (called && card && !card.daub[i] ? ' ready' : '') + (free ? ' free' : '') +
+                    (card && card.daub[i] && card.cells[i] === newest ? ' new' : '') + (i in lit ? ' ln' : '');
+      b.style.setProperty('--k', i in lit ? lit[i] : 0);
       // The stamp is a symbol of the set, turned a little differently cell to cell.
       if (card && card.daub[i]) b.style.setProperty('--daub', stampMask(theme.symbols, bingoStamp(), (i + ci * 3) % 8));
       b.disabled = !card || bingo.over || card.daub[i];
@@ -226,8 +277,11 @@ function bingoRender() {
   });
   const last = bingo && bingo.drawn.length ? bingo.drawn[bingo.drawn.length - 1] : null;
   const ball = document.getElementById('bingoball');
-  ball.textContent = last === null ? '\u2014' :
-    BINGO_COLS[Math.floor((last - 1) / 15)] + ' ' + last;
+  if (last === null) { ball.innerHTML = '<span></span>'; ball.style.setProperty('--ink-b', '#7a8494'); ball.setAttribute('aria-label', 'No ball yet'); }
+  else {
+    ball.innerHTML = '<span><small>' + BINGO_COLS[bingoCol(last)] + '</small>' + last + '</span>';
+    ball.style.setProperty('--ink-b', BINGO_INK[bingoCol(last)]); ball.setAttribute('aria-label', BINGO_COLS[bingoCol(last)] + ' ' + last);
+  }
   // THE BALL DROPS rather than appearing. One class, removed and re-added, so
   // a number that is called twice in a row still plays -- without the reflow
   // in between the browser coalesces the two and nothing moves.
@@ -236,11 +290,13 @@ function bingoRender() {
     ball.classList.remove('drop');
     void ball.offsetWidth;
     if (last !== null) ball.classList.add('drop');
+    // the three before it, shuffling along the rail to make room
+    document.getElementById('bingorail').innerHTML = bingo.drawn.slice(-4, -1).reverse().map(n => '<i style="--ink-b:' + BINGO_INK[bingoCol(n)] + '"><span>' + n + '</span></i>').join('');
     houseCaller(last);
-  } else houseCaller();
+  } else { houseCaller(); if (!bingo) document.getElementById('bingorail').innerHTML = ''; }
+  bingoMinis();
   document.getElementById('bingocount').textContent = bingo ?
-    bingo.drawn.length + ' / ' + bingo.balls + ' balls \u00b7 ' +
-    (bingo.over ? bingo.lines : bingoLinesAll()) + '\u00a0lines' : '';
+    'Ball ' + bingo.drawn.length + ' of ' + bingo.balls : '';
   const called = document.getElementById('bingocalled');
   called.textContent = bingo ? bingo.drawn.slice().sort((a, b) => a - b).join('  ') : '';
   const want = bingoCards();

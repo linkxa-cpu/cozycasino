@@ -321,13 +321,14 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
    is laid over, not resized, so nothing under a thumb ever moves. */
 #rouwheel{position:relative;width:100%;height:150px;z-index:4;pointer-events:none}
 #roubox{position:absolute;top:0;left:50%;width:300px;height:300px;transform:translateX(-50%) scale(var(--small,.5));
-  transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.2,.5,1);border-radius:12px;background:#0a1f16;
-  box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
+  transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.2,.5,1);border-radius:50%;
+  box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#rouwheel.big #roubox{box-shadow:0 0 0 14px rgba(0,0,0,.34),0 14px 44px 12px rgba(0,0,0,.7)}
 #rouwheel.big #roubox{transform:translateX(-50%) scale(1);pointer-events:auto}
 /* the wheel and the ball are layers the phone turns by itself */
 #roubox canvas,#rouball{position:absolute;left:0;top:0;box-shadow:none;border-radius:0}
 #rouface,#rouball{will-change:transform}
-#rouball{border-radius:50%;background:#f7f3e6;box-shadow:0 0 0 1px rgba(0,0,0,.5);box-sizing:border-box}
+#rouball{border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#f0ead8 45%,#a89c80);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 3px 5px rgba(0,0,0,.6);box-sizing:border-box}
 #roures{width:100%;max-width:620px;height:104px;overflow-y:auto;flex:none;border-radius:10px;padding:9px 12px;
   background:var(--panel);border:1px solid rgba(255,255,255,.1)}
 #roures.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
@@ -485,8 +486,24 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 #bingonet.up{color:#8ee6a6}#bingonet.down{color:#e8d7a8}
 #bingodet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
 #bingohead{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:3px}
-#bingoball{font-size:40px;font-weight:700;color:var(--gold);letter-spacing:.04em;
-  font-variant-numeric:tabular-nums;min-width:140px}
+/* a real ball: its column's colour, with the call on a white face */
+#bingoball,#bingorail i{flex:none;display:block;border-radius:50%;background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95),rgba(255,255,255,0) 34%),radial-gradient(circle at 50% 50%,var(--ink-b,#7a8494) 58%,rgba(0,0,0,.55) 130%) var(--ink-b,#7a8494);box-shadow:0 3px 7px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+#bingoball{width:70px;height:70px;padding:10px;box-sizing:border-box}
+#bingoball span,#bingorail span{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#fffdf6;color:#1a1712;font-weight:800;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+#bingoball span{font-size:26px;line-height:.92}#bingoball small{font-size:18px;line-height:.86}
+#bingorail{flex:1 1 0;display:flex;flex-wrap:wrap;gap:4px;height:40px;min-width:0;overflow:hidden;padding:2px;box-sizing:border-box;font-style:normal}
+#bingorail i{font-style:normal;width:36px;height:36px;padding:4px;box-sizing:border-box;animation:brail .42s cubic-bezier(.3,1.2,.5,1) backwards}
+#bingorail span{font-size:18px;line-height:1;letter-spacing:-.04em}
+#bingorail i:nth-child(3){opacity:.75}
+@keyframes brail{from{transform:translateX(-40px) rotate(-200deg)}}
+/* the cards at a glance, kept in sight while the page scrolls under them */
+#bingominis{position:sticky;top:0;z-index:3;width:100%;max-width:620px;display:flex;gap:6px;padding:4px 0 6px;background:linear-gradient(var(--felt2) 86%,transparent)}
+#bingominis button{flex:1 1 0;min-width:0;min-height:54px;padding:4px;display:flex;align-items:center;justify-content:center;gap:5px;border:2px solid var(--cc);background:rgba(0,0,0,.34);border-radius:11px}
+#bingominis .dots{flex:none;display:grid;grid-template-columns:repeat(5,7px);gap:1.5px}
+#bingominis i{width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.2)}
+#bingominis i.on{background:var(--cc)}#bingominis i.ln{background:#ffe27a;box-shadow:0 0 4px #ffe27a}
+#bingominis .mt{font-size:18px;line-height:1.12;text-align:left;white-space:nowrap;letter-spacing:-.03em}
+@media (max-width:370px){#bingominis .dots{grid-template-columns:repeat(5,6px)}#bingominis i{width:6px;height:6px}}
 #bingocount{font-size:18px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
 /* One grid per card, stacked. Side by side on a phone would put the cells
    under the 18px floor this game keeps, and auto-daub means a card off the
@@ -494,7 +511,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
    chances at the same draw, not watching both at once. */
 #bingogrid{width:100%;max-width:620px;display:flex;flex-direction:column;gap:14px}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-.bcap{grid-column:1 / -1;font-size:18px;letter-spacing:.07em;color:var(--dim);margin-top:2px}
+.bcap{grid-column:1 / -1;font-size:20px;font-weight:800;color:#17100a;background:var(--cc);border-radius:9px;padding:3px 12px}
+.bgrid.many{padding:7px;border:2px solid var(--cc);border-radius:14px;background:rgba(0,0,0,.18)}
 #bingocards{justify-content:flex-start}
 #bingocards button{min-width:48px}
 #bingocards{position:relative;flex-wrap:nowrap}
@@ -509,11 +527,9 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 #stamps i{width:44px;height:44px}
 #stamps button[aria-pressed=true]{border-color:var(--gold);background:rgba(232,191,90,.26);box-shadow:0 0 0 1px var(--gold)}
 /* the ball drops in rather than appearing */
-@keyframes bdrop{0%{transform:translateY(-38%) scale(.78);opacity:0}
-  58%{transform:translateY(6%) scale(1.07);opacity:1}
-  100%{transform:translateY(0) scale(1);opacity:1}}
-#bingoball{display:inline-block;transform-origin:left bottom;padding-left:4px}
-#bingoball.drop{animation:bdrop .34s cubic-bezier(.3,1.5,.5,1)}
+@keyframes bdrop{0%{transform:translateY(-120px) rotate(-300deg)}46%{transform:translateY(0) rotate(-40deg);animation-timing-function:ease-out}
+  66%{transform:translateY(-15px) rotate(-10deg);animation-timing-function:ease-in}84%{transform:translateY(0) rotate(6deg)}100%{transform:none}}
+#bingoball.drop{animation:bdrop .5s cubic-bezier(.5,0,.9,.6)}
 #bingogrid .bh{text-align:center;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:.08em;padding:2px 0}
 .bc{min-height:58px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;
   border-radius:9px;padding:2px}
@@ -530,6 +546,14 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .bc.on{text-shadow:0 0 3px #2a0510,0 0 3px #2a0510,0 1px 2px #2a0510}
 @supports not (mask-image: url("")){.bc.on{background:#8e2437;border-color:rgba(255,255,255,.45)}}
+/* the stamp comes down once the ball has landed: big and faint, then hard onto the card */
+@keyframes bstamp{0%{transform:scale(2.1) rotate(-14deg);opacity:0}55%{transform:scale(.86) rotate(3deg);opacity:1}78%{transform:scale(1.08)}100%{transform:none}}
+@keyframes bjolt{0%,54%{transform:none}62%{transform:translateY(3px) scale(.97)}100%{transform:none}}
+.bc.new::before{animation:bstamp .36s .3s cubic-bezier(.4,0,.6,1) backwards}
+.bc.new{animation:bjolt .5s .16s}
+/* a finished line lights one cell after another and stays lit */
+@keyframes bline{0%{box-shadow:0 0 0 0 rgba(255,226,122,0);transform:none}40%{box-shadow:0 0 0 4px #ffe27a,0 0 22px 4px rgba(255,226,122,.8);transform:translateY(-4px) scale(1.06)}100%{box-shadow:0 0 0 2px #ffe27a;transform:none}}
+.bc.ln{border-color:#ffe27a;box-shadow:0 0 0 2px #ffe27a;background:rgba(255,226,122,.16);animation:bline .5s calc(.52s + var(--k) * .085s) backwards}
 .bc.free{font-size:18px;letter-spacing:.04em}
 .bc:disabled{opacity:1}
 #bingocalled{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.7;
@@ -539,6 +563,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 #numgrid button.red{background:#8e2437;border-color:rgba(255,255,255,.3)}
 #numgrid button.blk{background:#1a1f22;border-color:rgba(255,255,255,.3)}
 #numgrid button.grn{background:#176b3a;border-color:rgba(255,255,255,.3);grid-row:span 3}
+@keyframes rhit{0%,100%{box-shadow:0 0 0 2px #ffe27a}50%{box-shadow:0 0 0 4px #ffe27a,0 0 18px 3px rgba(255,226,122,.75)}}
+#numgrid button.hit,#outside button.hit{border-color:#ffe27a;animation:rhit .9s ease-in-out 3 both}
 /* Thirteen columns is the roulette table's own shape, and it holds on a wide
    screen. On a phone it made every number 30px across -- measured, not guessed
    -- which is under the 44px a finger wants. The grid is only a number PICKER
@@ -581,6 +607,9 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 @media (max-width:430px){#topbar .lab{display:none}}
 #hist{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.5}
 #hist b{color:var(--ink);font-variant-numeric:tabular-nums}
+#hist .lastn{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:6px}
+#hist .lastn b{min-width:34px;box-sizing:border-box;padding:3px 5px;border-radius:8px;text-align:center;color:#fff;background:#1a1f22;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+#hist .lastn b.red{background:#8e2437}#hist .lastn b.grn{background:#176b3a}
 </style>
 
 <div id="houseline"></div>
@@ -650,7 +679,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 
 <div id="rouScreen" class="screen">
   <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Pick a chip, then tap a bet. Single numbers are further down.</div></div>
-  <div id="rouwheel"><div id="roubox"><canvas id="rouface" aria-hidden="true"></canvas><i id="rouball"></i><canvas id="roucv"></canvas></div></div>
+  <div id="rouwheel"><div id="roubox"><canvas id="roubowl" aria-hidden="true"></canvas><canvas id="rouface" aria-hidden="true"></canvas><i id="rouball"></i><canvas id="roucv"></canvas></div></div>
   <div class="ctl" id="roubets"></div>
   <div id="outside"></div>
   <div id="numgrid"></div>
@@ -817,9 +846,10 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 
 <div id="bingoScreen" class="screen">
   <div id="bingores"><div id="bingonet">One card, forty balls.</div><div id="bingodet">Buy a card to start.</div></div>
-  <div id="bingohead"><span id="bingoball">&mdash;</span><canvas id="bingocaller" aria-hidden="true"></canvas><span id="bingocount"></span></div>
+  <div id="bingohead"><span id="bingoball" role="img"></span><span id="bingorail" aria-hidden="true"></span><canvas id="bingocaller" aria-hidden="true"></canvas><span id="bingocount"></span></div>
   <div class="ctl" id="bingocards"><span class="lab">CARDS</span>
     <button data-bcards="1" aria-pressed="true">1</button><button data-bcards="2" aria-pressed="false">2</button><button data-bcards="3" aria-pressed="false">3</button><button id="stampb" aria-label="Change your stamp" aria-expanded="false" aria-controls="stamps"><i></i><span>Stamp</span></button><div id="stamps" role="group" aria-label="Your stamp"></div></div>
+  <div id="bingominis" style="display:none"></div>
   <div id="bingogrid"></div>
   <div class="ctl" id="bingomore"></div>
   <div id="bingocalled"></div>

@@ -13,13 +13,15 @@ is fixed.
 ## Picking the six
 
 1. **Six things you could name from across the room.** No parts of things, no
-   scenes. (The mermaid's tail became the whole mermaid.)
+   scenes.
 2. **One idea, and every piece belongs to it.** The diner's jukebox became a soda,
    because everything else there is food.
 3. **Six different bodies.** Aim for one tall, one wide, one round, one spiky, one
    diagonal and one with a hole or a gap through it.
 4. **Few faces and few limbs.** Six creatures waving their arms all look alike.
-   Mix in objects, or give each creature a very different body.
+   Mix in objects, or give each creature a very different body. Mythical Beasts was
+   dropped for this even with six clear colors: Medusa's snakes and the Kraken's
+   arms were too busy. A whole set of creatures is the hardest kind to do.
 5. **Check the other sets.** If a piece already exists somewhere, draw this one its
    own way: another pose, color or angle, even if that bends a rule here.
 6. **If a piece is weak, swap it.** If two or more are weak, rethink the set.
@@ -76,17 +78,6 @@ The checker measures rules 7, 12 and 13. What it prints is something to look at,
 not something to fix. On the art as it stood before J's notes it
 caught six of the sets she marked for looking alike, and missed more than that. It
 is a first pass and does not replace looking.
-
-## Example: Mythical Beasts
-
-| Piece | Color | Body | Lean |
-|---|---|---|---|
-| Medusa | green | round, spiky all over | upright |
-| Phoenix | red and orange | wings and a trailing tail | climbing right |
-| Kraken | pink | dome with curling arms | upright |
-| Yeti | white | tall and shaggy | one arm up |
-| Mermaid | purple and gold | a U, open in the middle | tail to the right |
-| Nessie | blue | long neck and two humps, mostly open space | facing right |
 
 ## Example of a bent rule: Quilting Bee
 

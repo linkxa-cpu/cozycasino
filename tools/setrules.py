@@ -1,6 +1,6 @@
 # Holds a symbol set to the rules in SETS.md that a machine can measure.
 #
-#   python3 tools/setrules.py myth        one set, in full
+#   python3 tools/setrules.py quilt       one set, in full
 #   python3 tools/setrules.py             every set, only what needs a look
 #
 # Three things are measured at the size of a board cell on a phone:

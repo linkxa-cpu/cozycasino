@@ -296,11 +296,11 @@ const CFG = {
   // hands, every way of holding, every draw (tools/vpoker/rtp.c).
   VP_PAYS: [0, 1, 2, 3, 4, 6, 9, 25, 50, 800],
   VP_RETURN: { best: 99.54, plain: 97.13, hit: 45, ahead: 24 },
-  ROU_SPIN_MS: 3400,
+  ROU_SPIN_MS: 4600,
   ROU_TURNS: 5,
-  ROU_BALL_TURNS: 9,          // the ball runs the other way, and faster
-  ROU_BALL_R_OUT: .93,        // the outer track it rides while it has pace
-  ROU_BALL_R_IN: .78,         // the pocket ring it drops to as it loses it
+  ROU_BALL_TURNS: 6,          // the ball runs the other way, and faster
+  ROU_BALL_R_OUT: .955,       // the outer track it rides while it has pace
+  ROU_BALL_R_IN: .625,        // the pocket ring it drops to as it loses it
 
 };
 const { COLS, ROWS } = CFG;
