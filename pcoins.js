@@ -516,6 +516,24 @@ function pApple(g, r, tier) {
   g.fillStyle = 'rgba(255,255,255,' + (tier ? .85 : .55) + ')'; g.beginPath(); g.ellipse(-.46 * r, -.08 * r, .12 * r, .25 * r, .35, 0, PTAU); g.fill();
 }
 
+/* ---------- Woodland: an acorn ---------- */
+function pAcorn(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,80');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -.7 * r); g.quadraticCurveTo(.02 * r, -.92 * r, .16 * r, -1.04 * r); pEdge(g, r, e, .12);
+  g.beginPath(); g.moveTo(-.68 * r, -.16 * r); g.bezierCurveTo(-.74 * r, .46 * r, -.3 * r, .78 * r, 0, 1.02 * r); g.bezierCurveTo(.3 * r, .78 * r, .74 * r, .46 * r, .68 * r, -.16 * r); g.closePath(); g.fillStyle = [PGLASS, pFill(g, r, '#ffb45a', '#c05a14'), pFill(g, r, '#fffbd0', '#ffb81c')][tier]; g.fill(); pEdge(g, r, e, .1);
+  g.beginPath(); g.moveTo(-.88 * r, -.14 * r); g.bezierCurveTo(-.96 * r, -.62 * r, -.5 * r, -.8 * r, 0, -.8 * r); g.bezierCurveTo(.5 * r, -.8 * r, .96 * r, -.62 * r, .88 * r, -.14 * r); g.quadraticCurveTo(0, .1 * r, -.88 * r, -.14 * r); g.closePath(); g.fillStyle = [PGLASS, '#6d3c18', '#e08c10'][tier]; g.fill(); pEdge(g, r, e, .1);
+  g.fillStyle = 'rgba(255,255,255,' + (tier ? .8 : .5) + ')'; g.beginPath(); g.ellipse(-.36 * r, .24 * r, .1 * r, .24 * r, -.12, 0, PTAU); g.fill();
+}
+/* ---------- Dinosaurs: an ammonite ---------- */
+function pAmmonite(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,214,90');
+  const e = tier === 2 ? '#fffbe6' : PEDGE;
+  g.beginPath(); g.moveTo(.98 * r, .0); g.bezierCurveTo(1.02 * r, -.62 * r, .5 * r, -.98 * r, -.06 * r, -.96 * r); g.bezierCurveTo(-.66 * r, -.94 * r, -1.02 * r, -.44 * r, -.96 * r, .1 * r); g.bezierCurveTo(-.9 * r, .64 * r, -.46 * r, .96 * r, .06 * r, .94 * r); g.lineTo(.84 * r, .92 * r); g.quadraticCurveTo(1.04 * r, .64 * r, .86 * r, .36 * r); g.quadraticCurveTo(.96 * r, .2 * r, .98 * r, 0); g.closePath();
+  g.fillStyle = [PGLASS, pFill(g, r, '#ffc9a0', '#b0532c'), pFill(g, r, '#fffbd0', '#ffb41a')][tier]; g.fill(); pEdge(g, r, e, .1);
+  g.beginPath(); for (let i = 0; i <= 44; i++) { const a = .5 - i / 44 * PTAU * 1.55, q = r * (.66 - i / 44 * .56); if (i) g.lineTo(Math.cos(a) * q, Math.sin(a) * q); else g.moveTo(.8 * r, .4 * r); }
+  g.strokeStyle = ['rgba(228,239,246,.9)', '#5e200c', '#9a5a00'][tier]; g.lineWidth = r * .15; g.lineCap = 'round'; g.stroke();
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -555,7 +573,9 @@ const PCOINS = {
   flower:   { n: ['clear bloom', 'pink bloom', 'golden bloom'],       paint: pThree(pBloom) },
   beach:    { n: ['empty pail', 'sand pail', 'treasure pail'],        paint: pThree(pPail) },
   fair:     { n: ['clear duck', 'yellow duck', 'glowing duck'],       paint: pThree(pDuck) },
-  school:   { n: ['clear apple', 'red apple', 'golden apple'],        paint: pThree(pApple) }
+  school:   { n: ['clear apple', 'red apple', 'golden apple'],        paint: pThree(pApple) },
+  woods:    { n: ['clear acorn', 'brown acorn', 'golden acorn'],      paint: pThree(pAcorn) },
+  dino:     { n: ['clear ammonite', 'stone ammonite', 'golden ammonite'], paint: pThree(pAmmonite) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {

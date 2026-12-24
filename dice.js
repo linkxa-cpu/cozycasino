@@ -146,6 +146,10 @@ const DMAT = {
   towel:   () => [[7, 9], [79, 9]].map(p => '<rect x="' + p[0] + '" y="6.5" width="14" height="81" fill="#ff9a6a" opacity=".32"/>').join('') + DLINE('M50 9V85', '#2aa6c4', 7, .13),
   awning:  s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => i % 2 ? '' : '<path d="M' + (10 + i * 10) + ' 7H' + (20 + i * 10) + 'V11.5Q' + (15 + i * 10) + ' 16 ' + (10 + i * 10) + ' 11.5Z" fill="' + s + '" opacity=".85"/>').join(''),
   ruled:   s => [18, 32.5, 47, 61.5, 76].map(y => DLINE('M9 ' + y + 'H91', s, 1.5, .6)).join('') + DLINE('M14 8V86', '#f07a86', 1.6, .8),
+  // bark up both sides and the rings of the log across the foot
+  bark:    s => DLINE('M11 12Q14 24 10.5 36T12 60T10.5 84M89 12Q86 24 89.5 36T88 60T89.5 84', s, 2.6, .7) + DLINE('M15 20Q17 30 14.5 40M85 54Q83 64 85.5 74', s, 2, .5) + DLINE('M22 84Q50 77 78 84', s, 2, .35),
+  // two rows of scales along the head and one at the foot, outside the pips
+  scales:  s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => DLINE('M' + (10 + i * 10) + ' 8q5 8 10 0', s, 2, .6)).join('') + [0, 1, 2, 3, 4, 5, 6, 7].map(i => DLINE('M' + (10 + i * 10) + ' 87q5 -8 10 0', s, 2, .6)).join(''),
   // along the edge only, so none can be taken for a pip
   sprinkles: () => [[14, 11, 18, 9], [30, 9, 36, 11], [48, 10, 53, 8], [66, 9, 71, 11], [84, 10, 88, 14], [10, 28, 9, 33], [9, 52, 11, 57], [10, 72, 9, 77], [91, 30, 90, 35], [90, 54, 92, 59], [91, 74, 90, 79], [20, 84, 25, 83], [40, 83, 46, 84.5], [60, 84.5, 65, 83], [78, 83, 83, 84.5]]
              .map((p, i) => DLINE('M' + p[0] + ' ' + p[1] + 'L' + p[2] + ' ' + p[3], ['#ff4f8e', '#2f9ae8', '#f2b01c', '#35b56c', '#9a5cf0'][i % 5], 3, .95)).join(''),
@@ -203,6 +207,13 @@ const DPIP = (() => {
     flag:  (x, y, r, c) => '<path d="M' + (x - r * .75).toFixed(1) + ' ' + (y - r * 1.2).toFixed(1) + 'V' + (y + r * 1.3).toFixed(1) + '" stroke="' + c + '" stroke-width="' + (r * .32).toFixed(1) + '" stroke-linecap="round"/><path d="M' + (x - r * .6).toFixed(1) + ' ' + (y - r * 1.2).toFixed(1) + 'L' + (x + r * 1.2).toFixed(1) + ' ' + (y - r * .35).toFixed(1) + 'L' + (x - r * .6).toFixed(1) + ' ' + (y + r * .5).toFixed(1) + 'Z" fill="' + c + '"/>',
     apple: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(0, -.5) + 'C' + f(.35, -.95) + ' ' + f(1.2, -.8) + ' ' + f(1.15, .1) + 'C' + f(1.1, .8) + ' ' + f(.6, 1.35) + ' ' + f(.25, 1.25) + 'Q' + f(0, 1.18) + ' ' + f(-.25, 1.25) + 'C' + f(-.6, 1.35) + ' ' + f(-1.1, .8) + ' ' + f(-1.15, .1) + 'C' + f(-1.2, -.8) + ' ' + f(-.35, -.95) + ' ' + f(0, -.5) + 'Z" fill="' + c + '"/><path d="M' + f(0, -.6) + 'Q' + f(.05, -1.1) + ' ' + f(.4, -1.35) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .28).toFixed(1) + '" stroke-linecap="round"/>'; },
+    // an oak leaf, stem down
+    oakleaf: (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      const half = k => 'Q' + f(.55 * k, -1.35) + ' ' + f(.45 * k, -.75) + 'Q' + f(1.15 * k, -.85) + ' ' + f(.72 * k, -.18) + 'Q' + f(1.35 * k, .1) + ' ' + f(.66 * k, .5) + 'Q' + f(.5 * k, .95) + ' ' + f(0, .85);
+      return '<path d="M' + f(0, -1.35) + half(1) + 'V' + (y + r * .85).toFixed(1) + 'M' + f(0, -1.35) + half(-1) + 'Z" fill="' + c + '"/><path d="M' + f(0, .7) + 'V' + (y + r * 1.4).toFixed(1) + '" stroke="' + c + '" stroke-width="' + (r * .3).toFixed(1) + '" stroke-linecap="round"/><path d="M' + f(0, -.7) + 'V' + (y + r * .8).toFixed(1) + '" stroke="' + face + '" stroke-width="' + (r * .16).toFixed(1) + '" stroke-linecap="round"/>'; },
+    // three toes and a heel
+    track: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(0, .75) + 'L' + f(0, -1.0) + 'M' + f(0, .6) + 'L' + f(-.95, -.6) + 'M' + f(0, .6) + 'L' + f(.95, -.6) + '" stroke="' + c + '" stroke-width="' + (r * .55).toFixed(1) + '" stroke-linecap="round"/>' + dot(x, y + r * .72, r * .52, c); },
     // two boughs and a trunk
     pine:  (x, y, r, c) => { r *= .86; const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(0, -1.4) + 'L' + f(.8, -.2) + 'H' + (x + .42 * r).toFixed(1) + 'L' + f(1.12, .85) + 'H' + (x + .26 * r).toFixed(1) + 'V' + (y + 1.4 * r).toFixed(1) + 'H' + (x - .26 * r).toFixed(1) +

@@ -206,6 +206,10 @@ const PALETTES = {
   midway:   { name: 'County Fair',    felt: '#87286f', felt2: '#48113a', table: '#132c50', table2: '#0a182e', gold: '#ffdc4f', ink: '#fff6fd', dim: '#eab6dc' },
   // A blue corridor, a chalkboard, and bus yellow for the trim.
   chalk:    { name: 'Back to School', felt: '#33508c', felt2: '#1a2b50', table: '#1d3f34', table2: '#0f241d', gold: '#ffd84f', ink: '#f7faff', dim: '#c6d5f3' },
+  // Morning mist over the forest floor, trimmed in toadstool.
+  mist:     { name: 'Woodland',       felt: '#475d69', felt2: '#25333a', table: '#22371a', table2: '#121f0d', gold: '#ffc9ae', ink: '#fbfdf8', dim: '#d0dde2' },
+  // Amber, with the jungle inside it.
+  amber:    { name: 'Dinosaurs',      felt: '#8a4b08', felt2: '#4a2703', table: '#233f17', table2: '#12240b', gold: '#ffe58a', ink: '#fffaee', dim: '#f3d6ac' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -399,7 +403,13 @@ const SYMBOLSETS = {
              names: ['Ferris wheel', 'Popcorn', 'Cotton candy', 'Carousel horse', 'Prize ribbon', 'Tickets'] },
   school:  { name: 'Back to School', paint: {},
              dice: { mat: 'ruled', shape: 'apple', rx: 8, face: '#fdfdf6', side: '#c3cbd2', pip: '#c21d30', edge: '#8fb4d8', held: '#1f4a3c', heldSide: '#0d271f', heldPip: '#ffffff' },
-             names: ['Apple', 'Pencil', 'School bus', 'Backpack', 'Ruler', 'Globe'] }
+             names: ['Apple', 'Pencil', 'School bus', 'Backpack', 'Ruler', 'Globe'] },
+  woods:   { name: 'Woodland',       paint: {},
+             dice: { mat: 'bark', shape: 'oakleaf', rx: 14, face: '#f0dcb8', side: '#a87f4e', pip: '#9a3412', edge: '#7a5228', held: '#2c5233', heldSide: '#12291a', heldPip: '#ffe0b0' },
+             names: ['Fox', 'Owl', 'Hedgehog', 'Toadstool', 'Pinecone', 'Log cabin'] },
+  dino:    { name: 'Dinosaurs',      paint: {},
+             dice: { mat: 'scales', shape: 'track', rx: 20, face: '#dff5c0', side: '#8fb86a', pip: '#14532d', edge: '#4f9a3c', held: '#7a2a10', heldSide: '#401204', heldPip: '#ffe58a' },
+             names: ['T. rex', 'Long-neck', 'Triceratops', 'Egg', 'Footprint', 'Volcano'] }
 };
 // How the shop is laid out. Twenty-odd looks in one run is a long scroll on a
 // phone and nothing in it says where to stop. A test puts every set in exactly
@@ -407,7 +417,7 @@ const SYMBOLSETS = {
 const LOOK_GROUPS = [
   ['Classics',        ['classic', 'casino', 'rainbow', 'german', 'hanafuda']],
   ['Night and magic', ['dreamy', 'tarot', 'element', 'goth']],
-  ['Outdoors',        ['desert', 'camping', 'beach', 'pets', 'sea', 'farm']],
+  ['Outdoors',        ['desert', 'camping', 'woods', 'beach', 'pets', 'sea', 'farm', 'dino']],
   ['Food and garden', ['bakery', 'bfast', 'veg', 'yard', 'flower']],
   ['Home and town',   ['sewing', 'studio', 'music', 'racing', 'retro', 'dressup', 'office', 'school', 'fair']],
   ['Holidays',        ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas']]
@@ -1180,7 +1190,7 @@ const THEME_PRICE = {
              stage: CFG.LOOK_PRICE, crt: CFG.LOOK_PRICE, gingham: CFG.LOOK_PRICE, track: CFG.LOOK_PRICE, hay: CFG.LOOK_PRICE,
              gala: CFG.LOOK_PRICE, gallery: CFG.LOOK_PRICE, emerald: CFG.LOOK_PRICE,
              campsite: CFG.LOOK_PRICE, party: CFG.LOOK_PRICE, florist: CFG.LOOK_PRICE, shore: CFG.LOOK_PRICE,
-             midway: CFG.LOOK_PRICE, chalk: CFG.LOOK_PRICE },
+             midway: CFG.LOOK_PRICE, chalk: CFG.LOOK_PRICE, mist: CFG.LOOK_PRICE, amber: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
@@ -1190,7 +1200,7 @@ const THEME_PRICE = {
              music: CFG.SET_PRICE, retro: CFG.SET_PRICE, bfast: CFG.SET_PRICE, racing: CFG.SET_PRICE, farm: CFG.SET_PRICE,
              newyear: CFG.SET_PRICE, studio: CFG.SET_PRICE, stpat: CFG.SET_PRICE,
              camping: CFG.SET_PRICE, bday: CFG.SET_PRICE, flower: CFG.SET_PRICE, beach: CFG.SET_PRICE,
-             fair: CFG.SET_PRICE, school: CFG.SET_PRICE }
+             fair: CFG.SET_PRICE, school: CFG.SET_PRICE, woods: CFG.SET_PRICE, dino: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', unlockAll: false,
@@ -1524,7 +1534,7 @@ function buildThemePicker() {
   host.appendChild(wrap);
   buildLookJump(jumps);
 }
-// Thirty-eight looks is eleven screens of scrolling, so each shelf gets a button.
+// Forty looks is eleven screens of scrolling, so each shelf gets a button.
 function buildLookJump(jumps) {
   const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen');
   const at = bar.scrollLeft;
@@ -4102,6 +4112,122 @@ SCP[5] = inCell(g => {                   // globe
   g.save(); g.translate(-.10, -.21); g.rotate(-.7); g.beginPath(); g.ellipse(0, 0, .075, .03, 0, 0, 7); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(); g.restore(); cPath(g, 'M-.13 -.36L-.165 -.42M.16 .21L.20 .28', null, line, .045);
 }, -0.030, -0.020);
 
+/* ---------- Woodland ---------- */
+const WDP = SYMBOLSETS.woods.paint;
+WDP[0] = inCell(g => {                   // fox
+  const line = '#5a1c04', head = 'M-.40 -.44C-.28 -.42 -.17 -.33 -.11 -.23Q0 -.27 .11 -.23C.17 -.33 .28 -.42 .40 -.44C.44 -.28 .41 -.13 .37 -.03C.45 .05 .47 .12 .46 .17C.33 .17 .22 .25 .13 .37Q0 .52 -.13 .37C-.22 .25 -.33 .17 -.46 .17C-.47 .12 -.45 .05 -.37 -.03C-.41 -.13 -.44 -.28 -.40 -.44Z';
+  cPath(g, head, cGrad(g, 0, -.44, 0, .4, '#ffb057', '#f5741c', '#d14e0a'), line, .036);
+  g.save(); g.clip(new Path2D(head));
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.48 .02C.30 .02 .16 .08 .09 .20L.0 .30V.55H.5Z', '#fff4e2'); cPath(g, 'M.36 -.36C.30 -.32 .24 -.26 .21 -.18L.33 -.10C.36 -.18 .37 -.28 .36 -.36Z', '#4a1a12'); g.restore(); }
+  g.restore(); cPath(g, head, null, line, .036);
+  for (const k of [-1, 1]) { g.save(); g.translate(k * .165, .03); g.rotate(k * -.22); g.beginPath(); g.ellipse(0, 0, .046, .062, 0, 0, 7); g.fillStyle = '#23100a'; g.fill(); cDot(g, -.014, -.024, .018, '#ffffff'); g.restore(); }
+  cPath(g, 'M-.072 .31Q0 .27 .072 .31Q.05 .40 0 .405Q-.05 .40 -.072 .31Z', '#23100a'); cPath(g, 'M-.03 .325H.015', null, 'rgba(255,255,255,.8)', .02);
+  cPath(g, 'M-.06 -.18Q0 -.21 .06 -.18', null, 'rgba(255,236,200,.8)', .03);
+});
+WDP[1] = inCell(g => {                   // owl, on a branch
+  g.scale(.95, 1); const line = '#1c2150', body = 'M-.30 -.47Q-.20 -.42 -.13 -.39Q0 -.42 .13 -.39Q.20 -.42 .30 -.47C.31 -.36 .32 -.28 .32 -.18C.35 .06 .30 .36 0 .39C-.30 .36 -.35 .06 -.32 -.18C-.32 -.28 -.31 -.36 -.30 -.47Z';
+  cPath(g, 'M-.40 .40H.40', null, '#2e1404', .12); cPath(g, 'M-.40 .40H.40', null, '#b06a34', .066); cPath(g, 'M-.36 .385H.10', null, '#e2a468', .02);
+  cPath(g, body, cGrad(g, -.3, -.4, .3, .4, '#b4bcf5', '#7681d8', '#444d9e'), line, .036);
+  cPath(g, 'M-.18 .03Q0 -.06 .18 .03C.20 .20 .13 .33 0 .35C-.13 .33 -.20 .20 -.18 .03Z', '#f3ecff');
+  for (const [x, y] of [[-.09, .10], [.0, .10], [.09, .10], [-.045, .18], [.045, .18], [0, .26]]) cPath(g, `M${x - .032} ${y - .012}Q${x} ${y + .045} ${x + .032} ${y - .012}`, null, '#6a74c4', .02);
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.315 -.10C.18 .0 .17 .20 .235 .33C.32 .24 .345 .06 .315 -.10Z', cGrad(g, .2, -.1, .3, .3, '#8f9ae8', '#39428e'), line, .022); cDot(g, .135, -.17, .145, '#fffaf0', line, .028); cDot(g, .125, -.165, .085, '#ffb81c', '#7a4300', .014); cDot(g, .12, -.165, .05, '#140c22'); cPath(g, 'M.05 .375V.42M.10 .37V.42M.15 .36V.41', null, '#ffb02a', .034); g.restore(); }
+  for (const x of [-.145, .10]) cDot(g, x, -.19, .02, '#ffffff'); cPath(g, 'M-.055 -.11H.055L0 .015Z', '#ffa51c', '#7a3a00', .02);
+});
+WDP[2] = inCell(g => {                   // hedgehog, nose to the right
+  const line = '#3a1c0c'; let p = 'M.22 .30';
+  // the spines: a low dome with a sawtooth edge
+  const n = 13; for (let i = 0; i <= n; i++) { const a = Math.PI * (1.02 + i / n * .80), a2 = a + Math.PI * .80 / n / 2, cx = -.09, cy = .16; p = i ? p : `M${(cx + Math.cos(a) * .31).toFixed(3)} .33`; p += `L${(cx + Math.cos(a) * .42).toFixed(3)} ${(cy + Math.sin(a) * .47).toFixed(3)}L${(cx + Math.cos(a2) * .335).toFixed(3)} ${(cy + Math.sin(a2) * .375).toFixed(3)}`; }
+  p += 'L.24 .33Z';
+  for (const x of [-.24, .13]) { g.beginPath(); g.ellipse(x, .335, .07, .045, 0, 0, 7); g.fillStyle = '#f0b98a'; g.fill(); g.strokeStyle = line; g.lineWidth = .03; g.stroke(); }
+  cPath(g, 'M.10 -.02C.24 -.10 .33 .02 .37 .09C.42 .14 .47 .16 .47 .20C.46 .30 .32 .34 .20 .335H-.08Z', cGrad(g, .1, -.05, .3, .33, '#ffeccb', '#f2c28c'), line, .034);
+  cPath(g, p, cGrad(g, -.3, -.3, .1, .33, '#c98a58', '#8d5630', '#5e3318'), line, .034);
+  for (const [x, y, a] of [[-.36, .10, -.2], [-.30, -.05, .3], [-.18, -.15, .7], [-.05, -.18, 1.2], [.06, -.12, 1.6], [-.25, .10, .1], [-.16, -.02, .6], [-.03, -.05, 1.1], [-.13, .12, .3], [.0, .08, .8], [-.30, .23, -.3], [-.16, .23, 0], [-.02, .21, .4], [.10, .05, 1.4], [.09, .20, 1]]) { g.save(); g.translate(x, y); g.rotate(a); cPath(g, 'M.035 0H-.05', null, '#ffdcae', .024); g.restore(); }
+  cDot(g, .20, .03, .058, '#f0b98a', line, .024); cDot(g, .31, .12, .036, '#1c0e08'); cDot(g, .30, .108, .013, '#ffffff'); cDot(g, .455, .185, .043, '#1c0e08'); cDot(g, .443, .172, .013, '#ffffff'); cPath(g, 'M.31 .255Q.36 .265 .40 .235', null, line, .02);
+}, 0.000, -0.020);
+WDP[3] = inCell(g => {                   // toadstool
+  const line = '#5e0614';
+  cPath(g, 'M-.13 -.02C-.10 .16 -.13 .28 -.19 .40Q-.18 .47 0 .47Q.18 .47 .19 .40C.13 .28 .10 .16 .13 -.02Z', cGrad(g, -.15, 0, .15, .1, '#ffffff', '#f6ead2', '#cdb48c'), '#5a3f1c', .032);
+  cPath(g, 'M-.135 .07Q0 .15 .135 .07L.16 .16Q0 .25 -.16 .16Z', '#fffaf0', '#5a3f1c', .022);
+  const cap = 'M-.46 .02C-.47 -.28 -.24 -.46 0 -.46C.24 -.46 .47 -.28 .46 .02Q.44 .10 .30 .08Q0 .02 -.30 .08Q-.44 .10 -.46 .02Z';
+  cPath(g, cap, cBall(g, 0, -.14, .46, '#ff8a78', '#ee2a36', '#a80c22'), line, .036); g.save(); g.clip(new Path2D(cap));
+  for (const [x, y, a, b] of [[-.05, -.26, .10, .085], [.23, -.18, .075, .075], [-.29, -.13, .07, .08], [.05, -.06, .062, .045], [.41, -.02, .045, .06], [-.16, -.005, .045, .034], [.15, -.41, .05, .03]]) { g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fillStyle = '#fffaf2'; g.fill(); g.strokeStyle = 'rgba(94,6,20,.45)'; g.lineWidth = .014; g.stroke(); }
+  g.restore(); cPath(g, 'M-.39 -.10C-.36 -.24 -.27 -.34 -.17 -.38', null, 'rgba(255,255,255,.8)', .032);
+});
+WDP[4] = inCell(g => {                   // pinecone, hanging
+  const line = '#4a2606';
+  g.translate(-.03, .015); g.rotate(.52);
+  for (const pass of [['#0e3a20', .085], ['#5fd074', .042]]) for (const [a, l] of [[-.25, .30], [.18, .37], [.62, .36], [2.52, .36], [2.96, .37], [3.39, .30], [-.75, .18], [3.89, .18]]) { g.save(); g.translate(0, -.37); g.rotate(a); cPath(g, `M0 0Q${l * .6} .02 ${l} .05`.replace('.05', a > 1.5 ? '-.05' : '.05').replace('.02 ', a > 1.5 ? '-.02 ' : '.02 '), null, pass[0], pass[1]); g.restore(); }
+  const cone = 'M0 -.35C.17 -.36 .27 -.20 .27 -.02C.27 .20 .14 .40 0 .48C-.14 .40 -.27 .20 -.27 -.02C-.27 -.20 -.17 -.36 0 -.35Z';
+  cPath(g, cone, '#8a4d18', line, .05); g.save(); g.clip(new Path2D(cone));
+  // scales overlap downward, so the lowest row is painted first
+  for (let r = 6; r >= 0; r--) for (let i = -2; i <= 2; i++) { const x = (i + (r % 2) * .5) * .15, y = -.31 + r * .118; cPath(g, `M${x - .085} ${y - .03}C${x - .085} ${y + .06} ${x - .035} ${y + .10} ${x} ${y + .125}C${x + .035} ${y + .10} ${x + .085} ${y + .06} ${x + .085} ${y - .03}Z`, cGrad(g, 0, y, 0, y + .12, '#b8712c', '#f3bd72'), line, .02); }
+  g.restore(); cPath(g, cone, null, line, .034); cPath(g, 'M0 -.35V-.47', null, line, .08); cPath(g, 'M0 -.35V-.46', null, '#b8712c', .04);
+}, 0, 0);
+WDP[5] = inCell(g => {                   // log cabin
+  g.translate(0, .035); g.scale(1, .92);
+  const line = '#3c1c06';
+  cPath(g, 'M.17 -.42H.31V-.10H.17Z', cGrad(g, .17, 0, .31, 0, '#c8d0d8', '#7f8a96'), '#28323c', .03); cPath(g, 'M.145 -.44H.335V-.37H.145Z', '#e2e8ee', '#28323c', .026);
+  cPath(g, 'M-.36 -.06H.36V.42H-.36Z', '#a8622a', line, .036);
+  for (let i = 0; i < 5; i++) { const y = -.035 + i * .092; cPath(g, `M-.38 ${y}H.38V${y + .088}H-.38Z`, cGrad(g, 0, y, 0, y + .09, '#f2b26a', '#c07630', '#8a4c18'), line, .018); for (const x of [-.38, .38]) cDot(g, x, y + .044, .046, '#ffdca2', line, .02); }
+  cPath(g, 'M-.47 .0L0 -.40L.47 .0L.40 .07L0 -.27L-.40 .07Z', cGrad(g, 0, -.4, 0, .05, '#7fdc8e', '#2f9a55', '#1a6a3a'), '#0a3218', .034); cPath(g, 'M0 -.27L.30 -.02H-.30Z', '#c07630', line, .024); cPath(g, 'M-.36 -.055L0 -.36', null, 'rgba(235,255,235,.7)', .022); cDot(g, 0, -.115, .05, '#ffe48a', line, .022);
+  cPath(g, 'M-.25 .42V.16Q-.25 .09 -.17 .09Q-.09 .09 -.09 .16V.42Z', '#7a2414', line, .026); cDot(g, -.125, .27, .018, '#ffd45a');
+  cPath(g, 'M.03 .10H.27V.30H.03Z', '#ffe27a', line, .03); cPath(g, 'M.15 .10V.30M.03 .20H.27', null, line, .022);
+});
+
+/* ---------- Dinosaurs ---------- */
+const DNP = SYMBOLSETS.dino.paint;
+DNP[0] = inCell(g => {                   // T. rex, facing right
+  const line = '#0e3a12', d = 'M-.02 -.40C.06 -.49 .30 -.49 .40 -.42C.47 -.37 .48 -.28 .45 -.22L.24 -.17L.42 -.13C.40 -.07 .32 -.05 .22 -.06C.22 -.01 .22 .02 .22 .06C.23 .14 .20 .21 .14 .25L.13 .36L.24 .39Q.28 .46 .22 .46H.0L-.02 .30L-.11 .27L-.13 .36L-.04 .39Q0 .46 -.05 .46H-.25L-.25 .22C-.32 .17 -.42 .06 -.48 -.12C-.38 -.02 -.28 .02 -.20 -.02C-.10 -.07 -.06 -.14 -.05 -.22C-.07 -.29 -.06 -.35 -.02 -.40Z';
+  cPath(g, d, cGrad(g, -.2, -.45, .1, .46, '#c9f56a', '#6fd03a', '#2f8f2a'), line, .036); g.save(); g.clip(new Path2D(d));
+  cPath(g, 'M.22 -.08C.10 -.02 .10 .12 .03 .22C.0 .28 .10 .32 .16 .24C.24 .16 .24 .0 .22 -.08Z', '#f4f8bc'); for (const [x, y, a] of [[-.05, -.30, .3], [-.05, -.12, .2], [-.13, .0, -.3], [-.24, .06, -.6], [-.35, .02, -.8]]) { g.save(); g.translate(x, y); g.rotate(a); cPath(g, 'M-.06 0H.04', null, '#1f7426', .042); g.restore(); } g.restore();
+  cPath(g, d, null, line, .036); cPath(g, 'M.45 -.22L.17 -.165Q.13 -.155 .11 -.17', null, line, .024);
+  for (const x of [.25, .31, .37]) cPath(g, `M${x} ${-.188 - (x - .25) * .2}L${x + .025} ${-.135 - (x - .25) * .1}L${x + .05} ${-.198 - (x - .25) * .2}Z`, '#ffffff', line, .01);
+  cDot(g, .16, -.335, .048, '#fffbe0', line, .02); cDot(g, .175, -.33, .023, '#14200c'); cDot(g, .39, -.36, .016, line); cPath(g, 'M.17 .05C.24 .04 .30 .07 .30 .12M.30 .12L.345 .105M.30 .12L.325 .155', null, line, .066); cPath(g, 'M.17 .05C.24 .04 .30 .07 .30 .12', null, '#a4ec5c', .036); cPath(g, 'M.30 .12L.335 .107M.30 .12L.32 .147', null, '#f4f8bc', .024); cPath(g, 'M.03 -.40Q.13 -.445 .27 -.43', null, 'rgba(255,255,255,.75)', .026);
+});
+DNP[1] = inCell(g => {                   // long-neck, facing left
+  const line = '#12295e', d = 'M-.45 -.36C-.44 -.45 -.32 -.49 -.24 -.44C-.15 -.39 -.15 -.29 -.155 -.20C-.16 -.10 -.13 -.04 -.05 -.05C.08 -.10 .22 -.06 .29 .05C.36 .14 .43 .15 .49 .10C.49 .22 .41 .30 .30 .29L.29 .42H.15L.14 .31Q.05 .335 -.04 .31L-.05 .42H-.19L-.20 .25C-.30 .16 -.31 .0 -.295 -.12C-.285 -.20 -.285 -.26 -.31 -.28C-.37 -.26 -.45 -.28 -.45 -.36Z';
+  cPath(g, d, cGrad(g, -.2, -.45, .15, .42, '#a8e4ff', '#4aa0f0', '#2360c0'), line, .036); g.save(); g.clip(new Path2D(d));
+  cPath(g, 'M-.31 -.05C-.27 .15 -.15 .24 .05 .24C.18 .25 .30 .24 .42 .24L.3 .33H-.25Z', '#d8f2ff'); for (const [x, y, r] of [[.02, .03, .05], [.15, .05, .045], [-.09, .08, .036], [.08, .14, .034], [.25, .14, .03], [-.21, -.18, .028], [-.215, -.05, .026]]) cDot(g, x, y, r, '#1f58b8'); g.restore();
+  cPath(g, d, null, line, .036); cPath(g, 'M-.19 .40H-.05M.15 .40H.29', null, '#d8f2ff', .024); cDot(g, -.305, -.385, .034, '#ffffff', line, .016); cDot(g, -.312, -.383, .017, '#0c1836'); cDot(g, -.415, -.375, .012, line); cPath(g, 'M-.435 -.315Q-.38 -.295 -.335 -.315', null, line, .018); cPath(g, 'M-.19 -.38C-.175 -.30 -.19 -.20 -.185 -.12', null, 'rgba(255,255,255,.65)', .022);
+}, 0, 0.025);
+DNP[2] = inCell(g => {                   // triceratops, head on
+  const line = '#5e2206'; let p = ''; const n = 9;
+  // the frill, scalloped
+  for (let i = 0; i <= n; i++) { const a = Math.PI * (.94 + i / n * 1.12), x = Math.cos(a) * .43, y = -.03 + Math.sin(a) * .41; if (!i) p = `M${x.toFixed(3)} ${y.toFixed(3)}`; else { const m = a - Math.PI * 1.12 / n / 2; p += `Q${(Math.cos(m) * .525).toFixed(3)} ${(-.03 + Math.sin(m) * .505).toFixed(3)} ${x.toFixed(3)} ${y.toFixed(3)}`; } }
+  cPath(g, p + 'L.20 .22H-.20Z', cGrad(g, 0, -.48, 0, .2, '#ffb04a', '#f0701c', '#b8440a'), line, .036);
+  for (let i = 0; i < 5; i++) { const a = Math.PI * (1.1 + i * .2); cDot(g, Math.cos(a) * .33, -.03 + Math.sin(a) * .32, .045, '#ffe07a', 'rgba(94,34,6,.6)', .016); }
+  cPath(g, 'M-.22 -.10C-.20 -.22 .20 -.22 .22 -.10C.26 .02 .20 .14 .15 .24C.12 .38 .06 .47 0 .47C-.06 .47 -.12 .38 -.15 .24C-.20 .14 -.26 .02 -.22 -.10Z', cGrad(g, 0, -.2, 0, .46, '#ffd694', '#ffab4c', '#e27a20'), line, .034); cPath(g, 'M-.115 .33Q0 .28 .115 .33C.09 .42 .05 .465 0 .465C-.05 .465 -.09 .42 -.115 .33Z', '#fff0cc', line, .022);
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.09 -.10C.13 -.20 .20 -.30 .315 -.40C.32 -.26 .28 -.14 .20 -.05Z', cGrad(g, .1, -.1, .3, -.4, '#e8d6ae', '#ffffff'), line, .028); cDot(g, .135, .055, .046, '#ffffff', line, .018); cDot(g, .13, .06, .025, '#2a0f04'); cDot(g, .045, .245, .016, line); g.restore(); }
+  cPath(g, 'M-.055 .20C-.045 .10 -.02 .03 .0 -.03C.02 .03 .045 .10 .055 .20Q0 .23 -.055 .20Z', '#fffaf0', line, .026);
+});
+DNP[3] = inCell(g => {                   // an egg, hatching
+  const line = '#4b2a6e', X = .0;
+  cPath(g, 'M-.38 .36C-.30 .28 -.22 .34 -.16 .30H.16C.22 .34 .30 .28 .38 .36C.42 .44 .30 .47 0 .47C-.30 .47 -.42 .44 -.38 .36Z', cGrad(g, 0, .3, 0, .47, '#f0c46a', '#a86c1c'), '#4a2a06', .032);
+  const egg = 'M0 -.47C.17 -.47 .33 -.16 .33 .08C.33 .28 .19 .41 0 .41C-.19 .41 -.33 .28 -.33 .08C-.33 -.16 -.17 -.47 0 -.47Z';
+  cPath(g, egg, cBall(g, X, 0, .42, '#ffffff', '#f3e4ff', '#b99ad8'), line, .036); g.save(); g.clip(new Path2D(egg));
+  for (const [x, y, a, b] of [[-.15, .12, .085, .10], [.13, .22, .10, .075], [.20, -.08, .075, .095], [-.03, -.36, .075, .055], [-.26, -.13, .05, .07], [-.08, .33, .07, .05]]) { g.beginPath(); g.ellipse(x, y, a, b, .3, 0, 7); g.fillStyle = '#a45cf0'; g.fill(); g.strokeStyle = 'rgba(75,42,110,.5)'; g.lineWidth = .014; g.stroke(); }
+  g.restore(); cPath(g, 'M-.285 -.14L-.17 -.20L-.12 -.10L-.02 -.19L.05 -.09L.11 -.17', null, line, .034);
+  g.save(); g.translate(-.15, -.29); g.rotate(.5); g.beginPath(); g.ellipse(0, 0, .035, .075, 0, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.restore();
+  cPath(g, 'M-.30 .41L-.18 .37M-.06 .43L.10 .39M.20 .42L.31 .38', null, 'rgba(74,42,6,.65)', .02);
+});
+DNP[4] = inCell(g => {                   // footprint: one broad foot, three thick clawed toes
+  const line = '#5c3a02', T = [[-.72, -.05, .27], [0, 0, .33], [.72, .05, .27]], at = (t, f) => { g.save(); g.translate(t[1], .20); g.rotate(t[0]); f(t[2]); g.restore(); };
+  for (const t of T) at(t, l => cPath(g, `M-.085 ${-l - .12}Q-.05 ${-l - .28} .0 ${-l - .335}Q.05 ${-l - .28} .085 ${-l - .12}Z`, '#fffdf2', line, .036));
+  const foot = (grow, f) => { g.fillStyle = f; for (const t of T) at(t, l => { g.beginPath(); g.ellipse(0, -l, .118 + grow, .175 + grow, 0, 0, 7); g.fill(); g.beginPath(); g.rect(-.095 - grow, -l, .19 + grow * 2, l); g.fill(); }); g.beginPath(); g.ellipse(0, .27, .235 + grow, .185 + grow, 0, 0, 7); g.fill(); };
+  foot(.022, line); foot(-.012, cGrad(g, -.3, -.35, .2, .45, '#ffe66e', '#f7b828', '#cf7d0a'));
+  for (const t of T) at(t, l => { cPath(g, `M-.075 ${-l + .07}Q0 ${-l + .11} .075 ${-l + .07}`, null, 'rgba(92,58,2,.6)', .026); cPath(g, `M-.06 ${-l - .09}Q-.075 ${-l - .04} -.072 ${-l + .02}`, null, 'rgba(255,255,255,.95)', .028); });
+  cPath(g, 'M-.14 .19Q0 .12 .14 .19', null, 'rgba(92,58,2,.6)', .026); cPath(g, 'M-.165 .25Q-.165 .33 -.10 .38', null, 'rgba(255,255,255,.9)', .028);
+}, 0, 0.01);
+DNP[5] = inCell(g => {                   // volcano
+  const line = '#3a1230', cone = 'M-.13 -.14H.13C.17 .08 .30 .28 .46 .42H-.46C-.30 .28 -.17 .08 -.13 -.14Z';
+  for (const [x, y, r] of [[-.17, -.33, .10], [.17, -.35, .095], [0, -.38, .11]]) cDot(g, x, y, r, null, '#54465e', .05); for (const [x, y, r] of [[-.17, -.33, .10], [.17, -.35, .095], [0, -.38, .11], [0, -.29, .08]]) cDot(g, x, y, r, cBall(g, x, y, r, '#ffffff', '#d9d2e4', '#a79cb8'));
+  cPath(g, 'M-.10 -.13C-.10 -.24 -.05 -.24 -.04 -.33C.0 -.27 .02 -.30 .05 -.36C.06 -.26 .11 -.24 .10 -.13Z', '#ffce3a', '#8a1c04', .026);
+  cPath(g, cone, cGrad(g, -.3, 0, .3, .1, '#c99ab8', '#8a5a88', '#55305c'), line, .036); g.save(); g.clip(new Path2D(cone));
+  cPath(g, 'M-.15 -.2H.15L.13 .02Q.10 .09 .075 .02Q.05 -.03 .03 .06L.02 .22Q-.02 .30 -.05 .21L-.055 .08Q-.075 .02 -.10 .07Q-.14 .10 -.15 0Z', cGrad(g, 0, -.15, 0, .27, '#ffe25a', '#ff8a1c', '#ee3a12'), '#7a1404', .022); cPath(g, 'M.17 .16L.26 .30M-.22 .19L-.31 .33M.10 .24L.15 .36M-.12 .28L-.17 .38', null, 'rgba(58,18,48,.55)', .024); g.restore();
+  cPath(g, cone, null, line, .036); g.beginPath(); g.ellipse(0, -.14, .13, .035, 0, 0, 7); g.fillStyle = '#fff2a0'; g.fill(); g.strokeStyle = '#7a1404'; g.lineWidth = .024; g.stroke();
+  for (const [x, y] of [[-.30, -.17], [.30, -.16]]) cDot(g, x, y, .032, '#ffa02a', '#7a1404', .018);
+}, 0, 0.018);
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -4553,7 +4679,17 @@ const SPECIALMAT = {
   school: { font: 'ui-sans-serif,system-ui,sans-serif',
              plate: '#17362c', plateRim: 'rgba(255,242,192,.8)', stripe: '#fdfdf6', stripeInk: '#17362c',
              disc: ['#fffdf0', '#ffcf3a'], discRim: 'rgba(255,255,255,.8)', numeral: '#c21d30',
-             bomb: ['#5a635f', '#262c2a', '#0e1110'], collar: '#3a4340', fuse: '#fff2c0' }
+             bomb: ['#5a635f', '#262c2a', '#0e1110'], collar: '#3a4340', fuse: '#fff2c0' },
+  // a trail sign
+  woods: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#5a3416', plateRim: 'rgba(255,201,174,.8)', stripe: '#fff6e6', stripeInk: '#5a3416',
+             disc: ['#fff8e6', '#f0a878'], discRim: 'rgba(255,255,255,.8)', numeral: '#8f2413',
+             bomb: ['#5c6660', '#272e2a', '#0e1210'], collar: '#3b4540', fuse: '#ffc9ae' },
+  // a museum label
+  dino: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#7a3208', plateRim: 'rgba(255,229,138,.85)', stripe: '#fffaee', stripeInk: '#6a2a06',
+             disc: ['#fffbe0', '#f7b62e'], discRim: 'rgba(255,255,255,.8)', numeral: '#14532d',
+             bomb: ['#645c54', '#2c2723', '#120f0d'], collar: '#433c36', fuse: '#ffe58a' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 
