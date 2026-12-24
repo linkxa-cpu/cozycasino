@@ -64,6 +64,7 @@ const pplBtn = (text, cls, f) => { const b = pplEl('button', cls, text); b.addEv
 function pplBar() {
   const cv = document.getElementById('mecv'), d = dpr2(), me = pplMe(), g = cv.getContext('2d');
   cv.width = cv.height = 44 * d; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, 44, 44);
+  document.getElementById('mename').textContent = me ? me.name : 'Your icon';
   document.getElementById('meb').setAttribute('aria-label', me ? me.name + ', your icons' : 'Make your icon');
   // without the hat: it would be cut off at this size
   if (me) { avatarPaint(g, Object.assign({}, me, { hat: 'none' }), 22, 22, 43, true); return; }
@@ -113,7 +114,9 @@ const PPL_TABS = {
   Hair:   [['swatch', 'hc', 'Color', () => AV_HAIR, 1], ['pick', 'hair', 'Style', 1.2]],
   Eyes:   [['pick', 'eyes', 'Eyes', 1.95], ['nudge', 'eyeUp', 'Height', 'Lower', 'Higher'], ['nudge', 'eyeSize', 'Size', 'Smaller', 'Bigger'], ['nudge', 'eyeGap', 'Spacing', 'Closer', 'Wider'], ['pick', 'brow', 'Brows', 1.95], ['nudge', 'browUp', 'Brow height', 'Lower', 'Higher']],
   Mouth:  [['pick', 'mouth', 'Mouth', 1.95], ['nudge', 'mouthUp', 'Height', 'Lower', 'Higher'], ['nudge', 'mouthSize', 'Size', 'Smaller', 'Bigger'], ['pick', 'nose', 'Nose', 1.95], ['nudge', 'noseUp', 'Nose height', 'Lower', 'Higher'], ['nudge', 'noseSize', 'Nose size', 'Smaller', 'Bigger']],
-  Extras: [['pick', 'glasses', 'Glasses', 1.75], ['swatch', 'gc', 'Frame color', () => AV_FRAME, -1], ['pick', 'beard', 'Beard', 1.75], ['pick', 'ear', 'Earrings', 1.6], ['pick', 'neck', 'Neck', 1.2], ['yes', 'aid', 'Hearing aid'], ['yes', 'chair', 'Wheelchair']],
+  Glasses: [['pick', 'glasses', 'Frames', 1.75]],
+  'Frame & lens': [['swatch', 'gc', 'Frame color', () => AV_FRAME, -1], ['pick', 'lens', 'Lens color', 1.95]],
+  Extras: [['pick', 'ear', 'Earrings', 1.6], ['swatch', 'ec', 'Earring color', () => AV_GEM, -1], ['pick', 'beard', 'Beard', 1.75], ['pick', 'neck', 'Neck', 1.2], ['yes', 'aid', 'Hearing aid'], ['yes', 'chair', 'Wheelchair']],
   Shirt:  [['swatch', 'color', 'Color', () => AV_TOP, 1], ['pick', 'shirt', 'Shirt'], ['print']],
   Hat:    [['pick', 'hat', 'Hat']],
   Chip:   [['swatch', 'chip', 'Chip', () => AV_CHIP, 0], ['swatch', 'bg', 'Background', () => AV_BACK, 0]]
@@ -170,13 +173,13 @@ function pplOptions(fresh) {
     if (kind === 'swatch' || kind === 'skin') {
       const skin = kind === 'skin', key = skin ? 'skin' : k, map = skin ? AV_SKIN : a();
       // an outfit brings its own colors, and glasses that are not worn have none
-      if (key === 'gc' && pplDraft.glasses === 'none') continue;
+      if (key === 'gc' && pplDraft.glasses === 'none' || key === 'ec' && pplDraft.ear === 'none') continue;
       if (key === 'color' && AV_FITS[pplDraft.shirt] && ['cap', 'beret'].indexOf(pplDraft.hat) < 0) continue;
       host.append(pplEl('h2', '', skin ? 'Skin' : title));
       const row = pplEl('div', 'pplswatch');
       AV_PARTS[key].forEach((v, i) => {
         const c = map[v], s = pplBtn('', '', () => pplSet(key, v));
-        s.style.background = typeof c === 'string' ? c : skin ? c[0] : b === 1 ? 'linear-gradient(135deg,' + c[0] + ' 0 38%,' + c[1] + ' 62%)' : key === 'chip' ? 'conic-gradient(' + [0, 1, 2, 3].map(q => c[0] + ' ' + q * 90 + 'deg ' + (q * 90 + 56) + 'deg,' + c[1] + ' ' + (q * 90 + 56) + 'deg ' + (q * 90 + 90) + 'deg').join() + ')' : 'linear-gradient(' + c[0] + ',' + c[1] + ')';
+        s.style.background = typeof c === 'string' ? c : skin ? c[0] : key === 'gc' ? 'linear-gradient(135deg,' + c.join() + ')' : b === 1 ? 'linear-gradient(135deg,' + c[0] + ' 0 38%,' + c[1] + ' 62%)' : key === 'chip' ? 'conic-gradient(' + [0, 1, 2, 3].map(q => c[0] + ' ' + q * 90 + 'deg ' + (q * 90 + 56) + 'deg,' + c[1] + ' ' + (q * 90 + 56) + 'deg ' + (q * 90 + 90) + 'deg').join() + ')' : 'linear-gradient(' + c[0] + ',' + c[1] + ')';
         s.setAttribute('aria-label', avSay(key, skin ? i : v)); s.setAttribute('aria-pressed', String(pplDraft[key] === v)); row.append(s);
       });
       host.append(row); continue;
@@ -187,11 +190,13 @@ function pplOptions(fresh) {
     const list = AV_PARTS[k].slice(); if (named) list.sort((x, y) => (AV_FITS[x] && !avMay(x) ? 1 : 0) - (AV_FITS[y] && !avMay(y) ? 1 : 0));
     for (const v of list) {
       const locked = named && AV_FITS[v] && !avMay(v), look = Object.assign({}, pplDraft, { [k]: v });
-      if (k === 'eyes' || k === 'brow') { if (look.glasses === 'shades') look.glasses = 'none'; } if (k !== 'hat' && ['hair', 'eyes', 'brow', 'face'].indexOf(k) >= 0) look.hat = 'none';
-      const o = pplBtn('', 'pplopt' + (locked ? ' locked' : ''), () => { if (!locked) pplSet(k, v); });
+      if (k === 'eyes' || k === 'brow') look.lens = 'clear';
+      const bare = k === 'lens' && pplDraft.glasses === 'none'; if (bare) look.glasses = 'square';     // a lens needs a frame to sit in
+      if (k !== 'hat' && ['hair', 'eyes', 'brow', 'face'].indexOf(k) >= 0) look.hat = 'none';
+      const o = pplBtn('', 'pplopt' + (locked ? ' locked' : ''), () => { if (locked) return; if (bare) pplDraft.glasses = 'square'; pplSet(k, v); });
       o.append(locked ? pplLocked(look, k, 104) : pplCanvas(look, named ? 104 : 84, a));
       if (named) o.append(pplEl('span', '', locked ? 'With ' + SYMBOLSETS[v].name : avSay(k, v)));
-      o.setAttribute('aria-pressed', String(pplDraft[k] === v)); o.setAttribute('aria-label', avSay(k, v) + (locked ? ', comes with the ' + SYMBOLSETS[v].name + ' look' : '')); if (locked) o.disabled = true;
+      o.setAttribute('aria-pressed', String(pplDraft[k] === v && !bare)); o.setAttribute('aria-label', avSay(k, v) + (locked ? ', comes with the ' + SYMBOLSETS[v].name + ' look' : '')); if (locked) o.disabled = true;
       grid.append(o);
     }
     host.append(grid);

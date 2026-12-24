@@ -1909,6 +1909,10 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const ctx = document.createElement('canvas').getContext('2d'); let drew = 0;
   for (const k in P) for (const v of P[k]) { G.avatarPaint(ctx, G.avClean({ [k]: v }), 0, 0, 100, drew % 2); drew++; }
   t('every part draws                  ', drew > 100, true);
+  t('any frame can be sunglasses       ', P.glasses.length - 1 >= 15 && P.gc.length >= 16 && P.glasses.slice(1).every(g => P.lens.every(l => { const o = G.avLook(G.avClean({ glasses: g, lens: l })); G.avatarPaint(ctx, o, 0, 0, 100, 0); return o.glasses === g && o.lens === l; })), true);
+  t('earrings have colors of their own ', P.ear.slice(1).every(e => P.ec.every(c => { G.avatarPaint(ctx, G.avClean({ ear: e, ec: c }), 0, 0, 100, 0); return G.avClean({ ear: e, ec: c }).ec === c; })), true);
+  t('the first icons look as they did  ', (() => { const p = G.avClean({ glasses: 'shades', ear: 'stud' }); return [p.glasses, p.lens, p.ec].join(); })(), 'aviator,black,pearl');
+  t('glasses start with clear lenses   ', G.avClean({ glasses: 'round' }).lens, 'clear');
   const free = [...G.AV_FOLK, ...Array.from({ length: 300 }, G.avRandom)];
   t('starters and strangers wear only what everyone has', free.every(p => G.AV_BASIC.indexOf(p.shirt) >= 0 && (p.hat === 'none' || G.AV_FREEHAT.indexOf(p.hat) >= 0) && (!p.print || p.print[0] === 'classic')), true);
   // clothes and the looks they come with

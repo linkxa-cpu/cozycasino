@@ -349,7 +349,7 @@ function showScreen(n) {
   document.getElementById('houseline').classList.remove('on');
   setPanel(false);
   document.getElementById(SCREENS[n]).scrollTop = 0;
-  document.getElementById('toFloor').style.visibility = (n === 'floor') ? 'hidden' : 'visible';
+  document.body.classList.toggle('onfloor', n === 'floor');     // the carpet, and your name in the bar
   if (n === 'board') { layout(); bgCache = null; }
   if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl();
                      // painted now, or the first spin waits for it

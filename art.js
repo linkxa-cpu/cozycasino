@@ -1244,7 +1244,7 @@ function applyPalette() {
   const r = document.documentElement.style;
   r.setProperty('--felt', p.felt); r.setProperty('--felt2', p.felt2);
   r.setProperty('--gold', p.gold); r.setProperty('--ink', p.ink);
-  r.setProperty('--dim', p.dim);
+  r.setProperty('--dim', p.dim); r.setProperty('--table', p.table); r.setProperty('--table2', p.table2);
   // the board background is built once into an offscreen image and reused every
   // frame, so without this it keeps serving the old colour after a theme change
   bgCache = null;
