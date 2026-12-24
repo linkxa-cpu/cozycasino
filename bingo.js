@@ -77,7 +77,7 @@ function bingoNew() {
   if (bingo && !bingo.over && !bingoArmed) {
     bingoArmed = 1;
     bingoRender();
-    bingoSay('Abandon this card? The $' + CFG.BINGO_BUYIN.toLocaleString() + ' is already spent and does not come back.',
+    bingoSay('Abandon this card? The Ƶ' + CFG.BINGO_BUYIN.toLocaleString() + ' is already spent and does not come back.',
              'Tap again to abandon it, or tap anything else to keep playing.');
     setTimeout(bingoDisarm, 5000);
     return;
@@ -87,7 +87,7 @@ function bingoNew() {
   houseStake(cost);
   if (!bingoCanAfford(nc)) {
     bingoSay('Wallet is short.',
-             (nc === 1 ? 'A card is $' : nc + ' cards are $') + cost.toLocaleString() +
+             (nc === 1 ? 'A card is Ƶ' : nc + ' cards are Ƶ') + cost.toLocaleString() +
              '. The match board is free.');
     return;
   }
@@ -169,10 +169,10 @@ function bingoFinish() {
   const net = won - stake;
   const per = n > 1 ? ' across ' + n + ' cards' : '';
   bingoSay(total ? total + (total === 1 ? ' line' : ' lines') + per +
-             ' \u2014 $' + won.toLocaleString()
+             ' \u2014 Ƶ' + won.toLocaleString()
            : 'No line this time.',
-           won ? (net > 0 ? 'Up $' + net.toLocaleString() + ' on the buy-in.'
-                          : 'Back $' + won.toLocaleString() + ' of a $' + stake.toLocaleString() + ' buy-in.')
+           won ? (net > 0 ? 'Up Ƶ' + net.toLocaleString() + ' on the buy-in.'
+                          : 'Back Ƶ' + won.toLocaleString() + ' of a Ƶ' + stake.toLocaleString() + ' buy-in.')
                : 'Anything you were called stayed daubable to the end, so nothing was missed.',
            net > 0);
   bingoRender();
@@ -249,7 +249,7 @@ function bingoRender() {
   nb.textContent =
     bingoArmed ? 'Tap again to abandon' :
     bingo && !bingo.over ? (bingo.cards.length > 1 ? 'Abandon these cards' : 'Abandon this card')
-    : (want === 1 ? 'New card \u2014 $' : want + ' new cards \u2014 $') +
+    : (want === 1 ? 'New card \u2014 Ƶ' : want + ' new cards \u2014 Ƶ') +
       (CFG.BINGO_BUYIN * want).toLocaleString();
   const pb = document.getElementById('bingopause');
   pb.style.display = bingo && !bingo.over ? '' : 'none';
@@ -267,8 +267,8 @@ function bingoSetCards(n) {
   bingoRender();
   if (!bingo || bingo.over)
     bingoSay(n === 1 ? 'One card.' : n + ' cards, one draw.',
-             n === 1 ? 'A card is $' + CFG.BINGO_BUYIN.toLocaleString() + '.'
-                     : 'Each is a separate $' + CFG.BINGO_BUYIN.toLocaleString() +
+             n === 1 ? 'A card is Ƶ' + CFG.BINGO_BUYIN.toLocaleString() + '.'
+                     : 'Each is a separate Ƶ' + CFG.BINGO_BUYIN.toLocaleString() +
                        ' buy-in, paid on its own.');
 }
 
@@ -318,7 +318,7 @@ function bingoBuildPaytable() {
           '</td><td class="m">nothing</td></tr>';
   t.innerHTML = html;
   document.getElementById('bingortp').textContent =
-    'A card is $' + CFG.BINGO_BUYIN.toLocaleString() + ' and the table is in multiples of it. ' +
+    'A card is Ƶ' + CFG.BINGO_BUYIN.toLocaleString() + ' and the table is in multiples of it. ' +
     'Computed exactly rather than simulated, a ' + bingoBalls() + ' ball draw returns ' + m.rtp +
     '% and pays on ' + m.hit + '% of cards. Rows, columns and both diagonals all count, so twelve lines are ' +
     'available and the centre is free.' +

@@ -233,7 +233,7 @@ function pusherMake(seed) {
    gets the same coins in the same places on the same day. The first gold is
    always laid on the deck; on a two-gold day the second is dealt to the hand.
    Silver goes on the lower lanes: laid at the top it sat behind the whole
-   deck, and a first day paid $15. */
+   deck, and a first day paid Ƶ15. */
 function pusherDeal(seed) {
   const rnd = pusherRng(seed);
   return { handGold: rnd() < 0.5 ? 1 : 0, rnd };

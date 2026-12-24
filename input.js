@@ -166,7 +166,7 @@ document.getElementById('hintb').addEventListener('click', () => {
 });
 // The debug panel spawns Lucky 7s and 777s, and their pay goes into the pot
 // like any other score, so it was a money button sitting on the live board:
-// Spawn 777 was worth about $2,000 a tap, unlimited. Behind ?debug now.
+// Spawn 777 was worth about Ƶ2,000 a tap, unlimited. Behind ?debug now.
 if (/[?&]debug\b/.test(location.search)) document.getElementById('dbgt').hidden = false;
 document.getElementById('dbgt').addEventListener('click', () => {
   document.getElementById('dbg').classList.toggle('on'); syncHud();

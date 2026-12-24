@@ -7,9 +7,9 @@ function syncHud() {
   // One dollar figure on the board, and it is the one at risk. The level target
   // is a bar, deliberately a different KIND of thing, so the two can never be
   // read as the same number doing two jobs.
-  document.getElementById('score').textContent = '$' + pot.toLocaleString();
+  document.getElementById('score').textContent = 'Ƶ' + pot.toLocaleString();
   document.getElementById('mk').innerHTML = '&times; <b>' + potMult(level).toFixed(2) + '</b>';
-  document.getElementById('prog').textContent = '$' + Math.min(prog, levelReq).toLocaleString() + ' / $' + levelReq.toLocaleString() + ' to clear';
+  document.getElementById('prog').textContent = 'Ƶ' + Math.min(prog, levelReq).toLocaleString() + ' / Ƶ' + levelReq.toLocaleString() + ' to clear';
   // the figure moved to the button, which is far harder to miss; this line
   // would only be saying it twice
   // The share a dead board hands back falls as you climb, so it is stated
@@ -26,7 +26,7 @@ function syncHud() {
     cs.disabled = !live;
     // The figure on the button is what the level-end card used to spell out,
     // except it is now true continuously instead of once a level.
-    cs.textContent = live ? 'Cash out $' + cashValue().toLocaleString() : 'Cash out';
+    cs.textContent = live ? 'Cash out Ƶ' + cashValue().toLocaleString() : 'Cash out';
   }
   const d = document.getElementById('dbg');
   if (d.classList.contains('on')) {
@@ -51,7 +51,7 @@ function syncHud() {
 // and a banking model that no longer exists -- so the key moves and they are
 // simply ignored.
 // v4 is the tenth-scale economy. Every figure in the game divides by ten --
-// a $2,500 prize is $250 -- which is a relabelling and not a change: the
+// a Ƶ2,500 prize is Ƶ250 -- which is a relabelling and not a change: the
 // board's own scoring fell with it, so the same run buys the same things.
 // Measured first, in tools/tenth.js and tools/tenthslot.js: nothing that
 // rounds at the old scale starts rounding at this one.
@@ -161,7 +161,7 @@ function bankSpend(n) {
 function houseStake(minBet) {
   if (BANK.wallet >= minBet) return false;
   // Top UP to what this cabinet needs. It used to ASSIGN the house stake, so
-  // walking into Five Dice with $2,000 cut the wallet to $1,000 and still left
+  // walking into Five Dice with Ƶ2,000 cut the wallet to Ƶ1,000 and still left
   // the card unaffordable, and it credited the full stake to `earned`
   // whatever it actually handed over, breaking wallet = earned - spent.
   const given = Math.max(CFG.HOUSE_STAKE, minBet) - BANK.wallet;
@@ -169,7 +169,7 @@ function houseStake(minBet) {
   BANK.earned += given;
   syncBar(); bankSave();
   const h = document.getElementById('houseline');
-  h.textContent = 'The house has staked you $' + Math.round(given).toLocaleString() +
+  h.textContent = 'The house has staked you Ƶ' + Math.round(given).toLocaleString() +
     '. Nothing to claim and nothing to wait for — the money is already in the wallet.';
   h.classList.add('on');
   return true;
@@ -181,7 +181,7 @@ function houseStake(minBet) {
 let walletWas = '';
 function walletShow(n) {
   const host = document.getElementById('tbWallet');
-  const txt = '$' + Math.round(n).toLocaleString();
+  const txt = 'Ƶ' + Math.round(n).toLocaleString();
   if (txt === walletWas) return;
   const first = !walletWas;
   walletWas = txt;
@@ -249,7 +249,7 @@ function setPanel(on) {
 function syncBar() {
   walletShow(BANK.wallet);
   const fn = document.getElementById('floorNote');
-  if (fn) fn.textContent = 'Earned across every session: $' + Math.round(BANK.earned).toLocaleString() + '.';
+  if (fn) fn.textContent = 'Earned across every session: Ƶ' + Math.round(BANK.earned).toLocaleString() + '.';
   // Thirty-eight look cards and the whole upgrade list used to be rebuilt here
   // on every change of the wallet, from every cabinet: a tenth of a second for
   // each card up in solitaire. A shop nobody can see is built when it is opened.
@@ -306,9 +306,9 @@ function buildShop() {
     t.querySelector('.ub').textContent = u.blurb;
     const b = document.createElement('button');
     if (!own) {
-      b.textContent = '$' + u.cost.toLocaleString();
+      b.textContent = 'Ƶ' + u.cost.toLocaleString();
       b.disabled = BANK.wallet < u.cost;
-      b.setAttribute('aria-label', 'Buy ' + u.name + ' for $' + u.cost.toLocaleString());
+      b.setAttribute('aria-label', 'Buy ' + u.name + ' for Ƶ' + u.cost.toLocaleString());
       b.addEventListener('click', () => {
         if (!bankSpend(u.cost)) return;
         BANK.owned.push(u.id);

@@ -103,10 +103,10 @@ function luckyRender() {
       'playing today is looking at the same draw you are.';
   } else if (lucky.hit) {
     h.textContent = 'You got it. Today was ' + drawn + '.'; h.className = 'up';
-    d.textContent = '$' + lucky.won.toLocaleString() + ', straight to the wallet.';
+    d.textContent = 'Ƶ' + lucky.won.toLocaleString() + ', straight to the wallet.';
   } else if (lucky.won) {
     h.textContent = 'One away. Today was ' + drawn + '.'; h.className = '';
-    d.textContent = '$' + lucky.won.toLocaleString() + ' for landing next to it.';
+    d.textContent = 'Ƶ' + lucky.won.toLocaleString() + ' for landing next to it.';
   } else {
     h.textContent = 'Today was ' + drawn + '.'; h.className = '';
     d.textContent = 'Not this time. Nothing is lost by missing a day and nothing builds up by ' +
@@ -121,9 +121,9 @@ function luckyBuildPanel() {
   const p = document.getElementById('lkrtp');
   if (!p) return;
   const hi = CFG.LUCKY_HIGH;
-  p.textContent = 'One number in ' + hi + '. Guess it and you get $' +
+  p.textContent = 'One number in ' + hi + '. Guess it and you get Ƶ' +
     CFG.LUCKY_HIT.toLocaleString() + ' — about once every ' + hi + ' days. Land either side of it ' +
-    'and you get $' + CFG.LUCKY_NEAR.toLocaleString() + ', about one day in ' + Math.round(hi / 2) + '. ' +
+    'and you get Ƶ' + CFG.LUCKY_NEAR.toLocaleString() + ', about one day in ' + Math.round(hi / 2) + '. ' +
     'Everything else pays nothing, which is most days.';
   document.getElementById('lkfair').textContent =
     'This cabinet is free and always will be, and there is no way to buy another go at it. ' +

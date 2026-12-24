@@ -356,7 +356,7 @@ function diceNew() {
   if (dice && !dice.over && !diceArmed) {
     diceArmed = 1;
     diceRender();
-    diceSay('Abandon this card? The $' + CFG.DICE_BUYIN.toLocaleString() + ' is already spent and does not come back.',
+    diceSay('Abandon this card? The Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ' is already spent and does not come back.',
             'Tap again to abandon it, or tap anything else to keep playing.');
     setTimeout(diceDisarm, 5000);
     return;
@@ -364,7 +364,7 @@ function diceNew() {
   diceArmed = 0;
   houseStake(CFG.DICE_BUYIN);
   if (!diceCanAfford()) {
-    diceSay('A card costs $' + CFG.DICE_BUYIN.toLocaleString() + ', which is more than the wallet holds.',
+    diceSay('A card costs Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ', which is more than the wallet holds.',
             'The match board is always free, and it pays.');
     return;
   }
@@ -447,7 +447,7 @@ function diceScoreIn(cat) {
   dice.vals = [0,0,0,0,0];
   const up = diceUpper(dice.card), need = CFG.DICE_BONUS_AT - up;
   diceSay('Round ' + dice.round + ' of 13.',
-          need > 0 ? 'Upper section ' + up + ' — ' + need + ' more for the $' + CFG.DICE_BONUS + ' bonus.'
+          need > 0 ? 'Upper section ' + up + ' — ' + need + ' more for the Ƶ' + CFG.DICE_BONUS + ' bonus.'
                    : 'Upper bonus secured.');
   diceRender();
 }
@@ -462,11 +462,11 @@ function diceFinish() {
   dice.total = total; dice.won = won;
   if (won > 0) { bankEarn(won); SFX.coins(2); } else SFX.wear();
   const net = won - CFG.DICE_BUYIN;
-  diceSay(total + ' points — ' + (won ? '$' + won.toLocaleString() + ' at ' + mult + '×'
+  diceSay(total + ' points — ' + (won ? 'Ƶ' + won.toLocaleString() + ' at ' + mult + '×'
                         : 'under ' + diceTable()[diceTable().length - 1][0] + ', no return'),
-          won ? (net > 0 ? 'Up $' + net.toLocaleString() + ' on the card.'
-                         : 'Back $' + won.toLocaleString() + ' of a $' + CFG.DICE_BUYIN.toLocaleString() + ' card.')
-              : 'The card paid nothing. Another is $' + CFG.DICE_BUYIN.toLocaleString() + '.',
+          won ? (net > 0 ? 'Up Ƶ' + net.toLocaleString() + ' on the card.'
+                         : 'Back Ƶ' + won.toLocaleString() + ' of a Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ' card.')
+              : 'The card paid nothing. Another is Ƶ' + CFG.DICE_BUYIN.toLocaleString() + '.',
           net > 0);
   diceRender();
 }
@@ -510,7 +510,7 @@ function diceRender() {
   dockSwap(nb, live, 'dicedock', 'dicemore');
   nb.textContent =
     diceArmed ? 'Tap again to abandon' :
-    dice && !dice.over ? 'Abandon this card' : 'New card — $' + CFG.DICE_BUYIN.toLocaleString();
+    dice && !dice.over ? 'Abandon this card' : 'New card — Ƶ' + CFG.DICE_BUYIN.toLocaleString();
 
   const tb = document.getElementById('dicecard');
   tb.innerHTML = '';
@@ -559,7 +559,7 @@ function diceBuildPaytable() {
   html += '<tr><td>under ' + tbl[tbl.length-1][0] + '</td><td class="m">nothing</td></tr>';
   t.innerHTML = html;
   document.getElementById('dicertp').textContent =
-    'A card is $' + CFG.DICE_BUYIN.toLocaleString() + ' and the table above is in multiples of it. ' +
+    'A card is Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ' and the table above is in multiples of it. ' +
     'This is the one cabinet where how you play moves the money, so it has no ' +
     'single return. Over 150,000 games at ' + diceRolls() + ' rolls a round: taking the ' +
     'biggest score each turn returns about ' + diceMode().plain + '%, and chasing the ' +

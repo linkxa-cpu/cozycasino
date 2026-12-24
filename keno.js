@@ -69,7 +69,7 @@ function kenMain() {
   if (ken.phase === 'draw' || dockSettling() || ken.picks.length < 3) return;
   const bet = BANK.kbet;
   houseStake(CFG.SLOT_STAKES[0]);
-  if (!bankSpend(bet)) { kenSay('$' + bet.toLocaleString() + ' is more than you have.', 'Pick a smaller bet.'); return; }
+  if (!bankSpend(bet)) { kenSay('Ƶ' + bet.toLocaleString() + ' is more than you have.', 'Pick a smaller bet.'); return; }
   ken.bet = bet; ken.draw = kenDeal(10); ken.phase = 'draw'; kenAt = 0;
   kenSave(); SFX.level(); kenSync(); kenNext(CFG.KENO_FIRST_MS);
 }
@@ -102,7 +102,7 @@ function kenSay(head, detail, cls) {
   document.getElementById('kendet').textContent = detail || '';
 }
 function kenSync() {
-  const $ = n => '$' + Math.abs(n).toLocaleString(), n = ken.picks.length, live = ken.phase === 'draw', done = ken.phase === 'done';
+  const $ = n => 'Ƶ' + Math.abs(n).toLocaleString(), n = ken.picks.length, live = ken.phase === 'draw', done = ken.phase === 'done';
   const shown = ken.draw ? ken.draw.slice(0, kenAt) : [], hits = shown.filter(b => ken.picks.indexOf(b) >= 0).length;
   const pays = CFG.KENO_PAYS[n], gold = kenAt === 10 && ken.draw && ken.picks.indexOf(ken.draw[9]) >= 0;
   if (live) kenSay(hits + ' of ' + n + ' so far', kenAt === 9 ? 'Gold ball next. Yours doubles a win.' : gold ? 'The gold ball is one of yours!' : kenAt ? 'Ball ' + kenAt + ' of 10' : $(ken.bet) + ' on ' + n + ' numbers.');
@@ -152,7 +152,7 @@ function kenOpen() {
     for (let k = 1; k <= 40; k++) { const b = document.createElement('button'); b.innerHTML = '<i>' + k + '</i>'; b.addEventListener('click', () => kenPick(k)); grid.appendChild(b); }
     document.getElementById('kenballs').innerHTML = '<span></span>'.repeat(10);
     const row = document.getElementById('kenbets');
-    row.innerHTML = CFG.SLOT_STAKES.map(n => '<button data-v="' + n + '">BET<b>$' + n.toLocaleString() + '</b></button>').join('');
+    row.innerHTML = CFG.SLOT_STAKES.map(n => '<button data-v="' + n + '">BET<b>Ƶ' + n.toLocaleString() + '</b></button>').join('');
     row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { BANK.kbet = +b.dataset.v; bankSave(); SFX.swap(); kenSync(); }));
     document.getElementById('kenmain').addEventListener('click', kenMain);
     document.getElementById('kenquick').addEventListener('click', kenQuick);

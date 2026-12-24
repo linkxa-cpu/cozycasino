@@ -105,7 +105,7 @@ function wireFloor() {
   // The stake rows are BUILT from the config rather than written into the
   // markup. They used to be hard-coded, which meant the ladder lived in two
   // places and a change to one silently left the other behind.
-  const money = n => '$' + n.toLocaleString();
+  const money = n => 'Ƶ' + n.toLocaleString();
   const slotRow = document.getElementById('slotstakes');
   if (slotRow) slotRow.innerHTML = CFG.SLOT_STAKES.map(n =>
     '<button data-stake="' + n + '">BET<b>' + money(n) + '</b></button>').join('');
@@ -214,7 +214,7 @@ function cabRestore() {
       rouSlip = [];
       if (ret > 0) bankEarn(ret);
       rouSay('The wheel stopped on ' + o.rou.pocket + '.', ret > 0
-        ? '$' + Math.round(ret).toLocaleString() + ' came back while you were away.'
+        ? 'Ƶ' + Math.round(ret).toLocaleString() + ' came back while you were away.'
         : 'Nothing covered that pocket.', null);
     }
   }
@@ -223,7 +223,7 @@ function cabRestore() {
     if (typeof o.slot.seed === 'number') {
       const win = Math.round(slotPlay(o.slot.seed).pay * o.slot.stake);
       bankEarn(win);
-      slotSay('While you were away', 'The spin you left came to ' + (win > 0 ? '$' + win.toLocaleString() + ', paid in.' : 'nothing.'));
+      slotSay('While you were away', 'The spin you left came to ' + (win > 0 ? 'Ƶ' + win.toLocaleString() + ', paid in.' : 'nothing.'));
     } else {
       // left on the old three-reel, which is no longer here to finish it
       BANK.wallet += o.slot.stake; bankSave();
@@ -236,7 +236,7 @@ function cabRestore() {
 /* ============================ go ============================ */
 bankLoad();
 // The box is paid for up front, so unlike the one-shot cabinet restore it has
-// to persist properly and permanently -- a reload that lost a $5,000 box
+// to persist properly and permanently -- a reload that lost a Ƶ5,000 box
 // would be the cabinet stealing from you.
 boxLoad();
 // Same reason: blackjack's stake leaves the wallet when the hand is dealt,
@@ -257,7 +257,7 @@ unlockAllSet(theme.unlockAll);   // paints the button to match what was saved
 showScreen('floor');
 if (stripRefund) {
   const h = document.getElementById('houseline');
-  h.textContent = 'The slot machine has five reels now, so Build your own strip is gone. Its $' + stripRefund.toLocaleString() + ' is back in your wallet.';
+  h.textContent = 'The slot machine has five reels now, so Build your own strip is gone. Its Ƶ' + stripRefund.toLocaleString() + ' is back in your wallet.';
   h.classList.add('on');
 }
 // a phone may empty a canvas while the page is away, so nothing kept is trusted

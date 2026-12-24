@@ -92,7 +92,7 @@ function slotPlay(seed) {
 let slot = null;                 // the spin in flight, or null
 let slotRest = [[0, 1, 2], [3, 6, 4], [5, 7, 0], [1, 6, 3], [2, 4, 5]];   // what stands on the reels
 let slotFlashT = null;           // the timer that lets a flashed figure settle
-const slotMoney = v => '$' + Math.round(v).toLocaleString();
+const slotMoney = v => 'Ƶ' + Math.round(v).toLocaleString();
 
 /* The result flash. It is deliberately NOT the headline: the headline stays the
    signed net. Red is the bet going out, plain ink is money coming back while the
@@ -378,7 +378,7 @@ function slotLadder() {
 function slotSyncCtl() {
   document.querySelectorAll('[data-stake]').forEach(b =>
     b.setAttribute('aria-pressed', String(+b.dataset.stake === BANK.stake)));
-  document.getElementById('spinbtn').textContent = slot ? 'SPINNING\u2026' : 'SPIN \u00b7 $' + BANK.stake.toLocaleString();
+  document.getElementById('spinbtn').textContent = slot ? 'SPINNING\u2026' : 'SPIN \u00b7 Ƶ' + BANK.stake.toLocaleString();
 }
 
 function slotBuildPaytable() {

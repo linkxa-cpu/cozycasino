@@ -229,14 +229,14 @@ function solBuild() {
     clearTimeout(solArmed); solArmed = 0;
     solNew(); solRender(true);
   });
-  const $ = n => '$' + n.toLocaleString();
+  const $ = n => 'Ƶ' + n.toLocaleString();
   document.getElementById('solpay').textContent =
     'This one is free. Every card that goes up for the first time pays ' + $(CFG.SOL_CARD) + ', and all fifty-two pay ' +
     $(CFG.SOL_WIN) + ' more, so a finished deal is worth ' + $(CFG.SOL_CARD * 52 + CFG.SOL_WIN) + '. Undo never takes any of it back.';
 }
 function solHead() {
   const up = klUp(sol), done = up === 52;
-  document.getElementById('solnet').textContent = up + ' of 52 up \u00b7 $' + sol.won.toLocaleString();
+  document.getElementById('solnet').textContent = up + ' of 52 up \u00b7 Ƶ' + sol.won.toLocaleString();
   document.getElementById('solsay').textContent = solArmed ? 'Give up this deal?' : solMsg;
   document.getElementById('solnew').textContent = solArmed ? 'Yes, new' : 'New deal';
   document.getElementById('solnew').style.visibility = done ? 'hidden' : '';

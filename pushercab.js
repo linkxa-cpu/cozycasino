@@ -340,8 +340,8 @@ function pcabRender() {
     g.globalAlpha = Math.max(0, 1 - f.t / 1.2);
     g.font = 'bold ' + [28, 36, 54][f.tier] + 'px system-ui, sans-serif';
     const x = Math.max(60, Math.min(C.FIELD_W - 60, f.x)), y = C.LEDGE_Y - 26 - f.t * 60;
-    g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText('+$' + f.n, x, y);
-    g.fillStyle = f.tier === 2 ? '#ffd23f' : '#ffffff'; g.fillText('+$' + f.n, x, y);
+    g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.8)'; g.strokeText('+Ƶ' + f.n, x, y);
+    g.fillStyle = f.tier === 2 ? '#ffd23f' : '#ffffff'; g.fillText('+Ƶ' + f.n, x, y);
   }
   g.globalAlpha = 1;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -358,7 +358,7 @@ function pcabSay(s) {
 }
 function pcabSync() {
   if (!pcab) return;
-  const $ = n => '$' + Math.round(n).toLocaleString(), hand = pcabHand[0] + pcabHand[1];
+  const $ = n => 'Ƶ' + Math.round(n).toLocaleString(), hand = pcabHand[0] + pcabHand[1];
   document.getElementById('pnet').textContent = 'Your deck holds ' + $(pcabWorth());
   document.getElementById('pdet').textContent = (hand
     ? hand + (hand === 1 ? ' good coin' : ' good coins') + ' left today' : 'Playing ' + pcoinSet().n[0] + 's')
@@ -366,7 +366,7 @@ function pcabSync() {
   document.getElementById('pdrop').textContent = 'Drop ' + pcoinSet().n[pcabTier()];
 }
 function pcabBuildPanel() {
-  const P = CFG.PUSHER_PAYS, $ = n => '$' + n.toLocaleString();
+  const P = CFG.PUSHER_PAYS, $ = n => 'Ƶ' + n.toLocaleString();
   const day = (CFG.PUSHER_HAND + CFG.PUSHER_TOPUP) * P[1];
   const rows = [[2, 'One or two a day'], [1, CFG.PUSHER_HAND + ' in your hand, ' + CFG.PUSHER_TOPUP + ' on the deck, daily'],
                 [0, 'As many as you like']];

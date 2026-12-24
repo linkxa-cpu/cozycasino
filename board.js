@@ -738,16 +738,16 @@ function offerRescue() {
   const rb = document.getElementById('rescue');
   const cb = document.getElementById('cashout');
   const walkPay = Math.round(pot * upDeathKeep(level) * potMult(level));
-  const tail = 'Level ' + level + ' · the pot holds $' + pot.toLocaleString() +
+  const tail = 'Level ' + level + ' · the pot holds Ƶ' + pot.toLocaleString() +
     '. Walking away banks ' + Math.round(upDeathKeep(level) * 100) + '% of it at ×' + potMult(level).toFixed(2) +
-    ', which is $' + walkPay.toLocaleString() + '.';
+    ', which is Ƶ' + walkPay.toLocaleString() + '.';
   if (canRescue()) {
     document.getElementById('ovt').textContent = 'STUCK';
     document.getElementById('ovp').textContent =
       'No move you can see. A rescue spin shakes the board loose, and your timing decides ' +
       'whether it helps. It is paid out of the pot. ' + tail;
     rb.style.display = '';
-    rb.textContent = 'Rescue for $' + cost.toLocaleString() +
+    rb.textContent = 'Rescue for Ƶ' + cost.toLocaleString() +
       ' (' + Math.round(rescueShare() * 100) + '% of the pot)';
   } else {
     document.getElementById('ovt').textContent = 'STUCK';
@@ -796,9 +796,9 @@ function cashOut() {
   closeOver();
   document.getElementById('ovt').textContent = 'CASHED OUT';
   document.getElementById('ovp').textContent =
-    'Banked $' + paid.toLocaleString() + ' — a pot of $' + held.toLocaleString() +
+    'Banked Ƶ' + paid.toLocaleString() + ' — a pot of Ƶ' + held.toLocaleString() +
     ' at ×' + potMult(level).toFixed(2) + ' for reaching level ' + level + '. ' +
-    'The wallet holds $' + Math.round(BANK.wallet).toLocaleString() + '. A new run is free.';
+    'The wallet holds Ƶ' + Math.round(BANK.wallet).toLocaleString() + '. A new run is free.';
   document.getElementById('rescue').style.display = 'none';
   document.getElementById('cashout').style.display = 'none';
   document.getElementById('walk').style.display = 'none';
@@ -835,8 +835,8 @@ function walkAway() {
   runSnap();
   document.getElementById('ovt').textContent = 'RUN OVER';
   document.getElementById('ovp').textContent =
-    'The pot held $' + held.toLocaleString() + '. ' + Math.round(upDeathKeep(level)*100) + '% of it at ×' +
-    potMult(level).toFixed(2) + ' for reaching level ' + level + ' — $' + kept.toLocaleString() +
+    'The pot held Ƶ' + held.toLocaleString() + '. ' + Math.round(upDeathKeep(level)*100) + '% of it at ×' +
+    potMult(level).toFixed(2) + ' for reaching level ' + level + ' — Ƶ' + kept.toLocaleString() +
     ' — goes to the wallet. Stopping while you were ahead would have paid the whole pot at that ' +
     'multiplier. Nothing you had already banked was ever at risk. A new run is free.';
   document.getElementById('rescue').style.display = 'none';
@@ -872,7 +872,7 @@ function levelUp() {
   // -- it just intervenes when there is a problem rather than on principle.
   const needsShuffle = !hasVisibleMove() || detectClusters(true, null).length > 0;
   if (needsShuffle) settleLegal(scramble);
-  say('Level ' + level + '. The pot holds $' + pot.toLocaleString() + ' at ×' +
+  say('Level ' + level + '. The pot holds Ƶ' + pot.toLocaleString() + ' at ×' +
       potMult(level).toFixed(2) + '.' +
       (added ? ' One more cover added.' : ' Cover cap reached.') +
       (needsShuffle ? ' Board reshuffled — no moves were left.' : ''));

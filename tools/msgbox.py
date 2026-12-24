@@ -13,19 +13,19 @@ from playwright.async_api import async_playwright
 BJ = [("Blackjack pays 3 to 2.", "Dealer stands on soft 17. No insurance."),
       ("Your move.", "Hint marks the best play \u2014 free, any time."),
       ("Your move.", "The marked button is the best play."),
-      ("\u2212$5,000", "bust"), ("Push", "push on 20"),
-      ("+$12,500", "blackjack, paid 3:2"),
+      ("\u2212Ƶ5,000", "bust"), ("Push", "push on 20"),
+      ("+Ƶ12,500", "blackjack, paid 3:2"),
       # two hands is the maximum: bjCanSplit requires bjHands.length === 1
-      ("+$12,500", " \u00b7 ".join(["both blackjack \u2014 push"] * 2)),
-      ("\u2212$10,000", " \u00b7 ".join(["dealer blackjack"] * 2)),
-      ("+$5,000", " \u00b7 ".join(["dealer bust"] * 2)),
-      ("\u2212$2,500", "21 beats 20 \u00b7 push on 18")]
+      ("+Ƶ12,500", " \u00b7 ".join(["both blackjack \u2014 push"] * 2)),
+      ("\u2212Ƶ10,000", " \u00b7 ".join(["dealer blackjack"] * 2)),
+      ("+Ƶ5,000", " \u00b7 ".join(["dealer bust"] * 2)),
+      ("\u2212Ƶ2,500", "21 beats 20 \u00b7 push on 18")]
 SLOT = [("Pick a bet.", "Match a symbol on three or more reels in a row, from the left."),
-        ("Bet too large.", "$500 is more than the wallet holds. The board is always free."),
+        ("Bet too large.", "Ƶ500 is more than the wallet holds. The board is always free."),
         ("10 free spins", "They start at \u00d73, and it never drops back."),
-        ("+$250,000", "$250,500 back on $500 \u00b7 501\u00d7. Free spins, made up to 10 bets"),
-        ("$12,500", "Checkered flag on 5, Steering wheel on 5, Helmet on 4 \u00b7 $3,750 \u00d7 12"),
-        ("While you were away", "The spin you left came to $12,500, paid in.")]
+        ("+Ƶ250,000", "Ƶ250,500 back on Ƶ500 \u00b7 501\u00d7. Free spins, made up to 10 bets"),
+        ("Ƶ12,500", "Checkered flag on 5, Steering wheel on 5, Helmet on 4 \u00b7 Ƶ3,750 \u00d7 12"),
+        ("While you were away", "The spin you left came to Ƶ12,500, paid in.")]
 
 async def check(pg, screen, box, net, det, msgs):
     await pg.evaluate("s=>document.getElementById(s).classList.add('on')", screen)
@@ -40,25 +40,25 @@ async def check(pg, screen, box, net, det, msgs):
     print(f"  {box}: {len(msgs)} messages, box {h0:.0f}px, {bad} overflow")
     return bad
 
-SC = [("Ready when you are.", "Scratch card, $500 a card."),
-      ("Ready when you are.", "44 of today\u2019s 50 tabs left, $100 each. What is in the box is listed below."),
+SC = [("Ready when you are.", "Scratch card, Ƶ500 a card."),
+      ("Ready when you are.", "44 of today\u2019s 50 tabs left, Ƶ100 each. What is in the box is listed below."),
       ("Ready when you are.", "Today\u2019s box is empty. A new one tomorrow."),
       ("Today\u2019s box is empty.", "A fresh box of 50 tomorrow. The match board is free in the meantime."),
       ("Card bought. Scratch it.", "Drag the panels, or use Uncover it all. What it says was fixed when you bought it."),
-      ("Wallet is short.", "A tab is $100. The match board is free."),
+      ("Wallet is short.", "A tab is Ƶ100. The match board is free."),
       ("No match on this one.", "Only three of a kind pays. Nine squares and six symbols cannot avoid pairs."),
       ("No match on this one.", "A blank tab. Everything listed below is still in the box."),
-      ("$2,500 \u2014 three of a kind.", "That is $2,400 more than the tab cost."),
-      ("$500 back \u2014 three of a kind.", "Exactly what the card cost \u2014 a wash, not a win, and paid in grey for that reason."),
+      ("Ƶ2,500 \u2014 three of a kind.", "That is Ƶ2,400 more than the tab cost."),
+      ("Ƶ500 back \u2014 three of a kind.", "Exactly what the card cost \u2014 a wash, not a win, and paid in grey for that reason."),
       
       ("Tab 7 of 50.", "Drag each strip right, or use Uncover it all. Fixed when the day began.")]
 
 BG = [("One card, forty balls.", "Buy a card to start."),
       ("3 cards. 40 balls.", "Numbers daub themselves \u2014 nothing to keep up with."),
       ("No line this time.", "Anything you were called stayed daubable to the end, so nothing was missed."),
-      ("4 lines across 3 cards \u2014 $9,000", "Up $6,000 on the buy-in."),
-      ("3 cards, one draw.", "Each is a separate $1,000 buy-in, paid on its own."),
-      ("Wallet is short.", "3 cards are $3,000. The match board is free.")]
+      ("4 lines across 3 cards \u2014 Ƶ9,000", "Up Ƶ6,000 on the buy-in."),
+      ("3 cards, one draw.", "Each is a separate Ƶ1,000 buy-in, paid on its own."),
+      ("Wallet is short.", "3 cards are Ƶ3,000. The match board is free.")]
 
 async def main():
     async with async_playwright() as p:

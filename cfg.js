@@ -71,20 +71,20 @@ const CFG = {
 
   /* --- the floor: one wallet, and the two cabinets added on 13 December --- */
   HOUSE_STAKE: 100,          // the free stake when the wallet cannot cover a minimum bet
-  // Priced against a measured median cash-out of $138,775 (150 random-play runs
-  // at 1.25 growth; an earlier 80-run sample read $184,650, which was high).
+  // Priced against a measured median cash-out of Ƶ138,775 (150 random-play runs
+  // at 1.25 growth; an earlier 80-run sample read Ƶ184,650, which was high).
   // Almost everything costs between a third of a run and one run: a palette
-  // $50,000, a symbol set $125,000, a full look $175,000, the cheap upgrades
-  // $50,000 and the dear ones $125,000. The whole collection, looks and
+  // Ƶ50,000, a symbol set Ƶ125,000, a full look Ƶ175,000, the cheap upgrades
+  // Ƶ50,000 and the dear ones Ƶ125,000. The whole collection, looks and
   // upgrades together, is about nine runs.
   //
   // THERE IS NO SECOND CURRENCY. Chips used to sit between the player and
-  // these prices, bought and sold at exactly $25,000 with no spread -- which
-  // made a chip $25,000 wearing a hat. An extra token between a player and a
+  // these prices, bought and sold at exactly Ƶ25,000 with no spread -- which
+  // made a chip Ƶ25,000 wearing a hat. An extra token between a player and a
   // price is the mechanic this game exists to oppose, even when it is
   // lossless, so it went and the prices below are simply what things cost.
-  // A look is the two together: $3,750, about half a good match run
-  // ($7,820, tools/potdist.js).
+  // A look is the two together: Ƶ3,750, about half a good match run
+  // (Ƶ7,820, tools/potdist.js).
   LOOK_PRICE: 1250,          // a palette
   SET_PRICE: 2500,           // a symbol set
   // what a chip was worth, kept only to refund anyone who still holds some
@@ -102,15 +102,15 @@ const CFG = {
   RESCUE_STEPS: [.25, .5, .75],
   RESCUE_MAX: 2,              // offers per run, before the Third rescue upgrade
 
-  // A $5,000 spin added once the board's income was measured: a median run of
-  // $184,650 funded 74 pulls at the old $2,500 top stake, against the 25-30 a
-  // good run is meant to buy. At $5,000 it funds 37, and the top stake is a
+  // A Ƶ5,000 spin added once the board's income was measured: a median run of
+  // Ƶ184,650 funded 74 pulls at the old Ƶ2,500 top stake, against the 25-30 a
+  // good run is meant to buy. At Ƶ5,000 it funds 37, and the top stake is a
   // real decision again rather than small change.
   SLOT_STAKES: [10, 50, 250, 500],
   // One bag for every square on every reel: the six board symbols, BAR, 7, bomb.
   SLOT_BAG: [26, 26, 26, 26, 26, 26, 20, 14, 5],
   // in bets, for three, four and five reels in a row from the left. Never under
-  // 1, so no win is ever a loss, and all in halves, so a $10 bet pays whole dollars
+  // 1, so no win is ever a loss, and all in halves, so a Ƶ10 bet pays whole dollars
   SLOT_PAYS: [[1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1.5, 2, 3], [1.5, 2, 3], [1.5, 3, 8], [2, 8, 50]],
   SLOT_LADDER: 3,             // the top step on a paid spin: x1, x2, x3
   SLOT_FREE: 10, SLOT_FREE_MORE: 5, SLOT_FREE_FROM: 3,
@@ -160,11 +160,11 @@ const CFG = {
      stored. After the hand, bronze is unlimited.
 
      Coins are conserved, so there is no return to publish. A day is worth what
-     it puts in: 30 silver and one or two golds, $2,000 or $2,500. The aim was
-     about a third of a good match run ($7,820, tools/potdist.js).
+     it puts in: 30 silver and one or two golds, Ƶ2,000 or Ƶ2,500. The aim was
+     about a third of a good match run (Ƶ7,820, tools/potdist.js).
 
-     Bronze is $1 against silver's $50 and not a quarter of it, because bronze
-     has no limit. At a quarter, steady tapping paid about $28,000 an hour. */
+     Bronze is Ƶ1 against silver's Ƶ50 and not a quarter of it, because bronze
+     has no limit. At a quarter, steady tapping paid about Ƶ28,000 an hour. */
   PUSHER_PAYS: [1, 50, 500],   // bronze, silver, gold
   PUSHER_HAND: 20,             // silver dealt each day
   PUSHER_TOPUP: 10,            // silver laid on the deck each day
@@ -196,7 +196,7 @@ const CFG = {
      to lose a small amount; the top prize is the reason to buy one. */
   // Lucky Number: free, one a day, 1 in LUCKY_HIGH for a chip and either side
   // for a little cash. Deliberately small -- against a board run that median
-  // cashes $138,775 this is not an economy lever, it is a ritual.
+  // cashes Ƶ138,775 this is not an economy lever, it is a ritual.
   LUCKY_HIGH: 20,
   LUCKY_NEAR: 250,
 
@@ -226,7 +226,7 @@ const CFG = {
     price: 10,                  // one tab
     tabs: 50,                   // the whole box, and all there is in a day
     tiers: [250, 50, 10],       // the prize ladder, the same in every box
-    // One shape a day, rotating. Every shape holds the same $4,700 and the
+    // One shape a day, rotating. Every shape holds the same Ƶ4,700 and the
     // same top prize: the doc is explicit that varying the top prize between
     // boxes turns the rotation into FOMO. Only the spread moves.
     shapes: [
@@ -237,7 +237,7 @@ const CFG = {
     // WHAT IT PAYS, both ways, the same as blackjack publishes two numbers.
     // Buying the whole box is the pool over the price. 'Read' is the exact
     // optimum by dynamic programming over the box's state (tools/pulltab/
-    // optimal.c), stopping when what is left stops being worth $100 -- about
+    // optimal.c), stopping when what is left stops being worth Ƶ100 -- about
     // 26 of the 50 tabs. All three shapes come within 0.2 points of each
     // other on both figures, so reading the box beats buying it blind by the
     // same margin whichever day it is.
@@ -271,7 +271,7 @@ const CFG = {
 
   // ---- keno ---- in bets, by how many were picked and how many came up. Exact
   // returns with the gold ball: 96.3, 96.6, 95.7 and 96.4%. Never under 1, and
-  // in halves, so nothing is a loss dressed as a win and a $10 bet pays whole dollars
+  // in halves, so nothing is a loss dressed as a win and a Ƶ10 bet pays whole dollars
   KENO_PAYS: { 3: { 2: 2.5, 3: 35 }, 4: { 2: 1, 3: 6, 4: 125 }, 5: { 2: 1, 3: 2, 4: 14, 5: 400 }, 6: { 3: 2, 4: 8, 5: 80, 6: 1500 } },
   KENO_FIRST_MS: 500, KENO_BALL_MS: 600, KENO_GOLD_MS: 1300, KENO_END_MS: 800,
   // ---- plinko ---- from the edge slot to the middle one. Ten fair flips, so
@@ -287,7 +287,7 @@ const CFG = {
   PLINKO_MAX: 12,      // coins in the air at once
 
   // ---- solitaire ---- free, and a finished deal is about a third of a good
-  // match run ($7,820), the same measure the pusher was set by: $2,600
+  // match run (Ƶ7,820), the same measure the pusher was set by: Ƶ2,600
   SOL_CARD: 25,        // the first time each count of cards is up
   SOL_WIN: 1300,       // and for all fifty-two
 

@@ -45,7 +45,7 @@ function plDrop(all) {
   if (now - plDropped >= 0 && now - plDropped < 110) return;      // one finger, one coin
   if (plBalls.length + lanes.length > CFG.PLINKO_MAX) return;
   houseStake(CFG.PLINKO_BETS[0]);
-  if (!bankSpend(bet * lanes.length)) { plSay('$' + (bet * lanes.length).toLocaleString() + ' is more than you have.', 'Pick a smaller coin.'); return; }
+  if (!bankSpend(bet * lanes.length)) { plSay('Ƶ' + (bet * lanes.length).toLocaleString() + ' is more than you have.', 'Pick a smaller coin.'); return; }
   plDropped = now;
   if (!plBalls.length) plRun3 = { n: 0, cost: 0, won: 0 };
   for (const lane of lanes) {
@@ -57,7 +57,7 @@ function plDrop(all) {
 }
 function plLand(b) {
   plBalls.splice(plBalls.indexOf(b), 1);
-  const m = plMult(b.slot), won = m * b.bet, net = won - b.bet, $ = n => '$' + Math.abs(n).toLocaleString();
+  const m = plMult(b.slot), won = m * b.bet, net = won - b.bet, $ = n => 'Ƶ' + Math.abs(n).toLocaleString();
   plSave();                               // off the board first, then paid
   bankEarn(won);
   plLit[b.slot] = 1;
@@ -196,14 +196,14 @@ function plOdds(lane) {
 function plSync() {
   document.querySelectorAll('#plbets button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === BANK.plbet)));
   const three = document.getElementById('pl3');
-  three.textContent = 'All 3 \u00b7 $' + (BANK.plbet * 3).toLocaleString();
-  three.setAttribute('aria-label', 'Drop one coin through each of the three gaps, $' + (BANK.plbet * 3).toLocaleString());
+  three.textContent = 'All 3 \u00b7 Ƶ' + (BANK.plbet * 3).toLocaleString();
+  three.setAttribute('aria-label', 'Drop one coin through each of the three gaps, Ƶ' + (BANK.plbet * 3).toLocaleString());
   const main = document.getElementById('plmain');
-  main.textContent = 'DROP \u00b7 $' + BANK.plbet.toLocaleString();
+  main.textContent = 'DROP \u00b7 Ƶ' + BANK.plbet.toLocaleString();
   main.setAttribute('aria-label', main.textContent + ', ' + ['left', 'middle', 'right'][plAim + 1] + ' gap. Left and right arrows choose a gap.');
 }
 function plOpen() {
-  const row = document.getElementById('plbets'), $ = n => '$' + n.toLocaleString();
+  const row = document.getElementById('plbets'), $ = n => 'Ƶ' + n.toLocaleString();
   if (!row.childElementCount) {
     row.innerHTML = CFG.PLINKO_BETS.map(n => '<button data-v="' + n + '"><canvas width="88" height="88"></canvas><b>' + $(n) + '</b></button>').join('');
     row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { BANK.plbet = +b.dataset.v; bankSave(); SFX.swap(); plSync(); }));

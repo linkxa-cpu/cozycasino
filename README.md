@@ -20,7 +20,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Cabinet | Returns | How it was measured |
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
-| Solitaire | free to play, $2,600 for a finished deal | every deal is won once by the game before it is dealt |
+| Solitaire | free to play, Ƶ2,600 for a finished deal | every deal is won once by the game before it is dealt |
 | Keno | 95.7–96.6% | exact, by how many numbers are picked |
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
 | Roulette | 97.297% | all 154 bets, single zero |

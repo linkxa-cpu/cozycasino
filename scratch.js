@@ -134,21 +134,21 @@ function boxRender() {
   const b = boxToday();
   const sh = B.shapes[b.shape], left = boxLeft(), remain = boxRemain();
   let html = '<h3>WHAT IS LEFT IN TODAY\u2019S BOX</h3>';
-  html += '<p class="boxshape">' + sh.name + ' \u2014 one box of ' + B.tabs + ' a day, $' +
-          B.price.toLocaleString() + ' a tab, the same box for everyone. It holds $' +
+  html += '<p class="boxshape">' + sh.name + ' \u2014 one box of ' + B.tabs + ' a day, Ƶ' +
+          B.price.toLocaleString() + ' a tab, the same box for everyone. It holds Ƶ' +
           sh.counts.reduce((a, n, i) => a + n * B.tiers[i], 0).toLocaleString() +
           ' of prizes, and every shape holds the same.</p><table class="boxtab">';
   for (let t = 0; t < B.tiers.length; t++) {
-    html += '<tr' + (left[t] === 0 ? ' class="gone"' : '') + '><td>$' +
+    html += '<tr' + (left[t] === 0 ? ' class="gone"' : '') + '><td>Ƶ' +
             B.tiers[t].toLocaleString() + '</td><td>' + left[t] + ' of ' + sh.counts[t] + '</td></tr>';
   }
   html += '</table>';
   const worth = remain ? Math.round(left.reduce((a, n, i) => a + n * B.tiers[i], 0) / remain) : 0;
   html += '<p class="boxshape">' + remain + ' of ' + B.tabs + ' tabs left' +
-          (remain ? ', worth $' + worth.toLocaleString() + ' a tab against the $' +
+          (remain ? ', worth Ƶ' + worth.toLocaleString() + ' a tab against the Ƶ' +
                     B.price.toLocaleString() + ' they cost' : ' \u2014 back tomorrow') +
-          '. Today you have put in $' + b.spent.toLocaleString() +
-          ' and taken out $' + b.won.toLocaleString() + '.</p>';
+          '. Today you have put in Ƶ' + b.spent.toLocaleString() +
+          ' and taken out Ƶ' + b.won.toLocaleString() + '.</p>';
   // Both numbers, the way blackjack publishes two.
   html += '<p class="boxshape more">Buying the whole box returns ' + B.RETURN.whole.toFixed(2) +
           '%. Stopping when what is left stops being worth the price returns about ' +
@@ -228,7 +228,7 @@ function scOpenTab() {
   houseStake(B.price);
   const won = boxDraw();
   if (won === -2) {
-    scSay('Wallet is short.', 'A tab is $' + B.price.toLocaleString() + '. The match board is free.');
+    scSay('Wallet is short.', 'A tab is Ƶ' + B.price.toLocaleString() + '. The match board is free.');
     return;
   }
   if (won < 0) return;
@@ -536,11 +536,11 @@ function scSettle() {
       : 'Only three of a kind pays. Nine squares and six symbols cannot avoid pairs.');
   } else if (net > 0) {
     SFX.jackpot && SFX.jackpot();
-    scSay('$' + scratch.won.toLocaleString() + ' \u2014 three of a kind.',
-          'That is $' + net.toLocaleString() + ' more than the tab cost.');
+    scSay('Ƶ' + scratch.won.toLocaleString() + ' \u2014 three of a kind.',
+          'That is Ƶ' + net.toLocaleString() + ' more than the tab cost.');
   } else {
     SFX.coins && SFX.coins(0);
-    scSay('$' + scratch.won.toLocaleString() + ' back — three of a kind.',
+    scSay('Ƶ' + scratch.won.toLocaleString() + ' back — three of a kind.',
           'Exactly what the card cost — a wash, not a win, and paid in grey for that reason.');
   }
   scratch.net = net;
@@ -591,12 +591,12 @@ function scRender() {
   // out of a box that is already paid for.
   if (nb && scType === 'tab') {
     const rem = boxRemain();
-    nb.textContent = rem > 0 ? 'Buy a tab \u2014 $' + CFG.PULLBOX.price.toLocaleString() + ' \u00b7 ' + rem + ' left'
+    nb.textContent = rem > 0 ? 'Buy a tab \u2014 Ƶ' + CFG.PULLBOX.price.toLocaleString() + ' \u00b7 ' + rem + ' left'
       : 'Empty \u2014 a new box tomorrow';
     nb.disabled = rem <= 0;
   } else if (nb) {
     nb.disabled = false;
-    nb.textContent = 'Buy a ' + spec.name.toLowerCase() + ' \u2014 $' + spec.price.toLocaleString();
+    nb.textContent = 'Buy a ' + spec.name.toLowerCase() + ' \u2014 Ƶ' + spec.price.toLocaleString();
   }
   // Two places, only one of them lit. Buying where you just uncovered would
   // turn a double tap into a second card.
@@ -606,7 +606,7 @@ function scRender() {
   // prices come from the config: typed into the page, they went stale
   for (const b of document.querySelectorAll('#sckind button')) {
     const k = b.dataset.sckind, cost = k === 'tab' ? CFG.PULLBOX.price : CFG.SCRATCH[k].price;
-    b.textContent = CFG.SCRATCH[k].name + ' \u00b7 $' + cost.toLocaleString();
+    b.textContent = CFG.SCRATCH[k].name + ' \u00b7 Ƶ' + cost.toLocaleString();
     b.setAttribute('aria-pressed', String(k === scType));
   }
 }
@@ -636,10 +636,10 @@ function scBuildPanel() {
   t.innerHTML = '<tr><td><b>Match three</b></td><td class="m">Pays</td><td class="m">Chance</td></tr>' +
     spec.prizes.slice().reverse().map(([m, p]) =>
       '<tr><td>' + SYMBOLSETS[theme.symbols].names[Math.min(CFG.SYMS - 1, spec.prizes.findIndex(q => q[0] === m))] +
-      '</td><td class="m">$' + (m * spec.price).toLocaleString() + '</td><td class="m">1 in ' +
+      '</td><td class="m">Ƶ' + (m * spec.price).toLocaleString() + '</td><td class="m">1 in ' +
       Math.round(1 / p).toLocaleString() + '</td></tr>').join('');
   document.getElementById('scrtp').textContent =
-    'A ' + spec.name.toLowerCase() + ' is $' + spec.price.toLocaleString() + ' and returns ' +
+    'A ' + spec.name.toLowerCase() + ' is Ƶ' + spec.price.toLocaleString() + ' and returns ' +
     (rtp * 100).toFixed(2) + '%. Something lands on ' + (pays * 100).toFixed(1) +
     '% of cards, but only ' + (ahead * 100).toFixed(1) + '% come out ahead — the gap is the ' +
     'smallest prize, which hands back exactly what the card cost. That is a wash, not a win, ' +
@@ -677,11 +677,11 @@ function scSetKind(k) {
     boxToday();
     scSay('Ready when you are.',
           boxRemain() > 0
-            ? boxRemain() + ' of today\u2019s ' + CFG.PULLBOX.tabs + ' tabs left, $' +
+            ? boxRemain() + ' of today\u2019s ' + CFG.PULLBOX.tabs + ' tabs left, Ƶ' +
               CFG.PULLBOX.price.toLocaleString() + ' each. What is in the box is listed below.'
             : 'Today\u2019s box is empty. A new one tomorrow.');
   } else {
-    scSay('Ready when you are.', CFG.SCRATCH[k].name + ', $' + CFG.SCRATCH[k].price.toLocaleString() + ' a card.');
+    scSay('Ready when you are.', CFG.SCRATCH[k].name + ', Ƶ' + CFG.SCRATCH[k].price.toLocaleString() + ' a card.');
   }
   cabSave();
 }

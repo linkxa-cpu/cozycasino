@@ -1622,7 +1622,7 @@ function activeLookCard() {
 
 // Every price in the shop is written here, so what a look is priced in can
 // change in one place rather than in a dozen strings.
-const themeCost = n => '$' + n.toLocaleString();
+const themeCost = n => 'Ƶ' + n.toLocaleString();
 
 let lookTab = 'Today';                 // the shelf that is out
 function buildThemePicker() {
@@ -6420,7 +6420,7 @@ function render() {
     ctx.fillText(bannerText, boardPx / 2, boardPx / 2 - CELL * .2);
     ctx.font = '600 ' + CELL * .26 + 'px ui-sans-serif,system-ui,sans-serif';
     ctx.fillStyle = '#f2efe6';
-    ctx.fillText('$' + score.toLocaleString() + ' banked', boardPx / 2, boardPx / 2 + CELL * .42);
+    ctx.fillText('Ƶ' + score.toLocaleString() + ' banked', boardPx / 2, boardPx / 2 + CELL * .42);
     ctx.globalAlpha = 1;
   }
 

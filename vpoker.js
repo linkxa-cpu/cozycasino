@@ -36,7 +36,7 @@ function vpDeal() {
   const stake = BANK.vstake;
   houseStake(CFG.SLOT_STAKES[0]);
   if (!bankSpend(stake)) {
-    vpSay('$' + stake.toLocaleString() + ' is more than the wallet holds.', 'Pick a smaller bet. The match board is always free.');
+    vpSay('Ƶ' + stake.toLocaleString() + ' is more than the wallet holds.', 'Pick a smaller bet. The match board is always free.');
     return;
   }
   const deck = [];
@@ -83,7 +83,7 @@ function vpSettle() {
   if (!vp || vp.phase !== 'draw') return;
   vp.phase = 'done'; dockTurn();
   vp.cat = pkHand(vp.cards);
-  const won = CFG.VP_PAYS[vp.cat] * vp.stake, net = won - vp.stake, $ = n => '$' + Math.abs(n).toLocaleString();
+  const won = CFG.VP_PAYS[vp.cat] * vp.stake, net = won - vp.stake, $ = n => 'Ƶ' + Math.abs(n).toLocaleString();
   vpSave();
   if (won) bankEarn(won);
   // jacks or better hands the stake back and nothing more: that is even, not a win
@@ -140,14 +140,14 @@ function vpRender(turn) {
   const now = !vp || vpTurning.length || vp.phase === 'draw' ? 0 : vp.phase === 'hold' ? pkHand(vp.cards) : vp.cat;
   const stake = vp && vp.phase !== 'done' ? vp.stake : BANK.vstake;
   document.getElementById('vptable').innerHTML = VP_NAMES.map((n, k) => k
-    ? '<tr' + (k === now ? ' class="now"' : '') + '><td>' + n + '</td><td class="m">$' + (CFG.VP_PAYS[k] * stake).toLocaleString() + '</td></tr>' : '').reverse().join('');
+    ? '<tr' + (k === now ? ' class="now"' : '') + '><td>' + n + '</td><td class="m">Ƶ' + (CFG.VP_PAYS[k] * stake).toLocaleString() + '</td></tr>' : '').reverse().join('');
   document.querySelectorAll('#vpstakes button').forEach(b => {
     b.disabled = !!vp && vp.phase !== 'done';
     b.setAttribute('aria-pressed', String(+b.dataset.v === stake));
   });
   const main = document.getElementById('vpmain');
   main.disabled = !!vp && vp.phase === 'draw';
-  main.textContent = vp && vp.phase !== 'done' ? 'DRAW' : 'DEAL \u00b7 $' + BANK.vstake.toLocaleString();
+  main.textContent = vp && vp.phase !== 'done' ? 'DRAW' : 'DEAL \u00b7 Ƶ' + BANK.vstake.toLocaleString();
   document.getElementById('vphint').disabled = !live;
   // the table lights what you were dealt only once you can see it
   if (turn && live) { const tok = vpTok; setTimeout(() => { if (tok === vpTok) vpRender(); }, turn.length * 110 + 200); }
@@ -155,7 +155,7 @@ function vpRender(turn) {
 function vpBuild() {
   const row = document.getElementById('vpstakes');
   if (!row.childElementCount) {
-    row.innerHTML = CFG.SLOT_STAKES.map(n => '<button data-v="' + n + '">BET<b>$' + n.toLocaleString() + '</b></button>').join('');
+    row.innerHTML = CFG.SLOT_STAKES.map(n => '<button data-v="' + n + '">BET<b>Ƶ' + n.toLocaleString() + '</b></button>').join('');
     row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
       BANK.vstake = +b.dataset.v; bankSave(); SFX.swap(); vpRender();
     }));

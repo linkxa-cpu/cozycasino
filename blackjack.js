@@ -271,8 +271,8 @@ function bjBuild() {
     for (const v of CFG.SLOT_STAKES) {
       const b = document.createElement('button');
       b.className = 'tbtn';
-      b.innerHTML = 'BET<b>$' + v.toLocaleString() + '</b>';
-      b.setAttribute('aria-label', 'Deal a hand for $' + v.toLocaleString());
+      b.innerHTML = 'BET<b>Ƶ' + v.toLocaleString() + '</b>';
+      b.setAttribute('aria-label', 'Deal a hand for Ƶ' + v.toLocaleString());
       b.addEventListener('click', () => {
         initAudio();
         if (bjPhase === 'play') return;          // not mid-hand
@@ -402,8 +402,8 @@ function bjSyncUI() {
   const net = document.getElementById('bjnet'), det = document.getElementById('bjdet');
   if (net) {
     if (bjPhase === 'done') {
-      net.textContent = bjNet > 0 ? '+$' + bjNet.toLocaleString()
-                      : bjNet < 0 ? '\u2212$' + Math.abs(bjNet).toLocaleString() : 'Push';
+      net.textContent = bjNet > 0 ? '+Ƶ' + bjNet.toLocaleString()
+                      : bjNet < 0 ? '\u2212Ƶ' + Math.abs(bjNet).toLocaleString() : 'Push';
       net.className = bjNet > 0 ? 'up' : bjNet < 0 ? 'dn' : '';
     } else if (bjPhase === 'play') { net.textContent = 'Your move.'; net.className = ''; }
     else { net.textContent = 'Blackjack pays 3 to 2.'; net.className = ''; }

@@ -1440,7 +1440,11 @@ console.log('\n-- the floor --');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 4);  // your people, the floor + the two shops
-  t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
+  // the play money has its own mark, so nothing can be taken for real cash
+  {
+    const src = ['index.html'].concat(FILES.filter(f => f !== 'tunes.js')).map(f => [f, fs.readFileSync(f, 'utf8')]);
+    t('no real currency anywhere', src.filter(([, s]) => /['">\s(+\u2212]\$(\d|')|[\u20ac\u00a3\u00a5\u00a2]/.test(s)).map(x => x[0]).join(), '');
+  }
   t('and so does the page description', /floor of fourteen cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
@@ -1458,7 +1462,7 @@ console.log('\n-- the floor --');
   t('the old one-panel shop is gone', /id="shopbox"/.test(html), false);
   t('and its chip box with it',       /id="chipbox"/.test(html), false);
   // the second currency is gone: a chip bought and sold at the same price
-  // was $25,000 wearing a hat, and a token between a player and a price is
+  // was Ƶ25,000 wearing a hat, and a token between a player and a price is
   // the mechanic this game exists to oppose
   t('there is no CHIPS pill',          /tbChips/.test(html), false);
   t('nothing buys or sells a chip',    /buychip|sellchip/.test(html), false);
@@ -1912,7 +1916,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const now = M[new Date().getMonth()], other = M[(new Date().getMonth() + 6) % 12], o = G.theme.owned;
   o.symbols = ['classic']; o.palette = ['classic']; G.theme.unlockAll = false; G.BANK.wallet = 0;
   t('the free one is taken with an empty wallet', G.pairCost(now) + '/' + G.buyPair(now) + '/' + G.owns('symbols', now) + '/' + G.BANK.wallet, '0/true/true/0');
-  t('and the rest cost $3,750', G.pairCost(other), 3750);
+  t('and the rest cost Ƶ3,750', G.pairCost(other), 3750);
   o.symbols = ['classic']; o.palette = ['classic'];
 }
 
@@ -2254,7 +2258,7 @@ t('a finished solitaire deal is a third of a good match run', Math.round(7820 / 
   // money: paid once, and the deck is saved without the coin before a reload can bring it back
   G.pcab.out = [{ x: 300, tier: 1 }, { x: 300, tier: 0 }]; const w = G.BANK.wallet, d0 = G.pcabToday;
   G.pcabCollect(); G.pcabCollect();
-  t('pusher: silver and bronze pay $51 ', G.BANK.wallet - w, 51);
+  t('pusher: silver and bronze pay Ƶ51 ', G.BANK.wallet - w, 51);
   t('pusher: and count toward today    ', G.pcabToday - d0, 51);
   G.pcab = G.pusherMake(2); G.pusherRun(G.pcab, 8); const paid = G.pcab.out.length; G.pcabCollect();
   const left = G.pcab.coins.length; reload();

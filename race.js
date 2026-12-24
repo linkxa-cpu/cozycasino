@@ -60,7 +60,7 @@ function rcMain() {
   if (rc.pick < 0) { rcSay('Pick a racer first.', 'Tap a number or a lane.'); return; }
   const bet = BANK.rcbet;
   houseStake(CFG.SLOT_STAKES[0]);
-  if (!bankSpend(bet)) { rcSay('$' + bet.toLocaleString() + ' is more than you have.', 'Pick a smaller bet.'); return; }
+  if (!bankSpend(bet)) { rcSay('Ƶ' + bet.toLocaleString() + ' is more than you have.', 'Pick a smaller bet.'); return; }
   rc.bet = bet; rc.order = rcOrder(rc.pays); rc.phase = 'run';
   rcSave();
   let at = 6 + Math.random() * .6;
@@ -114,7 +114,7 @@ function rcSay(head, detail, cls) {
   document.getElementById('rcdet').textContent = detail || '';
 }
 function rcSync() {
-  const $ = n => '$' + Math.abs(n).toLocaleString();
+  const $ = n => 'Ƶ' + Math.abs(n).toLocaleString();
   if (rc.phase === 'card') rcSay(rcWord() + ' race', rc.pick < 0 ? 'Pick a racer.' : rc.names[rc.pick] + ' to win.');
   else if (rc.phase === 'run') rcSay('And they\u2019re off!', $(rc.bet) + ' on number ' + (rc.pick + 1) + ', ' + rc.names[rc.pick] + '.');
   else {
@@ -134,7 +134,7 @@ function rcSync() {
   });
   const m = document.getElementById('rcmain');
   m.disabled = rc.phase === 'run' || (rc.phase === 'card' && rc.pick < 0);
-  m.textContent = rc.phase === 'done' ? 'NEXT RACE' : rc.phase === 'run' ? 'RACING' : rc.pick < 0 ? 'PICK A RACER' : 'RACE \u00b7 $' + BANK.rcbet.toLocaleString();
+  m.textContent = rc.phase === 'done' ? 'NEXT RACE' : rc.phase === 'run' ? 'RACING' : rc.pick < 0 ? 'PICK A RACER' : 'RACE \u00b7 Ƶ' + BANK.rcbet.toLocaleString();
   rcRender();
 }
 function rcRender() {
@@ -198,7 +198,7 @@ function rcRender() {
 function rcOpen() {
   const row = document.getElementById('rcbets');
   if (!row.childElementCount) {
-    row.innerHTML = CFG.SLOT_STAKES.map(n => '<button data-v="' + n + '">BET<b>$' + n.toLocaleString() + '</b></button>').join('');
+    row.innerHTML = CFG.SLOT_STAKES.map(n => '<button data-v="' + n + '">BET<b>Ƶ' + n.toLocaleString() + '</b></button>').join('');
     row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { BANK.rcbet = +b.dataset.v; bankSave(); SFX.swap(); rcSync(); }));
     const picks = document.getElementById('rcpicks');
     picks.innerHTML = RC_SILK.map((c, i) => '<button><span class="no" style="background:' + c[0] + ';color:' + c[1] + '">' + (i + 1) + '</span><b></b><small></small></button>').join('');

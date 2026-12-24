@@ -96,7 +96,7 @@ function rouPlace(bet) {
   houseStake(CFG.ROU_CHIPS[0]);
   const amt = BANK.rchip;
   if (!bankSpend(amt)) {
-    rouSay('$' + amt.toLocaleString() + ' is more than the wallet holds.',
+    rouSay('Ƶ' + amt.toLocaleString() + ' is more than the wallet holds.',
       'Pick a smaller chip, or earn some more on the board — it is always free.', null);
     return;
   }
@@ -105,7 +105,7 @@ function rouPlace(bet) {
   else rouSlip.push({ key: bet.type + ':' + bet.nums.join(','), bet: bet, amount: amt });
   SFX.swap();
   document.getElementById('betpanel').classList.remove('on');
-  rouSay('$' + amt.toLocaleString() + ' on ' + rouLabel(bet) + '.', 'Undo takes the last bet back. The full list is under the numbers.', null);
+  rouSay('Ƶ' + amt.toLocaleString() + ' on ' + rouLabel(bet) + '.', 'Undo takes the last bet back. The full list is under the numbers.', null);
   cabSave(); rouSyncCtl();
 }
 function rouClear(i) {
@@ -148,7 +148,7 @@ function rouSpinStart() {
   document.getElementById('betpanel').classList.remove('on');
   document.getElementById('rouScreen').scrollTop = 0;
   rouGrow(true); cabSave(); rouSyncCtl();
-  rouSay('Spinning…', 'Staked $' + rouStaked().toLocaleString() + ' on ' + rouSlip.length +
+  rouSay('Spinning…', 'Staked Ƶ' + rouStaked().toLocaleString() + ' on ' + rouSlip.length +
     (rouSlip.length === 1 ? ' bet.' : ' bets.'), null);
 }
 function rouStep(dt) {
@@ -182,7 +182,7 @@ function rouSettle() {
   for (const s of rouSlip) {
     if (s.bet.nums.indexOf(pocket) >= 0) {
       const r = s.amount * (s.bet.pays + 1);
-      ret += r; won.push(rouLabel(s.bet) + ' +$' + Math.round(r - s.amount).toLocaleString());
+      ret += r; won.push(rouLabel(s.bet) + ' +Ƶ' + Math.round(r - s.amount).toLocaleString());
     }
   }
   if (ret > 0) bankEarn(ret);
@@ -195,7 +195,7 @@ function rouSettle() {
   // long enough to see where the ball sat, then out of the way of the bets
   rouShrink = setTimeout(() => rouGrow(false), 1800);
 
-  const money = v => '$' + Math.round(v).toLocaleString();
+  const money = v => 'Ƶ' + Math.round(v).toLocaleString();
   const box = document.getElementById('roures');
   box.classList.remove('win', 'loss');
   const netMult = staked > 0 ? ret / staked : 0;
@@ -384,16 +384,16 @@ function rouSyncCtl() {
     slip.innerHTML = '<div class="tot">No bets on the table.</div>';
   } else {
     slip.innerHTML = rouSlip.map((s, i) =>
-      '<div class="b"><span>' + rouLabel(s.bet) + ' &middot; $' + s.amount.toLocaleString() +
+      '<div class="b"><span>' + rouLabel(s.bet) + ' &middot; Ƶ' + s.amount.toLocaleString() +
       '<br><span style="font-size:18px;color:var(--dim)">pays ' + s.bet.pays + ':1 &middot; ' +
       rouChance(s.bet.nums.length) + '</span></span><button data-rm="' + i + '">Take back</button></div>').join('') +
-      '<div class="tot">Staked: $' + rouStaked().toLocaleString() + '</div>';
+      '<div class="tot">Staked: Ƶ' + rouStaked().toLocaleString() + '</div>';
     slip.querySelectorAll('[data-rm]').forEach(b =>
       b.addEventListener('click', () => rouClear(+b.dataset.rm)));
   }
   const sb = document.getElementById('rouspin');
   sb.disabled = !!rou || !rouSlip.length;
-  sb.textContent = rou ? 'SPINNING' : rouSlip.length ? 'SPIN \u00b7 $' + rouStaked().toLocaleString() : 'SPIN';
+  sb.textContent = rou ? 'SPINNING' : rouSlip.length ? 'SPIN \u00b7 Ƶ' + rouStaked().toLocaleString() : 'SPIN';
   document.getElementById('rouundo').disabled = !!rou || !rouSlip.length;
   const h = document.getElementById('hist');
   h.innerHTML = rouHist.length
