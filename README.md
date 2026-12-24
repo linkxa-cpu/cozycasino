@@ -68,6 +68,7 @@ cfg.js            all tuning constants and shared state
 board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
 audio.js music.js synthesised sound — the page carries no audio files
+tunes.js juke.js  the jukebox: 44 public-domain pieces as packed notes, and its list
 slot.js roulette.js dice.js bingo.js scratch.js lucky.js blackjack.js    the cabinets
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
 poker.js vpoker.js                      hand ranking, and video poker
@@ -87,3 +88,10 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 Playable and in active development. Fourteen cabinets and 65 looks
 work. Still to come: more cabinets, and a daily board that is the same for everyone.
+
+## Music
+
+The jukebox plays 44 pieces written before 1931, all in the public domain. The
+notes come from scores at the [Mutopia Project](https://www.mutopiaproject.org)
+whose typesetters released them under CC0. No recordings are used: the page plays
+the notes itself. Composers and years are listed in `tunes.js` and in the game.

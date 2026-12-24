@@ -102,6 +102,7 @@ function musHit(ch, note, at) {
 // not wobble when the main thread is busy drawing a cascade.
 function musPump() {
   if (!musNow || !actx) return;
+  if (musNow === 'tunes') { if (tuneNow) tunePump(); return; }
   const song = SONGS[musNow];
   const spb = 60 / song.bpm / 4;                 // one sixteenth
   while (musAt < actx.currentTime + .35) {
@@ -116,18 +117,145 @@ function musPump() {
   }
 }
 
+/* ---------- the jukebox ---------- */
+/* Five small instruments. Each is a short list of overtones and the way it
+   starts and dies away; low notes get a brighter list, because a phone's speaker
+   cannot play a deep note but the ear will fill one in from its overtones. */
+const TUNE_ON = {
+  piano:   { h: [1, .42, .2, .11, .06, .03],      atk: .006, fade: 1.0 },
+  pluck:   { h: [1, .55, .34, .2, .12, .08, .04], atk: .004, fade: .55 },
+  box:     { h: [1, .06, .02, .22, 0, .07],       atk: .003, fade: .7 },
+  strings: { h: [1, .5, .3, .16, .09, .05],       atk: .07,  fade: 0 },
+  organ:   { h: [1, .6, .22, .34, 0, .1, 0, .1],  atk: .018, fade: 0 },
+  band:    { h: [1, .7, .5, .28, .16, .08],       atk: .012, fade: 1.6 }
+};
+const TUNE_LOW = [.55, 1, .8, .5, .3, .18, .1];
+const tuneHz = n => 440 * Math.pow(2, (n - 69) / 12);
+
+// The packed text back into notes: when (beats), key, how long (beats), tune or backing.
+function tuneRead(id) {
+  const T = TUNES[id], bars = T.bars.split(' '), out = [];
+  let at = 0;
+  for (const run of T.order.split(',')) {
+    const [a, b = a] = run.split('-').map(Number);
+    for (let i = a; i <= b; i++, at += T.step) {
+      const s = bars[i];
+      for (let k = 0; k + 2 < s.length; k += 3) {
+        const d = TUNE_CHARS.indexOf(s[k + 2]), L = TUNE_LENS.length;
+        out.push({ t: (at + TUNE_CHARS.indexOf(s[k])) / 24, n: TUNE_CHARS.indexOf(s[k + 1]) + 21,
+                   d: TUNE_LENS[d % L] / 24 + T.ring, lead: d >= L });
+      }
+    }
+  }
+  // a key held by the pedal is let go when the same key is struck again
+  const next = {};
+  for (let i = out.length - 1; i >= 0; i--) {
+    const e = out[i];
+    if (next[e.n] > e.t) e.d = Math.min(e.d, next[e.n] - e.t);
+    next[e.n] = e.t;
+  }
+  return out;
+}
+
+const tuneWaves = {};
+function tuneWave(ctx, on, low) {
+  const key = low ? 'low' : on;
+  if (tuneWaves[key] && tuneWaves[key].ctx === ctx) return tuneWaves[key].w;
+  const h = low ? TUNE_LOW : TUNE_ON[on].h;
+  const w = ctx.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0].concat(h)));
+  tuneWaves[key] = { ctx, w };
+  return w;
+}
+
+function tuneHit(ctx, bus, T, e, at) {
+  const I = TUNE_ON[T.on], o = ctx.createOscillator(), g = ctx.createGain();
+  const end = at + Math.max(.09, e.d * 60 / T.bpm);
+  const vol = T.vol * (e.lead ? 1 : e.n < 50 ? .72 : .48);
+  o.setPeriodicWave(tuneWave(ctx, T.on, e.n < 50));
+  o.frequency.setValueAtTime(tuneHz(e.n), at);
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + I.atk);
+  if (I.fade) g.gain.setTargetAtTime(0, at + I.atk, I.fade * Math.min(1.7, Math.max(.35, Math.pow(2, (60 - e.n) / 24))));
+  g.gain.setTargetAtTime(0, Math.max(at + I.atk, end), .06);
+  o.connect(g); g.connect(bus);
+  o.start(at); o.stop(end + .4);
+}
+function tuneBusNew(ctx, to) {
+  const b = ctx.createGain(), f = ctx.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 3200; f.Q.value = .3;
+  b.connect(f); f.connect(to);
+  return b;
+}
+
+let tuneNow = null, tuneList = [], tuneEv = [], tuneI = 0, tuneT0 = 0, tuneBus = null;
+
+// What the player asked for, as a list of tunes. null means the two pieces
+// written for this game.
+function tuneChoice(want) {
+  if (want === 'look') return (LOOK_TUNES[theme.symbols] || LOOK_TUNES.classic).split(',');
+  if (TUNES[want]) return [want];
+  const shelf = Object.keys(TUNES).filter(id => TUNES[id].shelf === want);
+  return shelf.length ? shelf : null;
+}
+const tuneOk = want => want === 'cozy' || want === 'lively' || want === 'look' || Object.keys(TUNES).indexOf(want) >= 0 || TUNE_SHELVES.some(s => s[0] === want);
+
+function tuneStop() {
+  if (tuneBus) {
+    const b = tuneBus; tuneBus = null;
+    try { b.gain.setTargetAtTime(0, actx.currentTime, .08); setTimeout(() => b.disconnect(), 700); } catch (e) { /* ignore */ }
+  }
+  tuneNow = null;
+}
+function tuneStart(id, wait) {
+  tuneStop();
+  tuneNow = id; tuneEv = tuneRead(id); tuneI = 0;
+  tuneBus = tuneBusNew(actx, musGain);
+  tuneT0 = actx.currentTime + wait - tuneEv[0].t * 60 / TUNES[id].bpm;
+  if (typeof tuneShow === 'function') tuneShow();
+}
+function tunePump() {
+  const T = TUNES[tuneNow], spb = 60 / T.bpm;
+  if (tuneI >= tuneEv.length) {                 // over: a breath, then the next one
+    const last = tuneEv[tuneEv.length - 1];
+    if (actx.currentTime < tuneT0 + (last.t + last.d) * spb + 1.6) return;
+    tuneStart(tuneList[(tuneList.indexOf(tuneNow) + 1) % tuneList.length], .1);
+    return;
+  }
+  // if the page was asleep, pick up where it stopped rather than skipping ahead
+  const late = actx.currentTime - (tuneT0 + tuneEv[tuneI].t * spb);
+  if (late > .06) tuneT0 += late + .03;
+  while (tuneI < tuneEv.length && tuneT0 + tuneEv[tuneI].t * spb < actx.currentTime + .45) {
+    const e = tuneEv[tuneI++];
+    try { tuneHit(actx, tuneBus, T, e, tuneT0 + e.t * spb); } catch (err) { /* audio refused */ }
+  }
+}
+function musTunes(list) {
+  if (!actx || !list || !list.length) return;
+  tuneList = list;
+  if (tuneNow && list.indexOf(tuneNow) >= 0) { musSync(); return; }   // already on one of them
+  musStopTimer();
+  musNow = 'tunes';
+  musGainNew();
+  tuneStart(list[Math.random() * list.length | 0], .15);
+  musSync();
+}
+
+function musGainNew() {
+  if (!musGain) { musGain = actx.createGain(); musGain.gain.value = 0; musGain.connect(actx.destination); }
+}
+
 function musPlay(name) {
   if (!actx || !SONGS[name]) return;
   if (musNow === name) { musSync(); return; }
-  musStopTimer();
+  musStopTimer(); tuneStop();
   musNow = name; musStep = 0; musAt = actx.currentTime + .08;
-  if (!musGain) { musGain = actx.createGain(); musGain.gain.value = 0; musGain.connect(actx.destination); }
+  musGainNew();
   musSync();
-  musTimer = setInterval(musPump, 60);
+  if (!musTimer) musTimer = setInterval(musPump, 60);
   musPump();
 }
 function musStopTimer() { if (musTimer) { clearInterval(musTimer); musTimer = null; } }
-function musStop() { musStopTimer(); musNow = null; if (musGain) try { musGain.gain.setTargetAtTime(0, actx.currentTime, .3); } catch (e) {} }
+function musStop() { musStopTimer(); tuneStop(); musNow = null; if (musGain) try { musGain.gain.setTargetAtTime(0, actx.currentTime, .3); } catch (e) {} }
 
 function musSync() {
   if (!actx || !musGain) return;
@@ -136,7 +264,6 @@ function musSync() {
   else if (musNow && !musTimer) { musAt = actx.currentTime + .08; musTimer = setInterval(musPump, 60); }
 }
 
-// Which piece belongs to which screen. The board gets the moving one; every
-// cabinet on the floor shares the quiet one, so walking between them is not a
-// series of jolts.
-function musForScreen(n) { return n === 'board' ? 'board' : 'floor'; }
+// The calm piece plays in every room, the board included: the moving one is
+// there for anyone who picks it in the jukebox, and never by surprise.
+function musOwn(want) { return want === 'lively' ? 'board' : 'floor'; }

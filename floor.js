@@ -91,7 +91,7 @@ const RUN_KEY  = 'slotmatch.run.v3';
 const BANK = {
   earned: 0,          // never decreases: every dollar any cabinet has ever paid out
   wallet: 0,          // earned minus spent
-  sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
+  sfx: 70, mus: 35, muted: false, tune: 'cozy',   // music on by default now that there is music
   stake: 50, rchip: 50, vstake: 50, plbet: 50, rcbet: 50, kbet: 50,   // the middle of each ladder, at the tenth scale
   balls: 40,          // bingo draw length, once that unlock is bought
   bcards: 1,          // bingo cards per buy-in
@@ -120,6 +120,7 @@ function bankLoad() {
     BANK.sfx    = Math.min(100, num(o.sfx, 70));
     BANK.mus    = Math.min(100, num(o.mus, 35));
     BANK.muted  = !!o.muted;
+    BANK.tune   = tuneOk(o.tune) ? o.tune : 'cozy';
     BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 50);
     BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 50);
     BANK.vstake = pick(o.vstake, CFG.SLOT_STAKES, 50);
@@ -241,6 +242,7 @@ function dockSwap(btn, live, dock, more) {
 function setPanel(on) {
   document.getElementById('audio').classList.toggle('on', on);
   document.getElementById('audiot').setAttribute('aria-expanded', String(on));
+  if (!on) jukeOpen(false);
 }
 
 function syncBar() {
@@ -345,7 +347,7 @@ function showScreen(n) {
   screenNow = n;
   if ((n === 'floor' || n === 'looks') && tryOnBack()) pplBar();   // yesterday's try-on goes back here
   for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', k === n);
-  musicSync();                                 // the board and the floor have different pieces
+  musicSync();                                 // starts it if nothing is playing yet
   document.getElementById('houseline').classList.remove('on');
   setPanel(false);
   document.getElementById(SCREENS[n]).scrollTop = 0;
@@ -391,7 +393,7 @@ function audioSync() {
 // and the current screen in step with it.
 function musicSync() {
   if (!actx) return;
-  const want = musForScreen(screenNow);
-  if (!BANK.muted && BANK.mus > 0) musPlay(want);
-  else musSync();
+  if (BANK.muted || !(BANK.mus > 0)) { musSync(); return; }
+  const list = tuneChoice(BANK.tune);         // the jukebox plays on from room to room
+  if (list) musTunes(list); else musPlay(musOwn(BANK.tune));
 }

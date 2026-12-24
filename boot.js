@@ -261,8 +261,14 @@ if (stripRefund) {
   h.classList.add('on');
 }
 // a phone may empty a canvas while the page is away, so nothing kept is trusted
+// A pocketed phone goes quiet, and the music picks up where it stopped. iPhones
+// also shut the sound off themselves, and only a touch may turn it back on.
+const audioWake = () => { if (actx && actx.state !== 'running' && !document.hidden) try { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } };
+document.addEventListener('pointerdown', audioWake, true);
+document.addEventListener('pointerup', audioWake, true);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) return;
+  if (document.hidden) { if (actx) try { const p = actx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } return; }
+  audioWake();
   rouFaceKey = rouTextKey = ''; slotStrip = { key: '' }; slotRestC = { key: '' }; pcabStillC = { key: '' }; bgCache = null;
   symStamps.clear(); redrawAll(); pplBar();
 });

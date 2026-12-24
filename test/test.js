@@ -2,8 +2,8 @@
 // loads them. The old harness read a single pre-split file that no longer
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
-const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
+const FILES = ['cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
+               'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
                'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','people.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
@@ -89,7 +89,7 @@ eval(src + `
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
-    musHz, SONGS, musForScreen,
+    musHz, SONGS, musOwn, TUNES, TUNE_SHELVES, LOOK_TUNES, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS,
     upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
   diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
   bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
@@ -536,9 +536,43 @@ for (const name of Object.keys(G.SONGS)) {
   t('song ' + name.padEnd(6) + ' stays under 1.4kHz',
     s.ch.every(c => c.pat.every(n => !n || n === 'x' || G.musHz(n) < 1400)), true);
 }
-t('the board gets the moving piece', G.musForScreen('board'), 'board');
-t('every cabinet shares the quiet one',
-  ['floor','slot','rou','dice','bingo'].every(s => G.musForScreen(s) === 'floor'), true);
+t('the calm piece plays unless asked', G.musOwn('cozy') + G.musOwn('lively') + G.musOwn('look'), 'floorboardfloor');
+
+console.log('\n-- the jukebox --');
+{
+  const ids = Object.keys(G.TUNES), shelves = G.TUNE_SHELVES.map(s => s[0]);
+  t('there are tunes             ', ids.length >= 40, true);
+  let bad = [], high = 0, low = 999, busiest = 0;
+  for (const id of ids) {
+    const T = G.TUNES[id], ev = G.tuneRead(id);
+    if (!ev.length || shelves.indexOf(T.shelf) < 0 || !T.name || !T.by || !/\d{4}/.test(T.year)) bad.push(id);
+    if (+T.year.match(/\d{4}/)[0] > 1930) bad.push(id + ' is too new to be free');
+    if (!ev.some(e => e.lead)) bad.push(id + ' has no tune in it');
+    let was = -1;
+    for (const e of ev) {
+      if (!(e.t >= was) || !(e.d > 0) || !isFinite(e.n)) { bad.push(id + ' note'); break; }
+      was = e.t; high = Math.max(high, G.tuneHz(e.n)); low = Math.min(low, e.n);
+    }
+    busiest = Math.max(busiest, ev.length / (was * 60 / T.bpm));
+    if (/[^\x20-\x7e]/.test(T.bars)) bad.push(id + ' has odd characters');
+  }
+  t('every one reads back        ', bad.join(), '');
+  t('none goes above 1.4kHz      ', high < 1400, true);
+  t('none is a blizzard of notes ', busiest < 18, true);
+  t('every look has music        ', Object.keys(G.SYMBOLSETS).filter(s => !G.LOOK_TUNES[s]).join(), '');
+  t('and only music that exists  ', Object.values(G.LOOK_TUNES).join().split(',').filter(i => !G.TUNES[i]).join(), '');
+  t('no shelf is empty           ', shelves.every(s => G.tuneChoice(s).length > 1), true);
+  t('a single tune is a choice   ', G.tuneChoice('elise').join(), 'elise');
+  t('our own pieces are not tunes', G.tuneChoice('cozy') === null && G.tuneChoice('lively') === null, true);
+  t('junk in a save is refused   ', G.tuneOk('constructor') || G.tuneOk(undefined) || G.tuneOk('bars'), false);
+  // the openings anyone could hum, straight from the packed notes
+  const NM = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const hum = (id, n, up) => G.tuneRead(id).filter(e => e.lead).slice(0, n).map(e => NM[(e.n + up + 120) % 12]).join(' ');
+  t('Fur Elise is Fur Elise      ', hum('elise', 9, 5), 'E D# E D# E B D C A');
+  t('Ode to Joy is Ode to Joy    ', hum('ode', 5, 0), 'B B C D D');
+  t('Wenceslas is Wenceslas      ', hum('wenceslas', 7, 0), 'A A A B A A E');
+  t('Silent Night is Silent Night', hum('silent', 4, 0), 'F G F D');
+}
 
 t('board upgrades are carried', G.isLoadoutUp(G.upgradeById('light')), true);
 

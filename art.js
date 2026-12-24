@@ -1519,6 +1519,7 @@ function wearLook(set, palette) {
   if (palette) theme.palette = palette;
   for (const key of ['palette', 'symbols']) if (reallyOwns(key, theme[key])) theme.home[key] = theme[key];
   applyPalette(); saveTheme();
+  if (typeof musicSync === 'function') musicSync();   // the jukebox may be matching the look
   if (typeof pplBar === 'function') pplBar();
   // the paytable's little canvases are drawn once, so redraw them
   if (typeof slotBuildPaytable === 'function') slotBuildPaytable();
