@@ -272,6 +272,14 @@ const CFG = {
 
   ROU_CHIPS: [10, 50, 250],
 
+  // ---- plinko ---- from the edge slot to the middle one. Ten fair flips, so
+  // the chances are 2, 20, 90, 240, 420 and 252 in 1,024 and the return is
+  // 995.4 / 1,024. The bets are the pusher's three coins.
+  PLINKO_BETS: [10, 50, 250],
+  PLINKO_PAYS: [25, 5, 2.5, 1.5, .5, .2],
+  PLINKO_RETURN: { rtp: 97.21, ahead: 34.4 },
+  PLINKO_MAX: 12,      // coins in the air at once
+
   // ---- solitaire ---- free, and a finished deal is about a third of a good
   // match run ($7,820), the same measure the pusher was set by: $2,600
   SOL_CARD: 25,        // the first time each count of cards is up

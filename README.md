@@ -1,6 +1,6 @@
 # Cozy Casino
 
-A small casino floor you play in a browser. Eleven cabinets, one wallet, nothing
+A small casino floor you play in a browser. Twelve cabinets, one wallet, nothing
 to buy and nothing to wait for.
 
 It was built as a deliberate alternative to the free-to-play social casino
@@ -23,6 +23,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Solitaire | free to play, $2,600 for a finished deal | every deal is won once by the game before it is dealt |
 | Three-reel slot | 93.34% | every one of the 1,728 reel combinations |
 | Roulette | 97.297% | all 154 bets, single zero |
+| Plinko | 97.21% | exactly, all 1,024 paths |
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
 | Blackjack | 99.808% following the hint, 94.314% going by feel | exactly, against the published strategy table |
 | Video poker | 99.54% following the hint, 97.13% by simple rules | exactly, every hand, hold and draw (`tools/vpoker/rtp.c`) |
@@ -69,6 +70,7 @@ slot.js roulette.js dice.js bingo.js scratch.js lucky.js blackjack.js    the cab
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
 poker.js vpoker.js                      hand ranking, and video poker
 klondike.js solitaire.js                the rules, and the table
+plinko.js                               ten rows of fair pegs
 floor.js          the floor, the wallet and the shop
 loop.js input.js boot.js                frame loop, input, startup and saves
 test/             the unit suite and the measurement scripts
@@ -77,5 +79,5 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. Eleven cabinets and 32 looks
+Playable and in active development. Twelve cabinets and 32 looks
 work. Still to come: more cabinets, and a daily board that is the same for everyone.

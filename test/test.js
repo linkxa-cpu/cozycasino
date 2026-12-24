@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
                'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
@@ -1428,7 +1428,7 @@ console.log('\n-- the floor --');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
   t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
-  t('and so does the page description', /floor of eleven cabinets/.test(html), true);
+  t('and so does the page description', /floor of twelve cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1822,7 +1822,7 @@ console.log('\n-- whole lines, and the published return being true --');
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
   const cabs = (grid.match(/data-go=/g) || []).length;
-  t('cabinets on the floor           ', cabs, 11);
+  t('cabinets on the floor           ', cabs, 12);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);
@@ -1902,6 +1902,34 @@ console.log('\n-- whole lines, and the published return being true --');
   localStorage.setItem(G.SOL_KEY(), '{"t":[[1],[1]]}'); G.sol = null; G.solLoad();
   t('junk in the save is ignored', G.sol, null);
   localStorage.removeItem(G.SOL_KEY());
+}
+
+/* ---------- plinko ---------- */
+{
+  let rtp = 0, ahead = 0;
+  for (let p = 0; p < 1024; p++) {          // every way ten pegs can fall
+    let k = 0; for (let i = 0; i < 10; i++) k += p >> i & 1;
+    rtp += G.plMult(k) / 1024; ahead += (G.plMult(k) > 1) / 1024;
+  }
+  t('plinko pays what it says', (rtp * 100).toFixed(2), String(G.CFG.PLINKO_RETURN.rtp));
+  t('and comes out ahead as often as it says', (ahead * 100).toFixed(1), String(G.CFG.PLINKO_RETURN.ahead));
+  t('no slot pays a part of a dollar', G.CFG.PLINKO_BETS.every(b => G.CFG.PLINKO_PAYS.every(m => m * b % 1 === 0)), true);
+  const now = performance.now; let c = 1e7; performance.now = () => c;
+  G.BANK.wallet = 1000; G.BANK.plbet = 50; G.plBalls = [];
+  G.plDrop(); G.plDrop();
+  t('a double tap drops one coin', G.plBalls.length + '/' + G.BANK.wallet, '1/950');
+  c += 500; G.plDrop();
+  const due = G.plBalls.reduce((a, b) => a + G.plMult(b.slot) * b.bet, 0);
+  const saved = localStorage.getItem(G.PL_KEY());
+  G.plBalls = []; G.plLoad();
+  t('closed in mid-air, both coins still pay', G.BANK.wallet, 900 + due);
+  G.plLoad(); t('...once', G.BANK.wallet, 900 + due);
+  localStorage.setItem(G.PL_KEY(), saved); G.plBalls = []; localStorage.removeItem(G.PL_KEY());
+  c += 500; G.BANK.wallet = 1000; G.plDrop(); const m = G.plMult(G.plBalls[0].slot) * 50;
+  for (let i = 0; i < 60; i++) G.plStep(.05);
+  t('it lands and pays what it drew', G.plBalls.length + '/' + G.BANK.wallet, '0/' + (950 + m));
+  t('with nothing left to pay again', localStorage.getItem(G.PL_KEY()), null);
+  performance.now = now;
 }
 
 /* ---------- a tap already on its way never buys anything ---------- */

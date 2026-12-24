@@ -7,7 +7,7 @@
      is the one accessibility failure you cannot work around from the outside. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cozy Casino</title>
-<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of eleven cabinets sharing one wallet, built as a gentle alternative to the social casino apps. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, scratch cards and pull tabs, a free daily lucky number, and a free coin pusher with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
+<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of twelve cabinets sharing one wallet, built as a gentle alternative to the social casino apps. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, plinko on ten rows of fair pegs, scratch cards and pull tabs, a free daily lucky number, and a free coin pusher with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
 <style>
 /* THE PHONE NO LONGER DECIDES THIS. A global
    prefers-reduced-motion rule used to switch every animation in the game
@@ -252,6 +252,18 @@ button:active{transform:translateY(1px)}
 #dicesheet tr.sub td{background:rgba(255,255,255,.04);font-size:18px}
 #dicesheet tr.tot td{font-size:21px;font-weight:700;border-bottom:none}
 #dicesheet tr.tot td.m b{color:var(--gold);font-size:25px}
+/* ---- plinko ---- */
+#plScreen{justify-content:flex-start;gap:6px;overflow-y:auto}
+#plScreen>*{flex:0 0 auto}
+#plres{width:100%;max-width:620px;height:58px;overflow:hidden;border-radius:10px;padding:4px 12px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12)}
+#plnet{font-size:21px;font-weight:800;line-height:1.2}
+#plnet.up{color:#8ee6a6}#plnet.down{color:#e8d7a8}
+#pldet{font-size:18px;color:var(--dim);line-height:1.25;white-space:nowrap}
+#plcv{width:100%;max-width:480px;height:clamp(280px,calc(100vh - 288px),560px);height:clamp(280px,calc(100dvh - 288px),560px);border-radius:12px;touch-action:manipulation;cursor:pointer}
+#plbets{flex-wrap:nowrap}
+#plbets button{flex:1 1 0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px}
+#plbets canvas{width:44px;height:44px;box-shadow:none}
+#plbets b{font-size:20px}
 /* ---- solitaire ---- */
 #solScreen{justify-content:flex-start;gap:6px;overflow-y:auto}
 #solScreen>*{flex:0 0 auto}
@@ -417,6 +429,7 @@ button:active{transform:translateY(1px)}
   <button class="cab" data-go="solitaire"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="8" height="11" rx="1.6"/><rect x="13.5" y="3" width="8" height="11" rx="1.6"/><path d="M13.5 17.6h8M13.5 21h8M2.5 17.6h8"/><circle class="f" cx="6.5" cy="8.5" r="1.7"/><circle class="f" cx="17.5" cy="8.5" r="1.7"/></svg>SOLITAIRE<span class="free">FREE</span></b></button>
   <button class="cab" data-go="slot"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="15" rx="2.4"/><path d="M7.2 9v6M12.8 9v6"/><path d="M17.5 8.5h1.9a1.6 1.6 0 0 1 1.6 1.6v3.4"/><circle class="f" cx="21" cy="15" r="2"/></svg>SLOT MACHINE</b></button>
   <button class="cab" data-go="rou"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.2v6.2M12 14.6v6.2M3.2 12h6.2M14.6 12h6.2"/><circle class="f" cx="17.4" cy="6.6" r="1.9"/></svg>ROULETTE</b></button>
+  <button class="cab" data-go="plinko"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="f" cx="12" cy="8.6" r="1.5"/><circle class="f" cx="8" cy="13" r="1.5"/><circle class="f" cx="16" cy="13" r="1.5"/><circle cx="12" cy="3.4" r="2.2"/><path d="M3 21.5v-4M9 21.5v-4M15 21.5v-4M21 21.5v-4M3 21.5h18"/></svg>PLINKO</b></button>
   <button class="cab" data-go="dice"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="12.5" height="12.5" rx="2.6"/><rect x="11" y="2.5" width="11" height="11" rx="2.4"/><circle class="f" cx="6" cy="13" r="1.5"/><circle class="f" cx="10.5" cy="17.5" r="1.5"/><circle class="f" cx="16.5" cy="8" r="1.5"/></svg>FIVE DICE</b></button>
   <button class="cab" data-go="blackjack"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="11" height="15" rx="2" transform="rotate(-12 8.5 13.5)"/><rect x="10" y="4" width="11" height="15" rx="2" transform="rotate(10 15.5 11.5)"/></svg>BLACKJACK</b></button>
   <button class="cab" data-go="vpoker"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3" width="19" height="14" rx="2.4"/><rect x="5.6" y="6.2" width="3.6" height="7" rx=".8"/><rect class="f" x="10.2" y="6.2" width="3.6" height="7" rx=".8"/><rect x="14.8" y="6.2" width="3.6" height="7" rx=".8"/><path d="M7 21h10"/></svg>VIDEO POKER</b></button>
@@ -530,6 +543,19 @@ button:active{transform:translateY(1px)}
     <p class="more">Every deal can be won. The cards are shuffled fairly, then the deal is played through here first, and one that cannot be finished is thrown away before you see it. Hint plays on from where you are and shows the first step of a way to win.</p>
   </div>
   <div class="dock"><div class="row"><button id="solundo" class="side">Undo</button><button id="soldraw" class="main">DRAW</button><button id="solhint" class="side">Hint</button></div></div>
+</div>
+
+<div id="plScreen" class="screen">
+  <div id="plres"><div id="plnet">Pick a coin and drop it.</div><div id="pldet">Every peg is a fair coin flip.</div></div>
+  <canvas id="plcv" role="img" aria-label="The plinko board: ten rows of pegs over eleven slots"></canvas>
+  <div class="ctl" id="plbets"></div>
+  <div class="info">
+    <h3>WHAT THE SLOTS PAY</h3>
+    <table id="pltable"></table>
+    <p id="plrtp"></p>
+    <p class="more">Each of the ten pegs sends the coin left or right with an even chance, settled when you drop it. The middle comes up most because most paths lead there. There is no aim and no trick to it, and one drop says nothing about the next.</p>
+  </div>
+  <div class="dock"><button id="plmain" class="main">DROP</button></div>
 </div>
 
 <div id="lkScreen" class="screen">
@@ -819,6 +845,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="vpoker.js"></script>
 <script src="klondike.js"></script>
 <script src="solitaire.js"></script>
+<script src="plinko.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>
