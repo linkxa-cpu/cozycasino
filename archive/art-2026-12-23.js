@@ -1,0 +1,3782 @@
+"use strict";
+
+/* ============================ rendering ============================ */
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let CELL = 44, PAD = 6, dpr = 1, boardPx = 0;
+let bgCache = null;
+
+// Symbol order, by index, and every set paints all six:
+//   0 cherries    1 lemon       2 clover    3 grapes      4 horseshoe  5 diamond
+//   0 crescent    1 full moon   2 stars     3 star        4 comet      5 planet
+//   0 cactus      1 setting sun 2 badge     3 cow skull   4 wagon wheel 5 arrowhead
+//   0 hearts      1 diamonds    2 clubs     3 spades      4 bell       5 chip
+// Six, fixed. The count was briefly a player setting; a five-reel machine wants
+// fewer symbols than a board does, and one number both can live with beats two
+// that drift apart.
+
+function layout() {
+  const wrap = document.getElementById('wrap');
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  boardPx = Math.max(200, Math.floor(Math.min(w, h)) - 4);
+  CELL = Math.floor((boardPx - PAD * 2) / COLS);
+  boardPx = CELL * COLS + PAD * 2;
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = boardPx * dpr; cv.height = boardPx * dpr;
+  cv.style.width = boardPx + 'px'; cv.style.height = boardPx + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  bgCache = null;
+}
+
+function buildBg() {
+  const off = document.createElement('canvas');
+  off.width = boardPx * dpr; off.height = boardPx * dpr;
+  const g = off.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const grd = g.createLinearGradient(0, 0, 0, boardPx);
+  const p = pal();
+  grd.addColorStop(0, p.table); grd.addColorStop(1, p.table2);
+  g.fillStyle = grd; g.fillRect(0, 0, boardPx, boardPx);
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = PAD + c * CELL, y = PAD + r * CELL;
+    g.fillStyle = (c + r) % 2 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.09)';
+    g.fillRect(x, y, CELL, CELL);
+  }
+  g.save(); g.globalAlpha = .10; g.strokeStyle = p.gold; g.lineWidth = 1;
+  for (let k = 1; k < COLS; k++) {
+    g.beginPath(); g.moveTo(PAD + k * CELL, PAD); g.lineTo(PAD + k * CELL, PAD + ROWS * CELL); g.stroke();
+  }
+  g.restore();
+  bgCache = off;
+}
+
+/* The dauber mark. A bingo dauber leaves a round blot with a slightly
+   uneven edge, not a circle -- and the same shape is what the scratch card
+   rubs away with, so it lives here rather than in either cabinet. The seed
+   makes each stamp a little different without being random every frame. */
+function daubPath(g, cx, cy, r, seed) {
+  const N = 14;
+  g.beginPath();
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    // two slow waves, so the edge is uneven but never spiky
+    const wob = 1 + Math.sin(t * 3 + seed) * .055 + Math.sin(t * 5 - seed * 1.7) * .035;
+    const px = cx + Math.cos(t) * r * wob, py = cy + Math.sin(t) * r * wob;
+    if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+  }
+  g.closePath();
+}
+
+// The same blot as a CSS mask, so bingo's daub and the scratchers' are
+// literally the same shape rather than two drawings that resemble each other.
+// Black on transparent: the colour comes from the element, so a daub follows
+// the palette without regenerating anything.
+const DAUB_MASKS = [];
+function daubMask(seed) {
+  if (DAUB_MASKS[seed]) return DAUB_MASKS[seed];
+  const S = 64, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000';
+  daubPath(g, S / 2, S / 2, S * .455, seed * 1.37);
+  g.fill();
+  return (DAUB_MASKS[seed] = 'url("' + c.toDataURL('image/png') + '")');
+}
+
+function roundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y); g.lineTo(x + w - r, y); g.quadraticCurveTo(x + w, y, x + w, y + r);
+  g.lineTo(x + w, y + h - r); g.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  g.lineTo(x + r, y + h); g.quadraticCurveTo(x, y + h, x, y + h - r);
+  g.lineTo(x, y + r); g.quadraticCurveTo(x, y, x + r, y); g.closePath();
+}
+
+/* ============================ themes ============================ */
+// Palettes and symbol sets are collected separately and mix freely, so five of
+// each would give twenty-five looks from ten items. A palette is five colour
+// values; a symbol set is seven small painters. Very different price tags,
+// which is why they are not welded together.
+//
+// Two rules keep every combination safe. Symbols are drawn over a soft dark
+// shadow, always, so no pairing of pale symbols and a pale ground can go
+// illegible -- safe by construction rather than checked by eye. And BAR and 7
+// are never reskinned: they are the specials ladder, not decoration, and a
+// player should not have to relearn what a Double looks like to change skin.
+const PALETTES = {
+  // felt/felt2 are the ROOM -- the page behind everything. table/table2 are the
+  // playfield and the cabinet housings, deliberately a step apart from the room:
+  // the board reads as a table because it contrasts with the floor it sits on,
+  // and if both took the same colour the playfield would dissolve into it.
+  // The table lifted from #123a2a to #154330. Measured against the room in
+  // CIELAB it sat at delta-E 7.9, the only palette in the game under the
+  // line, and it is the DEFAULT -- the first table anyone ever sees, and
+  // the one the game is judged by before a single look is bought. 12.3 now.
+  classic:  { name: 'Fruit Machine',  felt: '#0c2a1e', felt2: '#071b13', table: '#154330', table2: '#0c2c1f', gold: '#e8bf5a', ink: '#f2efe6', dim: '#8fa69a' },
+  midnight: { name: 'Dreamy Nights', felt: '#1d1b4b', felt2: '#0c0a22', table: '#2b2769', table2: '#15123a', gold: '#cbbce8', ink: '#f1eefa', dim: '#9b95bd' },
+  sunset:   { name: 'Desert Sunset', felt: '#3b201a', felt2: '#1d0e0b', table: '#56332b', table2: '#2c1711', gold: '#ffb36b', ink: '#fdf0e4', dim: '#c69b85' },
+  // The card room the Classic Casino suits belong in. Wine rather than the
+  // near-black a card room really is: black felt would have swallowed the
+  // spade, which is already the hardest symbol on the board to keep visible,
+  // and it has to stay legible here as much as anywhere, because any palette
+  // can be worn with any set.
+  cardroom: { name: 'Card Room',      felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' },
+  // Hanafuda is played on black lacquer, and the cards' own ground is that
+  // same black behind vermilion and gold. So the ROOM takes the vermilion and
+  // the TABLE takes the lacquer, which is the reverse of every other palette
+  // here and the reason this one does not read as Card Room in another key.
+  // The table stays off true black on purpose: any palette can be worn with
+  // any set, and black would swallow the spade and the pentacle.
+  lacquer:  { name: 'Hanafuda',       felt: '#431318', felt2: '#230a0c', table: '#241a1b', table2: '#130d0e', gold: '#e8b84a', ink: '#faf2e4', dim: '#c09a8e' },
+  // Mourning colours: plum-black room, aubergine table, tarnished silver.
+  // The gold is deliberately dulled to #c9b26a -- bright brass is what the
+  // SET had too much of, and a bright accent round the room would put it
+  // straight back.
+  onyx:     { name: 'Goth',           felt: '#17121a', felt2: '#0b080d', table: '#2a1f30', table2: '#160f1a', gold: '#c9b26a', ink: '#f0e9f0', dim: '#9a8ea4' },
+  // Turned soil for the room, leaf green for the table. Green tables are
+  // Fruit Machine's territory, so this one is the OTHER green -- cooler and
+  // greyer, a garden rather than a card room -- and the room below it is
+  // brown, which is the pairing Fruit Machine does not have.
+  //
+  // The TABLE had to go a long way dark, from #2f4a2c to #1f3720. A leaf
+  // green that looks right under vegetables is too light to carry the
+  // Elements log or the Hanafuda maple, which cleared 3:1 on a handful of
+  // pixels each. Any palette can be worn with any set, so a palette has to
+  // clear the sixty symbols it was NOT designed for, not the six it was --
+  // and the table is what a symbol sits on, so the table is what decides.
+  soil:     { name: 'Veggie Garden',  felt: '#221808', felt2: '#110c04', table: '#1f3720', table2: '#122014', gold: '#f0c04a', ink: '#f4f1e2', dim: '#a8b79c' },
+  // A berry-red room round a spruce table, with silver for the trim. Red and
+  // green is the season, and splitting them between room and table is what
+  // keeps this off both Card Room (wine and wine) and Fruit Machine (green
+  // and green). Silver, because gold trim already belongs to five others.
+  spruce:   { name: 'Christmas',      felt: '#3a0d15', felt2: '#1d060a', table: '#12342b', table2: '#0a201a', gold: '#d9e4ec', ink: '#f8f3f2', dim: '#c4a3a4' },
+  // A walnut box lined with faded blue-green cotton, trimmed in rose ribbon.
+  // The only pink accent on the floor.
+  walnut:   { name: 'Sewing Box',     felt: '#2b1a10', felt2: '#150c07', table: '#214049', table2: '#13272d', gold: '#f2b3bd', ink: '#f8f1ea', dim: '#bba695' },
+  // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
+  // palette wants, for the reason Card Room is wine and not black: a near-black
+  // room swallows the Classic Casino spade, and any palette can be worn with
+  // any set. Teal also separates from a black spade by HUE, where charcoal
+  // separates only by lightness -- which is the failure this avoids.
+  candle:   { name: 'The Reading',    felt: '#07211f', felt2: '#041513', table: '#143a3c', table2: '#0b2527', gold: '#c9a44c', ink: '#eef3f1', dim: '#92a8a4' },
+  // For the rainbow set, which is such a mix of colour that a room with any
+  // hue of its own fights it. This is the hardest palette in the game to get
+  // right: every other one can separate a symbol from the table by hue, and
+  // this one has only lightness. The table is deliberately mid — dark enough
+  // that pale symbols read, light enough that the Classic Casino spade does.
+  grey:     { name: 'Rainbow',       felt: '#16181a', felt2: '#0b0c0d', table: '#303438', table2: '#1d2023', gold: '#dfe4e8', ink: '#f6f8f9', dim: '#a3abb2' },
+  // For the elements: sky, water and wet stone. Blue-grey rather than the
+  // violet Dreamy Nights already owns.
+  storm:    { name: 'Elements',       felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' },
+  // For the German/Swiss set: loden, the Bavarian hunting wool. Yellow-green
+  // and duller, which is what keeps it clear of Casino Green -- that one is a
+  // blue-green emerald, and the two read as different rooms rather than two
+  // goes at the same one.
+  loden:    { name: 'Acorns & Bells', felt: '#1b2014', felt2: '#0e1109', table: '#2f3a22', table2: '#1c2415', gold: '#c7a35a', ink: '#f2f4ea', dim: '#a3ab92' }
+};
+
+// Every set is a plain table of six painters, the default included. It used to
+// be a null meaning "fall through to a built-in if/else chain", which made the
+// default the one set that could not be reasoned about like the others.
+// `names` is what the slot paytable calls each index. Without it the table read
+// "Cherry x 3" beside a drawn heart as soon as a set was on.
+const SYMBOLSETS = {
+  classic: { name: 'Fruit Machine',  paint: {},
+             dice: { mat: 'plain', shape: 'round', rx: 20, face: '#f7f1df', side: '#cbbf9f', pip: '#b3202c', edge: '#5b4a33', held: '#ffd76a', heldSide: '#c08a1c', heldPip: '#6b0f16' },
+             names: ['Cherry', 'Lemon', 'Clover', 'Grapes', 'Horseshoe', 'Diamond'] },
+  dreamy:  { name: 'Dreamy Nights',  paint: {},
+             dice: { mat: 'night', shape: 'star', rx: 24, face: '#2b2768', side: '#17143f', pip: '#ffe9a3', edge: '#b9b2f2', held: '#d8c6ff', heldSide: '#9a83d6', heldPip: '#2a1a5e' },
+             names: ['Crescent', 'Moon', 'Constellation', 'Star', 'Comet', 'Planet'] },
+  desert:  { name: 'Desert Sunset',  paint: {},
+             dice: { mat: 'strata', shape: 'ring', rx: 14, face: '#e0a16c', side: '#a35c33', pip: '#07474f', edge: '#5a2a14', held: '#52d3c4', heldSide: '#1d8f8a', heldPip: '#5a2308' },
+             names: ['Cactus', 'Sunset', 'Badge', 'Skull', 'Wheel', 'Arrowhead'] },
+  casino:  { name: 'Card Room',      paint: {},
+             dice: { mat: 'clear', shape: 'round', rx: 7, face: '#c91f33', side: '#86101f', pip: '#ffffff', edge: '#ffb3bb', held: '#fff1f2', heldSide: '#d9a4aa', heldPip: '#c0152a' },
+             names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] },
+  // Index order IS the pay ladder -- 6, 15, 15, 60, 70, 95 -- so the set is
+  // ordered by material: glass, paper, wood, silver, gold, money. Money on top,
+  // in a casino. Index 0 also carries the two-of-a-kind rule, which here reads
+  // "two eyes".
+  tarot:   { name: 'The Reading',    paint: {},
+             dice: { mat: 'frame', shape: 'spark', rx: 12, face: '#f1e3c4', side: '#b99a63', pip: '#6a1630', edge: '#4a2a12', held: '#6a1630', heldSide: '#3a0a19', heldPip: '#ffdf94' },
+             names: ['Eye', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] },
+  // Six shapes carrying six colours. A set told apart by colour ALONE would be
+  // the one set here that fails a colour-blind player, and red and green sit
+  // next to each other in it -- so each hue gets a silhouette of its own and
+  // the colour is reinforcement, as it is everywhere else. The six were
+  // measured before any of them was drawn: the closest pair is circle against
+  // square at 1.74px, comfortably clear, and oval beat every alternative
+  // suggested for it.
+  rainbow: { name: 'Rainbow',        paint: {},
+             dice: { mat: 'plain', shape: 'round', rx: 26, face: '#ffffff', side: '#c3c9cf', pip: '#16181a', pips: ['#d81f3a', '#c65400', '#8f7000', '#1c8a3c', '#1c6fd0', '#8436cf'], edge: '#30353a', held: '#24282d', heldSide: '#0c0e10', heldPip: '#ffffff', heldPips: ['#ff7080', '#ff9d4a', '#ffe04a', '#5fdc7c', '#6cb8ff', '#c795ff'] },
+             names: ['Circle', 'Square', 'Triangle', 'Diamond', 'Cross', 'Oval'] },
+  // Wood, water, air, earth, metal, fire. Water IS a droplet now: the reason
+  // it could not be one was that the flame beside it was a teardrop too --
+  // 0.78px apart, the closest pair found anywhere in this project. Fire is a
+  // burning heart, so the conflict is gone and the obvious shape is free.
+  element: { name: 'Elements',       paint: {},
+             dice: { mat: 'ice', shape: 'drop', rx: 16, face: '#c8e8f7', side: '#7fb3d1', pip: '#0d4c94', edge: '#23506b', held: '#5a1408', heldSide: '#2e0803', heldPip: '#ffb347' },
+             names: ['Wood', 'Water', 'Air', 'Earth', 'Metal', 'Fire'] },
+  // The German and Swiss suits, which share a deck family: acorns, leaves,
+  // hearts and bells are German, shields and roses Swiss. Ordered by material
+  // the way tarot is -- foliage, a nut, a flower, the one red symbol, metal,
+  // heraldry. Measured before drawing: the six sit 2.05px apart at their
+  // closest (acorn against leaf), and both variants tried were worse.
+  german:  { name: 'Acorns & Bells', paint: {},
+             dice: { mat: 'wood', shape: 'ring', rx: 16, face: '#d29a55', side: '#8d5a26', pip: '#3b1f08', edge: '#3b1f08', held: '#fff0b8', heldSide: '#d0a13a', heldPip: '#3b1f08' },
+             names: ['Leaves', 'Acorns', 'Roses', 'Hearts', 'Bells', 'Shields'] },
+  // The flower cards: a real deck family, like Acorns & Bells, so the six go
+  // together without the coherence having to be invented. Six of the twelve
+  // months, chosen for silhouette rather than fame.
+  //
+  // The CRANE, not the moon, although the moon card is the better known
+  // image: Dreamy Nights already owns a moon and a crescent, and a player
+  // collecting sets would meet the same picture twice. Nothing else in the
+  // game is a bird. Cherry is in and plum is out for the same reason in
+  // miniature -- at 44px a five-petal plum and a five-petal cherry are one
+  // symbol drawn twice, so the set keeps the one with notched petals.
+  hanafuda:{ name: 'Hanafuda',       paint: {},
+             dice: { mat: 'lacquer', shape: 'plum', rx: 18, face: '#1f1413', side: '#0b0605', pip: '#f2c04e', edge: '#d9a441', held: '#c3241f', heldSide: '#7d110e', heldPip: '#fff0c4' },
+             names: ['Pine', 'Cherry', 'Wisteria', 'Iris', 'Maple', 'Crane'] },
+  // Objects off a Victorian table, drawn as a set rather than found as one.
+  // These six started as candidates to replace The Reading's hand; five of
+  // them turned out to go together, and the crystal ball -- which failed in
+  // that set for being a second circle beside the pentacle -- is fine here,
+  // where there is no coin.
+  //
+  // Measured AGAINST EACH OTHER, which is the test for a set and which the
+  // first pass skipped: widths 86% to 111% of the set's own average, closest
+  // silhouette pair 62.5% (Hourglass/Crystal), measured with the rim excluded.
+  goth:    { name: 'Goth',           paint: {},
+             dice: { mat: 'facet', shape: 'gem', rx: 6, face: '#352a40', side: '#17101e', pip: '#dfe3ea', edge: '#9c8fae', held: '#d5dae2', heldSide: '#8d93a0', heldPip: '#3b1a52' },
+             // The iron key and the moth are the two dark bodies here, and
+             // they are the two that go hunting for an edge on a dark table.
+             // Measured as a share of each symbol's OWN ink clearing 3:1 at its
+             // worst table, which is the only form of this that survives a change
+             // of size: raven 8.5%, key 15.2%, moth 15.2%, hourglass 28.3%,
+             // candle 30.8%, orb 36.8%. The raven was left out of this map once on
+             // the grounds that the count punished a small symbol; normalised for
+             // that it is still last by nearly two to one, and on a rendered board
+             // it is the hardest of the six on every table. It gets a rim.
+             // The raven's is much weaker than the other two ON PURPOSE. The
+             // rim is laid in three compounding passes, so .95 on a near-black
+             // body against a dark table builds a diffuse cloud rather than an
+             // edge -- it was the glow you noticed, not the bird. At .20 the
+             // three passes land as a tight bright line, which is what the
+             // house rule actually asks for. The key and the moth are lighter
+             // objects and their rims do not pile up the same way.
+             halo: { 1: 'rgba(206,216,228,.95)', 2: 'rgba(202,212,226,.20)',
+                     4: 'rgba(214,190,232,.95)' },
+             names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] },
+  // The MUSHROOM is not a vegetable, and it is here for silhouette. Every
+  // other candidate for the sixth -- beet, pepper, aubergine, onion -- is
+  // another round thing, and the set already spends two slots on round with
+  // the tomato and the potato. A cap on a stem is the one outline in the
+  // running that nothing else here approaches.
+  veg:     { name: 'Veggie Garden',  paint: {},
+             dice: { mat: 'leaf', shape: 'pea', rx: 24, face: '#24582c', side: '#123518', pip: '#b9ea5c', edge: '#8fc46a', held: '#f4efdc', heldSide: '#c0b68e', heldPip: '#2f7d26' },
+             names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Potato', 'Mushroom'] },
+  // On sale all year at the ordinary price. A look that is only there until a
+  // date is the pressure this game was made to leave out.
+  xmas:    { name: 'Christmas',      paint: {},
+             dice: { mat: 'icing', shape: 'round', rx: 22, face: '#a65a24', side: '#6b3410', pip: '#fffaf2', edge: '#f8e6cf', held: '#1c6b41', heldSide: '#0d3f24', heldPip: '#ffffff' },
+             names: ['Present', 'Holly', 'Candy cane', 'Snowman', 'Ornament', 'Gingerbread'] },
+  sewing:  { name: 'Sewing Box',     paint: {},
+             dice: { mat: 'stitch', shape: 'button', rx: 18, face: '#2c5a86', side: '#16344f', pip: '#fff1d6', edge: '#a9cbe6', held: '#f7c9d2', heldSide: '#c98695', heldPip: '#7a1f3d' },
+             names: ['Button', 'Thread', 'Scissors', 'Pincushion', 'Thimble', 'Tape measure'] }
+};
+// The name of board symbol s under the active set.
+function symName(s) {
+  const set = SYMBOLSETS[theme.symbols] || SYMBOLSETS.classic;
+  return (set.names && set.names[s]) || SYMBOLSETS.classic.names[s] || '?';
+}
+
+/* ---------- Fruit Machine: the default set ---------- */
+const FP = SYMBOLSETS.classic.paint;
+FP[0] = (g, u) => {                      // cherries
+  g.strokeStyle = '#2f7d3f'; g.lineWidth = u * .07; g.beginPath();
+  g.moveTo(-u * .22, u * .12); g.quadraticCurveTo(u * .05, -u * .42, u * .24, -u * .3);
+  g.moveTo(u * .22, u * .16); g.quadraticCurveTo(u * .1, -u * .3, u * .24, -u * .3); g.stroke();
+  for (const [bx, by, br] of [[-.24, .26, .2], [.22, .30, .17]]) {
+    const gr = g.createRadialGradient((bx - .06) * u, (by - .07) * u, u * .02, bx * u, by * u, br * u * 1.15);
+    gr.addColorStop(0, '#ff8a92'); gr.addColorStop(.5, '#ec4257'); gr.addColorStop(1, '#a81e33');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(bx * u, by * u, br * u, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.arc(-u * .30, u * .19, u * .062, 0, 7); g.fill();
+};
+FP[1] = (g, u) => {                      // lemon, replacing the orange
+  // Tilted, and pointed at both ends: a round citrus at this size was a second
+  // orange circle next to the cherries, and the board needs silhouettes.
+  // Detailed since: a leaf, a dimpled rind and a deeper shoulder, because flat
+  // yellow with one highlight read as a pill.
+  g.save(); g.rotate(-.38);
+  const gr = g.createLinearGradient(-u * .22, -u * .20, u * .22, u * .22);
+  gr.addColorStop(0, '#fffbc9'); gr.addColorStop(.52, '#f7d948'); gr.addColorStop(1, '#d9a310');
+  g.fillStyle = gr;
+  g.strokeStyle = '#a9790a'; g.lineWidth = u * .020;
+  g.beginPath(); g.ellipse(0, 0, u * .36, u * .22, 0, 0, 7); g.fill(); g.stroke();
+  // the two nubs, which are most of what says lemon rather than fruit
+  g.fillStyle = '#f2cd3e';
+  for (const sx of [-1, 1]) {
+    g.beginPath(); g.ellipse(sx * u * .375, 0, u * .058, u * .038, 0, 0, 7); g.fill(); g.stroke();
+  }
+  g.fillStyle = 'rgba(169,121,10,.30)';   // rind dimples
+  for (const d of [[-.16, .06], [-.02, .10], [.13, .04], [.06, -.09], [-.09, -.06], [.20, -.05]]) {
+    g.beginPath(); g.arc(d[0] * u, d[1] * u, u * .017, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.50)';
+  g.beginPath(); g.ellipse(-u * .11, -u * .09, u * .13, u * .052, -.2, 0, 7); g.fill();
+  g.restore();
+  // a leaf, off the top shoulder: the one piece of non-yellow in the symbol
+  g.save(); g.translate(u * .17, -u * .20); g.rotate(-.62);
+  const lf = g.createLinearGradient(-u * .02, -u * .06, u * .14, u * .06);
+  lf.addColorStop(0, '#6cc46a'); lf.addColorStop(1, '#2f7d36');
+  g.fillStyle = lf; g.strokeStyle = '#255f2a'; g.lineWidth = u * .016;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.quadraticCurveTo(u * .11, -u * .10, u * .23, -u * .02);
+  g.quadraticCurveTo(u * .11, u * .07, 0, 0);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(25,70,30,.6)'; g.lineWidth = u * .013;
+  g.beginPath(); g.moveTo(u * .02, -u * .005); g.lineTo(u * .19, -u * .025); g.stroke();
+  g.restore();
+};
+
+FP[2] = (g, u) => {                      // four-leaf clover
+  // Four flat circles and a straight stem before. A clover leaf is heart
+  // shaped with a notch at the outer edge and a vein down the middle, and at
+  // 44px the notch is what stops the four reading as one blob.
+  g.save(); g.rotate(-.12);
+  // Short stem, big leaves. The first detailed pass measured 92px wide against
+  // a set average of 118 -- the narrowest symbol in the fruit machine -- because
+  // the leaves shrank to make room for a stem nobody needs to see. The leaves
+  // are the symbol; the stem is punctuation.
+  g.strokeStyle = '#2a6b36'; g.lineWidth = u * .050; g.lineCap = 'round';
+  g.beginPath();
+  g.moveTo(0, u * .20);
+  g.quadraticCurveTo(u * .07, u * .33, -u * .02, u * .43);
+  g.stroke();
+  for (const ang of [Math.PI * .25, Math.PI * .75, Math.PI * 1.25, Math.PI * 1.75]) {
+    g.save();
+    // Measured again after the detail went on: the four leaves overlapped each
+    // other by 43% of a leaf, which is what made it look crowded rather than
+    // four-leafed. Pushing the centres out and shrinking the leaf a little
+    // drops that to about 20% AND reaches further than before -- the symbol
+    // gets bigger and less cluttered at the same time, which is not the
+    // trade-off it looked like.
+    g.translate(Math.cos(ang) * u * .265, Math.sin(ang) * u * .265 - u * .070);
+    g.rotate(ang + Math.PI / 2);
+    const R = u * .235;
+    const lg = g.createRadialGradient(0, -R * .35, R * .1, 0, 0, R);
+    lg.addColorStop(0, '#6fd47f'); lg.addColorStop(1, '#2f9442');
+    g.fillStyle = lg;
+    g.strokeStyle = '#1f6b2c'; g.lineWidth = u * .018;
+    g.beginPath();                       // heart: two lobes, notch out, point in
+    g.moveTo(0, R * .95);
+    g.bezierCurveTo(-R * 1.05, R * .25, -R * .78, -R * .72, 0, -R * .20);
+    g.bezierCurveTo(R * .78, -R * .72, R * 1.05, R * .25, 0, R * .95);
+    g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = 'rgba(22,80,36,.55)'; g.lineWidth = u * .016;
+    g.beginPath();                       // the vein
+    g.moveTo(0, R * .80); g.lineTo(0, -R * .12); g.stroke();
+    g.restore();
+  }
+  // sits ON the upper-left leaf, not beyond it -- at -.21,-.27 it floated clear
+  // of the leaves and read as a grey smudge on the felt
+  g.fillStyle = 'rgba(255,255,255,.30)';
+  g.beginPath(); g.ellipse(-u * .185, -u * .245, u * .068, u * .042, -.5, 0, 7); g.fill();
+  g.restore();
+};
+
+FP[3] = (g, u) => {                      // grapes
+  // Six flat discs and a stick was the least detailed symbol on the board by
+  // some way -- every other one carries a gradient, so this one read as a hole.
+  g.strokeStyle = '#2f7d3f'; g.lineWidth = u * .055;
+  g.beginPath(); g.moveTo(0, -u * .08); g.lineTo(u * .02, -u * .34); g.stroke();
+  g.fillStyle = '#3f9a4e';                 // a leaf, to break the stem's bare line
+  g.beginPath();
+  g.moveTo(u * .03, -u * .30);
+  g.quadraticCurveTo(u * .26, -u * .40, u * .30, -u * .20);
+  g.quadraticCurveTo(u * .16, -u * .13, u * .03, -u * .30);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(20,70,30,.5)'; g.lineWidth = u * .018;
+  g.beginPath(); g.moveTo(u * .05, -u * .28); g.lineTo(u * .27, -u * .22); g.stroke();
+  for (const [bx, by] of [[-.20,.02],[.20,.02],[0,.02],[-.10,.20],[.10,.20],[0,.37]]) {
+    const gr = g.createRadialGradient((bx - .04) * u, (by - .05) * u, u * .012, bx * u, by * u, u * .14);
+    gr.addColorStop(0, '#c08ae0'); gr.addColorStop(.55, '#9a5bc4'); gr.addColorStop(1, '#5f2f85');
+    g.fillStyle = gr;
+    g.beginPath(); g.arc(bx * u, by * u, u * .125, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.40)';   // two catchlights, not six: it is one bunch
+  g.beginPath(); g.arc(-u * .235, -u * .025, u * .042, 0, 7); g.fill();
+  g.beginPath(); g.arc(-u * .135, u * .155, u * .034, 0, 7); g.fill();
+};
+FP[4] = (g, u) => {                      // horseshoe: arch over the top, legs down
+  // Was a flat stroke of one grey with four dots on it. A shoe has a rounded
+  // outer edge, a flat inner one, countersunk nails and a bevel catching the
+  // light -- and at this size the bevel is what makes it metal rather than a
+  // grey staple.
+  const band = (w, col) => {
+    g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt';
+    g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
+    g.beginPath();
+    g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .23);
+    g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .23);
+    g.stroke();
+  };
+  band(u * .145, '#79858c');              // the dark underside
+  band(u * .115, '#cdd6da');              // the face
+  band(u * .048, '#eef3f5');              // the bevel catching the light
+  // heel caulks: the shoe is thicker where it meets the ground
+  g.fillStyle = '#9aa5ab'; g.strokeStyle = '#5d676d'; g.lineWidth = u * .014;
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.ellipse(sx * u * .27, u * .235, u * .082, u * .048, 0, 0, 7);
+    g.fill(); g.stroke();
+  }
+  // countersunk nails: a dark hole with a lit lower lip, not a flat dot
+  for (const p of [[-u * .27, u * .13], [u * .27, u * .13], [-u * .205, -u * .215], [u * .205, -u * .215]]) {
+    g.fillStyle = 'rgba(32,41,47,.78)';
+    g.beginPath(); g.arc(p[0], p[1], u * .030, 0, 7); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.34)';
+    g.beginPath(); g.arc(p[0], p[1] + u * .012, u * .016, 0, 7); g.fill();
+  }
+};
+
+FP[5] = (g, u) => {                      // diamond, brilliant cut
+  const TY = -u * .30, GY = -u * .07, PY = u * .40;   // table, girdle, point
+  const TX = u * .17, GX = u * .38, IX = u * .20;     // half-widths
+  const grd = g.createLinearGradient(0, TY, 0, PY);
+  grd.addColorStop(0, '#8ad6ff'); grd.addColorStop(.45, '#52a9e6'); grd.addColorStop(1, '#2574b4');
+  g.fillStyle = grd;
+  g.beginPath();
+  g.moveTo(-TX, TY); g.lineTo(TX, TY); g.lineTo(GX, GY); g.lineTo(0, PY); g.lineTo(-GX, GY);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = u * .028; g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(-GX, GY); g.lineTo(GX, GY);
+  g.moveTo(-TX, TY); g.lineTo(-IX, GY);
+  g.moveTo(TX, TY); g.lineTo(IX, GY);
+  g.moveTo(-IX, GY); g.lineTo(0, PY);
+  g.moveTo(IX, GY); g.lineTo(0, PY);
+  g.stroke();
+};
+
+/* ---------- Dreamy Nights ---------- */
+// The cloud is gone: six slots, and a soft blob was the one shape here that did
+// not hold its own in greyscale next to the full moon.
+const DP = SYMBOLSETS.dreamy.paint;
+// The set started as one pale value across the board and read as a wash, so the
+// three roundest shapes carry a hue each: blue, grey, yellow.
+DP[0] = (g, u) => {                      // crescent
+  // The dark limb is filled, so the silhouette is a full disc with a lit edge
+  // rather than a floating sliver. It is a second round shape on the board, but
+  // the mass is what makes it read as a moon at board size.
+  const R = .32, r = .30, d = .15;
+  g.fillStyle = '#0d0f1a';
+  g.beginPath(); g.arc(0, 0, u * R, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(150,170,215,.55)';   // a rim, or the black disc vanishes into the felt
+  g.lineWidth = u * .022;
+  g.beginPath(); g.arc(0, 0, u * R, 0, 7); g.stroke();
+  // Solve where the two circles actually meet so the arcs share their endpoints.
+  // Handing both circles the same pair of angles left each tip closed by a short
+  // straight line -- those slivers were the wisps.
+  const x = (d * d - r * r + R * R) / (2 * d), y = Math.sqrt(R * R - x * x);
+  const aOut = Math.atan2(y, x), aIn = Math.atan2(y, x - d);
+  const gr = g.createLinearGradient(-u * .3, -u * .3, u * .2, u * .3);
+  gr.addColorStop(0, '#e2efff'); gr.addColorStop(1, '#7aa7e6');
+  g.fillStyle = gr;
+  g.beginPath();
+  g.arc(0, 0, u * R, aOut, Math.PI * 2 - aOut, false);
+  g.arc(u * d, 0, u * r, -aIn, aIn, true);
+  g.closePath(); g.fill();
+};
+DP[1] = (g, u) => {                      // full moon
+  const gr = g.createRadialGradient(-u * .1, -u * .12, u * .04, 0, 0, u * .36);
+  gr.addColorStop(0, '#edeef0'); gr.addColorStop(1, '#949aa3');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, u * .33, 0, 7); g.fill();
+  g.fillStyle = 'rgba(72,78,90,.34)';
+  for (const p of [[-.1, -.09, .07], [.12, .05, .055], [-.04, .16, .045]]) {
+    g.beginPath(); g.arc(p[0] * u, p[1] * u, p[2] * u, 0, 7); g.fill();
+  }
+};
+DP[2] = (g, u) => {                      // constellation
+  // an S, near enough a dollar sign: the one symbol whose shape carried no
+  // meaning, so give it one
+  const pts = [[.19, -.29], [-.13, -.21], [.07, -.01], [.20, .17], [-.15, .29]];
+  g.strokeStyle = 'rgba(190,200,245,.6)'; g.lineWidth = u * .030;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(pts[0][0] * u, pts[0][1] * u);
+  for (let k = 1; k < pts.length; k++) {
+    const a0 = pts[k - 1], a1 = pts[k];
+    g.quadraticCurveTo(((a0[0] + a1[0]) / 2 + (k % 2 ? -.07 : .07)) * u,
+                       ((a0[1] + a1[1]) / 2) * u, a1[0] * u, a1[1] * u);
+  }
+  g.stroke();
+  g.fillStyle = '#eaf0ff';
+  pts.forEach((p, k) => {
+    g.beginPath(); g.arc(p[0] * u, p[1] * u, u * (k === 2 ? .075 : .055), 0, 7); g.fill();
+  });
+};
+DP[3] = (g, u) => {                      // star
+  const gr = g.createRadialGradient(0, -u * .05, u * .03, 0, 0, u * .36);
+  gr.addColorStop(0, '#fff8d4'); gr.addColorStop(1, '#efbe34');
+  g.fillStyle = gr;
+  g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? .155 : .37) * u;
+    k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fill();
+};
+DP[4] = (g, u) => {                      // comet
+  // Molten: the tail is laid in two cooling layers and the head runs white-hot
+  // at its core out to a deep red edge, instead of one flat orange wash.
+  g.fillStyle = 'rgba(176,54,16,.38)';     // outer tail, cooled
+  g.beginPath();
+  g.moveTo(-u * .01, -u * .23); g.lineTo(-u * .44, u * .34); g.lineTo(u * .19, u * .09);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,146,42,.55)';    // inner tail, still hot
+  g.beginPath();
+  g.moveTo(u * .01, -u * .16); g.lineTo(-u * .31, u * .25); g.lineTo(u * .17, u * .05);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,226,150,.75)';   // the core streak
+  g.beginPath();
+  g.moveTo(u * .04, -u * .10); g.lineTo(-u * .16, u * .14); g.lineTo(u * .14, u * .02);
+  g.closePath(); g.fill();
+  for (const [sx, sy, sr] of [[-.30, .20, .035], [-.20, .27, .026], [-.37, .27, .022]]) {
+    g.fillStyle = 'rgba(255,170,70,.75)';  // molten scraps shedding off the tail
+    g.beginPath(); g.arc(sx * u, sy * u, sr * u, 0, 7); g.fill();
+  }
+  const gr = g.createRadialGradient(u * .07, -u * .14, u * .01, u * .12, -u * .08, u * .23);
+  gr.addColorStop(0, '#fffdf2'); gr.addColorStop(.30, '#ffe07a');
+  gr.addColorStop(.62, '#f5831f'); gr.addColorStop(1, '#a62810');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(u * .12, -u * .1, u * .20, 0, 7); g.fill();
+};
+DP[5] = (g, u) => {                      // ringed planet, deeper purple
+  const gr = g.createRadialGradient(-u * .08, -u * .1, u * .03, 0, 0, u * .3);
+  gr.addColorStop(0, '#a883e4'); gr.addColorStop(1, '#3f2378');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, u * .25, 0, 7); g.fill();
+  g.strokeStyle = '#ddd0ff'; g.lineWidth = u * .055;
+  g.save(); g.rotate(-.42);
+  g.beginPath(); g.ellipse(0, 0, u * .43, u * .14, 0, 0, 7); g.stroke();
+  g.restore();
+};
+
+/* ---------- Desert Sunset ---------- */
+// Index 4 was a wagon wheel, then a pair of horseshoes, and is a wagon wheel
+// again -- so it is not the same silhouette as the Fruit Machine's horseshoe
+// at the same index, which is the thing that matters here.
+//
+// The horseshoes were the weakest symbol in the set by measurement. The
+// wheel comes back at 39.1% against its nearest neighbour where they sat at
+// 57.1%, and it brings the one shape the set never had: something round.
+const SP = SYMBOLSETS.desert.paint;
+SP[0] = (g, u) => {                      // saguaro cactus
+  g.strokeStyle = '#62ab5c'; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = u * .20;
+  g.beginPath(); g.moveTo(0, u * .38); g.lineTo(0, -u * .28); g.stroke();
+  g.lineWidth = u * .13;
+  g.beginPath(); g.moveTo(-u * .02, u * .10);
+  g.quadraticCurveTo(-u * .26, u * .10, -u * .26, -u * .10); g.stroke();
+  g.beginPath(); g.moveTo(u * .02, 0);
+  g.quadraticCurveTo(u * .26, 0, u * .26, -u * .22); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = u * .03;
+  g.beginPath(); g.moveTo(-u * .05, u * .28); g.lineTo(-u * .05, -u * .22); g.stroke();
+};
+SP[1] = (g, u) => {                      // setting sun
+  // Pink and purple, not gold and orange. The set was almost entirely warm --
+  // cactus aside, every symbol sat in the same tan-to-rust family -- and the
+  // sun was the worst of it, a warm disc on a warm table. The measured limit
+  // is that the purple end has to stay light: #8a5ab8 fails at 2.22 against
+  // Desert Sunset's own playfield, while #b47fd4 clears at 3.64.
+  // Yellow is back at the top. Taking it all out to escape the warm set went
+  // too far: a sunset with no gold in it reads as a pink dome. The pink and
+  // the purple still carry the lower two thirds, which is what kept it off
+  // the tan family, and the purple end stays light for the same measured
+  // reason as before (#8a5ab8 fails at 2.22 on this table; #b47fd4 clears).
+  // Yellow, pink, purple, top to bottom -- J's call after seeing both ways
+  // up. The ticks are the same length, moved in so they start on the sun's
+  // edge instead of floating off it.
+  g.strokeStyle = '#ffd98a'; g.lineWidth = u * .030; g.lineCap = 'round';
+  for (let k = 0; k < 7; k++) {            // short ticks, not long spokes
+    const a = Math.PI + k * Math.PI / 6;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * u * .285, Math.sin(a) * u * .285 + u * .10);
+    g.lineTo(Math.cos(a) * u * .340, Math.sin(a) * u * .340 + u * .10); g.stroke();
+  }
+  // Spanning exactly the dome -- top at .10u-.28u, bottom at .10u -- so the
+  // three get a third each. Run from -.22u the yellow stop fell above the
+  // arc and showed as a sliver.
+  const gr = g.createLinearGradient(0, u * .10 - u * .28, 0, u * .10);
+  // Pink pushed down to .62 rather than the middle: a half-disc is narrow at
+  // the top and wide at the base, so an even three-way split gives yellow
+  // almost no AREA. The split that looks even is not the even one.
+  gr.addColorStop(0, '#ffdd84'); gr.addColorStop(.62, '#ef8fc6');
+  gr.addColorStop(1, '#b47fd4');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, u * .10, u * .28, Math.PI, 0); g.closePath(); g.fill();
+  g.strokeStyle = '#9a7bb5'; g.lineWidth = u * .055;
+  g.beginPath(); g.moveTo(-u * .42, u * .12); g.lineTo(u * .42, u * .12); g.stroke();
+};
+SP[2] = (g, u) => {                      // sheriff badge
+  const gr = g.createRadialGradient(-u * .08, -u * .1, u * .03, 0, 0, u * .38);
+  gr.addColorStop(0, '#ffe9a6'); gr.addColorStop(1, '#c9962e');
+  g.fillStyle = gr; g.beginPath();
+  for (let k = 0; k < 10; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? .17 : .38) * u;
+    k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath(); g.fill();
+  g.fillStyle = '#a87a21';
+  for (let k = 0; k < 5; k++) {
+    const a = -Math.PI / 2 + k * 2 * Math.PI / 5;
+    g.beginPath(); g.arc(Math.cos(a) * u * .33, Math.sin(a) * u * .33, u * .045, 0, 7); g.fill();
+  }
+  g.strokeStyle = '#8e671a'; g.lineWidth = u * .03;
+  g.beginPath(); g.arc(0, 0, u * .13, 0, 7); g.stroke();
+};
+SP[3] = (g, u) => {                      // cow skull
+  // Horns that taper to a point. Drawn as a round-capped stroke they ended
+  // in two blunt studs, which read as antennae rather than horn.
+  g.fillStyle = '#ece3cf';
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(sx * u * .13, -u * .17);                        // thick at the skull
+    g.quadraticCurveTo(sx * u * .40, -u * .22, sx * u * .455, -u * .375);
+    g.quadraticCurveTo(sx * u * .39, -u * .19, sx * u * .16, -u * .09);
+    g.closePath(); g.fill();
+  }
+  g.lineCap = 'round';
+  g.fillStyle = '#ece3cf';
+  g.beginPath();
+  g.moveTo(-u * .18, -u * .12);
+  g.quadraticCurveTo(0, -u * .26, u * .18, -u * .12);
+  g.quadraticCurveTo(u * .15, u * .04, u * .08, u * .10);
+  g.quadraticCurveTo(u * .08, u * .34, 0, u * .38);
+  g.quadraticCurveTo(-u * .08, u * .34, -u * .08, u * .10);
+  g.quadraticCurveTo(-u * .15, u * .04, -u * .18, -u * .12);
+  g.closePath(); g.fill();
+  g.fillStyle = '#6a5f4a';
+  g.save(); g.translate(-u * .095, -u * .045); g.rotate(-.3);
+  g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
+  g.save(); g.translate(u * .095, -u * .045); g.rotate(.3);
+  g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
+  g.beginPath(); g.ellipse(0, u * .20, u * .028, u * .045, 0, 0, 7); g.fill();
+};
+SP[4] = (g, u) => {                      // a wagon wheel
+  // Three primitives -- a ring, a hub and spokes -- which is the point. The
+  // snake, the boot and the tumbleweed tried before this all failed the same
+  // way: too many parts for 44 pixels. The symbols that work in this set are
+  // a cactus, a star and a point.
+  //
+  // The wood is browner than it first was. Drawn in tan-gold it read as a
+  // second gold object beside the badge at cell size, even though their
+  // outlines are nothing alike -- silhouette is the rule here, but two
+  // objects of the same metal in a six-symbol set still look like a pair.
+  g.lineCap = 'butt'; g.lineJoin = 'round';
+  const wd = g.createLinearGradient(-u * .3, -u * .3, u * .3, u * .3);
+  wd.addColorStop(0, '#b4863f');
+  wd.addColorStop(.5, '#8a5a28'); wd.addColorStop(1, '#53320f');
+  const TAU = Math.PI * 2;
+  // The felloe is TWO closed circles with a moveTo between them, not two
+  // arcs run together: without the moveTo the path draws a straight line
+  // from the end of the outer circle to the start of the inner one, and
+  // that line fills and strokes as a notch through the rim. Sweeping to 7
+  // radians rather than TAU put a second seam where the overlap ended.
+  g.fillStyle = wd;
+  g.beginPath();
+  g.arc(0, 0, u * .455, 0, TAU);
+  g.moveTo(u * .330, 0);
+  g.arc(0, 0, u * .330, 0, TAU, true);
+  g.fill('evenodd');
+  g.strokeStyle = '#2e1a06'; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, u * .455, 0, TAU); g.stroke();
+  g.beginPath(); g.arc(0, 0, u * .330, 0, TAU); g.stroke();
+  // The tyre is BRIGHT steel, not mid grey. Browning the wood to get it off
+  // the badge's gold walked it straight into Desert Sunset's own table,
+  // which is a mid brown: 3.25:1 with 74 pixels clearing, a fail. The
+  // answer is the one this project keeps arriving at -- a dark symbol needs
+  // a bright EDGE, not a different dark colour -- and a wagon wheel's iron
+  // tyre is an edge that runs the whole way round it.
+  g.strokeStyle = '#b9c4cd'; g.lineWidth = u * .056;
+  g.beginPath(); g.arc(0, 0, u * .426, 0, TAU); g.stroke();   // the iron tyre
+  g.strokeStyle = '#1f2327'; g.lineWidth = u * .018;
+  g.beginPath(); g.arc(0, 0, u * .455, 0, TAU); g.stroke();
+  g.strokeStyle = wd; g.lineWidth = u * .074;                 // the spokes
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4 + Math.PI / 8;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * u * .10, Math.sin(a) * u * .10);
+    g.lineTo(Math.cos(a) * u * .345, Math.sin(a) * u * .345); g.stroke();
+  }
+  g.strokeStyle = '#2e1a06'; g.lineWidth = u * .020;
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4 + Math.PI / 8, p = a + Math.PI / 2;
+    for (const sd of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(Math.cos(a) * u * .10 + Math.cos(p) * sd * u * .037,
+               Math.sin(a) * u * .10 + Math.sin(p) * sd * u * .037);
+      g.lineTo(Math.cos(a) * u * .345 + Math.cos(p) * sd * u * .037,
+               Math.sin(a) * u * .345 + Math.sin(p) * sd * u * .037);
+      g.stroke();
+    }
+  }
+  g.fillStyle = wd; g.strokeStyle = '#2e1a06'; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, u * .148, 0, TAU); g.fill(); g.stroke();   // the hub
+  g.fillStyle = '#9aa5ae';
+  g.beginPath(); g.arc(0, 0, u * .060, 0, TAU); g.fill(); g.stroke();
+  g.lineJoin = 'miter';
+};
+
+SP[5] = (g, u) => {                      // arrowhead
+  // Same teal, more stone. A knapped point is not a smooth blade: it is a
+  // fan of flake scars struck from each edge toward the spine, and the
+  // scalloped edge they leave is most of what says "chipped" rather than
+  // "cut". Drawn as facets rather than lines so it survives at 44px.
+  const gr = g.createLinearGradient(0, -u * .36, 0, u * .34);
+  gr.addColorStop(0, '#6fd2c4'); gr.addColorStop(1, '#2d7f87');
+  const body = () => {
+    g.beginPath();
+    g.moveTo(0, -u * .38);
+    g.lineTo(u * .14, -u * .10); g.lineTo(u * .26, u * .22);   // a shoulder, so
+    g.lineTo(u * .09, u * .14);                                 // the edge is not
+    g.lineTo(0, u * .34);                                       // one straight line
+    g.lineTo(-u * .09, u * .14); g.lineTo(-u * .26, u * .22);
+    g.lineTo(-u * .14, -u * .10);
+    g.closePath();
+  };
+  g.fillStyle = gr; body(); g.fill();
+  g.save(); body(); g.clip();            // every facet stops at the stone's edge
+  g.fillStyle = 'rgba(255,255,255,.17)'; // flakes struck from the left edge
+  for (const [ey, d] of [[-.26, .10], [-.09, .13], [.07, .13]]) {
+    g.beginPath();
+    g.moveTo(-u * .30, ey * u);
+    g.quadraticCurveTo(-u * .02, ey * u + u * d * .4, -u * .01, ey * u + u * d);
+    g.lineTo(-u * .30, ey * u + u * d * 1.5);
+    g.closePath(); g.fill();
+  }
+  g.fillStyle = 'rgba(10,52,58,.22)';    // and from the right, in shadow
+  for (const [ey, d] of [[-.20, .12], [-.02, .13], [.13, .11]]) {
+    g.beginPath();
+    g.moveTo(u * .30, ey * u);
+    g.quadraticCurveTo(u * .02, ey * u + u * d * .4, u * .01, ey * u + u * d);
+    g.lineTo(u * .30, ey * u + u * d * 1.5);
+    g.closePath(); g.fill();
+  }
+  g.restore();
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = u * .025;
+  g.beginPath(); g.moveTo(0, -u * .30); g.lineTo(0, u * .16); g.stroke();  // the spine
+  g.strokeStyle = 'rgba(8,46,52,.55)'; g.lineWidth = u * .022;
+  body(); g.stroke();                    // one outline, around the outside only
+};
+
+/* ---------- Classic Casino ---------- */
+// The card suits, plus the bell the Fruit Machine gave up and a chip.
+// Black suits are drawn pale, not black: a true black pip disappears into every
+// one of the palettes, all three of which are dark. So the pairing is warm red
+// against cool silver, which also keeps the set readable in greyscale.
+const CP = SYMBOLSETS.casino.paint;
+// The four-colour deck: hearts red, diamonds blue, clubs green, spades black.
+// Black is the hard one -- a true #000 spade vanishes on all three palettes,
+// every one of which is dark -- so it is a charcoal lifting towards the top
+// with a pale rim, which reads black without disappearing into the felt.
+const SUIT = {
+  heart:   ['#ff7d7d', '#c01f32'],
+  diamond: ['#6fb4ff', '#1b55b8'],
+  club:    ['#63d47c', '#18833a'],
+  spade:   ['#49525c', '#0d1115']
+};
+CP[0] = (g, u) => {                      // hearts
+  const gr = g.createLinearGradient(0, -u * .30, 0, u * .38);
+  gr.addColorStop(0, SUIT.heart[0]); gr.addColorStop(1, SUIT.heart[1]);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(0, u * .38);
+  g.bezierCurveTo(-u * .52, u * .04, -u * .40, -u * .36, -u * .18, -u * .36);
+  g.bezierCurveTo(-u * .07, -u * .36, 0, -u * .27, 0, -u * .15);
+  g.bezierCurveTo(0, -u * .27, u * .07, -u * .36, u * .18, -u * .36);
+  g.bezierCurveTo(u * .40, -u * .36, u * .52, u * .04, 0, u * .38);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.28)';
+  g.beginPath(); g.ellipse(-u * .19, -u * .16, u * .09, u * .055, -.5, 0, 7); g.fill();
+};
+CP[1] = (g, u) => {                      // diamonds -- the flat card pip
+  // Deliberately flat and hard-edged: the Fruit Machine's index 5 is a faceted
+  // brilliant cut, and these two must never be mistaken for each other.
+  const gr = g.createLinearGradient(0, -u * .40, 0, u * .40);
+  gr.addColorStop(0, SUIT.diamond[0]); gr.addColorStop(1, SUIT.diamond[1]);
+  g.fillStyle = gr;
+  g.beginPath();
+  g.moveTo(0, -u * .41); g.lineTo(u * .29, 0); g.lineTo(0, u * .41); g.lineTo(-u * .29, 0);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.24)';
+  g.beginPath();
+  g.moveTo(0, -u * .29); g.lineTo(u * .12, -u * .06); g.lineTo(0, u * .04); g.lineTo(-u * .12, -u * .06);
+  g.closePath(); g.fill();
+};
+CP[2] = (g, u) => {                      // clubs
+  // The three lobes OVERLAP and the trunk starts inside them. Set just apart,
+  // as they were, the shape came out with a hole through the middle and read as
+  // three balloons rather than a club.
+  const gr = g.createRadialGradient(-u * .09, -u * .16, u * .03, 0, 0, u * .42);
+  gr.addColorStop(0, SUIT.club[0]); gr.addColorStop(1, SUIT.club[1]);
+  g.fillStyle = gr;
+  const R = u * .19;
+  g.beginPath();                          // trunk first, flaring to a foot
+  g.moveTo(-u * .07, -u * .02);
+  g.bezierCurveTo(-u * .07, u * .22, -u * .15, u * .34, -u * .23, u * .42);
+  g.lineTo(u * .23, u * .42);
+  g.bezierCurveTo(u * .15, u * .34, u * .07, u * .22, u * .07, -u * .02);
+  g.closePath(); g.fill();
+  for (const [cx, cy] of [[0, -.19], [-.185, .09], [.185, .09]]) {
+    g.beginPath(); g.arc(cx * u, cy * u, R, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  g.beginPath(); g.ellipse(-u * .05, -u * .26, u * .075, u * .045, -.4, 0, 7); g.fill();
+};
+CP[3] = (g, u) => {                      // spades
+  // ONE path. The blade and the trunk used to be two shapes, each filled AND
+  // stroked, so the outline ran around the top of the trunk and through the
+  // blade's notch -- a seam across the middle that made the foot look stuck
+  // on and the whole thing narrow. The club never had it, because the club is
+  // only filled. Here the silhouette is traced once and stroked once, so the
+  // edge is on the outside and nowhere else.
+  //
+  // The foot is also widened from +-.18u to +-.215u, to sit with the club's
+  // +-.23u: two suits in one set should have the same build.
+  //
+  // The notch between blade and trunk is SHALLOW -- it turns at y .205u, not
+  // .04u. Run up to the middle, the two edges of that V put a bright line
+  // deep into the centre of a symbol that is meant to read as one dark mass,
+  // and the blade came out looking like two lobes. The edge belongs on the
+  // outside; the middle stays dark.
+  const gr = g.createLinearGradient(0, -u * .40, 0, u * .24);
+  gr.addColorStop(0, SUIT.spade[0]); gr.addColorStop(1, SUIT.spade[1]);
+  g.fillStyle = gr;
+  // Darker than it was (it read as white piping, and thinned the shape), but
+  // still brighter than the fill: a near-black symbol needs a bright edge to
+  // be found on a dark table, which nine checks have agreed on.
+  g.strokeStyle = 'rgba(166,180,196,.68)'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(0, -u * .42);                                       // the point
+  g.bezierCurveTo(u * .18, -u * .26, u * .38, -u * .05, u * .38, u * .12);
+  g.bezierCurveTo(u * .38, u * .31, u * .25, u * .35, u * .15, u * .255);
+  g.bezierCurveTo(u * .125, u * .23, u * .10, u * .215, u * .072, u * .205);  // a shallow notch
+  g.bezierCurveTo(u * .085, u * .27, u * .14, u * .34, u * .215, u * .40);    // down the trunk
+  g.lineTo(-u * .215, u * .40);                                              // the foot
+  g.bezierCurveTo(-u * .14, u * .34, -u * .085, u * .27, -u * .072, u * .205);
+  g.bezierCurveTo(-u * .10, u * .215, -u * .125, u * .23, -u * .15, u * .255);
+  g.bezierCurveTo(-u * .24, u * .34, -u * .38, u * .30, -u * .38, u * .12);
+  g.bezierCurveTo(-u * .38, -u * .05, -u * .18, -u * .26, 0, -u * .42);
+  g.closePath(); g.fill(); g.stroke();
+  g.lineJoin = 'miter';
+  g.fillStyle = 'rgba(255,255,255,.16)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .09, u * .07, u * .11, .5, 0, 7); g.fill();
+};
+
+CP[4] = (g, u) => {                      // bell
+  // Flat gold with one ellipse of shine was the old fruit-machine bell; in this
+  // set it sits beside four modelled suits and looked unfinished.
+  const body = g.createLinearGradient(-u * .30, -u * .34, u * .30, u * .22);
+  body.addColorStop(0, '#ffe9a8'); body.addColorStop(.45, '#e8bf5a'); body.addColorStop(1, '#a87c23');
+  g.fillStyle = body;
+  g.beginPath();
+  g.moveTo(-u * .34, u * .18);
+  g.quadraticCurveTo(-u * .30, -u * .34, 0, -u * .36);
+  g.quadraticCurveTo(u * .30, -u * .34, u * .34, u * .18);
+  g.closePath(); g.fill();
+  g.fillStyle = '#8f6616';                 // a seam down the shoulder, so it reads as a solid
+  g.beginPath();
+  g.moveTo(u * .20, -u * .20); g.quadraticCurveTo(u * .29, 0, u * .30, u * .17);
+  g.lineTo(u * .22, u * .17); g.quadraticCurveTo(u * .21, 0, u * .14, -u * .17);
+  g.closePath(); g.fill();
+  const lip = g.createLinearGradient(0, u * .17, 0, u * .28);      // the rim, its own band
+  lip.addColorStop(0, '#ffdf95'); lip.addColorStop(1, '#8f6616');
+  g.fillStyle = lip;
+  roundRect(g, -u * .39, u * .17, u * .78, u * .105, u * .045); g.fill();
+  g.fillStyle = '#c99a32';
+  g.beginPath(); g.arc(0, u * .34, u * .095, 0, 7); g.fill();      // clapper
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.beginPath(); g.ellipse(-u * .14, -u * .09, u * .055, u * .145, .10, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  g.beginPath(); g.ellipse(-u * .02, -u * .25, u * .085, u * .035, .10, 0, 7); g.fill();
+};
+CP[5] = (g, u) => {                      // a casino chip, from directly above
+  // Round and flat on. The stacked, foreshortened version read as a tin can:
+  // the thing that says "chip" is the ring of edge nicks, and a circle shows
+  // all six of them where an ellipse hid half of each.
+  const R = u * .37, PURPLE = '#7b43c9', CREAM = '#f3ece0';
+  const face = g.createRadialGradient(-u * .10, -u * .12, u * .03, 0, 0, R);
+  face.addColorStop(0, '#a071e8'); face.addColorStop(.7, PURPLE); face.addColorStop(1, '#4a2088');
+  g.fillStyle = face;
+  g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+  g.fillStyle = CREAM;                     // six nicks cut into the rim
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3 + Math.PI / 12;
+    g.save(); g.rotate(a);
+    g.beginPath();
+    g.moveTo(-R * .17, -R); g.lineTo(R * .17, -R);
+    g.lineTo(R * .13, -R * .76); g.lineTo(-R * .13, -R * .76);
+    g.closePath(); g.fill();
+    g.restore();
+  }
+  g.strokeStyle = CREAM; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, R * .60, 0, 7); g.stroke();
+  const mid = g.createRadialGradient(-u * .04, -u * .05, u * .01, 0, 0, R * .40);
+  mid.addColorStop(0, '#f6f1e6'); mid.addColorStop(1, '#cdc3b0');
+  g.fillStyle = mid;
+  g.beginPath(); g.arc(0, 0, R * .40, 0, 7); g.fill();
+  g.fillStyle = PURPLE;
+  g.beginPath(); g.arc(0, 0, R * .19, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(40,16,74,.55)'; g.lineWidth = u * .018;
+  g.beginPath(); g.arc(0, 0, R - u * .009, 0, 7); g.stroke();
+};
+
+/* ---------- The Reading: the tarot set ----------
+   Ordered by material so the pay ladder reads as one, and built for a 44px
+   cell on a phone: six silhouettes that differ before any colour is read --
+   lashed oval, rectangle, X, cross, cup, circle. That spread is the whole point of
+   the set, and it is a better one than the fruit machine manages with three
+   roundish symbols. */
+const TP = SYMBOLSETS.tarot.paint;
+
+TP[0] = (g, u) => {                      // the eye -- plainest, pays least
+  // This slot was a hand for three rebuilds and never came right. Five
+  // digits inside 44 pixels is the most detail of any symbol in the game at
+  // the smallest size it is ever drawn: the fingers comb into one blob, and
+  // squaring them, rounding them and regrowing the thumb each fixed one
+  // thing and broke another. The eye carries the same reading -- it is the
+  // divination symbol -- in a shape that survives being small.
+  //
+  // The lashes are the point. They put spikes on the outline, which is what
+  // nothing else in the set has; the almond alone would be close to the
+  // pentacle's coin. Measured at 55.9% against Pentacles, its nearest.
+  //
+  // Teal, with the Card moving off light blue to make room. Of the three
+  // colours free here it is the one the evil eye actually carries, and it
+  // balances a set that otherwise runs gold, copper and silver.
+  const IRIS = ['#b6f0ef', '#3fb2b8'], DARK = '#144a52', LASH = '#3fb2b8';
+  g.strokeStyle = LASH; g.lineCap = 'round'; g.lineWidth = u * .040;
+  for (let k = 0; k < 12; k++) {
+    const a = -Math.PI / 2 + k * Math.PI / 6;
+    g.beginPath();
+    g.moveTo(Math.cos(a) * u * .375, Math.sin(a) * u * .25);
+    g.lineTo(Math.cos(a) * u * .464, Math.sin(a) * u * .455); g.stroke();
+  }
+  const lens = () => {                   // the opening: a pointed oval
+    g.beginPath();
+    g.moveTo(-u * .40, 0);
+    g.bezierCurveTo(-u * .22, -u * .25, u * .22, -u * .25, u * .40, 0);
+    g.bezierCurveTo(u * .22, u * .25, -u * .22, u * .25, -u * .40, 0);
+    g.closePath();
+  };
+  const sc = g.createLinearGradient(0, -u * .22, 0, u * .22);
+  sc.addColorStop(0, '#fdfaf2'); sc.addColorStop(1, '#ddd3c2');
+  g.fillStyle = sc; g.strokeStyle = DARK; g.lineWidth = u * .034;
+  lens(); g.fill(); g.stroke();
+  g.save(); lens(); g.clip();            // iris and pupil, cut to the opening
+  const ir = g.createRadialGradient(-u * .04, -u * .04, u * .02, 0, 0, u * .19);
+  ir.addColorStop(0, IRIS[0]); ir.addColorStop(1, IRIS[1]);
+  g.fillStyle = ir;
+  g.beginPath(); g.arc(0, 0, u * .185, 0, 7); g.fill();
+  g.strokeStyle = DARK; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, 0, u * .185, 0, 7); g.stroke();
+  g.fillStyle = '#17110f';
+  g.beginPath(); g.arc(0, 0, u * .082, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.8)';
+  g.beginPath(); g.ellipse(-u * .075, -u * .075, u * .045, u * .030, -.5, 0, 7); g.fill();
+  g.restore();
+  g.strokeStyle = DARK; g.lineWidth = u * .034;
+  lens(); g.stroke();                    // the rim again, over the iris
+  g.lineCap = 'butt';
+};
+
+TP[1] = (g, u) => {                      // a card, face down
+  // The only rectangle in the set, so it needs no help being told apart. The
+  // tilt is gone: at cell size it did not read as "an object rather than a UI
+  // panel", it read as a card that had slipped, and it threw the symbol off
+  // centre in its square while every other symbol sat straight.
+  g.save();
+  const W = u * .27, H = u * .39, R = u * .055;
+  // Blue, after green, after gold. The set ran yellow at first -- Card and Cups
+  // were both gold family -- and green fixed that but then sat next to the
+  // wands' new green glow. Blue is the only family nothing else in the set
+  // occupies. The gold border and pip stay either way: they are what say
+  // "card back" rather than "coloured rectangle".
+  //
+  // DEEP indigo now, where it was light blue. The eye that replaced the hand
+  // is teal, and light blue beside teal read as two of a kind in a set where
+  // everything else is its own thing. Dark also suits a card BACK: a back is
+  // dark stock with a bright device on it, which is what stops it reading as
+  // a coloured tile.
+  //
+  // It was light for a measured reason -- #3580bd fails on Desert Sunset at
+  // 2.61 -- and that reason has not gone away: the FILL no longer carries
+  // this symbol. The gold does, which is the same answer as the pentacle's
+  // rim and the spade's edge, and it is brighter than the old brass because
+  // it is now doing the work rather than decorating a light card.
+  const gr = g.createLinearGradient(-W, -H, W, H);
+  gr.addColorStop(0, '#6b7bc9'); gr.addColorStop(1, '#2a3272');
+  g.fillStyle = gr;
+  g.strokeStyle = '#141a3f'; g.lineWidth = u * .030;
+  g.beginPath();
+  g.moveTo(-W + R, -H); g.lineTo(W - R, -H); g.quadraticCurveTo(W, -H, W, -H + R);
+  g.lineTo(W, H - R); g.quadraticCurveTo(W, H, W - R, H);
+  g.lineTo(-W + R, H); g.quadraticCurveTo(-W, H, -W, H - R);
+  g.lineTo(-W, -H + R); g.quadraticCurveTo(-W, -H, -W + R, -H);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#eac874'; g.lineWidth = u * .024;
+  g.beginPath();                         // an inset border, as a card back has
+  g.rect(-W + u * .062, -H + u * .062, (W - u * .062) * 2, (H - u * .062) * 2);
+  g.stroke();
+  g.fillStyle = '#f2d485';               // one diamond, centred
+  g.beginPath();
+  g.moveTo(0, -u * .115); g.lineTo(u * .082, 0); g.lineTo(0, u * .115); g.lineTo(-u * .082, 0);
+  g.closePath(); g.fill();
+  g.restore();
+};
+
+TP[2] = (g, u) => {                      // two wands, crossed
+  // Thick and knobbly. Thin wands and a thin sword both collapse into "two
+  // sticks" at this size; the sword answered that with a broad blade, and these
+  // answer it by being stout and visibly wooden.
+  const limb = (rot) => {
+    g.save(); g.rotate(rot);
+    // Pale wood, not walnut. The first pass was dark brown through and through
+    // and the sweep failed it on every palette -- peak contrast was fine but
+    // only 19 to 94 pixels cleared 3:1, against a floor of 120, because none of
+    // the symbol carried a value the dark tables do not have. Fresh-cut budding
+    // staves are light anyway, which is what tarot wands are meant to be.
+    const gr = g.createLinearGradient(-u * .06, 0, u * .06, 0);
+    gr.addColorStop(0, '#f0d6a8'); gr.addColorStop(.45, '#c9995c'); gr.addColorStop(1, '#8a5a2e');
+    g.fillStyle = gr;
+    g.strokeStyle = '#3f260f'; g.lineWidth = u * .024;
+    g.beginPath();                       // a slightly tapered shaft
+    g.moveTo(-u * .052, -u * .34); g.lineTo(u * .052, -u * .34);
+    g.lineTo(u * .064, u * .34); g.lineTo(-u * .064, u * .34);
+    g.closePath(); g.fill(); g.stroke();
+    for (const ky of [-.34, .34]) {      // knobs at both ends
+      g.beginPath(); g.arc(0, ky * u, u * .082, 0, 7); g.fill(); g.stroke();
+    }
+    // ONE lit tip, at the top end, not both. Four glowing points on one symbol
+    // was the busiest thing on the board and the wands only pay 15. Green
+    // rather than amber: the amber sat in the same family as the goblet and
+    // the gold leaf on the BARs, and green measures better anyway -- a strong
+    // #6fd98a still clears 6.29 against every playfield.
+    //
+    // Alpha stays low because drawSymbol calls each painter TWICE, once to lay
+    // the dark halo and once clean, so anything translucent compounds: .45
+    // here lands near .70 on screen.
+    {
+      const ky = -.34;
+      const gg = g.createRadialGradient(0, ky * u, 0, 0, ky * u, u * .20);
+      gg.addColorStop(0, 'rgba(216,255,224,.48)');
+      gg.addColorStop(.38, 'rgba(126,230,154,.30)');
+      gg.addColorStop(1, 'rgba(96,214,130,0)');
+      g.fillStyle = gg;
+      g.beginPath(); g.arc(0, ky * u, u * .20, 0, 7); g.fill();
+      g.fillStyle = 'rgba(238,255,242,.78)';          // the hot core
+      g.beginPath(); g.arc(0, ky * u, u * .042, 0, 7); g.fill();
+    }
+    g.strokeStyle = 'rgba(63,38,15,.5)'; g.lineWidth = u * .014;
+    g.beginPath();                       // one line of grain
+    g.moveTo(-u * .012, -u * .20); g.lineTo(u * .006, u * .20); g.stroke();
+    g.restore();
+  };
+  limb(.62); limb(-.62);
+};
+
+TP[3] = (g, u) => {                      // the sword -- point DOWN, all silver
+  // Point down, as a reversed sword in a reading. The crossguard moves to the
+  // top, which keeps the silhouette a cross rather than the wands' X, so the
+  // two still separate at a glance.
+  //
+  // All silver, no gold, which also takes one more warm object out of a set
+  // that kept drifting yellow. The hilt is a DARKER silver than the blade on
+  // purpose: with both the same, guard, grip and pommel dissolved into the
+  // blade and the whole thing read as one spike. The value break is what makes
+  // them separate parts.
+  const blade = g.createLinearGradient(-u * .11, 0, u * .11, 0);
+  blade.addColorStop(0, '#f2f6fa'); blade.addColorStop(.42, '#c4ced9'); blade.addColorStop(1, '#79848f');
+  g.fillStyle = blade;
+  g.strokeStyle = '#3d454e'; g.lineWidth = u * .024;
+  g.beginPath();                         // blade, tip at the bottom
+  g.moveTo(0, u * .44);
+  g.lineTo(u * .105, u * .30);
+  g.lineTo(u * .105, -u * .05);
+  g.lineTo(-u * .105, -u * .05);
+  g.lineTo(-u * .105, u * .30);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = u * .020;
+  g.beginPath();                         // fuller, down the middle
+  g.moveTo(0, u * .27); g.lineTo(0, u * .00); g.stroke();
+
+  // measurably darker than the blade, not just tinted: at #c3ccd6 the hilt
+  // sat 1.02:1 against the middle of the blade and only the outline kept them
+  // apart, which is too thin a thread for a 44px cell
+  const hilt = g.createLinearGradient(0, -u * .14, 0, -u * .05);
+  hilt.addColorStop(0, '#99a4b0'); hilt.addColorStop(1, '#4e5862');
+  g.fillStyle = hilt;
+  g.strokeStyle = '#272c33'; g.lineWidth = u * .026;
+  g.beginPath();                         // the crossguard, now above the blade
+  g.moveTo(-u * .30, -u * .055); g.lineTo(u * .30, -u * .055);
+  g.quadraticCurveTo(u * .33, -u * .105, u * .28, -u * .145);
+  g.lineTo(-u * .28, -u * .145);
+  g.quadraticCurveTo(-u * .33, -u * .105, -u * .30, -u * .055);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // grip
+  g.rect(-u * .052, -u * .345, u * .104, u * .20); g.fill(); g.stroke();
+  g.beginPath();                         // pommel, at the very top
+  g.arc(0, -u * .375, u * .075, 0, 7); g.fill(); g.stroke();
+};
+
+TP[4] = (g, u) => {                      // the goblet
+  // Brighter and yellower than the palette's brass accent on purpose, so a gold
+  // cup does not dissolve into gold UI sitting next to it.
+  const gr = g.createLinearGradient(-u * .22, -u * .30, u * .22, u * .10);
+  gr.addColorStop(0, '#ffeaa6'); gr.addColorStop(.5, '#edc75a'); gr.addColorStop(1, '#b8871f');
+  g.fillStyle = gr;
+  g.strokeStyle = '#5c400c'; g.lineWidth = u * .026;
+  g.beginPath();                         // bowl
+  g.moveTo(-u * .28, -u * .30);
+  g.lineTo(u * .28, -u * .30);
+  g.quadraticCurveTo(u * .25, u * .09, 0, u * .14);
+  g.quadraticCurveTo(-u * .25, u * .09, -u * .28, -u * .30);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // stem
+  g.rect(-u * .045, u * .14, u * .09, u * .14); g.fill(); g.stroke();
+  g.beginPath();                         // foot
+  g.moveTo(-u * .19, u * .40);
+  g.lineTo(u * .19, u * .40);
+  g.quadraticCurveTo(u * .10, u * .28, 0, u * .28);
+  g.quadraticCurveTo(-u * .10, u * .28, -u * .19, u * .40);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.45)';
+  g.beginPath(); g.ellipse(-u * .13, -u * .16, u * .045, u * .10, .18, 0, 7); g.fill();
+  // A gem set in the bowl. Red, because it is the one strong colour the set
+  // has nowhere else on a gold ground, and cut flat with facets rather than
+  // drawn as a round bead, which at this size would read as a rivet.
+  const G = u * .085;
+  g.fillStyle = '#7d1420'; g.strokeStyle = '#4a0c14'; g.lineWidth = u * .018;
+  g.beginPath();
+  g.moveTo(0, -u * .13 - G); g.lineTo(G, -u * .13); g.lineTo(0, -u * .13 + G);
+  g.lineTo(-G, -u * .13); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#e8485c';
+  g.beginPath();                         // the lit crown facet
+  g.moveTo(0, -u * .13 - G * .78); g.lineTo(G * .52, -u * .13);
+  g.lineTo(0, -u * .13 + G * .18); g.lineTo(-G * .52, -u * .13);
+  g.closePath(); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.62)';
+  g.beginPath();
+  g.moveTo(-G * .30, -u * .13 - G * .28); g.lineTo(0, -u * .13 - G * .56);
+  g.lineTo(G * .10, -u * .13 - G * .24); g.closePath(); g.fill();
+};
+
+TP[5] = (g, u) => {                      // the pentacle: black coin, red device, copper rim
+  // The spade problem again, and the same answer: no dark FILL clears 3:1 on
+  // any of the five playfields -- black reaches 1.39, red 1.83 -- so the rim is
+  // what makes the coin findable, measured at 3.72 worst against every table.
+  // True copper was ruled out at 2.91 against Desert Sunset: copper on brown.
+  const R = u * .40;
+  const gr = g.createRadialGradient(-R * .3, -R * .35, R * .1, 0, 0, R);
+  gr.addColorStop(0, '#3c424a'); gr.addColorStop(1, '#101317');
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill();
+  g.strokeStyle = '#c8884a'; g.lineWidth = u * .055;          // the rim does the work
+  g.beginPath(); g.arc(0, 0, R - u * .028, 0, 7); g.stroke();
+  g.strokeStyle = 'rgba(255, 214, 160, .5)'; g.lineWidth = u * .016;
+  g.beginPath(); g.arc(0, 0, R - u * .060, 0, 7); g.stroke();  // a highlight inside the rim
+  // The pentacle stops well short of the rim. Brassy copper sits only 1.46 from
+  // the red in VALUE, so the two separate by hue -- which a colour-blind player
+  // does not get. The ring of black between them is what stops a red star
+  // mushing into a red ring, so the gap is structural, not decorative.
+  const pr = R * .56, pts = [];
+  for (let k = 0; k < 5; k++) {
+    const t = -Math.PI / 2 + k * Math.PI * 2 / 5;
+    pts.push([Math.cos(t) * pr, Math.sin(t) * pr]);
+  }
+  g.strokeStyle = '#e03a3a';
+  g.lineWidth = u * .050;                 // thick: at 4.24 against black a hairline would not carry
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (const i of [2, 4, 1, 3, 0]) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath(); g.stroke();
+};
+
+
+// A palette is five colour values; a symbol set is six painters. The prices
+// follow that, so the cheap half is what you collect first.
+// Cash, like everything else on the floor. The two are sold as one look, at
+// the sum of its halves (pairCost below). The first of each is what the
+// game ships wearing, so it costs nothing.
+const THEME_PRICE = {
+  palette: { classic: 0, midnight: CFG.LOOK_PRICE, sunset: CFG.LOOK_PRICE, cardroom: CFG.LOOK_PRICE,
+             candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE,
+             lacquer: CFG.LOOK_PRICE, onyx: CFG.LOOK_PRICE, soil: CFG.LOOK_PRICE,
+             spruce: CFG.LOOK_PRICE, walnut: CFG.LOOK_PRICE },
+  symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
+             tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
+             hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
+             xmas: CFG.SET_PRICE, sewing: CFG.SET_PRICE }
+};
+const theme = {
+  palette: 'classic', symbols: 'classic', motion: 'full', unlockAll: false,
+  owned: { palette: ['classic'], symbols: ['classic'] }
+};
+// Reduced motion should REDUCE motion, not freeze a game about spinning things.
+// A wheel that sits still reads as broken, not as considerate. So the calm path
+// still turns, just fewer times and without the ball spiralling, and the player
+// can override the system setting either way.
+// The game's own setting, and only that. It used to defer to the phone
+// when set to 'auto', which meant a system-wide preference silently
+// turned off a game about spinning things with nothing on screen to say so.
+const calmMotion = () => theme.motion === 'calm';
+// The debug switch answers here rather than by writing to theme.owned, so
+// what the player actually bought is never touched: turning it off restores
+// their real list exactly, because their real list was never changed.
+const owns = (key, id) => theme.unlockAll || theme.owned[key].indexOf(id) >= 0;
+
+// Everything painted on canvas asks for its colours here, so a palette reaches
+// the playfield and not just the page chrome.
+const pal = () => PALETTES[theme.palette] || PALETTES.classic;
+
+function applyPalette() {
+  const p = pal();
+  const r = document.documentElement.style;
+  r.setProperty('--felt', p.felt); r.setProperty('--felt2', p.felt2);
+  r.setProperty('--gold', p.gold); r.setProperty('--ink', p.ink);
+  r.setProperty('--dim', p.dim);
+  // the board background is built once into an offscreen image and reused every
+  // frame, so without this it keeps serving the old colour after a theme change
+  bgCache = null;
+}
+
+// Kept under its own key rather than in BANK, so what you own survives
+// whatever the bank's own format does later.
+function saveTheme() {
+  try { localStorage.setItem('slotmatch.theme', JSON.stringify(theme)); } catch (e) {}
+}
+function loadTheme() {
+  try {
+    const raw = localStorage.getItem('slotmatch.theme');
+    if (!raw) return;
+    const t = JSON.parse(raw);
+    // THE ORDER HERE USED TO BE LOAD-BEARING AND UNDEFENDED. unlockAll was set
+    // last, which kept owns() honest while the merge ran. Moving that one line
+    // up -- an obvious tidy -- made owns() say yes to everything, so the merge
+    // found nothing to merge, the next saveTheme() wrote ['classic'], and every
+    // purchase was gone for good. Nothing caught it: the owned-list tests are
+    // in-page toggles, not a reload.
+    //
+    // So the merge no longer asks owns() anything. It tests the owned list
+    // DIRECTLY, which unlockAll cannot affect, and the order below is now a
+    // preference rather than a tripwire.
+    theme.unlockAll = !!(t && t.unlockAll);
+    for (const key of ['palette', 'symbols']) {
+      const have = key === 'palette' ? PALETTES : SYMBOLSETS;
+      if (t && Array.isArray(t.owned && t.owned[key])) {
+        for (const id of t.owned[key]) {
+          if (have[id] && theme.owned[key].indexOf(id) < 0) theme.owned[key].push(id);
+        }
+      }
+      // owns() is right for this one: with the switch on, a look you do not own
+      // is a look you are legitimately wearing, and it should come back.
+      if (t && have[t[key]] && owns(key, t[key])) theme[key] = t[key];
+    }
+    // 'auto' was the old phone-following value; anyone holding it gets Full
+    if (t && ['full', 'calm'].indexOf(t.motion) >= 0) theme.motion = t.motion;
+  } catch (e) {}
+}
+
+// A symbol set and the palette of the same name are one purchase. The ids
+// differ (german / loden), so the pairing is by what they are called.
+const pairedPalette = set =>
+  Object.keys(PALETTES).find(p => PALETTES[p].name === SYMBOLSETS[set].name) || 'classic';
+
+// What finishing a pair costs from here. Halves used to be sold separately, so
+// somebody holding one pays only for the other and never twice for the first.
+const pairCost = set => {
+  const p = pairedPalette(set);
+  return (owns('symbols', set) ? 0 : THEME_PRICE.symbols[set] || 0) +
+         (owns('palette', p) ? 0 : THEME_PRICE.palette[p] || 0);
+};
+function buyPair(set) {
+  const p = pairedPalette(set), cost = pairCost(set);
+  if (owns('symbols', set) && owns('palette', p)) return true;
+  if (!bankSpend(cost)) return false;
+  if (!owns('symbols', set)) theme.owned.symbols.push(set);
+  if (!owns('palette', p)) theme.owned.palette.push(p);
+  saveTheme();
+  SFX.made('bar2');
+  return true;
+}
+function wearLook(set, palette) {
+  if (set) theme.symbols = set;
+  if (palette) theme.palette = palette;
+  applyPalette(); saveTheme();
+  // the paytable's little canvases are drawn once, so redraw them
+  if (typeof slotBuildPaytable === 'function') slotBuildPaytable();
+}
+
+// The picker is built from script so it needs no markup of its own, and it is
+// deferred so the floor screen exists by the time it looks for it.
+// Sits with the sound sliders, because it is the same kind of setting: how the
+// game presents itself, free, and never something to earn.
+function buildMotionToggle() {
+  const host = document.getElementById('audio');
+  if (!host || document.getElementById('motionRow')) return;
+  // One wrapper holds the row AND its note. They used to be appended as two
+  // siblings and only the row was removed on rebuild, so a note stacked up
+  // every time the setting was touched.
+  const wrap = document.createElement('div');
+  wrap.id = 'motionRow';
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0 0';
+  const lab = document.createElement('span');
+  lab.textContent = 'Motion';
+  lab.style.cssText = 'min-width:124px';
+  row.appendChild(lab);
+  const opts = { full: 'Full', calm: 'Calm' };
+  for (const id of Object.keys(opts)) {
+    const on = theme.motion === id;
+    const b = document.createElement('button');
+    b.textContent = opts[id];
+    b.style.cssText = 'min-height:44px;font-size:18px;padding:8px 11px;' +
+      (on ? 'border-color:var(--gold);background:rgba(232,191,90,.18);font-weight:700'
+          : 'opacity:.8');
+    b.setAttribute('aria-pressed', String(on));
+    b.onclick = () => {
+      theme.motion = id; saveTheme();
+      const old = document.getElementById('motionRow');
+      if (old) old.remove();
+      buildMotionToggle();
+    };
+    row.appendChild(b);
+  }
+  const note = document.createElement('p');
+  note.textContent = 'Calm still spins the reels and the wheel, just slower and with less travel.';
+  note.style.cssText = 'margin:6px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
+  wrap.appendChild(row);
+  wrap.appendChild(note);
+  host.appendChild(wrap);
+}
+
+// Looks live INSIDE the shop, not in a panel of their own. They are bought with
+// the same cash as everything else, and two separate places to spend one
+// currency was a division with nothing behind it.
+// Four bands of a palette, in the order the eye meets them on the board:
+// the room behind everything, the table on it, the gold it is trimmed with
+// and the ink it is written in.
+function palettePreview(id) {
+  const p = PALETTES[id] || PALETTES.classic;
+  const box = document.createElement('span');
+  box.style.cssText = 'display:inline-flex;border-radius:5px;overflow:hidden;' +
+    'flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.22)';
+  // Widened to sit beside the symbol sample in the column next to it. At
+  // 10px a swatch the palette looked like a footnote against six drawn
+  // symbols, and the two halves of the shop are meant to be equals.
+  for (const c of [p.felt, p.table, p.gold, p.ink]) {
+    const sw = document.createElement('span');
+    sw.style.cssText = 'width:21px;height:28px;background:' + c;
+    box.appendChild(sw);
+  }
+  box.setAttribute('aria-hidden', 'true');
+  return box;
+}
+
+// Three symbols of the set, drawn by the board's own drawSymbol so a preview
+// can never show something the board would not. The active set is swapped in
+// for the duration and put straight back: drawSymbol reads it off `theme`,
+// and there is no version of it that takes a set.
+function symbolPreview(id) {
+  const cv = document.createElement('canvas');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = 84, H = 28;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.cssText = 'width:' + W + 'px;height:' + H + 'px;flex:none';
+  cv.setAttribute('aria-hidden', 'true');
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const was = theme.symbols;
+  theme.symbols = SYMBOLSETS[id] ? id : was;
+  try {
+    for (let i = 0; i < 3; i++) drawSymbol(g, i, 14 + i * 28, H / 2, 24);
+  } finally {
+    theme.symbols = was;              // put it back even if a symbol throws
+  }
+  return cv;
+}
+
+// What you are wearing, shown as the board would show it: all six symbols of
+// the active set on the active palette's own table colour, inside the room
+// colour. The shop used to open straight into two lists of things to buy with
+// no sight of what you already had on, so there was nothing to compare an
+// option TO -- which is most of what choosing a look is.
+function activeLookCard() {
+  const p = PALETTES[theme.palette] || PALETTES.classic;
+  const card = document.createElement('div');
+  card.style.cssText = 'margin:0 0 12px;padding:9px;border-radius:12px;background:' +
+    p.felt + ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)';
+  const strip = document.createElement('div');
+  strip.style.cssText = 'display:flex;gap:4px;justify-content:center';
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  for (let i = 0; i < CFG.SYMS; i++) {
+    const S = 42;
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = S * dpr;
+    cv.style.cssText = 'width:' + S + 'px;height:' + S + 'px;flex:0 1 auto;' +
+      'border-radius:7px;background:' + p.table;
+    cv.setAttribute('aria-hidden', 'true');
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawSymbol(g, i, S / 2, S / 2, S * 0.92);
+    strip.appendChild(cv);
+  }
+  card.appendChild(strip);
+  const cap = document.createElement('div');
+  const sn = (SYMBOLSETS[theme.symbols] || {}).name;
+  // "Veggie Garden on Veggie Garden" is what the obvious line produces for
+  // the pairing the shop is actually recommending, which reads as a bug.
+  cap.textContent = sn === p.name ? sn + ' \u2014 the matched pair'
+                                  : sn + ' on ' + p.name;
+  cap.style.cssText = 'margin-top:7px;text-align:center;font-size:18px;color:' + p.dim;
+  card.appendChild(cap);
+  return card;
+}
+
+// Every price in the shop is written here, so what a look is priced in can
+// change in one place rather than in a dozen strings.
+const themeCost = n => '$' + n.toLocaleString();
+
+function buildThemePicker() {
+  const host = document.getElementById('lookhost');
+  if (!host || document.getElementById('themePick')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'themePick';
+  wrap.style.cssText = 'font-size:18px';
+  // One card per look: its name, one button, and its two halves side by side.
+  // The button buys the pair, or wears it. Once it is owned each half is a
+  // button of its own, and that is how looks get mixed.
+  //
+  // A locked half is not a button. A tap on a picture should not spend money;
+  // the only thing here that does has the price written on it.
+  // said on the card that was tapped, because the top of the list is well
+  // off the screen by the time anyone reaches the last few
+  const say2 = (set, msg) => {
+    const card = document.querySelector('.lookcard[data-set="' + set + '"]');
+    if (!card) return;
+    const n = document.createElement('p');
+    n.className = 'lookmsg';
+    n.setAttribute('role', 'status');
+    n.style.cssText = 'margin:0 0 8px;padding:0 4px;font-size:18px;color:#ffd18a;line-height:1.35';
+    n.textContent = msg;
+    card.insertBefore(n, card.lastChild);
+  };
+  const half = (key, id, label) => {
+    const have = owns(key, id), on = have && theme[key] === id;
+    const b = document.createElement(have ? 'button' : 'div');
+    b.style.cssText = 'flex:1 1 0;min-width:0;min-height:44px;font-size:18px;padding:7px 4px;' +
+      'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;' +
+      'border-radius:10px;text-align:center';
+    // A name is not a look. Every option carries a sample of the thing it
+    // sells, drawn by the same code the board uses rather than by a picture
+    // of it that could drift.
+    b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
+    const row = document.createElement('span');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:9px;min-height:24px';
+    if (have) {
+      const pip = document.createElement('span');
+      pip.style.cssText = 'width:13px;height:13px;border-radius:50%;flex:none;' +
+        (on ? 'background:var(--gold);box-shadow:0 0 0 4px rgba(232,191,90,.22)'
+            : 'background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.34)');
+      row.appendChild(pip);
+    }
+    const nm = document.createElement('span');
+    nm.textContent = label;
+    if (on) nm.style.cssText = 'font-weight:700';
+    row.appendChild(nm);
+    b.appendChild(row);
+    if (have) {
+      if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18)';
+      const table = key === 'palette' ? PALETTES : SYMBOLSETS;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', table[id].name + ' ' + label.toLowerCase() + (on ? ', worn now' : ', tap to wear'));
+      b.onclick = () => {
+        if (key === 'palette') wearLook(null, id); else wearLook(id, null);
+        buildThemePickerRefresh();
+      };
+    }
+    return b;
+  };
+  const lookCard = set => {
+    const p = pairedPalette(set), name = SYMBOLSETS[set].name, cost = pairCost(set);
+    const both = owns('symbols', set) && owns('palette', p);
+    const some = !both && (owns('symbols', set) || owns('palette', p));
+    const worn = both && theme.symbols === set && theme.palette === p;
+    const card = document.createElement('div');
+    card.className = 'lookcard'; card.dataset.set = set;
+    card.style.cssText = 'margin-bottom:9px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);' +
+      'box-shadow:inset 0 0 0 1px ' + (worn ? 'var(--gold)' : 'rgba(255,255,255,.12)');
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;align-items:center;gap:9px;min-height:44px;margin-bottom:7px';
+    const nm = document.createElement('span');
+    nm.textContent = name;
+    nm.style.cssText = 'flex:1 1 0;min-width:0;font-weight:700;font-size:19px;line-height:1.2;padding-left:4px';
+    top.appendChild(nm);
+    if (worn) {
+      const w = document.createElement('span');
+      w.textContent = 'Wearing both';
+      w.style.cssText = 'color:var(--gold);font-size:18px;padding-right:6px';
+      top.appendChild(w);
+    } else {
+      const b = document.createElement('button');
+      b.style.cssText = 'flex:none;min-height:44px;font-size:18px;padding:8px 13px';
+      if (both) {
+        b.textContent = 'Wear both';
+        b.setAttribute('aria-label', 'Wear ' + name + ', symbols and palette');
+        b.onclick = () => { wearLook(set, p); buildThemePickerRefresh(); };
+      } else {
+        b.textContent = (some ? 'Finish the pair ' : 'Buy ') + themeCost(cost);
+        b.style.cssText += ';font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums';
+        if (BANK.wallet < cost) b.style.opacity = '.75';
+        b.setAttribute('aria-label', (some ? 'Finish the ' + name + ' pair' : 'Buy ' + name +
+          ', symbols and palette together') + ', ' + themeCost(cost));
+        b.onclick = () => {
+          // buying puts it on straight away: nobody buys a look to not wear it
+          if (buyPair(set)) { wearLook(set, p); syncBar(); buildThemePickerRefresh(); }
+          else {
+            buildThemePickerRefresh();
+            say2(set, 'Not enough in the wallet yet. The match board and the coin pusher are free, and they pay.');
+          }
+        };
+      }
+      top.appendChild(b);
+    }
+    card.appendChild(top);
+    const halves = document.createElement('div');
+    halves.style.cssText = 'display:flex;gap:8px';
+    halves.appendChild(half('symbols', set, 'Symbols'));
+    halves.appendChild(half('palette', p, 'Palette'));
+    card.appendChild(halves);
+    return card;
+  };
+  wrap.appendChild(activeLookCard());
+  for (const set of Object.keys(SYMBOLSETS)) wrap.appendChild(lookCard(set));
+  const note = document.createElement('p');
+  note.textContent = 'A look is a symbol set and the palette made for it, bought together. Once a ' +
+    'look is yours, tap either half to wear it with anything else you own. Nothing here changes how ' +
+    'a game plays \u2014 only what it looks like, on every cabinet at once.';
+  note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
+  wrap.appendChild(note);
+  host.appendChild(wrap);
+}
+// Turning the switch off can leave the player WEARING something they do not
+// own. Rather than refuse, it falls back to the default, which they always
+// have -- silently dropping them to a look they did not choose would be
+// worse, so the picker says so.
+function unlockAllSet(on) {
+  theme.unlockAll = !!on;
+  let dropped = '';
+  if (!theme.unlockAll) {
+    for (const key of ['palette', 'symbols']) {
+      if (!owns(key, theme[key])) {
+        const table = key === 'palette' ? PALETTES : SYMBOLSETS;
+        dropped = (table[theme[key]] || {}).name || theme[key];
+        theme[key] = 'classic';
+      }
+    }
+    if (dropped) applyPalette();
+  }
+  saveTheme();
+  const b = document.getElementById('unlockb');
+  if (b) {
+    b.textContent = theme.unlockAll ? 'Unlock everything \u2014 ON' : 'Unlock everything';
+    b.setAttribute('aria-pressed', theme.unlockAll ? 'true' : 'false');
+  }
+  // This used to overwrite unlockNote, which is the control's OWN description
+  // in the markup -- so once the message had been shown, the switch never
+  // explained itself again for the life of the page. Its own line now.
+  const n2 = document.getElementById('unlockDrop');
+  if (n2) n2.textContent = dropped
+    ? 'Back to what you bought. You were wearing ' + dropped +
+      ', which you do not own, so the look went back to Fruit Machine.'
+    : '';
+  buildThemePickerRefresh();
+}
+
+function buildThemePickerRefresh() {
+  const old = document.getElementById('themePick');
+  if (old) old.remove();
+  buildThemePicker();
+}
+
+// The reels draw through their own function keyed by symbol name, so without
+// this a theme reskinned the board and left the slot machine as fruit. Every one
+// of the six board symbols is now on the strip, so a set reskins the machine
+// completely; BAR and 7 are never reskinned, being the specials ladder.
+const THEME_REEL_IX = { cherry: 0, lemon: 1, clover: 2, grapes: 3, horseshoe: 4, diamond: 5 };
+function themeTheReels() {
+  if (typeof drawSlotSym !== 'function' || drawSlotSym.__themed) return;
+  const base = drawSlotSym;
+  const wrapped = function (g, name, cx, cy, u) {
+    const set = SYMBOLSETS[theme.symbols];
+    const ix = THEME_REEL_IX[name];
+    const paint = set && set.paint && ix !== undefined && set.paint[ix];
+    if (!paint) return base(g, name, cx, cy, u);
+    g.save(); g.translate(cx, cy);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = u * .05;
+    paint(g, u);
+    g.shadowColor = 'transparent'; g.shadowBlur = 0;
+    paint(g, u);
+    g.restore();
+  };
+  wrapped.__themed = true;
+  drawSlotSym = wrapped;
+}
+
+loadTheme();
+applyPalette();
+// The picker and the reel wrapper are built from boot.js, not from a timer
+// here. A setTimeout(0) in this file can fire in the gap between one script
+// tag and the next, before floor.js has defined BANK -- which made the picker
+// appear or not appear at random. Boot runs last, so it is deterministic.
+
+function drawSymbol(g, s, cx, cy, u) {
+  // A tight dark halo is what keeps a symbol legible on any palette. It is laid
+  // in one pass and the art is then drawn again over it with the shadow off:
+  // drawn in a single pass, every fill inside a symbol casts its own shadow on
+  // the one before it and the piece comes out seamed.
+  const set = SYMBOLSETS[theme.symbols] || SYMBOLSETS.classic;
+  const paint = (set.paint && set.paint[s]) || SYMBOLSETS.classic.paint[s];
+  if (!paint) return;                    // never throw over a bad index
+  g.save(); g.translate(cx, cy);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  // A set may ask for a BRIGHT rim on particular symbols. The dark halo
+  // below keeps a light symbol off a light table; it does nothing for a
+  // dark symbol on a dark table, which is the case this project keeps
+  // meeting -- the spade, the pentacle, the wagon wheel's tyre. Those were
+  // each solved by hand inside the painter. This does it from the set, so
+  // a dark symbol can be given an edge without its art being rewritten.
+  //
+  // Laid first and WIDER than the dark halo, so what survives is a bright
+  // outer ring with the dark one tight inside it. Three passes because a
+  // single shadow is too faint to carry at 44px.
+  const halo = set.halo && set.halo[s];
+  if (halo) {
+    g.shadowColor = halo;
+    g.shadowBlur = u * .11;
+    for (let i = 0; i < 3; i++) paint(g, u);
+  }
+  g.shadowColor = 'rgba(0,0,0,.8)';
+  g.shadowBlur = u * .05;
+  paint(g, u);
+  g.shadowColor = 'transparent'; g.shadowBlur = 0;
+  paint(g, u);
+  g.restore();
+}
+
+
+
+/* ---------- Rainbow: six shapes, six colours ----------
+   The shapes do the work and the colour is reinforcement, which is the house
+   rule every other set follows and the one this set's premise fights. Measured
+   before drawing: circle/square 1.74px apart at the size a cell really gets,
+   cross/diamond 1.85px, and circle/oval 4.23px -- the pair that intuition said
+   would be the problem turned out to be among the most distinct in the set.
+
+   The hues are the deepest that clear 3:1 against all seven playfields, which
+   Desert Sunset decides every time: a richer red than #f2626c fails there, and
+   a richer purple than #b47fd4 does too. */
+const RP = SYMBOLSETS.rainbow.paint;
+
+const rbShape = (g, u, col, dark, path) => {
+  const gr = g.createLinearGradient(-u * .4, -u * .4, u * .35, u * .4);
+  gr.addColorStop(0, col[0]); gr.addColorStop(1, col[1]);
+  g.fillStyle = gr;
+  g.strokeStyle = dark; g.lineWidth = u * .028;
+  g.beginPath(); path(); g.closePath(); g.fill(); g.stroke();
+};
+const rbGloss = (g, u, x, y, rx, ry, rot) => {
+  g.fillStyle = 'rgba(255,255,255,.38)';
+  g.beginPath(); g.ellipse(x * u, y * u, rx * u, ry * u, rot || 0, 0, 7); g.fill();
+};
+
+RP[0] = (g, u) => {                      // circle, red
+  rbShape(g, u, ['#ff8f97', '#e04a56'], '#7d1c25', () => g.arc(0, 0, u * .40, 0, 7));
+  rbGloss(g, u, -.13, -.15, .11, .065, -.5);
+};
+RP[1] = (g, u) => {                      // square, orange
+  const r = u * .355, k = u * .07;
+  rbShape(g, u, ['#ffb264', '#e2740f'], '#7a3c05', () => {
+    g.moveTo(-r + k, -r); g.lineTo(r - k, -r); g.quadraticCurveTo(r, -r, r, -r + k);
+    g.lineTo(r, r - k); g.quadraticCurveTo(r, r, r - k, r);
+    g.lineTo(-r + k, r); g.quadraticCurveTo(-r, r, -r, r - k);
+    g.lineTo(-r, -r + k); g.quadraticCurveTo(-r, -r, -r + k, -r);
+  });
+  rbGloss(g, u, -.14, -.19, .10, .055, -.2);
+};
+RP[2] = (g, u) => {                      // triangle, yellow
+  rbShape(g, u, ['#fff0a0', '#e8bd1c'], '#6f5505', () => {
+    g.moveTo(0, -u * .42); g.lineTo(u * .40, u * .31); g.lineTo(-u * .40, u * .31);
+  });
+  rbGloss(g, u, -.10, .09, .085, .05, -.1);
+};
+RP[3] = (g, u) => {                      // diamond, green
+  rbShape(g, u, ['#79e692', '#2f9c48'], '#13501f', () => {
+    g.moveTo(0, -u * .43); g.lineTo(u * .36, 0); g.lineTo(0, u * .43); g.lineTo(-u * .36, 0);
+  });
+  rbGloss(g, u, -.10, -.10, .07, .105, .7);
+};
+RP[4] = (g, u) => {                      // cross, blue
+  const arm = u * .145, out = u * .42;
+  rbShape(g, u, ['#8ccdf2', '#2f7eb8'], '#133c5c', () => {
+    g.moveTo(-arm, -out); g.lineTo(arm, -out); g.lineTo(arm, -arm); g.lineTo(out, -arm);
+    g.lineTo(out, arm); g.lineTo(arm, arm); g.lineTo(arm, out); g.lineTo(-arm, out);
+    g.lineTo(-arm, arm); g.lineTo(-out, arm); g.lineTo(-out, -arm); g.lineTo(-arm, -arm);
+  });
+  rbGloss(g, u, -.045, -.26, .045, .085, 0);
+};
+RP[5] = (g, u) => {                      // oval, purple -- flattened, which is
+  rbShape(g, u, ['#d7aae9', '#a362cc'], '#4d2a69', () => {   // what puts it 4.23px
+    g.ellipse(0, 0, u * .42, u * .265, 0, 0, 7);             // from the circle
+  });
+  rbGloss(g, u, -.14, -.09, .12, .05, -.15);
+};
+
+
+/* ---------- Elements: wood, water, air, earth, metal, fire ----------
+   The set that had a real design problem on paper: fire, water and air are all
+   amorphous, and earth, metal and wood all want to be a solid lump. Measured,
+   the worry was justified and worse than expected -- a flame and a droplet sit
+   0.78px apart at 44px, the closest pair found anywhere in this project,
+   because both are teardrops with a point on top.
+
+   So water is a WAVE. That single change takes the set's floor from 0.78px to
+   2.71px and every pair is then comfortable. A crystal for earth is out for
+   the same reason, 0.91px from the flame; a cube works. */
+const EP = SYMBOLSETS.element.paint;
+
+EP[0] = (g, u) => {                      // wood -- a cut log
+  // Was a leaf, which the German set already owns, and a leaf is a plant
+  // rather than a material: the other five here are all stuff you could pick
+  // up. A log is wood as a material, and the ring face is a silhouette
+  // nothing else in the set comes near.
+  g.save(); g.rotate(-.42);
+  const L = u * .40, R = u * .21;
+  const bark = g.createLinearGradient(0, -R, 0, R);
+  bark.addColorStop(0, '#9a6b3c'); bark.addColorStop(.55, '#6e4826'); bark.addColorStop(1, '#4a2e16');
+  g.fillStyle = bark; g.strokeStyle = '#2e1b0b'; g.lineWidth = u * .026;
+  g.beginPath();                         // the barrel
+  g.moveTo(-L, -R); g.lineTo(L, -R);
+  g.ellipse(L, 0, R * .42, R, 0, -Math.PI / 2, Math.PI / 2);
+  g.lineTo(-L, R);
+  // Anticlockwise here swept the arc through angle 0 -- the RIGHT side of
+  // that ellipse -- so the end was scooped INTO the log. Clockwise takes it
+  // through PI and the end bulges out, which is what a cut log does.
+  g.ellipse(-L, 0, R * .42, R, 0, Math.PI / 2, -Math.PI / 2);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(32,18,8,.45)'; g.lineWidth = u * .016;
+  for (const t of [-.5, 0, .55]) {       // bark running along it
+    g.beginPath();
+    g.moveTo(-L * .7, t * R); g.lineTo(L * .55, t * R * 1.15); g.stroke();
+  }
+  const face = g.createLinearGradient(L - R * .4, -R, L + R * .4, R);
+  face.addColorStop(0, '#e8c48c'); face.addColorStop(1, '#bb8f52');
+  g.fillStyle = face; g.strokeStyle = '#2e1b0b'; g.lineWidth = u * .026;
+  g.beginPath(); g.ellipse(L, 0, R * .42, R, 0, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(94,60,24,.65)'; g.lineWidth = u * .015;
+  for (const k of [.68, .40, .16]) {     // the rings, which say "cut"
+    g.beginPath(); g.ellipse(L, 0, R * .42 * k, R * k, 0, 0, 7); g.stroke();
+  }
+  g.restore();
+};
+
+EP[1] = (g, u) => {                      // water -- a droplet
+  // A droplet, not the wave. Against the whirlwind beside it the wave was
+  // the second thing in the set made of swooping curves; a droplet is the
+  // one shape that says water with no movement in it at all.
+  const gr = g.createRadialGradient(-u * .10, u * .06, u * .03, 0, u * .10, u * .42);
+  gr.addColorStop(0, '#bfeaff'); gr.addColorStop(.45, '#4aa8df'); gr.addColorStop(1, '#14639e');
+  g.fillStyle = gr; g.strokeStyle = '#0a3f66'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(0, -u * .46);                                   // the point
+  g.bezierCurveTo(u * .09, -u * .26, u * .34, -u * .02, u * .34, u * .14);
+  g.bezierCurveTo(u * .34, u * .33, u * .19, u * .45, 0, u * .45);
+  g.bezierCurveTo(-u * .19, u * .45, -u * .34, u * .33, -u * .34, u * .14);
+  g.bezierCurveTo(-u * .34, -u * .02, -u * .09, -u * .26, 0, -u * .46);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)';   // the highlight every droplet has
+  g.beginPath(); g.ellipse(-u * .12, u * .16, u * .055, u * .105, -.25, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.30)';
+  g.beginPath(); g.ellipse(-u * .04, u * .28, u * .030, u * .048, -.25, 0, 7); g.fill();
+  g.lineJoin = 'miter';
+};
+
+EP[2] = (g, u) => {                      // air -- a whirlwind
+  // A straight cone came out a laboratory funnel. A whirlwind leans and
+  // tapers to a tail off to one side, and the bands that wrap it have to be
+  // dark enough to see -- the first pass drew them at .5 alpha on near-white
+  // and they vanished at cell size.
+  const gr = g.createLinearGradient(-u * .30, -u * .40, u * .20, u * .42);
+  gr.addColorStop(0, '#f4fafd'); gr.addColorStop(.55, '#b4d4e9'); gr.addColorStop(1, '#6e9bba');
+  g.fillStyle = gr; g.strokeStyle = '#33617f'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(-u * .44, -u * .34);                                   // the wide mouth
+  g.bezierCurveTo(-u * .16, -u * .47, u * .30, -u * .44, u * .42, -u * .28);
+  g.bezierCurveTo(u * .30, -u * .06, u * .06, u * .08, u * .01, u * .26);
+  g.bezierCurveTo(-u * .01, u * .36, u * .06, u * .40, u * .16, u * .41);  // the tail, flicked
+  g.bezierCurveTo(u * .02, u * .46, -u * .16, u * .40, -u * .14, u * .24);
+  g.bezierCurveTo(-u * .12, u * .06, -u * .30, -u * .12, -u * .44, -u * .34);
+  g.closePath(); g.fill(); g.stroke();
+  g.save();
+  g.clip();                              // the spin, kept inside the funnel
+  g.strokeStyle = 'rgba(40,86,114,.55)'; g.lineWidth = u * .030; g.lineCap = 'round';
+  for (const [y, x0, x1, dip] of [[-.26, -.40, .38, .10], [-.10, -.30, .26, .085],
+                                  [.04, -.21, .14, .07], [.17, -.14, .07, .05]]) {
+    g.beginPath();
+    g.moveTo(u * x0, u * y);
+    g.quadraticCurveTo(u * (x0 + x1) / 2, u * (y + dip), u * x1, u * (y - dip * .25));
+    g.stroke();
+  }
+  g.restore();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+EP[3] = (g, u) => {                      // earth -- the globe, green
+  // A brown cube was a block of soil, which is a material but not the one
+  // the element means. The globe is Earth itself, and green keeps it off the
+  // tan family the cube shared with the log.
+  const R = u * .40;
+  const sea = g.createRadialGradient(-R * .32, -R * .36, R * .08, 0, 0, R);
+  sea.addColorStop(0, '#7fe0a8'); sea.addColorStop(.6, '#2f9c63'); sea.addColorStop(1, '#13603a');
+  g.fillStyle = sea; g.strokeStyle = '#0b3a23'; g.lineWidth = u * .028;
+  g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.stroke();
+  g.save();
+  g.beginPath(); g.arc(0, 0, R - u * .012, 0, 7); g.clip();
+  g.strokeStyle = 'rgba(8,52,32,.55)'; g.lineWidth = u * .022;
+  g.beginPath(); g.moveTo(-R, 0); g.lineTo(R, 0); g.stroke();        // the equator
+  for (const k of [.52, .86]) {          // parallels
+    g.beginPath(); g.ellipse(0, 0, R, R * k, 0, 0, 7); g.stroke();
+  }
+  for (const k of [.30, .70]) {          // meridians
+    g.beginPath(); g.ellipse(0, 0, R * k, R, 0, 0, 7); g.stroke();
+  }
+  g.beginPath(); g.moveTo(0, -R); g.lineTo(0, R); g.stroke();
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.34)';
+  g.beginPath(); g.ellipse(-R * .34, -R * .40, R * .20, R * .12, -.6, 0, 7); g.fill();
+};
+
+EP[4] = (g, u) => {                      // metal -- two chain links
+  // An ingot is metal, but a trapezoid is a weak silhouette and it sat close
+  // to the old earth cube. Chain is metal doing something.
+  //
+  // Making them interlock is the whole job. Two rings drawn one after the
+  // other read as one lying ON the other; a real link is in front along one
+  // edge of the crossing and behind along the other. So both are drawn, then
+  // the first is drawn again inside a QUARTER of the plane -- past the
+  // midpoint, on one side of the chain's axis -- which gives over on one
+  // edge and under on the other. They also have to overlap properly: the
+  // first pass set the centres a full length apart and they merely touched.
+  // Thinner metal and a taller hole: at lw .10 against RY .125 the hole all
+  // but closed and they read as two washers lying on each other.
+  const lw = u * .082, RX = u * .255, RY = u * .150, C = .150;
+  const link = (cx, cy) => {
+    g.strokeStyle = '#2b333b'; g.lineWidth = lw + u * .030;
+    // The ovals were rotated -45 while the chain runs +45, so each link lay
+    // ACROSS the chain instead of along it -- two washers set side by side.
+    g.beginPath(); g.ellipse(cx * u, cy * u, RX, RY, Math.PI / 4, 0, 7); g.stroke();
+    const gr = g.createLinearGradient((cx - .22) * u, (cy - .22) * u, (cx + .22) * u, (cy + .22) * u);
+    gr.addColorStop(0, '#f6f9fb'); gr.addColorStop(.42, '#b8c3cd'); gr.addColorStop(1, '#6b767f');
+    g.strokeStyle = gr; g.lineWidth = lw;
+    g.beginPath(); g.ellipse(cx * u, cy * u, RX, RY, Math.PI / 4, 0, 7); g.stroke();
+  };
+  link(-C, -C);                          // upper-left link
+  link(C, C);                            // lower-right, over it
+  g.save();                              // then the upper one back over, on one edge
+  const F = u * 3, d = Math.SQRT1_2;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(F * d, F * d);
+  g.lineTo(F * d - F * d, F * d + F * d);
+  g.lineTo(-F * d, F * d);
+  g.closePath(); g.clip();
+  link(-C, -C);
+  g.restore();
+};
+
+EP[5] = (g, u) => {                      // fire -- a burning heart
+  // The heart burns: flames behind, heart in front. A plain flame measured
+  // 79.1% against the globe -- two blobs of a size -- and the set now has
+  // the droplet in teardrop territory too. This has a silhouette of its own.
+  const fl = g.createLinearGradient(0, u * .10, 0, -u * .48);
+  fl.addColorStop(0, '#ffcf4a'); fl.addColorStop(.45, '#f3761f'); fl.addColorStop(1, '#d63a16');
+  g.fillStyle = fl; g.strokeStyle = '#7d2208'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  g.beginPath();                          // three licks over the top
+  g.moveTo(-u * .30, -u * .04);
+  g.bezierCurveTo(-u * .34, -u * .26, -u * .20, -u * .30, -u * .17, -u * .44);
+  g.bezierCurveTo(-u * .08, -u * .30, -u * .09, -u * .22, -u * .05, -u * .20);
+  g.bezierCurveTo(-u * .02, -u * .34, u * .02, -u * .44, u * .03, -u * .49);
+  g.bezierCurveTo(u * .12, -u * .34, u * .13, -u * .24, u * .16, -u * .22);
+  g.bezierCurveTo(u * .20, -u * .30, u * .26, -u * .32, u * .285, -u * .42);
+  g.bezierCurveTo(u * .37, -u * .24, u * .34, -u * .12, u * .30, -u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  const hr = g.createLinearGradient(0, -u * .22, 0, u * .42);
+  hr.addColorStop(0, '#ff8f7a'); hr.addColorStop(1, '#c81f2e');
+  g.fillStyle = hr; g.strokeStyle = '#6d0d16'; g.lineWidth = u * .026;
+  g.beginPath();                          // the heart, over them
+  g.moveTo(0, u * .44);
+  g.bezierCurveTo(-u * .46, u * .12, -u * .36, -u * .22, -u * .16, -u * .22);
+  g.bezierCurveTo(-u * .06, -u * .22, 0, -u * .14, 0, -u * .04);
+  g.bezierCurveTo(0, -u * .14, u * .06, -u * .22, u * .16, -u * .22);
+  g.bezierCurveTo(u * .36, -u * .22, u * .46, u * .12, 0, u * .44);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.38)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .04, u * .085, u * .050, -.5, 0, 7); g.fill();
+  g.lineJoin = 'miter';
+};
+
+
+/* ---------- Acorns & Bells: the German and Swiss suits ----------
+   Acorns, leaves, hearts and bells are German; shields and roses are Swiss.
+   The deck family is shared, so the set is a hybrid on purpose, and hearts is
+   what fills the sixth slot that left it one short.
+
+   Measured before drawing, which the plan said could not be done for this one:
+   the six sit 2.05px apart at their closest, acorn against leaf, and both
+   variants tried -- a flatter bell, a wider rosette -- came out worse. So the
+   acorn's cap and the leaf's vein are doing real work, not decoration.
+
+   Hearts is #f26d76 rather than a proper red: #e2434f measures 2.70 against
+   Desert Sunset, which decides every colour in this game. */
+const GP = SYMBOLSETS.german.paint;
+
+GP[0] = (g, u) => {                      // leaves -- the German Laub, pointed
+  // Tilted. Upright it was the narrowest thing in the set at 57% of its
+  // square, leaving the corners empty; on the diagonal it fills the cell and
+  // the lean is a second thing telling it from the acorn beside it.
+  g.save();
+  g.rotate(-0.44);
+  const gr = g.createLinearGradient(-u * .25, -u * .35, u * .25, u * .35);
+  gr.addColorStop(0, '#8fd870'); gr.addColorStop(1, '#3f8f34');
+  g.fillStyle = gr; g.strokeStyle = '#1e4d1a'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(0, -u * .46);
+  g.bezierCurveTo(u * .42, -u * .15, u * .34, u * .31, 0, u * .42);
+  g.bezierCurveTo(-u * .34, u * .31, -u * .42, -u * .15, 0, -u * .46);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(20,62,16,.65)'; g.lineWidth = u * .024;
+  g.beginPath(); g.moveTo(0, -u * .38); g.lineTo(0, u * .46); g.stroke();
+  g.lineWidth = u * .014;
+  for (const t of [-.16, .02, .20]) {    // the vein, which is half of what
+    g.beginPath(); g.moveTo(0, t * u);   // separates it from the acorn
+    g.lineTo(u * .21, t * u - u * .11); g.stroke();
+    g.beginPath(); g.moveTo(0, t * u);
+    g.lineTo(-u * .21, t * u - u * .11); g.stroke();
+  }
+  g.restore();
+};
+
+GP[1] = (g, u) => {                      // acorns
+  // Tilted the OTHER way to the leaf beside it, the same trick the carrot
+  // and the pea pod use in Veggie Garden.
+  //
+  // This said acorn and leaf were "the closest pair in the set and always have
+  // been". They are not, and were not: as drawn the set's closest pairs are
+  // Acorns/Shields 74.3%, Acorns/Hearts 72.8%, Acorns/Roses 72.7%, and
+  // Acorns/Leaves does not make the top eight. The claim came from a
+  // pre-drawing measurement of a different quantity and was carried over.
+  // The tilt is still worth keeping -- it moves the set's closest pair from
+  // 77.0% to 74.3% as drawn, and 77.8% to 75.7% with position discounted, so
+  // it is not an artefact of where the shapes sit -- but it is helping the
+  // acorn against the SHIELD, which is what it is actually near.
+  g.save(); g.translate(-u * .035, 0); g.rotate(.38);
+  g.translate(0, u * .023);              // measured, with the longer stalk on
+  const body = g.createLinearGradient(-u * .2, 0, u * .25, u * .3);
+  body.addColorStop(0, '#e0ad63'); body.addColorStop(1, '#9c6526');
+  g.fillStyle = body; g.strokeStyle = '#4e2f0c'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(-u * .30, -u * .14);
+  g.bezierCurveTo(-u * .34, u * .28, -u * .12, u * .46, 0, u * .46);
+  g.bezierCurveTo(u * .12, u * .46, u * .34, u * .28, u * .30, -u * .14);
+  g.closePath(); g.fill(); g.stroke();
+  const cap = g.createLinearGradient(0, -u * .46, 0, -u * .08);
+  cap.addColorStop(0, '#b3843f'); cap.addColorStop(1, '#5e3a0f');
+  g.fillStyle = cap;
+  g.beginPath();                         // the cap, the other half of it
+  g.moveTo(-u * .38, -u * .12);
+  g.bezierCurveTo(-u * .40, -u * .50, u * .40, -u * .50, u * .38, -u * .12);
+  g.closePath(); g.fill(); g.stroke();
+  // The cap is scaled, not striped. Three straight lines read as a smooth
+  // dome with scratches; a real cupule is rows of overlapping scales, and
+  // at cell size the rows are what the eye picks up.
+  g.save();
+  g.clip();
+  g.strokeStyle = 'rgba(62,36,8,.55)'; g.lineWidth = u * .016;
+  for (const row of [-.34, -.25, -.16]) {
+    for (let k = -3; k <= 3; k++) {
+      g.beginPath();
+      g.arc(k * u * .135, row * u, u * .085, Math.PI * 1.05, Math.PI * 1.95);
+      g.stroke();
+    }
+  }
+  g.strokeStyle = 'rgba(255,230,190,.22)'; g.lineWidth = u * .012;
+  for (const row of [-.34, -.25, -.16]) {
+    for (let k = -3; k <= 3; k++) {
+      g.beginPath();
+      g.arc(k * u * .135, row * u - u * .012, u * .085, Math.PI * 1.1, Math.PI * 1.9);
+      g.stroke();
+    }
+  }
+  g.restore();
+  g.strokeStyle = '#4e2f0c'; g.lineWidth = u * .026;
+  g.beginPath();                         // the little stalk
+  g.moveTo(0, -u * .40); g.lineTo(0, -u * .52); g.stroke();
+  g.restore();
+};
+
+GP[2] = (g, u) => {                      // roses -- the Swiss Rosen, as a rosette
+  // Pointed petals in two offset rings rather than six plain circles: the
+  // circles read as a cluster of bubbles at cell size, and a rosette is
+  // what the Swiss suit actually is.
+  const petal = (n, rOut, rIn, turn, fill, line) => {
+    g.fillStyle = fill; g.strokeStyle = line; g.lineWidth = u * .02;
+    for (let k = 0; k < n; k++) {
+      const t = -Math.PI / 2 + turn + k * 2 * Math.PI / n;
+      const w = Math.PI / n * .92;
+      g.beginPath();
+      g.moveTo(Math.cos(t - w) * rIn, Math.sin(t - w) * rIn);
+      g.quadraticCurveTo(Math.cos(t - w * .5) * rOut * 1.04, Math.sin(t - w * .5) * rOut * 1.04,
+                         Math.cos(t) * rOut, Math.sin(t) * rOut);
+      g.quadraticCurveTo(Math.cos(t + w * .5) * rOut * 1.04, Math.sin(t + w * .5) * rOut * 1.04,
+                         Math.cos(t + w) * rIn, Math.sin(t + w) * rIn);
+      g.quadraticCurveTo(0, 0, Math.cos(t - w) * rIn, Math.sin(t - w) * rIn);
+      g.closePath(); g.fill(); g.stroke();
+    }
+  };
+  petal(8, u * .46, u * .20, 0, '#d8444e', '#7a1118');                    // outer ring
+  petal(8, u * .30, u * .12, Math.PI / 8, '#ff9aa2', '#8c2026');          // inner, offset
+  const c = g.createRadialGradient(-u * .03, -u * .04, u * .01, 0, 0, u * .14);
+  c.addColorStop(0, '#fff1c9'); c.addColorStop(1, '#e0a23a');
+  g.fillStyle = c; g.strokeStyle = '#7a1118'; g.lineWidth = u * .022;
+  g.beginPath(); g.arc(0, 0, u * .125, 0, 7); g.fill(); g.stroke();
+};
+
+GP[3] = (g, u) => {                      // hearts
+  // It used to sit 8.5% of the square low and fill only 64% of it against
+  // 77-81% for the rest, so it read as a smaller, sunken thing. Measured
+  // back to centre and up to the set's size.
+  // Pink, with the rose taking the red. The two had them the other way
+  // round, which left the only flower in the set reading cooler than the
+  // heart beside it.
+  g.save(); g.translate(0, -u * .055);   // measured 5.5% of the square low
+  const gr = g.createLinearGradient(-u * .24, -u * .36, u * .24, u * .40);
+  gr.addColorStop(0, '#ffc2db'); gr.addColorStop(1, '#e8699a');
+  g.fillStyle = gr; g.strokeStyle = '#8c2f52'; g.lineWidth = u * .026;
+  g.beginPath();
+  g.moveTo(0, u * .44);
+  g.bezierCurveTo(-u * .62, -u * .02, -u * .33, -u * .54, 0, -u * .20);
+  g.bezierCurveTo(u * .33, -u * .54, u * .62, -u * .02, 0, u * .44);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.42)';
+  g.beginPath(); g.ellipse(-u * .19, -u * .18, u * .10, u * .06, -.5, 0, 7); g.fill();
+  g.restore();
+};
+
+GP[4] = (g, u) => {                      // bells -- a silver hand bell
+  // Silver, and with a handle: the gold dome was a sleigh bell, and a
+  // handle gives the suit a silhouette nothing else here has.
+  g.save(); g.translate(0, u * .02);     // measured, handle and clapper on
+  g.strokeStyle = '#4c5358'; g.lineWidth = u * .026;
+  const grip = g.createLinearGradient(-u * .07, 0, u * .07, 0);
+  grip.addColorStop(0, '#6e777d'); grip.addColorStop(.45, '#d7dee2'); grip.addColorStop(1, '#79828a');
+  g.fillStyle = grip;
+  g.beginPath();                         // the handle
+  g.moveTo(-u * .075, -u * .18);
+  g.bezierCurveTo(-u * .115, -u * .40, -u * .10, -u * .50, 0, -u * .50);
+  g.bezierCurveTo(u * .10, -u * .50, u * .115, -u * .40, u * .075, -u * .18);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // the collar under it
+  g.ellipse(0, -u * .17, u * .115, u * .045, 0, 0, 7); g.fill(); g.stroke();
+  const gr = g.createLinearGradient(-u * .30, -u * .14, u * .30, u * .26);
+  gr.addColorStop(0, '#f2f6f8'); gr.addColorStop(.42, '#b9c3ca');
+  gr.addColorStop(.72, '#7f8a92'); gr.addColorStop(1, '#cfd8dd');
+  g.fillStyle = gr;
+  g.beginPath();                         // the body
+  g.moveTo(-u * .40, u * .22);
+  g.bezierCurveTo(-u * .34, -u * .10, -u * .18, -u * .18, 0, -u * .18);
+  g.bezierCurveTo(u * .18, -u * .18, u * .34, -u * .10, u * .40, u * .22);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // the rim
+  g.ellipse(0, u * .22, u * .40, u * .09, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#6b757c';
+  g.beginPath(); g.arc(0, u * .36, u * .10, 0, 7); g.fill(); g.stroke();  // clapper
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.ellipse(-u * .15, u * .02, u * .05, u * .10, .22, 0, 7); g.fill();
+  g.restore();
+};
+
+GP[5] = (g, u) => {                      // shields -- the Swiss Schilten
+  // Measured 2.3% of the square low, so the plate starts a little higher.
+  const gr = g.createLinearGradient(-u * .3, -u * .42, u * .3, u * .38);
+  gr.addColorStop(0, '#9ccaf0'); gr.addColorStop(1, '#3c7fbe');
+  g.fillStyle = gr; g.strokeStyle = '#17395c'; g.lineWidth = u * .028;
+  g.beginPath();
+  g.moveTo(-u * .36, -u * .44);
+  g.lineTo(u * .36, -u * .44);
+  g.lineTo(u * .36, -u * .02);
+  g.bezierCurveTo(u * .36, u * .28, u * .15, u * .38, 0, u * .42);
+  g.bezierCurveTo(-u * .15, u * .38, -u * .36, u * .28, -u * .36, -u * .02);
+  g.closePath();
+  g.fill(); g.stroke();
+  // A cross, not a band. One bar across was just a stripe; with the upright
+  // it is the charge the Swiss shield actually carries.
+  g.save();
+  g.clip();                              // so the arms stop at the shield
+  g.fillStyle = 'rgba(255,255,255,.30)';
+  g.fillRect(-u * .40, -u * .17, u * .80, u * .17);
+  g.fillRect(-u * .085, -u * .48, u * .17, u * .95);
+  g.strokeStyle = 'rgba(23,57,92,.38)'; g.lineWidth = u * .016;
+  g.strokeRect(-u * .40, -u * .17, u * .80, u * .17);
+  g.strokeRect(-u * .085, -u * .48, u * .17, u * .95);
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.4)';
+  g.beginPath(); g.ellipse(-u * .20, -u * .32, u * .07, u * .04, -.3, 0, 7); g.fill();
+};
+
+
+
+/* ---------- Hanafuda: the flower cards ----------
+   Six of the twelve months. Hanafuda art is flat, graphic and high-contrast
+   by tradition -- the cards are block-printed -- so these carry less of the
+   soft gradient work the rest of the game uses and lean on shape and a dark
+   outline, which is also what survives 44 pixels best.
+
+   Wisteria and iris are both purple in a real deck. They are kept apart by
+   silhouette rather than hue, which is the project's rule anyway: one hangs
+   and one stands. The hue difference is reinforcement, not the signal. */
+const HP = SYMBOLSETS.hanafuda.paint;
+
+HP[0] = (g, u) => {                      // pine -- January
+  g.fillStyle = '#8a5f2c'; g.strokeStyle = '#3a2410'; g.lineWidth = u * .024;
+  g.beginPath();                         // the trunk, seen between the tiers
+  g.moveTo(-u * .055, u * .44); g.lineTo(-u * .035, -u * .10);
+  g.lineTo(u * .035, -u * .10); g.lineTo(u * .055, u * .44);
+  g.closePath(); g.fill(); g.stroke();
+  // Lightened from #4e9d5c/#1b5c33, which measured 3.00:1 on Desert Sunset
+  // with ZERO pixels clearing 3:1 -- a dark green pine on a dark table is
+  // the spade problem in another colour. A real hanafuda pine is darker
+  // than this, but a symbol nobody can find is not worth being right about.
+  const gr = g.createLinearGradient(0, -u * .46, 0, u * .34);
+  gr.addColorStop(0, '#9ce89f'); gr.addColorStop(1, '#3c9b57');
+  g.fillStyle = gr; g.strokeStyle = '#134a26'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  // Three tiers, each a fan of angular tufts rather than a smooth triangle:
+  // a smooth triangle is a fir, and the whole point of the hanafuda pine is
+  // that it is drawn in clumps.
+  for (const [cy, w, h] of [[-.30, .25, .20], [-.08, .33, .22], [.16, .40, .24]]) {
+    g.beginPath();
+    g.moveTo(-u * w, u * cy + u * h * .5);
+    for (let k = 0; k <= 6; k++) {       // the zigzag along the top
+      const t = k / 6, x = -w + 2 * w * t;
+      g.lineTo(u * x, u * cy + u * h * (k % 2 ? .06 : -.5));
+    }
+    g.lineTo(u * w, u * cy + u * h * .5);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.lineJoin = 'miter';
+};
+
+HP[1] = (g, u) => {                      // cherry blossom -- March
+  const gr = g.createRadialGradient(0, -u * .05, u * .04, 0, 0, u * .42);
+  gr.addColorStop(0, '#ffe3ee'); gr.addColorStop(1, '#f07aa8');
+  g.fillStyle = gr; g.strokeStyle = '#9c2a55'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  for (let k = 0; k < 5; k++) {          // five petals, notched at the tip
+    const t = -Math.PI / 2 + k * Math.PI * 2 / 5;
+    const c = Math.cos(t), sn = Math.sin(t), px = -sn, py = c;   // along, across
+    const at = (a, b) => [u * (c * a + px * b), u * (sn * a + py * b)];
+    g.beginPath();
+    let p = at(.10, 0); g.moveTo(p[0], p[1]);
+    p = at(.30, .20); const q = at(.44, .09);
+    g.quadraticCurveTo(p[0], p[1], q[0], q[1]);
+    p = at(.38, 0);                      // THE NOTCH -- what makes it cherry
+    g.lineTo(p[0], p[1]);
+    p = at(.44, -.09); g.lineTo(p[0], p[1]);
+    p = at(.30, -.20); const r = at(.10, 0);
+    g.quadraticCurveTo(p[0], p[1], r[0], r[1]);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.fillStyle = '#e8b84a'; g.strokeStyle = '#8a5a10'; g.lineWidth = u * .018;
+  g.beginPath(); g.arc(0, 0, u * .085, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = '#c4901c'; g.lineWidth = u * .020; g.lineCap = 'round';
+  for (let k = 0; k < 6; k++) {          // stamens
+    const t = k * Math.PI / 3;
+    g.beginPath(); g.moveTo(0, 0);
+    g.lineTo(Math.cos(t) * u * .14, Math.sin(t) * u * .14); g.stroke();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+HP[2] = (g, u) => {                      // wisteria -- April, and it HANGS
+  // Round beads in a fat bunch came out as GRAPES, which Fruit Machine
+  // already owns. A wisteria raceme is narrower, longer and looser, and its
+  // florets are pea flowers -- a broad upper petal with a small keel under
+  // it -- not spheres. Drawn as little fans, with gaps left between them.
+  // Shifted right and widened: the vine ran out to -.42u while the cascade
+  // hung at centre, which put the ink 9.3% of the square to the left, and
+  // the raceme measured the narrowest thing in the set at 63.5%.
+  g.save(); g.translate(u * .055, 0);
+  g.strokeStyle = '#3f6b2c'; g.lineWidth = u * .030; g.lineCap = 'round';
+  g.beginPath();                         // the vine it falls from
+  g.moveTo(-u * .44, -u * .40);
+  g.quadraticCurveTo(-u * .12, -u * .46, u * .06, -u * .36); g.stroke();
+  g.fillStyle = '#3f6b2c'; g.strokeStyle = '#1e3d14'; g.lineWidth = u * .020;
+  for (const [lx, ly, r] of [[-.31, -.31, -.55], [-.13, -.37, .25]]) {
+    g.save(); g.translate(u * lx, u * ly); g.rotate(r);
+    g.beginPath(); g.ellipse(0, 0, u * .105, u * .05, 0, 0, 7); g.fill(); g.stroke();
+    g.restore();
+  }
+  g.strokeStyle = '#4a1f7a'; g.lineWidth = u * .018;
+  const floret = (x, y, w, up) => {      // a pea flower, not a bead
+    const gr = g.createLinearGradient(u * x, u * (y - w), u * x, u * (y + w));
+    gr.addColorStop(0, up ? '#e4caf7' : '#c79ced'); gr.addColorStop(1, up ? '#9a62d4' : '#6b3aa8');
+    g.fillStyle = gr;
+    g.beginPath();                       // the broad upper petal
+    g.moveTo(u * (x - w), u * y);
+    g.quadraticCurveTo(u * x, u * (y - w * 1.5), u * (x + w), u * y);
+    g.quadraticCurveTo(u * x, u * (y + w * .35), u * (x - w), u * y);
+    g.closePath(); g.fill(); g.stroke();
+    g.beginPath();                       // the keel beneath it
+    g.moveTo(u * (x - w * .55), u * (y + w * .18));
+    g.quadraticCurveTo(u * x, u * (y + w * 1.15), u * (x + w * .55), u * (y + w * .18));
+    g.closePath(); g.fill(); g.stroke();
+  };
+  // Narrow and tapering, and staggered rather than gridded, so it hangs
+  // rather than bunching. Open at the top, still in bud at the tip, which
+  // is the order a real raceme opens in.
+  const rows = [[-.25, [-.160, .125], .118], [-.12, [-.140, .150], .110],
+                [-.00, [-.115, .105], .098], [.11, [-.085, .085], .085],
+                [.21, [-.050], .072], [.29, [.035], .062], [.37, [-.012], .048]];
+  for (const [y, xs, w] of rows) for (const x of xs) floret(x, y, w, y < 0);
+  g.lineCap = 'butt';
+  g.restore();
+};
+
+HP[3] = (g, u) => {                      // iris -- May, and it STANDS
+  const lf = g.createLinearGradient(0, u * .44, 0, -u * .46);
+  lf.addColorStop(0, '#2f6b35'); lf.addColorStop(1, '#58a85a');
+  g.fillStyle = lf; g.strokeStyle = '#16401c'; g.lineWidth = u * .022;
+  for (const [bx, tx] of [[-.10, -.34], [.10, .34], [-.04, -.12]]) {
+    g.beginPath();                       // blade leaves, which say "iris"
+    g.moveTo(u * bx, u * .46);
+    g.quadraticCurveTo(u * (bx + tx) * .5, u * .05, u * tx, -u * .44);
+    g.quadraticCurveTo(u * (bx + tx) * .5 + u * .055, u * .08, u * bx + u * .055, u * .46);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const gr = g.createLinearGradient(0, -u * .34, 0, u * .22);
+  gr.addColorStop(0, '#8fb6f0'); gr.addColorStop(.5, '#4a63c8'); gr.addColorStop(1, '#2a2f8c');
+  g.fillStyle = gr; g.strokeStyle = '#191b5c'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  for (const sx of [-1, 1]) {            // the falls, hanging outward
+    g.beginPath();
+    g.moveTo(sx * u * .03, -u * .10);
+    g.bezierCurveTo(sx * u * .30, -u * .10, sx * u * .34, u * .14, sx * u * .20, u * .25);
+    g.bezierCurveTo(sx * u * .12, u * .31, sx * u * .03, u * .18, sx * u * .03, u * .04);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.beginPath();                         // the standards, upright
+  g.moveTo(0, u * .02);
+  g.bezierCurveTo(-u * .20, -u * .06, -u * .18, -u * .34, 0, -u * .38);
+  g.bezierCurveTo(u * .18, -u * .34, u * .20, -u * .06, 0, u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f0d060';
+  g.beginPath(); g.ellipse(0, -u * .03, u * .045, u * .085, 0, 0, 7); g.fill();
+  g.lineJoin = 'miter';
+};
+
+HP[4] = (g, u) => {                      // maple -- October
+  // Five lobes and a STEM. Seventeen points of even length came out an
+  // eight-pointed star: what stops a maple reading as a star is that the
+  // lobes differ in length, the notches cut deep between them rather than
+  // all round, and a leaf hangs off something.
+  g.strokeStyle = '#6a3a10'; g.lineWidth = u * .030; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, u * .22); g.lineTo(-u * .05, u * .46); g.stroke();
+  const gr = g.createLinearGradient(0, -u * .44, 0, u * .28);
+  gr.addColorStop(0, '#ff9a3c'); gr.addColorStop(.5, '#e8441f'); gr.addColorStop(1, '#a81a12');
+  g.fillStyle = gr; g.strokeStyle = '#6a0f08'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  // lobe tips, longest at the top, shortest at the base; the pairs between
+  // them are the notches the lobes are cut to
+  const tip = [[0, -.46], [.33, -.26], [.44, .07], [.24, .28], [-.24, .28], [-.44, .07], [-.33, -.26]];
+  const notch = [[.10, -.16], [.21, .00], [.17, .14], [0, .18], [-.17, .14], [-.21, .00], [-.10, -.16]];
+  g.beginPath();
+  g.moveTo(u * tip[0][0], u * tip[0][1]);
+  for (let k = 0; k < tip.length; k++) {
+    const nx = notch[k], nt = tip[(k + 1) % tip.length];
+    g.quadraticCurveTo(u * (tip[k][0] + nx[0]) * .5, u * (tip[k][1] + nx[1]) * .5, u * nx[0], u * nx[1]);
+    g.quadraticCurveTo(u * (nx[0] + nt[0]) * .5, u * (nx[1] + nt[1]) * .5, u * nt[0], u * nt[1]);
+  }
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(106,15,8,.5)'; g.lineWidth = u * .018;
+  for (const [x, y] of tip) {            // ribs, one to each lobe
+    g.beginPath(); g.moveTo(0, u * .20); g.lineTo(u * x * .78, u * y * .78); g.stroke();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+HP[5] = (g, u) => {                      // the crane -- January's bright card
+  // Drawn as separate parts rather than one outline. Traced in a single
+  // line the neck fused into the body and it came out a sock: what makes a
+  // crane is that the neck is THIN and the body is round, and the join has
+  // to be visible for the eye to read two things.
+  g.lineJoin = 'round';
+  g.strokeStyle = '#2a2a28'; g.lineWidth = u * .026; g.lineCap = 'round';
+  g.beginPath();                         // legs, trailing behind as it stands
+  g.moveTo(-u * .02, u * .22); g.lineTo(u * .02, u * .44);
+  g.moveTo(u * .12, u * .22); g.lineTo(u * .17, u * .44); g.stroke();
+  const wh = g.createLinearGradient(-u * .25, -u * .10, u * .20, u * .30);
+  wh.addColorStop(0, '#ffffff'); wh.addColorStop(1, '#cfc6bb'.replace('f', 'd'));
+  g.fillStyle = '#f4f0e6'; g.strokeStyle = '#2a2a28'; g.lineWidth = u * .026;
+  g.beginPath();                         // the body
+  g.ellipse(u * .02, u * .12, u * .30, u * .20, -.18, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#24241f';
+  g.beginPath();                         // the black bustle at the tail
+  g.moveTo(-u * .44, u * .24);
+  g.bezierCurveTo(-u * .34, u * .02, -u * .20, -u * .02, -u * .12, u * .02);
+  g.bezierCurveTo(-u * .16, u * .18, -u * .26, u * .28, -u * .44, u * .24);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f4f0e6';
+  g.beginPath();                         // the neck: thin, and an S
+  g.moveTo(u * .08, -u * .02);
+  g.bezierCurveTo(u * .26, -u * .06, u * .30, -u * .22, u * .22, -u * .32);
+  g.lineTo(u * .33, -u * .37);
+  g.bezierCurveTo(u * .42, -u * .22, u * .36, u * .02, u * .18, u * .08);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // the head
+  g.ellipse(u * .285, -u * .385, u * .095, u * .072, -.35, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#e8b84a';
+  g.beginPath();                         // the beak
+  g.moveTo(u * .35, -u * .42); g.lineTo(u * .49, -u * .455);
+  g.lineTo(u * .35, -u * .355); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#d4261c';
+  g.beginPath();                         // the crown, the crane's one mark
+  g.ellipse(u * .245, -u * .435, u * .062, u * .038, -.42, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#2a2a28';
+  g.beginPath(); g.arc(u * .315, -u * .375, u * .026, 0, 7); g.fill();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+};
+
+
+/* ---------- Goth: objects off a Victorian table ----------
+   These began as six candidates to replace The Reading's hand. Five of them
+   turned out to be one set rather than six spare parts, and the crystal
+   ball -- which failed there for being a second circle beside the pentacle
+   -- is fine here, where there is no coin.
+
+   The refinement that made them a set was not drawing: it was measuring the
+   six AGAINST EACH OTHER, which had never been done. Their silhouettes were
+   already better than most shipped sets at 63.3%, but the widths ran 53% to
+   126% of their own average -- worse than Desert Sunset, which this document
+   holds up as the warning. Six good drawings at wildly different sizes do
+   not read as one set. They now run 86% to 111%, which is tighter than
+   tarot, with the closest pair at 62.5%, Hourglass against Crystal. (This
+   read 61.0% while the measurement counted the bright rim as part of the
+   outline, which flattered it and named a different pair.)
+
+   Ash in the hourglass rather than sand, and iron for the key. Four of six
+   were carrying brass, which made the set read warm; gold is an accent here
+   now, on the candle's saucer and the orb's stand. Ash is the better
+   meaning too: sand pouring is time passing, ash falling is time burnt, and
+   it sits beside a candle that is producing it. */
+const GOP = SYMBOLSETS.goth.paint;
+
+GOP[0] = (g, u) => {
+  g.save(); g.translate(0, u * .040);
+  // A PILLAR, standing on its own.
+  //
+  // This had a saucer and a ring handle -- a chamberstick -- added because the
+  // original thin taper filled only 35.5% of its square against the moth's
+  // 84%, the widest size gap in any set in the game. That fix worked and
+  // created a worse problem: a wide flared base under a tall body is ALSO
+  // what the hourglass is, and at a cell the two read as the same object on
+  // a full board. The tray is gone. The fill is held by making the pillar
+  // itself stout -- which is what the taper should have been -- rather than
+  // by standing furniture underneath it.
+  g.lineJoin = 'round';
+  const wax = g.createLinearGradient(-u * .26, 0, u * .26, 0);
+  wax.addColorStop(0, '#fdf6e2'); wax.addColorStop(.42, '#ece0c0'); wax.addColorStop(1, '#b8a67e');
+  g.fillStyle = wax; g.strokeStyle = '#5c4a22'; g.lineWidth = u * .026;
+  g.beginPath();                         // the body: a stout pillar
+  g.moveTo(-u * .255, -u * .10);
+  g.lineTo(-u * .255, u * .32);
+  g.quadraticCurveTo(0, u * .43, u * .255, u * .32);
+  g.lineTo(u * .255, -u * .10);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath();                         // its lip, with wax run over the edge
+  g.moveTo(-u * .255, -u * .10);
+  g.bezierCurveTo(-u * .255, -u * .19, u * .255, -u * .19, u * .255, -u * .10);
+  g.bezierCurveTo(u * .235, -u * .02, u * .200, u * .05, u * .180, -u * .01);
+  g.bezierCurveTo(u * .165, -u * .06, u * .120, -u * .045, u * .080, -u * .08);
+  g.bezierCurveTo(0, -u * .02, -u * .105, -u * .055, -u * .150, u * .035);
+  g.bezierCurveTo(-u * .200, u * .10, -u * .255, u * .00, -u * .255, -u * .10);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#3a2a10'; g.lineWidth = u * .030;
+  g.beginPath(); g.moveTo(0, -u * .17); g.lineTo(0, -u * .26); g.stroke();
+  const fl = g.createLinearGradient(0, -u * .21, 0, -u * .51);
+  fl.addColorStop(0, '#ffd34a'); fl.addColorStop(.55, '#ff8c1f'); fl.addColorStop(1, '#e0481a');
+  g.fillStyle = fl; g.strokeStyle = 'rgba(120,40,8,.7)'; g.lineWidth = u * .022;
+  g.beginPath();
+  g.moveTo(0, -u * .51);
+  g.bezierCurveTo(u * .16, -u * .39, u * .15, -u * .23, 0, -u * .20);
+  g.bezierCurveTo(-u * .15, -u * .23, -u * .16, -u * .39, 0, -u * .51);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#fff2c0';
+  g.beginPath();
+  g.moveTo(0, -u * .40);
+  g.bezierCurveTo(u * .065, -u * .33, u * .065, -u * .26, 0, -u * .235);
+  g.bezierCurveTo(-u * .065, -u * .26, -u * .065, -u * .33, 0, -u * .40);
+  g.closePath(); g.fill();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[1] = (g, u) => {
+  g.save(); g.translate(-u * .028, 0);          // measured
+  // Iron, not brass. Brass reads as a decorative key; iron reads as one
+  // that opens something you should not open -- and with the candle's
+  // saucer and the orb's stand already gold, a brass key made four warm
+  // objects out of six, which is what J pulled me up on.
+  const br = g.createLinearGradient(-u * .3, -u * .3, u * .3, u * .3);
+  br.addColorStop(0, '#b9c2cc'); br.addColorStop(.5, '#7b8793'); br.addColorStop(1, '#39414b');
+  g.save(); g.rotate(-.54);
+  g.strokeStyle = '#1b2026'; g.lineWidth = u * .026; g.lineJoin = 'round';
+  g.fillStyle = br;
+  g.beginPath();                         // the bow
+  g.arc(0, -u * .255, u * .195, 0, 7); g.fill(); g.stroke();
+  g.beginPath();                         // its hole, cut as a quatrefoil
+  g.moveTo(0, -u * .345); g.lineTo(u * .040, -u * .292); g.lineTo(u * .095, -u * .255);
+  g.lineTo(u * .040, -u * .218); g.lineTo(0, -u * .165); g.lineTo(-u * .040, -u * .218);
+  g.lineTo(-u * .095, -u * .255); g.lineTo(-u * .040, -u * .292);
+  g.closePath();
+  g.fillStyle = 'rgba(14,14,16,.85)'; g.fill(); g.stroke();
+  g.fillStyle = br;
+  g.beginPath();                         // shaft and bit, widened to match
+  g.moveTo(-u * .060, -u * .09);
+  g.lineTo(u * .060, -u * .09);
+  g.lineTo(u * .060, u * .17);
+  g.lineTo(u * .235, u * .17); g.lineTo(u * .235, u * .29); g.lineTo(u * .060, u * .29);
+  g.lineTo(u * .060, u * .365); g.lineTo(u * .195, u * .365); g.lineTo(u * .195, u * .45);
+  g.lineTo(-u * .060, u * .45);
+  g.closePath(); g.fill(); g.stroke();
+  g.restore();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[2] = (g, u) => {
+  // Rolled back to the first drawing at J's word. The redraw chased "more
+  // raven" -- heavier bill, angular shoulder, shaggy throat, a notched tail
+  // drawn as its own shape -- and each of those was defensible on its own
+  // while the whole came out worse. The first one is a bird; the second was
+  // a diagram of a bird.
+  //
+  // The only thing kept from the second pass is the measurement: it sat 3.0%
+  // right and 4.2% low in its square, and that is corrected here without
+  // touching a single curve of the drawing itself.
+  g.save(); g.translate(-u * .030, -u * .042);
+  const bk = g.createLinearGradient(-u * .2, -u * .3, u * .25, u * .35);
+  bk.addColorStop(0, '#4a5360'); bk.addColorStop(.5, '#23282f'); bk.addColorStop(1, '#0e1114');
+  g.fillStyle = bk;
+  g.strokeStyle = 'rgba(176,192,210,.7)'; g.lineWidth = u * .024; g.lineJoin = 'round';
+  g.beginPath();                         // body, tail and head in one silhouette
+  g.moveTo(-u * .40, u * .40);           // tail tip
+  g.bezierCurveTo(-u * .22, u * .22, -u * .18, u * .06, -u * .08, -u * .10);
+  g.bezierCurveTo(-u * .02, -u * .22, u * .06, -u * .30, u * .16, -u * .30);
+  g.bezierCurveTo(u * .27, -u * .30, u * .33, -u * .22, u * .33, -u * .14);
+  g.lineTo(u * .47, -u * .08); g.lineTo(u * .32, -u * .01);   // the beak
+  g.bezierCurveTo(u * .30, u * .10, u * .20, u * .20, u * .08, u * .26);
+  g.bezierCurveTo(-u * .06, u * .33, -u * .22, u * .38, -u * .40, u * .40);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(150,170,195,.55)';
+  g.beginPath();                         // a folded wing
+  g.moveTo(-u * .26, u * .30);
+  g.bezierCurveTo(-u * .12, u * .18, -u * .02, u * .06, u * .05, -u * .06);
+  g.bezierCurveTo(u * .02, u * .12, -u * .08, u * .26, -u * .26, u * .30);
+  g.closePath(); g.fill();
+  g.fillStyle = '#e8c15a';
+  g.beginPath(); g.arc(u * .22, -u * .15, u * .045, 0, 7); g.fill();   // the eye
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[3] = (g, u) => {
+  const br = g.createLinearGradient(0, -u * .4, 0, u * .4);
+  br.addColorStop(0, '#e7c278'); br.addColorStop(1, '#8a6618');
+  g.strokeStyle = '#4a3408'; g.lineWidth = u * .026; g.lineJoin = 'round';
+  g.fillStyle = br;
+  for (const sx of [-1, 1]) {            // the posts, which make it a frame
+    g.beginPath();
+    g.rect(sx * u * .335 - u * .045, -u * .36, u * .09, u * .72);
+    g.fill(); g.stroke();
+  }
+  const gl = g.createLinearGradient(-u * .2, 0, u * .2, 0);
+  gl.addColorStop(0, 'rgba(226,240,246,.50)'); gl.addColorStop(.4, 'rgba(255,255,255,.22)');
+  gl.addColorStop(1, 'rgba(160,190,205,.50)');
+  g.fillStyle = gl; g.strokeStyle = '#5d7a86'; g.lineWidth = u * .024;
+  g.beginPath();
+  g.moveTo(-u * .25, -u * .33); g.lineTo(u * .25, -u * .33);
+  g.bezierCurveTo(u * .22, -u * .10, u * .04, -u * .04, u * .04, 0);
+  g.bezierCurveTo(u * .04, u * .04, u * .22, u * .10, u * .25, u * .33);
+  g.lineTo(-u * .25, u * .33);
+  g.bezierCurveTo(-u * .22, u * .10, -u * .04, u * .04, -u * .04, 0);
+  g.bezierCurveTo(-u * .04, -u * .04, -u * .22, -u * .10, -u * .25, -u * .33);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#c9ccd2';
+  g.beginPath();                         // sand, mostly run through
+  g.moveTo(-u * .205, u * .33); g.lineTo(u * .205, u * .33);
+  g.bezierCurveTo(u * .18, u * .17, u * .05, u * .13, 0, u * .13);
+  g.bezierCurveTo(-u * .05, u * .13, -u * .18, u * .17, -u * .205, u * .33);
+  g.closePath(); g.fill();
+  g.beginPath();
+  g.moveTo(-u * .185, -u * .29); g.lineTo(u * .185, -u * .29);
+  g.bezierCurveTo(u * .16, -u * .19, u * .03, -u * .09, u * .02, -u * .04);
+  g.lineTo(-u * .02, -u * .04);
+  g.bezierCurveTo(-u * .03, -u * .09, -u * .16, -u * .19, -u * .185, -u * .29);
+  g.closePath(); g.fill();
+  g.fillRect(-u * .018, -u * .02, u * .036, u * .16);
+  g.fillStyle = br; g.strokeStyle = '#4a3408'; g.lineWidth = u * .026;
+  g.beginPath(); g.rect(-u * .42, -u * .45, u * .84, u * .115); g.fill(); g.stroke();
+  g.beginPath(); g.rect(-u * .42, u * .335, u * .84, u * .115); g.fill(); g.stroke();
+  g.lineJoin = 'miter';
+};
+
+GOP[4] = (g, u) => {
+  g.save(); g.translate(0, u * .042);    // measured 4.2% of the square high
+  // It was a butterfly: round wings, bare antennae, a thin body. A moth has
+  // swept-back triangular forewings, a thick furry thorax and COMBED
+  // antennae -- those three things are the whole difference, and all three
+  // survive 44 pixels.
+  g.lineJoin = 'round';
+  const wg = g.createLinearGradient(0, -u * .30, 0, u * .36);
+  wg.addColorStop(0, '#cbb0d8'); wg.addColorStop(.5, '#9578ad'); wg.addColorStop(1, '#5e4476');
+  g.strokeStyle = '#30203e'; g.lineWidth = u * .024;
+  for (const sx of [-1, 1]) {
+    g.fillStyle = wg;
+    g.beginPath();                       // forewing: a swept triangle
+    g.moveTo(sx * u * .05, -u * .26);
+    g.lineTo(sx * u * .46, -u * .07);
+    g.quadraticCurveTo(sx * u * .44, u * .10, sx * u * .30, u * .14);
+    g.lineTo(sx * u * .06, u * .06);
+    g.closePath(); g.fill(); g.stroke();
+    g.beginPath();                       // hindwing, smaller, tucked under
+    g.moveTo(sx * u * .05, u * .04);
+    g.quadraticCurveTo(sx * u * .32, u * .14, sx * u * .27, u * .33);
+    g.quadraticCurveTo(sx * u * .20, u * .42, sx * u * .04, u * .28);
+    g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(248,236,210,.55)';
+    g.beginPath();                       // an eyespot on each forewing
+    g.ellipse(sx * u * .26, -u * .055, u * .075, u * .048, sx * .22, 0, 7); g.fill();
+    g.fillStyle = 'rgba(48,32,62,.5)';
+    g.beginPath();
+    g.ellipse(sx * u * .26, -u * .055, u * .030, u * .020, sx * .22, 0, 7); g.fill();
+  }
+  const bd = g.createLinearGradient(-u * .09, 0, u * .09, 0);
+  bd.addColorStop(0, '#4a3658'); bd.addColorStop(.45, '#2e2036'); bd.addColorStop(1, '#17101d');
+  g.fillStyle = bd; g.strokeStyle = '#140d1a';
+  g.beginPath();                         // a thick, furry thorax
+  g.ellipse(0, u * .04, u * .090, u * .255, 0, 0, 7); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(200,176,216,.45)'; g.lineWidth = u * .020; g.lineCap = 'round';
+  for (const y of [-.13, -.05, .03]) {   // the fur
+    g.beginPath(); g.moveTo(-u * .065, u * y); g.lineTo(u * .065, u * y + u * .02); g.stroke();
+  }
+  // Feathered antennae drawn as a FILLED taper, not as a shaft with little
+  // strokes across it: at this size those cross-strokes read as scribble or
+  // as damage, where a solid fern shape reads as plumed at a glance.
+  g.fillStyle = '#2e2036'; g.strokeStyle = '#140d1a'; g.lineWidth = u * .016;
+  for (const sx of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(sx * u * .025, -u * .16);
+    g.bezierCurveTo(sx * u * .15, -u * .30, sx * u * .21, -u * .38, sx * u * .255, -u * .455);
+    g.bezierCurveTo(sx * u * .20, -u * .41, sx * u * .13, -u * .35, sx * u * .055, -u * .30);
+    g.bezierCurveTo(sx * u * .055, -u * .24, sx * u * .045, -u * .19, sx * u * .025, -u * .16);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.strokeStyle = 'rgba(203,176,216,.40)'; g.lineWidth = u * .013;
+  for (const sx of [-1, 1]) {            // a few barbs, enough to say plumed
+    for (let k = 1; k <= 3; k++) {
+      const t = k / 4;
+      const x = sx * (u * .035 + u * .20 * t), y = -u * .19 - u * .25 * t;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x - sx * u * .045, y + u * .022); g.stroke();
+    }
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+GOP[5] = (g, u) => {
+  g.save(); g.translate(0, -u * .048);   // measured 4.8% of the square low
+  // The stand was a plain trapezoid, which read as a traffic cone with a
+  // ball on it. A turned pedestal with a flared foot and three claws is
+  // what one actually sits in, and it gives the symbol a base wide enough
+  // to match the rest of the set.
+  g.lineJoin = 'round';
+  const st = g.createLinearGradient(-u * .2, u * .2, u * .2, u * .46);
+  st.addColorStop(0, '#e2bc70'); st.addColorStop(.5, '#a8803a'); st.addColorStop(1, '#5e4410');
+  g.fillStyle = st; g.strokeStyle = '#3f2c06'; g.lineWidth = u * .026;
+  g.beginPath();                         // the flared foot
+  g.moveTo(-u * .40, u * .45);
+  g.quadraticCurveTo(-u * .20, u * .42, -u * .13, u * .28);
+  g.lineTo(u * .13, u * .28);
+  g.quadraticCurveTo(u * .20, u * .42, u * .40, u * .45);
+  g.closePath(); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(0, u * .45, u * .40, u * .075, 0, 0, 7); g.fill(); g.stroke();
+  for (const sx of [-1, 1]) {            // claws, holding the ball
+    g.beginPath();
+    g.moveTo(sx * u * .07, u * .14);
+    g.quadraticCurveTo(sx * u * .30, u * .10, sx * u * .31, u * .25);
+    g.quadraticCurveTo(sx * u * .22, u * .18, sx * u * .07, u * .26);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const bl = g.createRadialGradient(-u * .13, -u * .22, u * .03, 0, -u * .06, u * .40);
+  bl.addColorStop(0, '#f2fcff'); bl.addColorStop(.40, '#86cadf'); bl.addColorStop(1, '#245f7e');
+  g.fillStyle = bl; g.strokeStyle = '#17465c'; g.lineWidth = u * .026;
+  g.beginPath(); g.arc(0, -u * .07, u * .345, 0, 7); g.fill(); g.stroke();
+  g.save();
+  g.beginPath(); g.arc(0, -u * .07, u * .33, 0, 7); g.clip();
+  g.strokeStyle = 'rgba(255,255,255,.30)'; g.lineWidth = u * .040; g.lineCap = 'round';
+  for (const [y, w] of [[-.02, .20], [.10, .15]]) {   // mist inside it
+    g.beginPath();
+    g.moveTo(-u * w, u * y);
+    g.quadraticCurveTo(0, u * (y - .05), u * w, u * y); g.stroke();
+  }
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.70)';
+  g.beginPath(); g.ellipse(-u * .14, -u * .21, u * .090, u * .052, -.5, 0, 7); g.fill();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+
+/* ---------- Veggie Garden ----------
+   Six things out of the ground. The set spends two of its slots on round --
+   tomato and potato -- which separate on SIZE, the tomato being much the
+   smaller; the other four are chosen to be as unlike each other as
+   possible: a tilted taper, a tall husk, a crescent and a cap on a stem.
+
+   Six hues, no two in the same family. The set shipped with a pumpkin and
+   a red-capped mushroom and had two oranges and two reds in it, which only
+   shows with all six in a row. The potato brought the earth brown and the
+   button mushroom brought the pale, and neither was visible as a problem
+   one symbol at a time. */
+const VP = SYMBOLSETS.veg.paint;
+
+VP[0] = (g, u) => {                      // carrot
+  // Tilted, and leaning the OTHER way to the pea pod. Stood upright it sat
+  // too close to the corn: both are a tall tapering body with green coming
+  // off the top, and on a full board that is one shape twice. The lean is
+  // what separates them, and it runs counter to the peas so the set has one
+  // diagonal each way rather than two parallel ones.
+  g.save(); g.translate(u * .100, 0); g.rotate(-.40); g.translate(0, u * .02);   // measured
+  const fr = g.createLinearGradient(0, -u * .46, 0, -u * .08);
+  fr.addColorStop(0, '#8fdc7c'); fr.addColorStop(1, '#2f7c38');
+  g.fillStyle = fr; g.strokeStyle = '#17491f'; g.lineWidth = u * .022;
+  g.lineJoin = 'round';
+  // Five fronds, and fat ones. Three thin ones read as stray grass: the
+  // fronds are half the reason a carrot is a carrot, and at this size a
+  // leaf has to have a body or it is just a line.
+  for (const [tx, ty, w] of [[-.40, -.30, .105], [-.21, -.45, .100], [0, -.50, .095],
+                             [.21, -.44, .100], [.40, -.29, .105]]) {
+    g.beginPath();
+    g.moveTo(-u * .055, -u * .11);
+    g.quadraticCurveTo(u * (tx * .62), u * (ty * .50), u * tx, u * ty);
+    g.quadraticCurveTo(u * (tx * .52 + w * .5), u * (ty * .60), u * .055, -u * .11);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  const rt = g.createLinearGradient(-u * .2, 0, u * .2, u * .2);
+  rt.addColorStop(0, '#ffb257'); rt.addColorStop(.5, '#f07d1c'); rt.addColorStop(1, '#b24e08');
+  g.fillStyle = rt; g.strokeStyle = '#6d2c04'; g.lineWidth = u * .026;
+  g.beginPath();                         // the root: a long taper
+  g.moveTo(-u * .215, -u * .14);
+  g.quadraticCurveTo(-u * .24, -u * .02, -u * .085, u * .26);
+  g.quadraticCurveTo(-u * .02, u * .44, 0, u * .47);
+  g.quadraticCurveTo(u * .02, u * .44, u * .085, u * .26);
+  g.quadraticCurveTo(u * .24, -u * .02, u * .215, -u * .14);
+  g.quadraticCurveTo(0, -u * .23, -u * .215, -u * .14);
+  g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = 'rgba(109,44,4,.5)'; g.lineWidth = u * .018; g.lineCap = 'round';
+  for (const [y, w] of [[-.03, .15], [.10, .115], [.22, .075]]) {
+    g.beginPath(); g.moveTo(-u * w, u * y); g.lineTo(u * w, u * (y - .035)); g.stroke();
+  }
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[1] = (g, u) => {                      // tomato
+  g.save(); g.translate(0, u * .051);   // measured, re-taken after the calyx grew
+
+  g.fillStyle = '#3f8f34'; g.strokeStyle = '#174a1e'; g.lineWidth = u * .022;
+  g.beginPath();                         // the stem
+  g.moveTo(-u * .035, -u * .28); g.lineTo(u * .035, -u * .28);
+  g.lineTo(u * .030, -u * .42); g.lineTo(-u * .030, -u * .42);
+  g.closePath(); g.fill(); g.stroke();
+  const gr = g.createRadialGradient(-u * .12, -u * .14, u * .04, 0, u * .02, u * .44);
+  gr.addColorStop(0, '#ff8a72'); gr.addColorStop(.5, '#e23a28'); gr.addColorStop(1, '#9c1408');
+  g.fillStyle = gr; g.strokeStyle = '#6b0d04'; g.lineWidth = u * .026;
+  // SMALL. Against the pumpkin that stood here before the potato, a tomato
+  // of similar size measured 80.9%, and lobing the pumpkin's outline took
+  // that only to 79.0% -- two ovals of near-equal AREA overlap heavily
+  // however their edges are shaped. Size was the fix, and it still is:
+  // a tomato is a small thing, and the potato it now sits beside is not.
+  g.beginPath();
+  g.ellipse(0, u * .09, u * .315, u * .285, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#3f8f34'; g.strokeStyle = '#174a1e'; g.lineWidth = u * .022;
+  g.lineJoin = 'round';
+  // The calyx reaches well past the fruit on purpose: it puts five points
+  // on the top of the outline, which no other symbol here has.
+  // Each leaf is built with a WIDTH rather than as two curves meeting at a
+  // point: drawn as slivers they came out a spider sitting on the fruit.
+  // A calyx leaf is broad at the shoulder and tapers, and it lies down over
+  // the tomato rather than sticking out from it.
+  const CY = -u * .20;
+  for (let k = 0; k < 5; k++) {
+    const t = -Math.PI / 2 + k * Math.PI * 2 / 5;
+    const c = Math.cos(t), sn = Math.sin(t) * .92;
+    const px = -Math.sin(t), py = Math.cos(t) * .92;      // across the leaf
+    const tipX = c * u * .355, tipY = CY + sn * u * .310;
+    const bw = u * .105, mw = u * .115, ml = .58;
+    g.beginPath();
+    g.moveTo(px * bw, CY + py * bw);
+    g.quadraticCurveTo(c * u * .20 + px * mw, CY + sn * u * .20 + py * mw, tipX, tipY);
+    g.quadraticCurveTo(c * u * .20 - px * mw, CY + sn * u * .20 - py * mw, -px * bw, CY - py * bw);
+    g.quadraticCurveTo(0, CY, px * bw, CY + py * bw);
+    g.closePath(); g.fill(); g.stroke();
+  }
+  g.fillStyle = '#2f6b28';
+  g.beginPath(); g.arc(0, CY, u * .075, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.40)';
+  g.beginPath(); g.ellipse(-u * .12, -u * .02, u * .082, u * .050, -.5, 0, 7); g.fill();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[2] = (g, u) => {                      // corn
+  g.save(); g.translate(0, u * .023);   // measured
+
+  const hu = g.createLinearGradient(-u * .3, 0, u * .3, 0);
+  hu.addColorStop(0, '#2f7c38'); hu.addColorStop(.5, '#6fc157'); hu.addColorStop(1, '#2a6b33');
+  g.fillStyle = hu; g.strokeStyle = '#16451d'; g.lineWidth = u * .024;
+  g.lineJoin = 'round';
+  const husk = (sx) => {
+    g.beginPath();
+    g.moveTo(sx * u * .06, u * .40);
+    g.quadraticCurveTo(sx * u * .36, u * .14, sx * u * .33, -u * .30);
+    g.quadraticCurveTo(sx * u * .20, u * .02, sx * u * .05, u * .14);
+    g.closePath(); g.fill(); g.stroke();
+  };
+  husk(-1); husk(1);                     // the two behind the cob
+  const cb = g.createLinearGradient(-u * .17, 0, u * .17, 0);
+  cb.addColorStop(0, '#ffe徐8a'.replace('徐','d')); cb.addColorStop(.45, '#f5c232'); cb.addColorStop(1, '#b9820d');
+  g.fillStyle = cb; g.strokeStyle = '#6d4a05'; g.lineWidth = u * .026;
+  g.beginPath();                         // the cob
+  g.moveTo(-u * .175, u * .22);
+  g.quadraticCurveTo(-u * .20, -u * .18, 0, -u * .44);
+  g.quadraticCurveTo(u * .20, -u * .18, u * .175, u * .22);
+  g.quadraticCurveTo(0, u * .34, -u * .175, u * .22);
+  g.closePath(); g.fill(); g.stroke();
+  g.save();
+  g.beginPath();                         // the kernels, clipped to the cob
+  g.moveTo(-u * .175, u * .22);
+  g.quadraticCurveTo(-u * .20, -u * .18, 0, -u * .44);
+  g.quadraticCurveTo(u * .20, -u * .18, u * .175, u * .22);
+  g.quadraticCurveTo(0, u * .34, -u * .175, u * .22);
+  g.closePath(); g.clip();
+  g.strokeStyle = 'rgba(109,74,5,.45)'; g.lineWidth = u * .018;
+  for (let r = -4; r <= 3; r++) {
+    g.beginPath(); g.moveTo(-u * .22, u * r * .082 + u * .02);
+    g.lineTo(u * .22, u * r * .082 + u * .02); g.stroke();
+  }
+  for (const x of [-.115, -.038, .038, .115]) {
+    g.beginPath(); g.moveTo(u * x, -u * .46); g.lineTo(u * x, u * .34); g.stroke();
+  }
+  g.restore();
+  // One husk IN FRONT of the cob. With both behind it, the leaves left a
+  // notch of bare table between their bases and the cob's foot, and the
+  // symbol read as three separate pieces rather than one ear of corn. A
+  // leaf crossing the front closes it, and is what a husk actually does.
+  g.fillStyle = hu; g.strokeStyle = '#16451d'; g.lineWidth = u * .024;
+  g.beginPath();                         // narrow, and low, so the cob shows
+  g.moveTo(-u * .02, u * .40);
+  g.quadraticCurveTo(-u * .265, u * .27, -u * .235, u * .01);
+  g.quadraticCurveTo(-u * .165, u * .17, u * .045, u * .25);
+  g.closePath(); g.fill(); g.stroke();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[3] = (g, u) => {                      // peas -- the one cool thing here
+  g.save(); g.translate(u * .043, u * .023);   // measured
+  const gr = g.createLinearGradient(-u * .1, -u * .3, u * .2, u * .3);
+  gr.addColorStop(0, '#a8e86a'); gr.addColorStop(.5, '#5aaf36'); gr.addColorStop(1, '#2a6b1e');
+  g.fillStyle = gr; g.strokeStyle = '#16400f'; g.lineWidth = u * .026;
+  g.lineJoin = 'round';
+  // Turned further and made deeper. At -.38 radians with a shallow pod it
+  // came out 84% wide by 47.5% tall -- a bar lying across the cell, and
+  // 8% off centre because the stalk hung off one end with nothing opposite.
+  g.save(); g.rotate(-.72); g.translate(u * .045, u * .045);
+  g.beginPath();                         // the pod: a crescent, open along one edge
+  g.moveTo(-u * .40, -u * .07);
+  g.bezierCurveTo(-u * .20, -u * .34, u * .20, -u * .34, u * .40, -u * .07);
+  g.bezierCurveTo(u * .33, u * .25, -u * .33, u * .25, -u * .40, -u * .07);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#86d14c'; g.strokeStyle = '#1d5316'; g.lineWidth = u * .022;
+  for (const x of [-.215, 0, .215]) {    // three peas showing
+    g.beginPath(); g.arc(u * x, u * .005, u * .135, 0, 7); g.fill(); g.stroke();
+  }
+  g.strokeStyle = '#16400f'; g.lineWidth = u * .026; g.lineCap = 'round';
+  g.beginPath();                         // the stalk and its curl
+  g.moveTo(-u * .40, -u * .07);
+  g.quadraticCurveTo(-u * .52, -u * .20, -u * .42, -u * .31); g.stroke();
+  g.restore();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[4] = (g, u) => {                      // potato
+  // A potato, where there was a pumpkin. The set had TWO orange things in
+  // six, which is the kind of thing you only see with the whole set in a
+  // row -- the carrot and the pumpkin were the same family, and a potato
+  // puts an earthy brown in a set that had none. Six hues now, not five.
+  //
+  // It keeps the pumpkin's job as the set's wide shape: a lumpy horizontal
+  // oval against the tomato's small round one and the mushroom's cap.
+  g.save(); g.translate(0, u * .002);   // measured
+  g.lineJoin = 'round';
+  const sk = g.createLinearGradient(-u * .3, -u * .25, u * .3, u * .3);
+  sk.addColorStop(0, '#dcb176'); sk.addColorStop(.45, '#b4844a');
+  sk.addColorStop(1, '#7a5526');
+  g.fillStyle = sk; g.strokeStyle = '#432c0e'; g.lineWidth = u * .028;
+  // The outline wobbles. A clean ellipse is an egg; the lumps are the
+  // whole difference, and they have to be big enough to survive 44px.
+  g.beginPath();
+  const LUMP = [[-.46, .02], [-.40, -.17], [-.22, -.28], [.02, -.31],
+                [.26, -.27], [.44, -.13], [.47, .06], [.36, .24],
+                [.14, .31], [-.12, .30], [-.34, .23]];
+  g.moveTo(u * LUMP[0][0], u * LUMP[0][1]);
+  for (let k = 1; k <= LUMP.length; k++) {
+    const p = LUMP[k % LUMP.length], q = LUMP[(k + 1) % LUMP.length];
+    g.quadraticCurveTo(u * p[0], u * p[1], u * (p[0] + q[0]) / 2, u * (p[1] + q[1]) / 2);
+  }
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(67,44,14,.55)';
+  for (const [x, y, r] of [[-.21, -.09, .052], [.06, .09, .046], [.24, -.10, .040],
+                           [-.05, -.16, .034], [.13, -.19, .030]]) {
+    g.beginPath();                       // the eyes
+    g.ellipse(u * x, u * y, u * r, u * r * .72, .4, 0, 7); g.fill();
+  }
+  g.strokeStyle = 'rgba(67,44,14,.45)'; g.lineWidth = u * .018; g.lineCap = 'round';
+  for (const [x, y] of [[-.21, -.09], [.06, .09], [.24, -.10]]) {
+    g.beginPath();
+    g.moveTo(u * x - u * .055, u * y - u * .030);
+    g.lineTo(u * x + u * .055, u * y - u * .042); g.stroke();
+  }
+  g.fillStyle = 'rgba(255,240,210,.30)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .17, u * .105, u * .058, -.35, 0, 7); g.fill();
+  g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+};
+
+VP[5] = (g, u) => {                      // mushroom -- a white button
+  // A white button, where it was a fly agaric. The red cap put a SECOND
+  // red on the board beside the tomato, and on a full eight-by-eight the
+  // two kept reading as the same piece. A button mushroom is also the one
+  // you would actually grow, and it gives the set its pale value -- six
+  // hues, one of them nearly white, which nothing else here is.
+  g.save(); g.translate(0, u * .025);
+  g.lineJoin = 'round';
+  const st = g.createLinearGradient(-u * .14, 0, u * .14, 0);
+  st.addColorStop(0, '#fbf7ee'); st.addColorStop(.42, '#ece4d3'); st.addColorStop(1, '#b8ab93');
+  g.fillStyle = st; g.strokeStyle = '#5e5440'; g.lineWidth = u * .026;
+  g.beginPath();                         // the stem, thick and flaring
+  g.moveTo(-u * .125, -u * .02);
+  g.bezierCurveTo(-u * .135, u * .20, -u * .195, u * .30, -u * .195, u * .40);
+  g.lineTo(u * .195, u * .40);
+  g.bezierCurveTo(u * .195, u * .30, u * .135, u * .20, u * .125, -u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(94,84,64,.28)';
+  g.beginPath();                         // the ring the veil leaves behind
+  g.ellipse(0, u * .07, u * .155, u * .052, 0, 0, 7); g.fill();
+  const gl = g.createLinearGradient(0, -u * .02, 0, u * .08);
+  gl.addColorStop(0, '#c9ab86'); gl.addColorStop(1, '#8e7352');
+  g.fillStyle = gl; g.strokeStyle = '#5e5440'; g.lineWidth = u * .024;
+  g.beginPath();                         // a sliver of gill under the cap
+  g.moveTo(-u * .33, -u * .02);
+  g.quadraticCurveTo(0, u * .12, u * .33, -u * .02);
+  g.quadraticCurveTo(0, u * .02, -u * .33, -u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  const cp = g.createLinearGradient(-u * .2, -u * .44, u * .25, u * .04);
+  cp.addColorStop(0, '#fdfaf3'); cp.addColorStop(.5, '#ece2cf'); cp.addColorStop(1, '#bcae92');
+  g.fillStyle = cp; g.strokeStyle = '#5e5440'; g.lineWidth = u * .028;
+  g.beginPath();                         // the cap: a dome, not a parasol
+  g.moveTo(-u * .43, -u * .02);
+  g.bezierCurveTo(-u * .43, -u * .36, -u * .22, -u * .46, 0, -u * .46);
+  g.bezierCurveTo(u * .22, -u * .46, u * .43, -u * .36, u * .43, -u * .02);
+  g.quadraticCurveTo(u * .22, u * .055, 0, u * .055);
+  g.quadraticCurveTo(-u * .22, u * .055, -u * .43, -u * .02);
+  g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.55)';
+  g.beginPath(); g.ellipse(-u * .17, -u * .25, u * .115, u * .062, -.35, 0, 7); g.fill();
+  g.fillStyle = 'rgba(94,84,64,.16)';
+  g.beginPath();                         // a touch of earth on the crown
+  g.ellipse(u * .17, -u * .30, u * .070, u * .040, .35, 0, 7); g.fill();
+  g.lineJoin = 'miter';
+  g.restore();
+};
+
+/* ---------- Christmas and Sewing Box ----------
+   Painted in units of the cell, so a path reads the way it looks: 0,0 is the
+   middle and .5 is the edge. `d` is an SVG path. */
+// dx, dy put the INK in the middle, measured with tools/symbounds.py
+const inCell = (f, dx, dy) => (g, u) => { g.save(); g.scale(u, u); g.translate(dx || 0, dy || 0); f(g); g.restore(); };
+const cGrad = (g, x0, y0, x1, y1, ...c) => {
+  const f = g.createLinearGradient(x0, y0, x1, y1);
+  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
+};
+const cBall = (g, x, y, r, ...c) => {
+  const f = g.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r * 1.08);
+  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
+};
+function cPath(g, d, fill, line, w) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(p); }
+}
+function cDot(g, x, y, r, fill, line, w) {
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(); }
+}
+
+/* Christmas. No tree: with holly in the set it would be the second green
+   thing, so the gingerbread man took its place and brought a brown. Two reds
+   and whites are allowed because the shapes are nothing alike. */
+const XP = SYMBOLSETS.xmas.paint;
+XP[0] = inCell(g => {                    // present
+  const line = '#1f1c5c';
+  cPath(g, 'M-.34 -.08H.34V.42H-.34Z', cGrad(g, -.3, -.1, .3, .4, '#8f9bff', '#5a5fdd', '#383799'), line);
+  cPath(g, 'M-.40 -.23H.40V-.05H-.40Z', cGrad(g, 0, -.23, 0, -.05, '#a9b3ff', '#6a70ea'), line);
+  cPath(g, 'M-.075 -.23H.075V.42H-.075Z', cGrad(g, -.08, 0, .08, 0, '#ffe9a0', '#f3bd3a'), '#7a5206', .02);
+  for (const k of [-1, 1]) {
+    g.save(); g.scale(k, 1);
+    cPath(g, 'M0 -.23C.05 -.40 .20 -.52 .31 -.45C.42 -.37 .26 -.24 0 -.23Z', cGrad(g, 0, -.48, 0, -.2, '#ffe9a0', '#efb02c'), '#7a5206', .024);
+    cPath(g, 'M.07 -.27C.12 -.36 .20 -.40 .25 -.38C.28 -.33 .18 -.28 .07 -.27Z', '#a8720f');
+    g.restore();
+  }
+  cDot(g, 0, -.25, .062, '#ffdc7a', '#7a5206', .022);
+}, 0, 0.022);
+XP[1] = inCell(g => {                    // holly
+  const leaf = 'M0 .03Q.05 -.05 .155 -.05Q.105 -.13 .185 -.215Q.10 -.255 .145 -.37Q.055 -.37 0 -.49' +
+               'Q-.055 -.37 -.145 -.37Q-.10 -.255 -.185 -.215Q-.105 -.13 -.155 -.05Q-.05 -.05 0 .03Z';
+  for (const [a, k] of [[0, .92], [-1.2, 1], [1.2, 1]]) {
+    g.save(); g.translate(0, .10); g.rotate(a); g.scale(k, k);
+    cPath(g, leaf, cGrad(g, -.2, -.3, .2, -.1, '#8fe07a', '#3fae4e', '#1f7d3b'), '#0d3f1c', .026);
+    cPath(g, 'M0 -.05V-.38', null, 'rgba(224,255,205,.75)', .022);
+    g.restore();
+  }
+  for (const [x, y] of [[-.13, .16], [.13, .16], [0, .31]]) {
+    cDot(g, x, y, .135, cBall(g, x, y, .135, '#ff9a92', '#e62b34', '#9c0f1c'), '#5c0810', .024);
+    cDot(g, x - .045, y - .05, .028, 'rgba(255,255,255,.85)');
+  }
+}, 0, -0.052);
+XP[2] = inCell(g => {                    // candy cane
+  g.save(); g.rotate(.22); g.translate(-.02, .01);
+  const p = new Path2D('M-.17 .39V-.17A.185 .185 0 0 1 .20 -.17V-.09');
+  const run = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(p); };
+  g.lineCap = 'round'; run('#6d0d18', .225); run('#ffffff', .175);
+  g.lineCap = 'butt'; g.setLineDash([.085, .085]); g.lineDashOffset = -.03; run('#e0252f', .175); g.setLineDash([]);
+  g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .03;
+  g.stroke(new Path2D('M-.215 .34V-.17A.23 .23 0 0 1 -.09 -.36'));
+  for (const k of [-1, 1]) {             // a green bow, so it is not all hook
+    g.save(); g.translate(-.17, .10); g.scale(k, 1);
+    cPath(g, 'M0 0C.05 -.13 .22 -.17 .24 -.07C.25 .05 .10 .07 0 0Z', '#3fb457', '#0f4a22', .022);
+    cPath(g, 'M0 .01L.13 .20L.17 .10Z', '#2c9343', '#0f4a22', .02);
+    g.restore();
+  }
+  cDot(g, -.17, .10, .05, '#6bd57f', '#0f4a22', .02);
+  g.restore();
+}, 0.06, 0);
+XP[3] = inCell(g => {                    // snowman
+  g.strokeStyle = '#c08a52'; g.lineWidth = .034;
+  g.stroke(new Path2D('M-.20 .10L-.42 -.06M-.35 -.01L-.41 .07M.20 .10L.42 -.06M.35 -.01L.41 .07'));
+  const snow = ['#ffffff', '#eef5fb', '#a9bfd2'], line = '#4d6478';
+  cDot(g, 0, .205, .265, cBall(g, 0, .205, .265, ...snow), line);
+  cDot(g, 0, -.13, .19, cBall(g, 0, -.13, .19, ...snow), line);
+  cPath(g, 'M-.17 .00Q0 .09 .17 .00L.18 .075Q0 .165 -.18 .075Z', '#23b39c', '#0b4d43', .022);
+  cPath(g, 'M.06 .09L.18 .07L.19 .27L.09 .28Z', '#23b39c', '#0b4d43', .022);
+  cPath(g, 'M-.155 -.29L-.14 -.475H.14L.155 -.29Z', cGrad(g, -.15, 0, .15, 0, '#5d6785', '#333a55'), '#b6c2dc', .02);
+  cPath(g, 'M-.25 -.31H.25V-.255H-.25Z', '#4a5372', '#b6c2dc', .02);
+  g.fillStyle = '#e0353f'; g.fillRect(-.15, -.355, .30, .045);
+  cDot(g, -.07, -.165, .024, '#1c2430'); cDot(g, .07, -.165, .024, '#1c2430');
+  cPath(g, 'M-.01 -.135L.17 -.095L-.01 -.075Z', '#ff9433', '#8f4300', .014);
+  for (const y of [.20, .32]) cDot(g, -.02, y, .026, '#1c2430');
+});
+XP[4] = inCell(g => {                    // ornament
+  cDot(g, 0, -.41, .052, null, '#eef3f7', .032);
+  cPath(g, 'M-.10 -.34H.10L.12 -.20H-.12Z', cGrad(g, -.1, 0, .1, 0, '#ffffff', '#aeb9c4', '#76828f'), '#3e4853', .022);
+  cDot(g, 0, .115, .345, cBall(g, 0, .115, .345, '#fff3b8', '#f7c02f', '#b26f00'), '#5f3a00', .028);
+  g.save(); g.beginPath(); g.arc(0, .115, .33, 0, Math.PI * 2); g.clip();
+  cPath(g, 'M-.36 .02Q0 .11 .36 .02V.21Q0 .30 -.36 .21Z', '#c9252f', '#7a0d16', .02);
+  g.strokeStyle = '#fff6da'; g.lineWidth = .032;
+  g.stroke(new Path2D('M-.33 .15L-.24 .09L-.16 .19L-.08 .11L0 .20L.08 .11L.16 .19L.24 .09L.33 .15'));
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-.15, -.08, .075, .042, -.6, 0, 7); g.fill();
+});
+XP[5] = inCell(g => {                    // gingerbread man
+  const body = new Path2D('M-.30 -.015H.30M0 0V.10M-.02 .10L-.165 .345M.02 .10L.165 .345');
+  const pass = (c, w, r) => { g.strokeStyle = c; g.lineWidth = w; g.stroke(body); cDot(g, 0, -.265, r, c); };
+  g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+  pass('#4a2208', .265, .215); pass(cGrad(g, -.3, -.4, .3, .4, '#e29a54', '#c06f2b'), .21, .187);
+  g.restore();
+  g.strokeStyle = '#fffaf2'; g.lineWidth = .028; g.lineCap = 'round';
+  g.stroke(new Path2D('M-.305 -.095Q-.265 -.055 -.305 -.015T-.305 .065M.305 -.095Q.265 -.055 .305 -.015T.305 .065' +
+    'M-.225 .295Q-.175 .275 -.15 .315T-.075 .345M.225 .295Q.175 .275 .15 .315T.075 .345M-.085 -.225Q0 -.145 .085 -.225'));
+  cDot(g, -.07, -.31, .026, '#fffaf2'); cDot(g, .07, -.31, .026, '#fffaf2');
+  cDot(g, 0, -.03, .034, '#e8343f', '#fffaf2', .014); cDot(g, 0, .085, .034, '#46b95c', '#fffaf2', .014);
+});
+
+/* Sewing Box. A needle is the first thing anyone thinks of and is a hairline
+   at this size, so it is not here; its pins are, in the cushion. */
+const WP = SYMBOLSETS.sewing.paint;
+WP[0] = inCell(g => {                    // button
+  cDot(g, 0, 0, .425, cBall(g, 0, 0, .425, '#b8dcff', '#4a97ea', '#1d55a6'), '#0e2c5c', .03);
+  cDot(g, 0, 0, .295, cGrad(g, -.2, -.25, .2, .25, '#2f74c4', '#6db1f5'), '#1a4d94', .026);
+  for (const x of [-.095, .095]) for (const y of [-.095, .095]) cDot(g, x, y, .055, '#0c2348');
+  g.strokeStyle = '#fff3cf'; g.lineWidth = .042; g.lineCap = 'round';
+  g.stroke(new Path2D('M-.095 -.095L.095 .095M.095 -.095L-.095 .095'));
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = .04;
+  g.beginPath(); g.arc(0, 0, .36, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
+});
+WP[1] = inCell(g => {                    // thread
+  g.save(); g.translate(-.03, 0);
+  g.strokeStyle = '#5c0b40'; g.lineWidth = .06; g.lineCap = 'round';
+  const tail = new Path2D('M.20 .20C.36 .22 .45 .12 .40 .00S.30 -.14 .42 -.20');
+  g.stroke(tail); g.strokeStyle = '#ff8fd0'; g.lineWidth = .032; g.stroke(tail);
+  const wood = cGrad(g, -.3, 0, .3, 0, '#f3d3a0', '#d9a25c', '#9a642a');
+  cPath(g, 'M-.235 -.29Q-.275 0 -.235 .29H.235Q.275 0 .235 -.29Z', cGrad(g, -.25, 0, .25, 0, '#ff9ad6', '#e83fa4', '#96165f'), '#5c0b40', .026);
+  g.strokeStyle = 'rgba(92,11,64,.55)'; g.lineWidth = .02;
+  for (let y = -.20; y < .28; y += .085) { g.beginPath(); g.moveTo(-.245, y - .02); g.lineTo(.245, y + .025); g.stroke(); }
+  cPath(g, 'M-.31 -.45H.31Q.33 -.35 .24 -.28H-.24Q-.33 -.35 -.31 -.45Z', wood, '#54310c', .026);
+  cPath(g, 'M-.31 .45H.31Q.33 .35 .24 .28H-.24Q-.33 .35 -.31 .45Z', wood, '#54310c', .026);
+  g.restore();
+}, -0.027, 0);
+WP[2] = inCell(g => {                    // scissors
+  for (const k of [-1, 1]) {
+    g.save(); g.scale(k, 1); g.rotate(.30);
+    cPath(g, 'M-.055 .10L-.05 -.22Q-.03 -.40 .035 -.50Q.075 -.30 .06 .10Z',
+      cGrad(g, -.06, 0, .07, 0, '#ffffff', '#cfd9e2', '#8595a5'), '#33404d', .024);
+    g.restore();
+    g.save(); g.scale(k, 1);
+    cPath(g, 'M-.045 .02L-.14 .17', null, '#6b2a04', .125); cPath(g, 'M-.045 .02L-.14 .17', null, '#ff9a3d', .08);
+    g.beginPath(); g.ellipse(-.20, .305, .115, .135, .35, 0, Math.PI * 2);
+    g.strokeStyle = '#6b2a04'; g.lineWidth = .125; g.stroke();
+    g.strokeStyle = '#ff9a3d'; g.lineWidth = .08; g.stroke();
+    g.strokeStyle = 'rgba(255,240,215,.7)'; g.lineWidth = .02;
+    g.beginPath(); g.ellipse(-.20, .305, .13, .15, .35, 2.9, 4.4); g.stroke();
+    g.restore();
+  }
+  cDot(g, 0, -.01, .045, '#f4d27a', '#4a3206', .02);
+});
+WP[3] = inCell(g => {                    // pincushion
+  for (const [x0, y0, x1, y1, c] of [[-.16, -.02, -.30, -.36, '#ffd94d'], [.04, -.05, .05, -.43, '#7cc8ff'], [.20, -.02, .35, -.30, '#ffffff']]) {
+    g.strokeStyle = '#2f3a45'; g.lineWidth = .045; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = '#dfe8ef'; g.lineWidth = .024; g.stroke();
+    cDot(g, x1, y1, .062, c, '#2f3a45', .02);
+  }
+  cPath(g, 'M0 -.10C.26 -.17 .44 -.02 .43 .16C.42 .36 .22 .44 0 .42C-.22 .44 -.42 .36 -.43 .16C-.44 -.02 -.26 -.17 0 -.10Z',
+    cBall(g, 0, .14, .44, '#ff9484', '#e23b35', '#8f1218'), '#560a0e', .028);
+  g.strokeStyle = 'rgba(86,10,14,.6)'; g.lineWidth = .022;
+  g.stroke(new Path2D('M0 -.08C-.16 .06 -.16 .28 -.06 .41M0 -.08C.16 .06 .16 .28 .06 .41M-.06 -.08C-.30 0 -.36 .18 -.29 .34M.06 -.08C.30 0 .36 .18 .29 .34'));
+  cPath(g, 'M0 -.18L.07 -.09L.22 -.10L.12 0L.14 .12L0 .05L-.14 .12L-.12 0L-.22 -.10L-.07 -.09Z', cGrad(g, 0, -.18, 0, .1, '#8ade6e', '#2f8f3a'), '#123f18', .022);
+}, 0, 0.036);
+WP[4] = inCell(g => {                    // thimble
+  const gold = ['#fff0b0', '#f2bb3c', '#a86a0c'], line = '#573404';
+  cPath(g, 'M-.285 .30L-.225 -.20Q-.20 -.44 0 -.44Q.20 -.44 .225 -.20L.285 .30Z', cGrad(g, -.26, 0, .28, 0, ...gold), line, .028);
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) {
+    const y = -.31 + r * .115, x = (i - 1.5) * (.092 + r * .012) + (r % 2 ? .022 : -.022);
+    if (r || (i > 0 && i < 3)) cDot(g, x, y, .026, 'rgba(110,64,4,.75)');
+  }
+  cPath(g, 'M-.275 .12Q0 .19 .275 .12L.28 .18Q0 .25 -.28 .18Z', '#fff3c4', line, .016);
+  cPath(g, 'M-.335 .30Q0 .39 .335 .30Q.38 .36 .335 .42Q0 .51 -.335 .42Q-.38 .36 -.335 .30Z', cGrad(g, -.33, 0, .33, 0, ...gold), line, .026);
+});
+WP[5] = inCell(g => {                    // tape measure
+  cPath(g, 'M-.06 .16H.42V.33H-.06Z', cGrad(g, 0, .16, 0, .33, '#fff3a6', '#ffd63d'), '#5f4400', .024);
+  g.strokeStyle = '#3a2a00'; g.lineWidth = .022;
+  for (const [x, h] of [[.27, .07], [.32, .10], [.37, .07]]) { g.beginPath(); g.moveTo(x, .17); g.lineTo(x, .17 + h); g.stroke(); }
+  cPath(g, 'M.405 .13H.465V.42H.405Z', '#e9f0f5', '#33404d', .02);
+  cPath(g, 'M-.45 .27V-.02A.335 .335 0 0 1 .22 -.02V.27Q.22 .35 .14 .35H-.37Q-.45 .35 -.45 .27Z',
+    cGrad(g, -.4, -.35, .2, .35, '#b2ffe6', '#43d3b0', '#138069'), '#06443a', .028);
+  cDot(g, -.115, 0, .19, cGrad(g, -.2, -.2, 0, .2, '#f5fffb', '#c3efe1'), '#06443a', .022);
+  cDot(g, -.115, 0, .07, '#1f9c82', '#06443a', .02);
+  g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .035; g.lineCap = 'round';
+  g.beginPath(); g.arc(-.115, -.02, .275, Math.PI * 1.1, Math.PI * 1.42); g.stroke();
+}, 0, -0.027);
+
+/* ---------- playing cards ----------
+   The suits are the active set's six symbols, so a card is the painter that
+   already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
+   rank proportions are identical to a standard deck, so blackjack's maths is
+   untouched and only the depth changes, to about 1.5 decks.
+
+   Two faces, four sets each, chosen by measurement:
+
+     parchment #f4efe2   Card Room, The Reading, Rainbow, Acorns & Bells
+     dark      #343b3a   Fruit Machine, Dreamy Nights, Desert Sunset, Elements
+
+   Four sets fail a parchment card, and mostly not on ratio but on AREA: Fruit
+   Machine peaks at 3.8:1 there with too little of the symbol clearing. Those
+   symbols were drawn to glow against something dark and do not survive being
+   put on paper.
+
+   The first pass picked the LIGHTEST face each set could pass on, which put
+   Dreamy Nights on #6f7a75 -- where its symbols clear 3.1:1 but pure white
+   rank text reaches only 4.45:1, under the 4.5 that small text wants. Picking
+   by headroom instead of lightness puts it on the dark face at 7.9:1 and
+   collapses three faces into two.
+
+   The outline is the opposite end from the face, and it is structural rather
+   than decorative: a dark card on the Desert Sunset table measures 1.04:1,
+   which is the same colour to the eye. With the edge it is 9.61:1 against
+   every table on the floor. */
+/* One card face for every set: paper.
+
+   It was two for a while. Four sets failed a parchment card on the first
+   sweep -- Fruit Machine peaked at 3.8:1 there with too little of the symbol
+   clearing, because those symbols were drawn to glow against something dark
+   -- so they were given a dark card instead. Playing it, the answer was that
+   half the decks looked black and the paper one looked like a playing card.
+
+   The contour fixed it rather than a compromise face. With a dark edge drawn
+   round the symbol the same four sets measure 13.2, 9.3, 14.0 and 13.7
+   against parchment, where they managed 3.8, 2.6, 3.3 and 5.0 bare. The
+   worst set of the eight is now 9.3:1, better than any of them were on
+   either face before. The room still changes with the palette, through the
+   card's back. */
+const CARD_SKIN = { face: '#f4efe2', edge: '#1a1f1e', ink: '#141817',
+                    edgeSym: 'rgba(16,20,19,.95)',
+                    metal: ['#8a5a22', '#7d868a', '#9c7312'] };   // 5.13 / 3.24 / 3.75
+const cardSkin = () => CARD_SKIN;
+
+function cardRoundRect(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y,     x + w, y + h, r);
+  g.arcTo(x + w, y + h, x,     y + h, r);
+  g.arcTo(x,     y + h, x,     y,     r);
+  g.arcTo(x,     y,     x + w, y,     r);
+  g.closePath();
+}
+
+// rank 0=A, 1..8 = 2..9, 9..12 = 10,J,Q,K
+const CARD_RANK_TEXT = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+/* Pip layouts, the ones real cards use. Coordinates run -1..1 across the pip
+   area and -1..1 down it, so the same table serves any card size.
+
+   The first version drew one big symbol whatever the rank, on the grounds that
+   pips are unreadable at 390px. That was true of the card size it was drawn
+   for and stopped being true once the cards grew: a seven should look like a
+   seven at a glance, which is the entire reason cards have pips. The single
+   large symbol is now what marks a court card and an ace, which is also how a
+   real deck does it. */
+const CARD_PIPS = [
+  [[0, 0]],                                                              // A
+  [[0,-1],[0,1]],                                                        // 2
+  [[0,-1],[0,0],[0,1]],                                                  // 3
+  [[-1,-1],[1,-1],[-1,1],[1,1]],                                         // 4
+  [[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],                                   // 5
+  [[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]],                            // 6
+  [[-1,-1],[1,-1],[0,-0.5],[-1,0],[1,0],[-1,1],[1,1]],                   // 7
+  [[-1,-1],[1,-1],[0,-0.5],[-1,0],[1,0],[0,0.5],[-1,1],[1,1]],           // 8
+  [[-1,-1],[1,-1],[-1,-1/3],[1,-1/3],[0,0],[-1,1/3],[1,1/3],[-1,1],[1,1]],        // 9
+  [[-1,-1],[1,-1],[0,-2/3],[-1,-1/3],[1,-1/3],[-1,1/3],[1,1/3],[0,2/3],[-1,1],[1,1]] // 10
+];
+
+/* The back. A plain field read as a blank card, so it gets a lattice the way a
+   real deck does -- a diagonal weave with a pip at each crossing, inside a
+   double border, all drawn from the palette so it changes rooms with
+   everything else. */
+function paintCardBack(g, x, y, w, h, r) {
+  const P = PALETTES[theme.palette] || PALETTES.classic;
+  const sk = cardSkin();
+  cardRoundRect(g, x, y, w, h, r);
+  const bg = g.createLinearGradient(x, y, x + w, y + h);
+  bg.addColorStop(0, P.table); bg.addColorStop(1, P.felt);
+  g.fillStyle = bg; g.fill();
+  g.strokeStyle = sk.edge; g.lineWidth = Math.max(1.5, w * .035); g.stroke();
+
+  g.save();
+  const m = w * .13;
+  cardRoundRect(g, x + m, y + m * .82, w - m * 2, h - m * 1.64, r * .55);
+  g.clip();
+  g.strokeStyle = P.gold; g.globalAlpha = .34;
+  g.lineWidth = Math.max(.7, w * .013);
+  const step = w * .17;
+  for (let d = -h; d < w + h; d += step) {           // the weave, both ways
+    g.beginPath(); g.moveTo(x + d, y); g.lineTo(x + d + h, y + h); g.stroke();
+    g.beginPath(); g.moveTo(x + d, y + h); g.lineTo(x + d + h, y); g.stroke();
+  }
+  g.globalAlpha = .55; g.fillStyle = P.gold;
+  for (let cy = y + m; cy < y + h - m; cy += step)   // a pip at each crossing
+    for (let cx = x + m * .6; cx < x + w - m * .4; cx += step) {
+      g.beginPath(); g.arc(cx, cy, Math.max(.8, w * .018), 0, 7); g.fill();
+    }
+  g.restore();
+
+  g.strokeStyle = P.gold; g.globalAlpha = .9;
+  g.lineWidth = Math.max(1, w * .022);
+  cardRoundRect(g, x + m, y + m * .82, w - m * 2, h - m * 1.64, r * .55);
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+/* On a parchment face the pale symbols have plenty of CONTRAST and not enough
+   of it: the gold bell and the yellow triangle peak above 3:1 but only a sliver
+   of them clears, which is why four sets were put on a dark card instead.
+
+   The fix is the house rule read backwards. A dark symbol needs a bright edge;
+   a bright symbol on a light card needs a dark one. Drawing the symbol a few
+   times with a tight dark shadow builds a contour around whatever shape it
+   happens to be, without touching the symbol's own colours -- so every set can
+   have the paper card, and the ones that were banished to the dark face come
+   back looking like the preview. */
+function drawSymbolEdged(g, s, cx, cy, size, edge) {
+  if (edge) {
+    g.save();
+    g.shadowColor = edge;
+    g.shadowBlur = Math.max(1.6, size * .085);
+    for (let i = 0; i < 3; i++) drawSymbol(g, s, cx, cy, size);
+    g.restore();
+  }
+  drawSymbol(g, s, cx, cy, size);
+}
+
+function paintCard(g, card, x, y, w, h, faceUp) {
+  const sk = cardSkin();
+  const r = Math.max(3, w * 0.09);
+  g.save();
+  if (!faceUp) { paintCardBack(g, x, y, w, h, r); g.restore(); return; }
+
+  cardRoundRect(g, x, y, w, h, r);
+  g.fillStyle = sk.face; g.fill();
+  g.strokeStyle = sk.edge; g.lineWidth = Math.max(1.5, w * .035); g.stroke();
+
+  // J, Q and K wear the set's metal as a FRAME, not a plate behind the symbol.
+  // The plate came first and was wrong: it is a background, and backgrounds in
+  // this game get swept. Measured, 19 of the 24 set-and-plate combinations
+  // failed 3:1 -- a black spade on bronze is the dark-on-dark mistake this
+  // project has caught nine times. A rule around the edge is read against
+  // nothing, so the symbol stays on the face that WAS measured.
+  const mat = SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
+  const court = card.r >= 10;
+  if (court) {
+    const tone = sk.metal[card.r - 10];
+    // The frame used to run straight behind the corner ranks, which made the
+    // letter hard to pick out. It is now cut at both rank corners: the two
+    // boxes are punched out of the clip with evenodd, so the rule simply
+    // stops either side of the text instead of crossing it.
+    g.save();
+    g.beginPath();
+    g.rect(x - 2, y - 2, w + 4, h + 4);
+    // sized for the glyph, not for "10": a court card is always one letter,
+    // and a cut wide enough for two broke the frame into L-shapes
+    g.rect(x + w * .045, y + h * .020, w * .225, h * .195);
+    g.rect(x + w * .730, y + h * .785, w * .225, h * .195);
+    g.clip('evenodd');
+    g.strokeStyle = tone;
+    g.lineWidth = Math.max(1.4, w * .030);
+    cardRoundRect(g, x + w * .105, y + h * .072, w * .79, h * .856, r * .62);
+    g.stroke();
+    g.lineWidth = Math.max(0.8, w * .014);
+    cardRoundRect(g, x + w * .155, y + h * .106, w * .69, h * .788, r * .45);
+    g.stroke();
+    g.restore();
+  }
+
+  g.save();
+  g.beginPath(); cardRoundRect(g, x, y, w, h, r); g.clip();
+  const edge = sk.edgeSym;
+  if (court || card.r === 0) {
+    drawSymbolEdged(g, card.s, x + w / 2, y + h * .54, w * (court ? .60 : .66), edge);
+  } else {
+    // pips: the rank is readable from the face as well as the corner
+    // The pip field has to sit BETWEEN the two ranks, not across them. The
+    // rank occupies roughly the top 21% and the rotated one the bottom 21%,
+    // so the pips live in the middle half and the four-row layouts get a
+    // smaller pip so adjacent rows do not touch.
+    const pips = CARD_PIPS[card.r];
+    const cx = x + w * .50, cy = y + h * .50;
+    const rx = w * .205, ry = h * .255;
+    const size = w * (pips.length >= 9 ? .175 : pips.length >= 6 ? .205 : .255);
+    for (const [px, py] of pips) drawSymbolEdged(g, card.s, cx + px * rx, cy + py * ry, size, edge);
+  }
+  g.restore();
+
+  const fs = Math.max(10, Math.round(w * .24));
+  g.font = '700 ' + fs + 'px ' + (mat.font || 'system-ui,sans-serif');
+  g.textAlign = 'left'; g.textBaseline = 'top';
+  g.fillStyle = sk.ink;
+  const label = CARD_RANK_TEXT[card.r];
+  g.fillText(label, x + w * .085, y + h * .042);
+  g.save();                                  // and again from the other end
+  g.translate(x + w - w * .085, y + h - h * .042);
+  g.rotate(Math.PI);
+  g.fillText(label, 0, 0);
+  g.restore();
+  g.restore();
+}
+
+/* ---------- the special ladder, in each set's materials ----------
+   Materials only, deliberately. A BAR stays a bar and a 7 stays a 7 because
+   the player this is built for plays slots: that iconography is shared
+   vocabulary with every machine she has ever used, and spending it to gain
+   thematic tidiness would make the ladder harder to read, not easier.
+
+   So what changes is what the pieces are MADE of. What never changes is the
+   grammar the ladder is read by -- the count (one, two, three stripes) and the
+   temperature (inert, armed, gold), including the fuse ring, the breathing and
+   the bomb's spark. Those say what a piece DOES, and they stay identical in
+   every set so that knowing one machine means knowing all of them. */
+const SPECIALMAT = {
+  // the fruit machine, and the baseline every other set is a variation on
+  classic: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#1b1b22', plateRim: 'rgba(232,191,90,.55)',
+             stripe: '#f2e7c6', stripeInk: '#1b1b22',
+             disc: ['#fff3cf', '#d19d26'], discRim: 'rgba(255,255,255,.6)', numeral: '#c21f37',
+             bomb: ['#5a6069', '#272b31', '#0e1013'], collar: '#3a4047', fuse: '#c9a06a' },
+  // polished silver and moonstone
+  dreamy:  { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#191634', plateRim: 'rgba(203,188,232,.6)',
+             stripe: '#e8e2fb', stripeInk: '#2a2250',
+             disc: ['#fdfbff', '#b9a9e6'], discRim: 'rgba(255,255,255,.7)', numeral: '#4a3a8f',
+             bomb: ['#6b6a8c', '#2c2a4a', '#121026'], collar: '#413e63', fuse: '#b9a9e6' },
+  // bone, weathered wood and a turquoise numeral: a wanted poster, so serif
+  desert:  { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#2b1712', plateRim: 'rgba(255,179,107,.6)',
+             stripe: '#f2e3c8', stripeInk: '#4a2a16',
+             disc: ['#fff0d6', '#d98b3c'], discRim: 'rgba(255,224,180,.7)', numeral: '#146b6b',
+             bomb: ['#6e5a4a', '#33231a', '#140d08'], collar: '#4a3425', fuse: '#d9a05a' },
+  // lacquer and brass, and the red off a playing card
+  casino:  { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#14141b', plateRim: 'rgba(240,207,114,.6)',
+             stripe: '#faf7f0', stripeInk: '#14141b',
+             disc: ['#fff6d8', '#e0b43a'], discRim: 'rgba(255,255,255,.75)', numeral: '#b81832',
+             bomb: ['#5e636c', '#23262c', '#0b0d10'], collar: '#383c44', fuse: '#d8b267' },
+  // dark walnut, gold leaf and parchment, with the numeral in ink red; serif,
+  // because a sans 7 on a parchment stripe reads as a road sign
+  tarot:   { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#241607', plateRim: 'rgba(201,164,76,.8)',
+             stripe: '#efe0bd', stripeInk: '#3a2408',
+             disc: ['#f7e9c4', '#c08b2e'], discRim: 'rgba(255,236,190,.7)', numeral: '#8c1420',
+             bomb: ['#5f5349', '#2a211a', '#100b07'], collar: '#3d3127', fuse: '#c9a44c' },
+  // a printed ticket: white card, black ink, deliberately neutral so it does
+  // not take sides with any of the six hues it sits among
+  rainbow: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#1f2328', plateRim: 'rgba(240,244,248,.6)',
+             stripe: '#ffffff', stripeInk: '#1f2328',
+             disc: ['#ffffff', '#c6d0da'], discRim: 'rgba(255,255,255,.8)', numeral: '#e0434f',
+             bomb: ['#6a737c', '#2b3137', '#0e1114'], collar: '#3a4249', fuse: '#cfd8e0' },
+  // forged iron and ember, which is the set's own vocabulary
+  element: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#19242c', plateRim: 'rgba(143,198,232,.65)',
+             stripe: '#dce8f0', stripeInk: '#16222a',
+             disc: ['#ffe2a8', '#e0761f'], discRim: 'rgba(255,214,150,.75)', numeral: '#27343d',
+             bomb: ['#6a7680', '#232d35', '#0c1216'], collar: '#37434d', fuse: '#e0a05a' },
+  // woodcut: inked paper and dark timber, as the old decks were printed
+  german:  { font: 'ui-serif,Georgia,\"Times New Roman\",serif',
+             plate: '#20240f', plateRim: 'rgba(199,163,90,.7)',
+             stripe: '#f0ead2', stripeInk: '#2a2a10',
+             disc: ['#fbf2cd', '#c79a2e'], discRim: 'rgba(255,245,205,.7)', numeral: '#9c1f22',
+             bomb: ['#62604a', '#2b2a1c', '#111108'], collar: '#3e3c2a', fuse: '#c7a35a' },
+  // black lacquer and gold leaf, with the cards' vermilion for the numeral
+  hanafuda:{ font: 'ui-serif,Georgia,\"Times New Roman\",serif',
+             plate: '#191113', plateRim: 'rgba(232,184,74,.75)',
+             stripe: '#f7efdc', stripeInk: '#241416',
+             disc: ['#fdf3d4', '#d9a42a'], discRim: 'rgba(255,243,210,.75)', numeral: '#b81f1a',
+             bomb: ['#5c5450', '#272022', '#0f0b0c'], collar: '#3b3234', fuse: '#d9a42a' },
+  // pewter and bone, with a blood numeral
+  goth:    { font: 'ui-serif,Georgia,\"Times New Roman\",serif',
+             plate: '#191322', plateRim: 'rgba(185,194,204,.65)',
+             stripe: '#ece6ea', stripeInk: '#1e1726',
+             disc: ['#f4f0f6', '#9aa0ae'], discRim: 'rgba(240,236,246,.7)', numeral: '#9e1620',
+             bomb: ['#5a5560', '#262230', '#0e0c13'], collar: '#3a3444', fuse: '#b9c2cc' },
+  // painted wood and enamel, the way a seed packet or a market sign is
+  veg:     { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#20301c', plateRim: 'rgba(240,192,74,.7)',
+             stripe: '#f6f2de', stripeInk: '#22311c',
+             disc: ['#fff6cf', '#e0a420'], discRim: 'rgba(255,250,220,.7)', numeral: '#c8321f',
+             bomb: ['#5f6356', '#2a2d24', '#101209'], collar: '#3c4034', fuse: '#c8a24a' },
+  // painted tin and snow, with a ribbon-red numeral
+  xmas:    { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#15301f', plateRim: 'rgba(217,228,236,.7)',
+             stripe: '#fbfaf6', stripeInk: '#16321f',
+             disc: ['#ffffff', '#b7c6d2'], discRim: 'rgba(255,255,255,.8)', numeral: '#c01f2e',
+             bomb: ['#5d6660', '#252c28', '#0d110f'], collar: '#38413c', fuse: '#d9e4ec' },
+  // walnut and linen, embroidered in rose
+  sewing:  { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#2a1a11', plateRim: 'rgba(242,179,189,.65)',
+             stripe: '#f7eee0', stripeInk: '#3a2417',
+             disc: ['#fff7ea', '#d8b48a'], discRim: 'rgba(255,246,232,.75)', numeral: '#a82750',
+             bomb: ['#665a54', '#2d2521', '#120e0c'], collar: '#40352f', fuse: '#f2b3bd' }
+};
+const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
+
+function drawSpecial(g, kind, cx, cy, u) {
+  const M = smat();
+  g.save(); g.translate(cx, cy);
+  // Three readings, so a glance tells you what a piece will do:
+  //   armed  (Double, Triple) -- hot, quick, with a ring going off like a fuse
+  //   gold   (Lucky 7, 777)   -- the event pieces, calm and valuable
+  //   inert  (Single)         -- cool and faint, a part rather than a charge
+  const armed = kind === 'bar2' || kind === 'bar3' || kind === 'bomb';
+  const inert = kind === 'bar1';
+  const period = armed ? 820 : 1600;
+  const t = (performance.now() % period) / period;
+  const pulse = .5 + .5 * Math.sin(t * Math.PI * 2);
+
+  const ring = g.createRadialGradient(0, 0, u * .24, 0, 0, u * .54);
+  if (armed) {
+    ring.addColorStop(0, 'rgba(255,146,46,' + (.34 + pulse * .40).toFixed(3) + ')');
+    ring.addColorStop(1, 'rgba(255,110,30,0)');
+  } else if (inert) {
+    ring.addColorStop(0, 'rgba(198,214,230,' + (.13 + pulse * .11).toFixed(3) + ')');
+    ring.addColorStop(1, 'rgba(190,210,230,0)');
+  } else {
+    ring.addColorStop(0, 'rgba(255,220,140,' + (.3 + pulse * .3).toFixed(3) + ')');
+    ring.addColorStop(1, 'rgba(255,200,90,0)');
+  }
+  g.fillStyle = ring;
+  g.beginPath(); g.arc(0, 0, u * .54, 0, 7); g.fill();
+
+  if (armed) {
+    // a ring travelling outward and fading, read as a lit fuse
+    g.strokeStyle = 'rgba(255,170,62,' + (.55 * (1 - t)).toFixed(3) + ')';
+    g.lineWidth = u * (.055 * (1 - t) + .012);
+    g.beginPath(); g.arc(0, 0, u * (.34 + t * .20), 0, 7); g.stroke();
+    // and the piece itself breathes, so it reads even without colour
+    const sc = 1 + .045 * pulse;
+    g.scale(sc, sc);
+  }
+  if (kind === 'bomb') {
+    // Round and dark against a ladder of rectangles, with a fuse that burns on
+    // the same clock as the armed ring. BAR and 7 are never reskinned and nor
+    // is this, so it has to stay distinct from every symbol in every set: the
+    // fuse is what keeps it apart from a chip or a full moon.
+    const body = g.createRadialGradient(-u * .12, -u * .16, u * .03, 0, u * .02, u * .40);
+    body.addColorStop(0, M.bomb[0]); body.addColorStop(.55, M.bomb[1]); body.addColorStop(1, M.bomb[2]);
+    g.fillStyle = body;
+    g.beginPath(); g.arc(0, u * .05, u * .34, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,170,62,.45)'; g.lineWidth = u * .03;
+    g.beginPath(); g.arc(0, u * .05, u * .34, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.26)';          // catchlight
+    g.beginPath(); g.ellipse(-u * .13, -u * .09, u * .085, u * .055, -.6, 0, 7); g.fill();
+    g.fillStyle = M.collar;                         // the collar the fuse sits in
+    roundRect(g, -u * .10, -u * .34, u * .20, u * .13, u * .03); g.fill();
+    g.strokeStyle = M.fuse; g.lineWidth = u * .05; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, -u * .32);
+    g.quadraticCurveTo(u * .20, -u * .44, u * .16, -u * .56);
+    g.stroke();
+    const spark = .55 + .45 * pulse;                // burning on the armed clock
+    const sg = g.createRadialGradient(u * .16, -u * .58, u * .01, u * .16, -u * .58, u * .15);
+    sg.addColorStop(0, 'rgba(255,252,232,' + spark.toFixed(2) + ')');
+    sg.addColorStop(.4, 'rgba(255,186,60,' + (spark * .85).toFixed(2) + ')');
+    sg.addColorStop(1, 'rgba(255,120,20,0)');
+    g.fillStyle = sg;
+    g.beginPath(); g.arc(u * .16, -u * .58, u * .15, 0, 7); g.fill();
+  } else if (kind === 'seven' || kind === 'triple7') {
+    const grd = g.createRadialGradient(0, -u * .1, u * .05, 0, 0, u * .45);
+    grd.addColorStop(0, M.disc[0]); grd.addColorStop(1, M.disc[1]);
+    g.fillStyle = grd;
+    g.beginPath(); g.arc(0, 0, u * .42, 0, 7); g.fill();
+    g.strokeStyle = M.discRim; g.lineWidth = u * .04;
+    g.beginPath(); g.arc(0, 0, u * .42, 0, 7); g.stroke();
+    g.fillStyle = M.numeral;
+    g.font = '700 ' + (kind === 'seven' ? u * .56 : u * .3) + 'px ' + M.font;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(kind === 'seven' ? '7' : '777', 0, u * .02);
+  } else {
+    const n = kind === 'bar1' ? 1 : kind === 'bar2' ? 2 : 3;
+    g.fillStyle = M.plate;
+    roundRect(g, -u * .42, -u * .34, u * .84, u * .68, u * .1); g.fill();
+    g.strokeStyle = M.plateRim; g.lineWidth = u * .035;
+    roundRect(g, -u * .42, -u * .34, u * .84, u * .68, u * .1); g.stroke();
+    const h = u * .62 / n;
+    for (let k = 0; k < n; k++) {
+      g.fillStyle = M.stripe;
+      roundRect(g, -u * .34, -u * .31 + k * h + h * .13, u * .68, h * .74, u * .035); g.fill();
+      g.fillStyle = M.stripeInk;
+      g.font = '700 ' + Math.min(h * .62, u * .19) + 'px ' + M.font;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('BAR', 0, -u * .31 + k * h + h * .5);
+    }
+  }
+  g.restore();
+}
+
+function drawCover(g, x, y, layers, lifted) {
+  const u = CELL;
+  const worn = layers <= 1;          // one scratch from gone
+  g.save();
+  if (lifted) g.globalAlpha = .22;   // the hint is showing a match that runs under here
+  // Frosted glass, not foil: the piece underneath shows through, obscured.
+  // The alpha now runs with the LAYER COUNT rather than two states, because a
+  // cover thickens by a layer every level it survives and the player has to
+  // be able to see which ones have been sitting there.
+  const a = CFG.COVER_ALPHA[Math.min(layers, CFG.COVER_MAX)] || CFG.COVER_ALPHA[1];
+  const grd = g.createLinearGradient(x, y, x + u, y + u);
+  if (worn) {
+    grd.addColorStop(0, 'rgba(171,180,187,' + a + ')');
+    grd.addColorStop(.45, 'rgba(124,134,143,' + a + ')');
+    grd.addColorStop(1, 'rgba(96,105,113,' + a + ')');
+  } else {
+    grd.addColorStop(0, 'rgba(185,192,198,' + a + ')');
+    grd.addColorStop(.45, 'rgba(142,151,158,' + a + ')');
+    grd.addColorStop(1, 'rgba(111,120,126,' + a + ')');
+  }
+  g.fillStyle = grd;
+  g.fillRect(x, y, u, u);
+  g.save();
+  g.beginPath(); g.rect(x, y, u, u); g.clip();
+  g.strokeStyle = 'rgba(255,255,255,.17)'; g.lineWidth = 1.5;
+  for (let k = -u; k < u * 2; k += 7) {
+    g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k + u, y + u); g.stroke();
+  }
+  if (worn) { // gouges where the first scratch took the foil off
+    g.strokeStyle = 'rgba(18,26,22,.5)'; g.lineWidth = u * .085; g.lineCap = 'round';
+    for (const s of [[.14, .34, .82, .54], [.08, .66, .58, .82], [.36, .1, .9, .26]]) {
+      g.beginPath();
+      g.moveTo(x + u * s[0], y + u * s[1]);
+      g.quadraticCurveTo(x + u * (s[0] + s[2]) / 2, y + u * (s[1] + s[3]) / 2 - u * .07, x + u * s[2], y + u * s[3]);
+      g.stroke();
+    }
+  }
+  g.restore();
+  g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 1;
+  g.strokeRect(x + .5, y + .5, u - 1, u - 1);
+  g.restore();
+}
+
+/* The board redraws every symbol every frame, and a symbol is expensive: three
+   painted passes with a blurred shadow, six if its set asks for a bright rim.
+   Goth's rims put a full board at about 97ms a frame, which is a visible lag.
+   So each symbol is painted once at the size it is needed and stamped after.
+   The canvas is scaled exactly as the board's is, because a shadow's blur is
+   measured in device pixels and would come out a different width otherwise. */
+const symStamps = new Map();
+function stampSymbol(g, s, cx, cy, u) {
+  const d = Math.min(window.devicePixelRatio || 1, 3);
+  const key = theme.symbols + '/' + theme.palette + '/' + s + '/' + u + '/' + d;
+  let c = symStamps.get(key);
+  if (!c) {
+    if (symStamps.size > 60) symStamps.clear();      // old sizes and old looks
+    c = document.createElement('canvas');
+    c.width = c.height = 2 * Math.ceil(u * .75 * d);  // room for the rim to spill
+    const q = c.getContext('2d');
+    q.setTransform(d, 0, 0, d, c.width / 2, c.height / 2);
+    drawSymbol(q, s, 0, 0, u);
+    symStamps.set(key, c);
+  }
+  // land on whole device pixels, or every stamp is resampled and goes soft
+  const h = c.width / 2;
+  g.drawImage(c, (Math.round(cx * d) - h) / d, (Math.round(cy * d) - h) / d, c.width / d, c.height / d);
+}
+
+function drawPiece(g, p, x, y, sc) {
+  const u = CELL;
+  const cx = x + u / 2, cy = y + u / 2;
+  g.save();
+  if (sc !== 1) { g.translate(cx, cy); g.scale(sc, sc); g.translate(-cx, -cy); }
+  if (p.kind === 'sym') stampSymbol(g, p.sym, cx, cy, u);
+  else drawSpecial(g, p.kind, cx, cy, u);
+  g.restore();
+}
+
+// is this cover one the current hint has lifted?
+function hintLifts(i) {
+  return !!(hint && hint.reveal && hint.reveal.indexOf(i) >= 0 && phase === 'idle');
+}
+
+function render() {
+  if (!bgCache) buildBg();
+  ctx.clearRect(0, 0, boardPx, boardPx);
+  ctx.drawImage(bgCache, 0, 0, boardPx, boardPx);
+
+  const H = ROWS * CELL;
+
+  if (phase === 'spin' && spin) {
+    for (let c = 0; c < COLS; c++) {
+      const rc = spin.cols[c];
+      const x = PAD + c * CELL;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, PAD, CELL, H); ctx.clip();
+      const off = ((rc.off % ROWS) + ROWS) % ROWS;
+      for (let r = 0; r < ROWS; r++) {
+        const p = board[idx(c, r)];
+        if (!p) continue;
+        let y = PAD + ((r + off) % ROWS) * CELL;
+        drawPiece(ctx, p, x, y, 1);
+        if (y > PAD + H - CELL) drawPiece(ctx, p, x, y - H, 1);
+      }
+      ctx.restore();
+      if (rc.spinning) {
+        ctx.fillStyle = 'rgba(255,255,255,.05)';
+        ctx.fillRect(x, PAD, CELL, H);
+      }
+    }
+    // covers sit on the grid, not on the reel
+    for (let i = 0; i < NCELL; i++) if (covers[i] > 0) drawCover(ctx, PAD + colOf(i) * CELL + nudgeDX(i), PAD + rowOf(i) * CELL, covers[i], hintLifts(i));
+  } else {
+    for (let i = 0; i < NCELL; i++) {
+      const p = board[i];
+      if (!p) continue;
+      let x = PAD + colOf(i) * CELL, y = PAD + rowOf(i) * CELL;
+      if (phase === 'swap' && (i === swapA || i === swapB)) {
+        const o = i === swapA ? swapB : swapA;
+        const t = Math.min(1, swapT / CFG.SWAP_MS);
+        const e = swapRevert ? (t < .5 ? t * 2 : (1 - t) * 2) : t;
+        const ease = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
+        x += (PAD + colOf(o) * CELL - x) * ease;
+        y += (PAD + rowOf(o) * CELL - y) * ease;
+      } else if (p.dy) {
+        y += p.dy * CELL;
+      }
+      drawPiece(ctx, p, x, y, p.sc === undefined ? 1 : p.sc);
+    }
+    if (phase === 'clear') {
+      const t = Math.min(1, clearT / CFG.CLEAR_MS);
+      for (const e of clearList) {
+        const x = PAD + colOf(e.i) * CELL, y = PAD + rowOf(e.i) * CELL;
+        ctx.globalAlpha = 1 - t;
+        drawPiece(ctx, e.p, x, y, 1 - t * .85);
+        ctx.globalAlpha = 1;
+      }
+    }
+    for (let i = 0; i < NCELL; i++) if (covers[i] > 0) drawCover(ctx, PAD + colOf(i) * CELL + nudgeDX(i), PAD + rowOf(i) * CELL, covers[i], hintLifts(i));
+  }
+
+  if (hint && phase === 'idle') {
+    const age = performance.now() - hint.t;
+    if (age > CFG.HINT_MS) hint = null;
+    else {
+      const a = .35 + .35 * Math.sin(age / 1000 * Math.PI * 2);
+      ctx.strokeStyle = 'rgba(126,230,255,' + a.toFixed(3) + ')';
+      ctx.lineWidth = 3;
+      for (const i of hint.pair) {
+        const x = PAD + colOf(i) * CELL, y = PAD + rowOf(i) * CELL;
+        roundRect(ctx, x + 2, y + 2, CELL - 4, CELL - 4, CELL * .14);
+        ctx.stroke();
+      }
+    }
+  }
+
+  /* Floating scores. Drawn last so nothing covers them. Two jobs: say what the
+     swap was worth, and -- the part that was missing entirely -- say when a
+     cascade multiplied it. The multiplier rides under the number in its own
+     colour so a chain reads at a glance instead of only being heard.
+
+     Calm does not remove them: the number IS the information, so the calm path
+     keeps it still and holds it a little longer rather than taking it away. */
+  // not during the level banner or the end card: those are moments of their
+  // own, and a score flying over them is clutter rather than information
+  if (floaters.length && phase !== 'banner' && phase !== 'over') {
+    const now = performance.now();
+    const calm = calmMotion();
+    const life = CFG.FLOAT_MS * (calm ? 1.25 : 1);
+    floaters = floaters.filter(f => now - f.born < life);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const f of floaters) {
+      const t = (now - f.born) / life;
+      // up fast, then hold, then fade: a number that fades from the first
+      // frame is unreadable on a phone at arm's length
+      const alpha = t < .12 ? t / .12 : t > .62 ? (1 - t) / .38 : 1;
+      const rise = calm ? 0 : CFG.FLOAT_RISE * (1 - Math.pow(1 - t, 3));
+      let x = PAD + (f.c + .5) * CELL;
+      const y = PAD + (f.r + .5) * CELL - rise * CELL;
+      // bigger numbers read bigger, within bounds
+      const big = f.kind || f.amount >= 600;
+      const size = Math.round(CELL * (big ? .50 : .38));
+      ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+      const label = '+' + f.amount.toLocaleString();
+      ctx.font = '800 ' + size + 'px ui-sans-serif,system-ui,sans-serif';
+      // a wide number near an edge would hang off the board; keep it inside
+      const half = Math.max(ctx.measureText(label).width,
+                            f.kind ? f.kind.length * size * .36 : 0) / 2 + 4;
+      x = Math.max(PAD + half, Math.min(PAD + COLS * CELL - half, x));
+      // a dark stroke under the fill, so it holds up over any palette and over
+      // a light symbol as easily as a dark one
+      ctx.lineWidth = Math.max(3, size * .22);
+      ctx.strokeStyle = 'rgba(2,10,7,.85)';
+      ctx.lineJoin = 'round';
+      ctx.strokeText(label, x, y);
+      ctx.fillStyle = f.kind ? '#ffd98a' : (f.mult > 1 ? '#8ee6a6' : '#f2e4c0');
+      ctx.fillText(label, x, y);
+
+      if (f.mult > 1 || f.kind) {
+        const sub = f.kind ? f.kind : '\u00d7' + f.mult + ' chain';
+        const ss = Math.round(size * .62);
+        ctx.font = '800 ' + ss + 'px ui-sans-serif,system-ui,sans-serif';
+        ctx.lineWidth = Math.max(3, ss * .24);
+        ctx.strokeStyle = 'rgba(2,10,7,.85)';
+        ctx.strokeText(sub, x, y + size * .82);
+        ctx.fillStyle = f.kind ? '#ffd98a' : '#8ee6a6';
+        ctx.fillText(sub, x, y + size * .82);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineJoin = 'miter';
+  }
+
+  if (sel !== null && phase === 'idle') {
+    const x = PAD + colOf(sel) * CELL, y = PAD + rowOf(sel) * CELL;
+    ctx.strokeStyle = '#e8bf5a'; ctx.lineWidth = 3;
+    roundRect(ctx, x + 2, y + 2, CELL - 4, CELL - 4, CELL * .14); ctx.stroke();
+  }
+
+  if (phase === 'banner') {
+    const t = Math.min(1, bannerT / CFG.BANNER_MS);
+    const a = t < .2 ? t / .2 : t > .8 ? (1 - t) / .2 : 1;
+    ctx.fillStyle = 'rgba(4,14,10,' + (a * .72) + ')';
+    ctx.fillRect(0, 0, boardPx, boardPx);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#e8bf5a';
+    ctx.font = '700 ' + CELL * .72 + 'px ui-sans-serif,system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(bannerText, boardPx / 2, boardPx / 2 - CELL * .2);
+    ctx.font = '600 ' + CELL * .26 + 'px ui-sans-serif,system-ui,sans-serif';
+    ctx.fillStyle = '#f2efe6';
+    ctx.fillText('$' + score.toLocaleString() + ' banked', boardPx / 2, boardPx / 2 + CELL * .42);
+    ctx.globalAlpha = 1;
+  }
+
+  if (phase === 'spin' && spin && !spin.cosmetic) {
+    const left = Math.max(0, CFG.SPIN_AUTOSTOP_MS - (performance.now() - spin.started));
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.fillRect(0, boardPx - PAD - 22, boardPx, 22 + PAD);
+    ctx.fillStyle = '#e8bf5a';
+    ctx.font = '600 13px ui-sans-serif,system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('TAP EACH REEL TO STOP  ·  ' + (left / 1000).toFixed(1) + 's', boardPx / 2, boardPx - PAD - 11);
+  }
+}

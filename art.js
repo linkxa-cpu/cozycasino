@@ -248,24 +248,10 @@ const SYMBOLSETS = {
   // silhouette pair 62.5% (Hourglass/Crystal), measured with the rim excluded.
   goth:    { name: 'Goth',           paint: {},
              dice: { mat: 'facet', shape: 'gem', rx: 6, face: '#352a40', side: '#17101e', pip: '#dfe3ea', edge: '#9c8fae', held: '#d5dae2', heldSide: '#8d93a0', heldPip: '#3b1a52' },
-             // The iron key and the moth are the two dark bodies here, and
-             // they are the two that go hunting for an edge on a dark table.
-             // Measured as a share of each symbol's OWN ink clearing 3:1 at its
-             // worst table, which is the only form of this that survives a change
-             // of size: raven 8.5%, key 15.2%, moth 15.2%, hourglass 28.3%,
-             // candle 30.8%, orb 36.8%. The raven was left out of this map once on
-             // the grounds that the count punished a small symbol; normalised for
-             // that it is still last by nearly two to one, and on a rendered board
-             // it is the hardest of the six on every table. It gets a rim.
-             // The raven's is much weaker than the other two ON PURPOSE. The
-             // rim is laid in three compounding passes, so .95 on a near-black
-             // body against a dark table builds a diffuse cloud rather than an
-             // edge -- it was the glow you noticed, not the bird. At .20 the
-             // three passes land as a tight bright line, which is what the
-             // house rule actually asks for. The key and the moth are lighter
-             // objects and their rims do not pile up the same way.
-             halo: { 1: 'rgba(206,216,228,.95)', 2: 'rgba(202,212,226,.20)',
-                     4: 'rgba(214,190,232,.95)' },
+             // Only the moth needs a rim now. The key was redrawn in bright
+             // silver and the raven in slate with an outline of its own, and
+             // both hold 3:1 on every table without one.
+             halo: { 4: 'rgba(214,190,232,.70)' },
              names: ['Candle', 'Key', 'Raven', 'Hourglass', 'Moth', 'Crystal'] },
   // The MUSHROOM is not a vegetable, and it is here for silhouette. Every
   // other candidate for the sixth -- beet, pepper, aubergine, onion -- is
@@ -290,21 +276,47 @@ function symName(s) {
   return (set.names && set.names[s]) || SYMBOLSETS.classic.names[s] || '?';
 }
 
+/* ---------- drawing in units of the cell ----------
+   0,0 is the middle and .5 is the edge, so a path reads the way it looks.
+   `d` is an SVG path. The house style: a dark line of the symbol's own hue
+   round every shape, light from the upper left, and one highlight.
+
+   The painters replaced in the December 2026 pass are kept, unused, in
+   archive/art-2026-12-23.js. */
+// dx, dy put the INK in the middle, measured with tools/symbounds.py
+const inCell = (f, dx, dy) => (g, u) => { g.save(); g.scale(u, u); g.translate(dx || 0, dy || 0); f(g); g.restore(); };
+const cGrad = (g, x0, y0, x1, y1, ...c) => {
+  const f = g.createLinearGradient(x0, y0, x1, y1);
+  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
+};
+const cBall = (g, x, y, r, ...c) => {
+  const f = g.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r * 1.08);
+  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
+};
+function cPath(g, d, fill, line, w) {
+  const p = new Path2D(d);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(p); }
+}
+function cDot(g, x, y, r, fill, line, w) {
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(); }
+}
+
 /* ---------- Fruit Machine: the default set ---------- */
 const FP = SYMBOLSETS.classic.paint;
-FP[0] = (g, u) => {                      // cherries
-  g.strokeStyle = '#2f7d3f'; g.lineWidth = u * .07; g.beginPath();
-  g.moveTo(-u * .22, u * .12); g.quadraticCurveTo(u * .05, -u * .42, u * .24, -u * .3);
-  g.moveTo(u * .22, u * .16); g.quadraticCurveTo(u * .1, -u * .3, u * .24, -u * .3); g.stroke();
-  for (const [bx, by, br] of [[-.24, .26, .2], [.22, .30, .17]]) {
-    const gr = g.createRadialGradient((bx - .06) * u, (by - .07) * u, u * .02, bx * u, by * u, br * u * 1.15);
-    gr.addColorStop(0, '#ff8a92'); gr.addColorStop(.5, '#ec4257'); gr.addColorStop(1, '#a81e33');
-    g.fillStyle = gr;
-    g.beginPath(); g.arc(bx * u, by * u, br * u, 0, 7); g.fill();
+FP[0] = inCell(g => {                    // cherries
+  const stem = new Path2D('M-.20 .10C-.17 -.12 -.02 -.30 .12 -.40M.23 .12C.24 -.08 .20 -.26 .12 -.40');
+  g.lineCap = 'round'; g.strokeStyle = '#123f1c'; g.lineWidth = .085; g.stroke(stem);
+  g.strokeStyle = '#63bf55'; g.lineWidth = .044; g.stroke(stem);
+  cPath(g, 'M.12 -.40C.02 -.53 -.22 -.52 -.36 -.36C-.20 -.25 .02 -.25 .12 -.40Z', cGrad(g, -.3, -.5, .1, -.26, '#a5ec85', '#45ad4c', '#1f7a35'), '#123f1c', .026);
+  cPath(g, 'M.07 -.39Q-.10 -.42 -.27 -.365', null, 'rgba(230,255,215,.7)', .018);
+  for (const [x, y, r] of [[-.21, .235, .215], [.225, .255, .20]]) {
+    cDot(g, x, y, r, cBall(g, x, y, r, '#ff9ba0', '#ea2f45', '#9a0d24'), '#5a0616', .028);
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.ellipse(x - r * .36, y - r * .42, r * .26, r * .15, -.6, 0, 7); g.fill();
   }
-  g.fillStyle = 'rgba(255,255,255,.55)';
-  g.beginPath(); g.arc(-u * .30, u * .19, u * .062, 0, 7); g.fill();
-};
+}, 0, 0.018);
 FP[1] = (g, u) => {                      // lemon, replacing the orange
   // Tilted, and pointed at both ends: a round citrus at this size was a second
   // orange circle next to the cherries, and the board needs silhouettes.
@@ -344,6 +356,7 @@ FP[1] = (g, u) => {                      // lemon, replacing the orange
 };
 
 FP[2] = (g, u) => {                      // four-leaf clover
+  u *= 1.12;
   // Four flat circles and a straight stem before. A clover leaf is heart
   // shaped with a notch at the outer edge and a vein down the middle, and at
   // 44px the notch is what stops the four reading as one blob.
@@ -389,79 +402,35 @@ FP[2] = (g, u) => {                      // four-leaf clover
   g.restore();
 };
 
-FP[3] = (g, u) => {                      // grapes
-  // Six flat discs and a stick was the least detailed symbol on the board by
-  // some way -- every other one carries a gradient, so this one read as a hole.
-  g.strokeStyle = '#2f7d3f'; g.lineWidth = u * .055;
-  g.beginPath(); g.moveTo(0, -u * .08); g.lineTo(u * .02, -u * .34); g.stroke();
-  g.fillStyle = '#3f9a4e';                 // a leaf, to break the stem's bare line
-  g.beginPath();
-  g.moveTo(u * .03, -u * .30);
-  g.quadraticCurveTo(u * .26, -u * .40, u * .30, -u * .20);
-  g.quadraticCurveTo(u * .16, -u * .13, u * .03, -u * .30);
-  g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(20,70,30,.5)'; g.lineWidth = u * .018;
-  g.beginPath(); g.moveTo(u * .05, -u * .28); g.lineTo(u * .27, -u * .22); g.stroke();
-  for (const [bx, by] of [[-.20,.02],[.20,.02],[0,.02],[-.10,.20],[.10,.20],[0,.37]]) {
-    const gr = g.createRadialGradient((bx - .04) * u, (by - .05) * u, u * .012, bx * u, by * u, u * .14);
-    gr.addColorStop(0, '#c08ae0'); gr.addColorStop(.55, '#9a5bc4'); gr.addColorStop(1, '#5f2f85');
-    g.fillStyle = gr;
-    g.beginPath(); g.arc(bx * u, by * u, u * .125, 0, 7); g.fill();
+FP[3] = inCell(g => {                    // grapes
+  g.lineCap = 'round'; g.strokeStyle = '#3a2410'; g.lineWidth = .085;
+  const st = new Path2D('M0 -.20Q.0 -.36 .07 -.45'); g.stroke(st); g.strokeStyle = '#a4743e'; g.lineWidth = .045; g.stroke(st);
+  cPath(g, 'M.03 -.24C.08 -.40 .20 -.36 .25 -.45C.30 -.36 .42 -.36 .40 -.25C.44 -.16 .32 -.12 .28 -.06C.20 -.12 .08 -.10 .03 -.24Z', cGrad(g, .05, -.45, .38, -.05, '#a5ec85', '#45ad4c', '#1f7a35'), '#123f1c', .026);
+  const r = .122, row = [[-.12, 3], [.035, 4], [.19, 3], [.34, 2]];
+  for (const [y, n] of row) for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * .195 - .02;
+    cDot(g, x, y, r, cBall(g, x, y, r, '#dfb0ff', '#9a4fe0', '#56209c'), '#2f0d5e', .024);
+    cDot(g, x - .042, y - .046, .026, 'rgba(255,255,255,.8)');
   }
-  g.fillStyle = 'rgba(255,255,255,.40)';   // two catchlights, not six: it is one bunch
-  g.beginPath(); g.arc(-u * .235, -u * .025, u * .042, 0, 7); g.fill();
-  g.beginPath(); g.arc(-u * .135, u * .155, u * .034, 0, 7); g.fill();
-};
-FP[4] = (g, u) => {                      // horseshoe: arch over the top, legs down
-  // Was a flat stroke of one grey with four dots on it. A shoe has a rounded
-  // outer edge, a flat inner one, countersunk nails and a bevel catching the
-  // light -- and at this size the bevel is what makes it metal rather than a
-  // grey staple.
-  const band = (w, col) => {
-    g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'butt';
-    g.beginPath(); g.arc(0, -u * .05, u * .27, Math.PI, 0, false); g.stroke();
-    g.beginPath();
-    g.moveTo(-u * .27, -u * .05); g.lineTo(-u * .27, u * .23);
-    g.moveTo(u * .27, -u * .05); g.lineTo(u * .27, u * .23);
-    g.stroke();
-  };
-  band(u * .145, '#79858c');              // the dark underside
-  band(u * .115, '#cdd6da');              // the face
-  band(u * .048, '#eef3f5');              // the bevel catching the light
-  // heel caulks: the shoe is thicker where it meets the ground
-  g.fillStyle = '#9aa5ab'; g.strokeStyle = '#5d676d'; g.lineWidth = u * .014;
-  for (const sx of [-1, 1]) {
-    g.beginPath();
-    g.ellipse(sx * u * .27, u * .235, u * .082, u * .048, 0, 0, 7);
-    g.fill(); g.stroke();
-  }
-  // countersunk nails: a dark hole with a lit lower lip, not a flat dot
-  for (const p of [[-u * .27, u * .13], [u * .27, u * .13], [-u * .205, -u * .215], [u * .205, -u * .215]]) {
-    g.fillStyle = 'rgba(32,41,47,.78)';
-    g.beginPath(); g.arc(p[0], p[1], u * .030, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.34)';
-    g.beginPath(); g.arc(p[0], p[1] + u * .012, u * .016, 0, 7); g.fill();
-  }
-};
+});
+FP[4] = inCell(g => {                    // horseshoe -- open end up, so the luck stays in
+  const u1 = 'M-.41 -.36C-.50 .06 -.36 .46 0 .46C.36 .46 .50 .06 .41 -.36L.205 -.36C.30 .00 .21 .255 0 .255C-.21 .255 -.30 .00 -.205 -.36Z';
+  cPath(g, u1, cGrad(g, -.4, -.4, .4, .4, '#ffffff', '#c3d0dc', '#7e90a3'), '#2c3947', .03);
+  cPath(g, 'M-.315 -.27C-.40 .04 -.29 .36 0 .36C.29 .36 .40 .04 .315 -.27', null, '#66788b', .05);
+  for (const [x, y] of [[-.325, -.19], [-.345, .03], [-.27, .23], [.27, .23], [.345, .03], [.325, -.19]]) cDot(g, x, y, .03, '#1e2833');
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1);
+    cPath(g, 'M.17 -.46H.45V-.34H.17Z', cGrad(g, .17, 0, .45, 0, '#f4f8fb', '#a3b2c1'), '#2c3947', .028); g.restore(); }
+});
 
-FP[5] = (g, u) => {                      // diamond, brilliant cut
-  const TY = -u * .30, GY = -u * .07, PY = u * .40;   // table, girdle, point
-  const TX = u * .17, GX = u * .38, IX = u * .20;     // half-widths
-  const grd = g.createLinearGradient(0, TY, 0, PY);
-  grd.addColorStop(0, '#8ad6ff'); grd.addColorStop(.45, '#52a9e6'); grd.addColorStop(1, '#2574b4');
-  g.fillStyle = grd;
-  g.beginPath();
-  g.moveTo(-TX, TY); g.lineTo(TX, TY); g.lineTo(GX, GY); g.lineTo(0, PY); g.lineTo(-GX, GY);
-  g.closePath(); g.fill();
-  g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = u * .028; g.lineJoin = 'round';
-  g.beginPath();
-  g.moveTo(-GX, GY); g.lineTo(GX, GY);
-  g.moveTo(-TX, TY); g.lineTo(-IX, GY);
-  g.moveTo(TX, TY); g.lineTo(IX, GY);
-  g.moveTo(-IX, GY); g.lineTo(0, PY);
-  g.moveTo(IX, GY); g.lineTo(0, PY);
-  g.stroke();
-};
+FP[5] = inCell(g => {                    // diamond
+  const T = -.35, G = -.10, B = .43;
+  const F = [[[-.27, T], [-.47, G], [-.21, G], '#9fe0ff'], [[-.27, T], [0, T], [-.21, G], '#e6f8ff'], [[0, T], [.21, G], [-.21, G], '#8dd3ff'],
+             [[0, T], [.27, T], [.21, G], '#bfeaff'], [[.27, T], [.47, G], [.21, G], '#4ba6ec'],
+             [[-.47, G], [-.21, G], [0, B], '#5cb8f7'], [[-.21, G], [.21, G], [0, B], '#a8e3ff'], [[.21, G], [.47, G], [0, B], '#2470c8']];
+  cPath(g, 'M-.27 -.35H.27L.47 -.10L0 .43L-.47 -.10Z', '#5cb8f7', '#0c3a74', .05);
+  for (const [a, b, c, col] of F) cPath(g, 'M' + a + 'L' + b + 'L' + c + 'Z', col, 'rgba(255,255,255,.65)', .012);
+  cPath(g, 'M-.17 -.05L-.05 -.05L-.03 .22Z', 'rgba(255,255,255,.55)');
+}, 0, -0.03);
 
 /* ---------- Dreamy Nights ---------- */
 // The cloud is gone: six slots, and a soft blob was the one shape here that did
@@ -577,97 +546,55 @@ DP[5] = (g, u) => {                      // ringed planet, deeper purple
 // wheel comes back at 39.1% against its nearest neighbour where they sat at
 // 57.1%, and it brings the one shape the set never had: something round.
 const SP = SYMBOLSETS.desert.paint;
-SP[0] = (g, u) => {                      // saguaro cactus
-  g.strokeStyle = '#62ab5c'; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.lineWidth = u * .20;
-  g.beginPath(); g.moveTo(0, u * .38); g.lineTo(0, -u * .28); g.stroke();
-  g.lineWidth = u * .13;
-  g.beginPath(); g.moveTo(-u * .02, u * .10);
-  g.quadraticCurveTo(-u * .26, u * .10, -u * .26, -u * .10); g.stroke();
-  g.beginPath(); g.moveTo(u * .02, 0);
-  g.quadraticCurveTo(u * .26, 0, u * .26, -u * .22); g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = u * .03;
-  g.beginPath(); g.moveTo(-u * .05, u * .28); g.lineTo(-u * .05, -u * .22); g.stroke();
-};
-SP[1] = (g, u) => {                      // setting sun
-  // Pink and purple, not gold and orange. The set was almost entirely warm --
-  // cactus aside, every symbol sat in the same tan-to-rust family -- and the
-  // sun was the worst of it, a warm disc on a warm table. The measured limit
-  // is that the purple end has to stay light: #8a5ab8 fails at 2.22 against
-  // Desert Sunset's own playfield, while #b47fd4 clears at 3.64.
-  // Yellow is back at the top. Taking it all out to escape the warm set went
-  // too far: a sunset with no gold in it reads as a pink dome. The pink and
-  // the purple still carry the lower two thirds, which is what kept it off
-  // the tan family, and the purple end stays light for the same measured
-  // reason as before (#8a5ab8 fails at 2.22 on this table; #b47fd4 clears).
-  // Yellow, pink, purple, top to bottom -- J's call after seeing both ways
-  // up. The ticks are the same length, moved in so they start on the sun's
-  // edge instead of floating off it.
-  g.strokeStyle = '#ffd98a'; g.lineWidth = u * .030; g.lineCap = 'round';
-  for (let k = 0; k < 7; k++) {            // short ticks, not long spokes
-    const a = Math.PI + k * Math.PI / 6;
-    g.beginPath();
-    g.moveTo(Math.cos(a) * u * .285, Math.sin(a) * u * .285 + u * .10);
-    g.lineTo(Math.cos(a) * u * .340, Math.sin(a) * u * .340 + u * .10); g.stroke();
-  }
-  // Spanning exactly the dome -- top at .10u-.28u, bottom at .10u -- so the
-  // three get a third each. Run from -.22u the yellow stop fell above the
-  // arc and showed as a sliver.
-  const gr = g.createLinearGradient(0, u * .10 - u * .28, 0, u * .10);
-  // Pink pushed down to .62 rather than the middle: a half-disc is narrow at
-  // the top and wide at the base, so an even three-way split gives yellow
-  // almost no AREA. The split that looks even is not the even one.
-  gr.addColorStop(0, '#ffdd84'); gr.addColorStop(.62, '#ef8fc6');
-  gr.addColorStop(1, '#b47fd4');
-  g.fillStyle = gr; g.beginPath(); g.arc(0, u * .10, u * .28, Math.PI, 0); g.closePath(); g.fill();
-  g.strokeStyle = '#9a7bb5'; g.lineWidth = u * .055;
-  g.beginPath(); g.moveTo(-u * .42, u * .12); g.lineTo(u * .42, u * .12); g.stroke();
-};
-SP[2] = (g, u) => {                      // sheriff badge
-  const gr = g.createRadialGradient(-u * .08, -u * .1, u * .03, 0, 0, u * .38);
-  gr.addColorStop(0, '#ffe9a6'); gr.addColorStop(1, '#c9962e');
-  g.fillStyle = gr; g.beginPath();
-  for (let k = 0; k < 10; k++) {
-    const a = -Math.PI / 2 + k * Math.PI / 5, r = (k % 2 ? .17 : .38) * u;
-    k ? g.lineTo(Math.cos(a) * r, Math.sin(a) * r) : g.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.closePath(); g.fill();
-  g.fillStyle = '#a87a21';
-  for (let k = 0; k < 5; k++) {
-    const a = -Math.PI / 2 + k * 2 * Math.PI / 5;
-    g.beginPath(); g.arc(Math.cos(a) * u * .33, Math.sin(a) * u * .33, u * .045, 0, 7); g.fill();
-  }
-  g.strokeStyle = '#8e671a'; g.lineWidth = u * .03;
-  g.beginPath(); g.arc(0, 0, u * .13, 0, 7); g.stroke();
-};
-SP[3] = (g, u) => {                      // cow skull
-  // Horns that taper to a point. Drawn as a round-capped stroke they ended
-  // in two blunt studs, which read as antennae rather than horn.
-  g.fillStyle = '#ece3cf';
-  for (const sx of [-1, 1]) {
-    g.beginPath();
-    g.moveTo(sx * u * .13, -u * .17);                        // thick at the skull
-    g.quadraticCurveTo(sx * u * .40, -u * .22, sx * u * .455, -u * .375);
-    g.quadraticCurveTo(sx * u * .39, -u * .19, sx * u * .16, -u * .09);
-    g.closePath(); g.fill();
-  }
+SP[0] = inCell(g => {                    // cactus
+  g.scale(0.91, 0.91);                     // inside its own square, or a stack of them runs together
+  const t = new Path2D('M0 .40V-.33'), a = new Path2D('M0 .20H-.18Q-.30 .20 -.30 .08V-.07M0 .08H.18Q.30 .08 .30 -.04V-.20');
   g.lineCap = 'round';
-  g.fillStyle = '#ece3cf';
-  g.beginPath();
-  g.moveTo(-u * .18, -u * .12);
-  g.quadraticCurveTo(0, -u * .26, u * .18, -u * .12);
-  g.quadraticCurveTo(u * .15, u * .04, u * .08, u * .10);
-  g.quadraticCurveTo(u * .08, u * .34, 0, u * .38);
-  g.quadraticCurveTo(-u * .08, u * .34, -u * .08, u * .10);
-  g.quadraticCurveTo(-u * .15, u * .04, -u * .18, -u * .12);
-  g.closePath(); g.fill();
-  g.fillStyle = '#6a5f4a';
-  g.save(); g.translate(-u * .095, -u * .045); g.rotate(-.3);
-  g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
-  g.save(); g.translate(u * .095, -u * .045); g.rotate(.3);
-  g.beginPath(); g.ellipse(0, 0, u * .062, u * .044, 0, 0, 7); g.fill(); g.restore();
-  g.beginPath(); g.ellipse(0, u * .20, u * .028, u * .045, 0, 0, 7); g.fill();
-};
+  const pass = (c, w, v) => { g.strokeStyle = c; g.lineWidth = v; g.stroke(a); g.lineWidth = w; g.stroke(t); };
+  pass('#123d20', .285, .225); pass(cGrad(g, -.35, 0, .35, 0, '#8fe07a', '#4fb558', '#2a7d40'), .23, .17);
+  g.strokeStyle = 'rgba(18,70,34,.6)'; g.lineWidth = .02;
+  g.stroke(new Path2D('M-.045 .46V-.36M.045 .46V-.36M-.30 .06V-.08M.30 -.06V-.21'));
+  g.strokeStyle = '#f3ffd9'; g.lineWidth = .016;
+  for (const [x, y] of [[0, -.24], [-.085, -.10], [.085, -.14], [0, 0], [-.085, .30], [.085, .24], [0, .34]]) g.stroke(new Path2D(`M${x - .02} ${y - .02}L${x + .02} ${y + .02}M${x + .02} ${y - .02}L${x - .02} ${y + .02}`));
+  for (const [x, y, q] of [[0, -.425, 1], [.30, -.285, .8]]) {
+    for (let i = 0; i < 5; i++) { const t2 = -Math.PI / 2 + (i - 2) * .72; cDot(g, x + Math.cos(t2) * .06 * q, y + Math.sin(t2) * .05 * q, .042 * q, '#ff7fb2', '#8c1c4d', .014); }
+    cDot(g, x, y + .008, .032 * q, '#ffe071');
+  }
+}, 0, .012);
+SP[1] = inCell(g => {                    // sunset
+  for (let i = 0; i < 9; i++) {
+    g.save(); g.translate(0, .13); g.rotate(-Math.PI / 2 + i * Math.PI / 8);
+    cPath(g, 'M.05 -.345L0 -.48L-.05 -.345Z', i % 2 ? '#ffb03a' : '#ffe07a', '#8a3a10', .02); g.restore();
+  }
+  g.save(); g.beginPath(); g.rect(-.5, -.5, 1, .66); g.clip();
+  cDot(g, 0, .13, .315, cGrad(g, 0, -.18, 0, .16, '#fff0a0', '#ffb03a', '#ff5f6d'), '#8a2a2a', .03);
+  g.strokeStyle = 'rgba(255,245,200,.55)'; g.lineWidth = .02; for (const y of [.0, .07]) { g.beginPath(); g.moveTo(-.27, y); g.lineTo(.27, y); g.stroke(); }
+  g.restore();
+  cPath(g, 'M-.48 .14H-.33L-.29 .05H-.15L-.11 .14H.20L.23 .08H.35L.38 .14H.48Q.44 .25 .34 .26H-.34Q-.44 .25 -.48 .14Z', cGrad(g, 0, .05, 0, .26, '#c77be0', '#7a3fa8'), '#3a1558', .026);
+  cPath(g, 'M-.36 .30H.36Q.30 .40 .18 .40H-.18Q-.30 .40 -.36 .30Z', '#ff9d7a', '#7c2c30', .024);
+}, 0, -.02);
+SP[2] = inCell(g => {                    // badge
+  const P = [], pt = (r, i) => [Math.sin(i * Math.PI / 5) * r, -Math.cos(i * Math.PI / 5) * r];
+  for (let i = 0; i < 10; i++) P.push(pt(i % 2 ? .215 : .41, i));
+  g.translate(0, .035);
+  for (let i = 0; i < 5; i++) { const [x, y] = pt(.415, i * 2); cDot(g, x, y, .068, cBall(g, x, y, .068, '#fff6c8', '#eeb83a', '#a06c0c'), '#583603', .024); }
+  cPath(g, 'M' + P.join('L') + 'Z', cGrad(g, -.3, -.4, .3, .4, '#fff0ae', '#f0bd42', '#b57a12'), '#583603', .028);
+  for (let i = 0; i < 5; i++) { const [x, y] = pt(.35, i * 2); cPath(g, `M0 0L${x} ${y}`, null, 'rgba(255,250,215,.6)', .016); }
+  cDot(g, 0, 0, .165, cGrad(g, -.1, -.15, .1, .15, '#ffe48c', '#d79a26'), '#583603', .022);
+  const Q = []; for (let i = 0; i < 10; i++) Q.push(pt(i % 2 ? .048 : .115, i));
+  cPath(g, 'M' + Q.join('L') + 'Z', '#7a4a08');
+});
+SP[3] = inCell(g => {                    // skull
+  const line = '#4a3423';
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1);
+    cPath(g, 'M.10 -.13C.26 -.12 .36 -.20 .39 -.42C.50 -.24 .46 .04 .14 .045Z', cGrad(g, .1, 0, .42, -.4, '#f3e2c0', '#c99b62', '#6b4526'), line, .026);
+    cPath(g, 'M.17 .03C.28 .03 .31 .08 .27 .13C.22 .13 .17 .10 .15 .08Z', '#e6d5b4', line, .02); g.restore(); }
+  cPath(g, 'M-.16 -.20Q0 -.26 .16 -.20C.23 -.12 .22 .02 .165 .09C.13 .18 .125 .28 .10 .38Q0 .48 -.10 .38C-.125 .28 -.13 .18 -.165 .09C-.22 .02 -.23 -.12 -.16 -.20Z',
+    cGrad(g, -.2, -.2, .2, .4, '#fffaf0', '#f0e2c6', '#c4a980'), line, .028);
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1);
+    cPath(g, 'M.05 .00C.09 -.08 .17 -.08 .17 -.01C.16 .06 .08 .07 .05 .00Z', '#33231a'); cPath(g, 'M.02 .28Q.065 .27 .06 .35Q.03 .38 .02 .28Z', '#33231a'); g.restore(); }
+  cPath(g, 'M.01 -.22L-.02 -.15L.02 -.11L0 -.05', null, 'rgba(74,52,35,.7)', .016);
+}, 0, -.022);
 SP[4] = (g, u) => {                      // a wagon wheel
   // Three primitives -- a ring, a hub and spokes -- which is the point. The
   // snake, the boot and the tumbleweed tried before this all failed the same
@@ -734,6 +661,7 @@ SP[4] = (g, u) => {                      // a wagon wheel
 };
 
 SP[5] = (g, u) => {                      // arrowhead
+  u *= 1.2;                              // it was the small one of the six
   // Same teal, more stone. A knapped point is not a smooth blade: it is a
   // fan of flake scars struck from each edge toward the spine, and the
   // scalloped edge they leave is most of what says "chipped" rather than
@@ -997,50 +925,16 @@ TP[0] = (g, u) => {                      // the eye -- plainest, pays least
   g.lineCap = 'butt';
 };
 
-TP[1] = (g, u) => {                      // a card, face down
-  // The only rectangle in the set, so it needs no help being told apart. The
-  // tilt is gone: at cell size it did not read as "an object rather than a UI
-  // panel", it read as a card that had slipped, and it threw the symbol off
-  // centre in its square while every other symbol sat straight.
-  g.save();
-  const W = u * .27, H = u * .39, R = u * .055;
-  // Blue, after green, after gold. The set ran yellow at first -- Card and Cups
-  // were both gold family -- and green fixed that but then sat next to the
-  // wands' new green glow. Blue is the only family nothing else in the set
-  // occupies. The gold border and pip stay either way: they are what say
-  // "card back" rather than "coloured rectangle".
-  //
-  // DEEP indigo now, where it was light blue. The eye that replaced the hand
-  // is teal, and light blue beside teal read as two of a kind in a set where
-  // everything else is its own thing. Dark also suits a card BACK: a back is
-  // dark stock with a bright device on it, which is what stops it reading as
-  // a coloured tile.
-  //
-  // It was light for a measured reason -- #3580bd fails on Desert Sunset at
-  // 2.61 -- and that reason has not gone away: the FILL no longer carries
-  // this symbol. The gold does, which is the same answer as the pentacle's
-  // rim and the spade's edge, and it is brighter than the old brass because
-  // it is now doing the work rather than decorating a light card.
-  const gr = g.createLinearGradient(-W, -H, W, H);
-  gr.addColorStop(0, '#6b7bc9'); gr.addColorStop(1, '#2a3272');
-  g.fillStyle = gr;
-  g.strokeStyle = '#141a3f'; g.lineWidth = u * .030;
-  g.beginPath();
-  g.moveTo(-W + R, -H); g.lineTo(W - R, -H); g.quadraticCurveTo(W, -H, W, -H + R);
-  g.lineTo(W, H - R); g.quadraticCurveTo(W, H, W - R, H);
-  g.lineTo(-W + R, H); g.quadraticCurveTo(-W, H, -W, H - R);
-  g.lineTo(-W, -H + R); g.quadraticCurveTo(-W, -H, -W + R, -H);
-  g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = '#eac874'; g.lineWidth = u * .024;
-  g.beginPath();                         // an inset border, as a card back has
-  g.rect(-W + u * .062, -H + u * .062, (W - u * .062) * 2, (H - u * .062) * 2);
-  g.stroke();
-  g.fillStyle = '#f2d485';               // one diamond, centred
-  g.beginPath();
-  g.moveTo(0, -u * .115); g.lineTo(u * .082, 0); g.lineTo(0, u * .115); g.lineTo(-u * .082, 0);
-  g.closePath(); g.fill();
-  g.restore();
-};
+TP[1] = inCell(g => {                    // the card
+  g.rotate(-.10);
+  cPath(g, 'M-.24 -.46H.24Q.30 -.46 .30 -.40V.40Q.30 .46 .24 .46H-.24Q-.30 .46 -.30 .40V-.40Q-.30 -.46 -.24 -.46Z', cGrad(g, -.3, -.4, .3, .4, '#7a7be8', '#4746ac', '#2a2872'), '#130f3d', .03);
+  cPath(g, 'M-.22 -.395H.22V.395H-.22Z', null, '#f3cd6a', .024);
+  for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * Math.PI / 6); cPath(g, i % 2 ? 'M-.022 -.13L0 -.185L.022 -.13Z' : 'M-.032 -.13L0 -.215L.032 -.13Z', '#ffdf85'); g.restore(); }
+  cDot(g, 0, 0, .128, cBall(g, 0, 0, .128, '#fff6cc', '#ffd257', '#d9932a'), '#5c3a05', .018);
+  cPath(g, 'M.03 -.095A.10 .10 0 1 0 .03 .095A.078 .078 0 1 1 .03 -.095Z', '#7a4e0a');
+  for (const y of [-.31, .31]) cPath(g, `M0 ${y - .055}L.018 ${y - .018}L.055 ${y}L.018 ${y + .018}L0 ${y + .055}L-.018 ${y + .018}L-.055 ${y}L-.018 ${y - .018}Z`, '#fff0bd');
+  for (const [x, y] of [[-.15, -.27], [.15, -.27], [-.15, .27], [.15, .27]]) cDot(g, x, y, .016, '#f3cd6a');
+});
 
 TP[2] = (g, u) => {                      // two wands, crossed
   // Thick and knobbly. Thin wands and a thin sword both collapse into "two
@@ -1092,49 +986,16 @@ TP[2] = (g, u) => {                      // two wands, crossed
   limb(.62); limb(-.62);
 };
 
-TP[3] = (g, u) => {                      // the sword -- point DOWN, all silver
-  // Point down, as a reversed sword in a reading. The crossguard moves to the
-  // top, which keeps the silhouette a cross rather than the wands' X, so the
-  // two still separate at a glance.
-  //
-  // All silver, no gold, which also takes one more warm object out of a set
-  // that kept drifting yellow. The hilt is a DARKER silver than the blade on
-  // purpose: with both the same, guard, grip and pommel dissolved into the
-  // blade and the whole thing read as one spike. The value break is what makes
-  // them separate parts.
-  const blade = g.createLinearGradient(-u * .11, 0, u * .11, 0);
-  blade.addColorStop(0, '#f2f6fa'); blade.addColorStop(.42, '#c4ced9'); blade.addColorStop(1, '#79848f');
-  g.fillStyle = blade;
-  g.strokeStyle = '#3d454e'; g.lineWidth = u * .024;
-  g.beginPath();                         // blade, tip at the bottom
-  g.moveTo(0, u * .44);
-  g.lineTo(u * .105, u * .30);
-  g.lineTo(u * .105, -u * .05);
-  g.lineTo(-u * .105, -u * .05);
-  g.lineTo(-u * .105, u * .30);
-  g.closePath(); g.fill(); g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = u * .020;
-  g.beginPath();                         // fuller, down the middle
-  g.moveTo(0, u * .27); g.lineTo(0, u * .00); g.stroke();
-
-  // measurably darker than the blade, not just tinted: at #c3ccd6 the hilt
-  // sat 1.02:1 against the middle of the blade and only the outline kept them
-  // apart, which is too thin a thread for a 44px cell
-  const hilt = g.createLinearGradient(0, -u * .14, 0, -u * .05);
-  hilt.addColorStop(0, '#99a4b0'); hilt.addColorStop(1, '#4e5862');
-  g.fillStyle = hilt;
-  g.strokeStyle = '#272c33'; g.lineWidth = u * .026;
-  g.beginPath();                         // the crossguard, now above the blade
-  g.moveTo(-u * .30, -u * .055); g.lineTo(u * .30, -u * .055);
-  g.quadraticCurveTo(u * .33, -u * .105, u * .28, -u * .145);
-  g.lineTo(-u * .28, -u * .145);
-  g.quadraticCurveTo(-u * .33, -u * .105, -u * .30, -u * .055);
-  g.closePath(); g.fill(); g.stroke();
-  g.beginPath();                         // grip
-  g.rect(-u * .052, -u * .345, u * .104, u * .20); g.fill(); g.stroke();
-  g.beginPath();                         // pommel, at the very top
-  g.arc(0, -u * .375, u * .075, 0, 7); g.fill(); g.stroke();
-};
+TP[3] = inCell(g => {                    // sword
+  const gold = ['#fff0b0', '#eeb83a', '#a06c0c'];
+  cPath(g, 'M-.095 .16L-.085 -.34L0 -.48L.085 -.34L.095 .16Z', '#dfe8f0', '#27333f', .03);
+  cPath(g, 'M0 -.46L.083 -.335L.092 .15H0Z', '#93a6b8'); cPath(g, 'M0 .14V-.30', null, '#ffffff', .026);
+  cPath(g, 'M-.045 .20H.045V.37H-.045Z', '#a3283a', '#3d0a13', .024);
+  cPath(g, 'M-.045 .26L.045 .225M-.045 .315L.045 .28M-.045 .365L.045 .335', null, '#ffb9a8', .016);
+  cPath(g, 'M-.30 .09C-.35 .10 -.36 .19 -.29 .20Q-.10 .245 0 .245Q.10 .245 .29 .20C.36 .19 .35 .10 .30 .09Q.12 .15 0 .14Q-.12 .15 -.30 .09Z', cGrad(g, -.3, 0, .3, 0, ...gold), '#573404', .026);
+  cDot(g, 0, .19, .036, '#35c7c0', '#573404', .016);
+  cDot(g, 0, .415, .064, cBall(g, 0, .415, .064, ...gold), '#573404', .024);
+});
 
 TP[4] = (g, u) => {                      // the goblet
   // Brighter and yellower than the palette's brass accent on purpose, so a gold
@@ -1851,30 +1712,19 @@ EP[2] = (g, u) => {                      // air -- a whirlwind
   g.lineCap = 'butt'; g.lineJoin = 'miter';
 };
 
-EP[3] = (g, u) => {                      // earth -- the globe, green
-  // A brown cube was a block of soil, which is a material but not the one
-  // the element means. The globe is Earth itself, and green keeps it off the
-  // tan family the cube shared with the log.
-  const R = u * .40;
-  const sea = g.createRadialGradient(-R * .32, -R * .36, R * .08, 0, 0, R);
-  sea.addColorStop(0, '#7fe0a8'); sea.addColorStop(.6, '#2f9c63'); sea.addColorStop(1, '#13603a');
-  g.fillStyle = sea; g.strokeStyle = '#0b3a23'; g.lineWidth = u * .028;
-  g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.stroke();
-  g.save();
-  g.beginPath(); g.arc(0, 0, R - u * .012, 0, 7); g.clip();
-  g.strokeStyle = 'rgba(8,52,32,.55)'; g.lineWidth = u * .022;
-  g.beginPath(); g.moveTo(-R, 0); g.lineTo(R, 0); g.stroke();        // the equator
-  for (const k of [.52, .86]) {          // parallels
-    g.beginPath(); g.ellipse(0, 0, R, R * k, 0, 0, 7); g.stroke();
-  }
-  for (const k of [.30, .70]) {          // meridians
-    g.beginPath(); g.ellipse(0, 0, R * k, R, 0, 0, 7); g.stroke();
-  }
-  g.beginPath(); g.moveTo(0, -R); g.lineTo(0, R); g.stroke();
+EP[3] = inCell(g => {                    // earth
+  const R = .43;
+  cDot(g, 0, 0, R, cBall(g, 0, 0, R, '#7be3e0', '#1f9aa8', '#0b4a66'), '#062a3d', .03);
+  g.save(); g.beginPath(); g.arc(0, 0, R - .012, 0, Math.PI * 2); g.clip();
+  const land = cGrad(g, -.4, -.4, .4, .4, '#c4f37e', '#5fc24b', '#237a34');
+  for (const d of ['M-.44 -.16C-.36 -.36 -.18 -.44 -.02 -.38C.06 -.34 .02 -.27 -.03 -.24C.03 -.20 .01 -.14 -.05 -.12C-.10 -.10 -.10 -.03 -.15 .00C-.19 -.03 -.24 -.02 -.23 .05C-.30 .04 -.32 -.04 -.44 -.06Z',
+    'M-.14 .06C-.02 .00 .13 .07 .13 .16C.12 .25 .05 .28 .02 .37C-.02 .42 -.07 .38 -.07 .31C-.08 .23 -.17 .18 -.14 .06Z',
+    'M.20 -.17C.26 -.24 .40 -.20 .48 -.12V.16C.42 .26 .36 .28 .32 .22C.31 .14 .32 .08 .26 .04C.17 .02 .15 -.10 .20 -.17Z',
+    'M.13 -.36C.24 -.42 .38 -.32 .42 -.22C.34 -.22 .28 -.28 .21 -.27C.15 -.27 .10 -.31 .13 -.36Z']) cPath(g, d, land, '#0f4a25', .022);
+  cPath(g, 'M-.20 -.46H.16Q.10 -.37 -.02 -.395Q-.12 -.36 -.20 -.46Z', '#ffffff');
   g.restore();
-  g.fillStyle = 'rgba(255,255,255,.34)';
-  g.beginPath(); g.ellipse(-R * .34, -R * .40, R * .20, R * .12, -.6, 0, 7); g.fill();
-};
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(-.21, -.24, .10, .05, -.7, 0, 7); g.fill();
+});
 
 EP[4] = (g, u) => {                      // metal -- two chain links
   // An ingot is metal, but a trapezoid is a weak silhouette and it sat close
@@ -2167,35 +2017,16 @@ GP[5] = (g, u) => {                      // shields -- the Swiss Schilten
    and one stands. The hue difference is reinforcement, not the signal. */
 const HP = SYMBOLSETS.hanafuda.paint;
 
-HP[0] = (g, u) => {                      // pine -- January
-  g.fillStyle = '#8a5f2c'; g.strokeStyle = '#3a2410'; g.lineWidth = u * .024;
-  g.beginPath();                         // the trunk, seen between the tiers
-  g.moveTo(-u * .055, u * .44); g.lineTo(-u * .035, -u * .10);
-  g.lineTo(u * .035, -u * .10); g.lineTo(u * .055, u * .44);
-  g.closePath(); g.fill(); g.stroke();
-  // Lightened from #4e9d5c/#1b5c33, which measured 3.00:1 on Desert Sunset
-  // with ZERO pixels clearing 3:1 -- a dark green pine on a dark table is
-  // the spade problem in another colour. A real hanafuda pine is darker
-  // than this, but a symbol nobody can find is not worth being right about.
-  const gr = g.createLinearGradient(0, -u * .46, 0, u * .34);
-  gr.addColorStop(0, '#9ce89f'); gr.addColorStop(1, '#3c9b57');
-  g.fillStyle = gr; g.strokeStyle = '#134a26'; g.lineWidth = u * .026;
-  g.lineJoin = 'round';
-  // Three tiers, each a fan of angular tufts rather than a smooth triangle:
-  // a smooth triangle is a fir, and the whole point of the hanafuda pine is
-  // that it is drawn in clumps.
-  for (const [cy, w, h] of [[-.30, .25, .20], [-.08, .33, .22], [.16, .40, .24]]) {
-    g.beginPath();
-    g.moveTo(-u * w, u * cy + u * h * .5);
-    for (let k = 0; k <= 6; k++) {       // the zigzag along the top
-      const t = k / 6, x = -w + 2 * w * t;
-      g.lineTo(u * x, u * cy + u * h * (k % 2 ? .06 : -.5));
-    }
-    g.lineTo(u * w, u * cy + u * h * .5);
-    g.closePath(); g.fill(); g.stroke();
-  }
-  g.lineJoin = 'miter';
-};
+HP[0] = inCell(g => {                    // pine
+  const tr = new Path2D('M.05 .44C-.10 .28 .16 .16 .01 -.02C-.06 -.12 .02 -.20 .02 -.27M.02 .12Q.14 .10 .22 .06M-.02 .24Q-.14 .22 -.22 .18');
+  g.lineCap = 'round'; g.strokeStyle = '#36190a'; g.lineWidth = .135; g.stroke(tr); g.strokeStyle = '#b06d3a'; g.lineWidth = .085; g.stroke(tr);
+  const pad = (x, y, w) => { g.save(); g.translate(x, y); g.scale(w, w);
+    cPath(g, 'M-1 .18C-1.12 -.18 -.82 -.40 -.62 -.34C-.52 -.70 -.14 -.78 .04 -.58C.28 -.80 .62 -.62 .64 -.34C.90 -.38 1.12 -.12 1 .18Q.5 .34 0 .30Q-.5 .34 -1 .18Z', cGrad(g, 0, -.7, 0, .3, '#a6ee9a', '#46b566', '#1c7446'), '#0b3b22', .026 / w);
+    g.strokeStyle = 'rgba(8,60,34,.6)'; g.lineWidth = .02 / w;
+    g.stroke(new Path2D('M-.60 .14L-.62 -.12M-.60 .14L-.80 -.02M-.60 .14L-.42 -.04M.02 .10L.02 -.32M.02 .10L-.20 -.18M.02 .10L.24 -.18M.62 .14L.62 -.12M.62 .14L.44 -.04M.62 .14L.82 -.02'));
+    g.restore(); };
+  pad(.25, .07, .21); pad(-.24, .17, .21); pad(.03, -.22, .30);
+}, 0, -0.03);
 
 HP[1] = (g, u) => {                      // cherry blossom -- March
   const gr = g.createRadialGradient(0, -u * .05, u * .04, 0, 0, u * .42);
@@ -2335,47 +2166,22 @@ HP[4] = (g, u) => {                      // maple -- October
   g.lineCap = 'butt'; g.lineJoin = 'miter';
 };
 
-HP[5] = (g, u) => {                      // the crane -- January's bright card
-  // Drawn as separate parts rather than one outline. Traced in a single
-  // line the neck fused into the body and it came out a sock: what makes a
-  // crane is that the neck is THIN and the body is round, and the join has
-  // to be visible for the eye to read two things.
-  g.lineJoin = 'round';
-  g.strokeStyle = '#2a2a28'; g.lineWidth = u * .026; g.lineCap = 'round';
-  g.beginPath();                         // legs, trailing behind as it stands
-  g.moveTo(-u * .02, u * .22); g.lineTo(u * .02, u * .44);
-  g.moveTo(u * .12, u * .22); g.lineTo(u * .17, u * .44); g.stroke();
-  const wh = g.createLinearGradient(-u * .25, -u * .10, u * .20, u * .30);
-  wh.addColorStop(0, '#ffffff'); wh.addColorStop(1, '#cfc6bb'.replace('f', 'd'));
-  g.fillStyle = '#f4f0e6'; g.strokeStyle = '#2a2a28'; g.lineWidth = u * .026;
-  g.beginPath();                         // the body
-  g.ellipse(u * .02, u * .12, u * .30, u * .20, -.18, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#24241f';
-  g.beginPath();                         // the black bustle at the tail
-  g.moveTo(-u * .44, u * .24);
-  g.bezierCurveTo(-u * .34, u * .02, -u * .20, -u * .02, -u * .12, u * .02);
-  g.bezierCurveTo(-u * .16, u * .18, -u * .26, u * .28, -u * .44, u * .24);
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#f4f0e6';
-  g.beginPath();                         // the neck: thin, and an S
-  g.moveTo(u * .08, -u * .02);
-  g.bezierCurveTo(u * .26, -u * .06, u * .30, -u * .22, u * .22, -u * .32);
-  g.lineTo(u * .33, -u * .37);
-  g.bezierCurveTo(u * .42, -u * .22, u * .36, u * .02, u * .18, u * .08);
-  g.closePath(); g.fill(); g.stroke();
-  g.beginPath();                         // the head
-  g.ellipse(u * .285, -u * .385, u * .095, u * .072, -.35, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#e8b84a';
-  g.beginPath();                         // the beak
-  g.moveTo(u * .35, -u * .42); g.lineTo(u * .49, -u * .455);
-  g.lineTo(u * .35, -u * .355); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#d4261c';
-  g.beginPath();                         // the crown, the crane's one mark
-  g.ellipse(u * .245, -u * .435, u * .062, u * .038, -.42, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#2a2a28';
-  g.beginPath(); g.arc(u * .315, -u * .375, u * .026, 0, 7); g.fill();
-  g.lineCap = 'butt'; g.lineJoin = 'miter';
-};
+HP[5] = inCell(g => {                    // crane -- and the sun it stands in front of on the card
+  cDot(g, -.10, -.10, .33, cGrad(g, 0, -.4, 0, .25, '#ff6a4d', '#d3231f'), '#6b0b0b', .028);
+  g.lineCap = 'round';
+  const legs = new Path2D('M-.02 .20L-.02 .45L.06 .45M.07 .19L.10 .34L.09 .45L.17 .45');
+  g.strokeStyle = '#17181c'; g.lineWidth = .06; g.stroke(legs); g.strokeStyle = '#c9ced6'; g.lineWidth = .028; g.stroke(legs);
+  cPath(g, 'M-.20 .02C-.34 .02 -.44 .12 -.47 .27C-.36 .22 -.33 .27 -.30 .30C-.26 .23 -.20 .24 -.14 .25L.02 .12Z', '#2f323c', '#d9dee6', .02);
+  const neck = new Path2D('M.14 .06C.34 -.02 .10 -.20 .22 -.345');
+  g.strokeStyle = '#1b1c22'; g.lineWidth = .15; g.stroke(neck); g.strokeStyle = '#ffffff'; g.lineWidth = .10; g.stroke(neck);
+  cPath(g, 'M-.30 .15C-.24 -.02 -.02 -.10 .14 -.03C.24 .04 .20 .19 .04 .22C-.10 .25 -.22 .22 -.30 .15Z', cGrad(g, 0, -.08, 0, .24, '#ffffff', '#f3f0ea', '#c8ccd6'), '#1b1c22', .026);
+  cPath(g, 'M-.18 .12Q-.05 .15 .06 .06M-.14 .17Q0 .19 .11 .10', null, '#9ea5b3', .018);
+  g.strokeStyle = '#ffffff'; g.lineWidth = .085; g.stroke(new Path2D('M.14 .06C.22 .03 .22 -.02 .20 -.08'));
+  cPath(g, 'M.27 -.40L.475 -.335L.28 -.30Z', '#f0c04e', '#1b1c22', .018);
+  cDot(g, .225, -.355, .078, '#ffffff', '#1b1c22', .024);
+  cPath(g, 'M.155 -.385Q.18 -.455 .25 -.435Q.30 -.415 .295 -.385Q.22 -.40 .155 -.385Z', '#e02a25', '#6b0b0b', .012);
+  cDot(g, .25, -.35, .018, '#17181c');
+}, .015, 0);
 
 
 /* ---------- Goth: objects off a Victorian table ----------
@@ -2451,74 +2257,34 @@ GOP[0] = (g, u) => {
   g.restore();
 };
 
-GOP[1] = (g, u) => {
-  g.save(); g.translate(-u * .028, 0);          // measured
-  // Iron, not brass. Brass reads as a decorative key; iron reads as one
-  // that opens something you should not open -- and with the candle's
-  // saucer and the orb's stand already gold, a brass key made four warm
-  // objects out of six, which is what J pulled me up on.
-  const br = g.createLinearGradient(-u * .3, -u * .3, u * .3, u * .3);
-  br.addColorStop(0, '#b9c2cc'); br.addColorStop(.5, '#7b8793'); br.addColorStop(1, '#39414b');
-  g.save(); g.rotate(-.54);
-  g.strokeStyle = '#1b2026'; g.lineWidth = u * .026; g.lineJoin = 'round';
-  g.fillStyle = br;
-  g.beginPath();                         // the bow
-  g.arc(0, -u * .255, u * .195, 0, 7); g.fill(); g.stroke();
-  g.beginPath();                         // its hole, cut as a quatrefoil
-  g.moveTo(0, -u * .345); g.lineTo(u * .040, -u * .292); g.lineTo(u * .095, -u * .255);
-  g.lineTo(u * .040, -u * .218); g.lineTo(0, -u * .165); g.lineTo(-u * .040, -u * .218);
-  g.lineTo(-u * .095, -u * .255); g.lineTo(-u * .040, -u * .292);
-  g.closePath();
-  g.fillStyle = 'rgba(14,14,16,.85)'; g.fill(); g.stroke();
-  g.fillStyle = br;
-  g.beginPath();                         // shaft and bit, widened to match
-  g.moveTo(-u * .060, -u * .09);
-  g.lineTo(u * .060, -u * .09);
-  g.lineTo(u * .060, u * .17);
-  g.lineTo(u * .235, u * .17); g.lineTo(u * .235, u * .29); g.lineTo(u * .060, u * .29);
-  g.lineTo(u * .060, u * .365); g.lineTo(u * .195, u * .365); g.lineTo(u * .195, u * .45);
-  g.lineTo(-u * .060, u * .45);
-  g.closePath(); g.fill(); g.stroke();
-  g.restore();
-  g.lineJoin = 'miter';
-  g.restore();
-};
+GOP[1] = inCell(g => {                    // key
+  g.rotate(-.62); g.translate(-.02, 0);
+  const all = new Path2D();
+  for (const [x, y] of [[0, -.355], [-.125, -.20], [.125, -.20]]) { all.moveTo(x + .088, y); all.arc(x, y, .088, 0, Math.PI * 2); }
+  all.addPath(new Path2D('M0 -.10V.43M0 .27H.15V.345M0 .40H.19'));
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#1d1a2a'; g.lineWidth = .125; g.stroke(all);
+  g.strokeStyle = cGrad(g, -.2, -.4, .2, .4, '#ffffff', '#cdd3e2', '#8e94ad'); g.lineWidth = .075; g.stroke(all);
+  cPath(g, 'M-.085 -.035H.085V.03H-.085Z', '#dfe3ee', '#1d1a2a', .022);
+  cPath(g, 'M0 -.305L.062 -.235L0 -.155L-.062 -.235Z', cGrad(g, 0, -.3, 0, -.16, '#ff8bd0', '#b3208c'), '#3d0a33', .02);
+}, -0.018, 0);
 
-GOP[2] = (g, u) => {
-  // Rolled back to the first drawing at J's word. The redraw chased "more
-  // raven" -- heavier bill, angular shoulder, shaggy throat, a notched tail
-  // drawn as its own shape -- and each of those was defensible on its own
-  // while the whole came out worse. The first one is a bird; the second was
-  // a diagram of a bird.
-  //
-  // The only thing kept from the second pass is the measurement: it sat 3.0%
-  // right and 4.2% low in its square, and that is corrected here without
-  // touching a single curve of the drawing itself.
-  g.save(); g.translate(-u * .030, -u * .042);
-  const bk = g.createLinearGradient(-u * .2, -u * .3, u * .25, u * .35);
-  bk.addColorStop(0, '#4a5360'); bk.addColorStop(.5, '#23282f'); bk.addColorStop(1, '#0e1114');
-  g.fillStyle = bk;
-  g.strokeStyle = 'rgba(176,192,210,.7)'; g.lineWidth = u * .024; g.lineJoin = 'round';
-  g.beginPath();                         // body, tail and head in one silhouette
-  g.moveTo(-u * .40, u * .40);           // tail tip
-  g.bezierCurveTo(-u * .22, u * .22, -u * .18, u * .06, -u * .08, -u * .10);
-  g.bezierCurveTo(-u * .02, -u * .22, u * .06, -u * .30, u * .16, -u * .30);
-  g.bezierCurveTo(u * .27, -u * .30, u * .33, -u * .22, u * .33, -u * .14);
-  g.lineTo(u * .47, -u * .08); g.lineTo(u * .32, -u * .01);   // the beak
-  g.bezierCurveTo(u * .30, u * .10, u * .20, u * .20, u * .08, u * .26);
-  g.bezierCurveTo(-u * .06, u * .33, -u * .22, u * .38, -u * .40, u * .40);
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(150,170,195,.55)';
-  g.beginPath();                         // a folded wing
-  g.moveTo(-u * .26, u * .30);
-  g.bezierCurveTo(-u * .12, u * .18, -u * .02, u * .06, u * .05, -u * .06);
-  g.bezierCurveTo(u * .02, u * .12, -u * .08, u * .26, -u * .26, u * .30);
-  g.closePath(); g.fill();
-  g.fillStyle = '#e8c15a';
-  g.beginPath(); g.arc(u * .22, -u * .15, u * .045, 0, 7); g.fill();   // the eye
-  g.lineJoin = 'miter';
-  g.restore();
-};
+GOP[2] = inCell(g => {                    // raven
+  g.scale(0.92, 0.92);                     // inside its own square, or a stack of them runs together
+  const line = '#0b0d18';
+  g.lineCap = 'round';
+  cPath(g, 'M-.30 .425Q0 .37 .40 .40', null, '#2a160a', .085); cPath(g, 'M-.30 .425Q0 .37 .40 .40', null, '#96633a', .045);
+  cPath(g, 'M.00 .22V.375M.12 .20L.13 .37', null, line, .06); cPath(g, 'M.00 .22V.375M.12 .20L.13 .37', null, '#aab2c4', .026);
+  // a thin pale line outside the dark one: he is the darkest thing in the set
+  const crow = 'M-.47 .33C-.36 .18 -.28 .02 -.17 -.12C-.10 -.30 .02 -.44 .17 -.44C.27 -.44 .325 -.38 .335 -.32L.49 -.235L.33 -.20C.34 .02 .24 .22 .06 .26C-.06 .285 -.14 .27 -.20 .25L-.36 .40L-.36 .31Z';
+  cPath(g, crow, null, '#b4c1e0', .07);
+  cPath(g, crow,
+    cGrad(g, -.2, -.4, .2, .3, '#76829f', '#39415c', '#171b2b'), line, .022);
+  cPath(g, 'M-.33 .24C-.26 .04 -.10 -.12 .08 -.08C.18 .02 .10 .16 -.06 .19C-.14 .24 -.24 .20 -.33 .24Z', cGrad(g, -.2, -.1, .1, .2, '#8f86d6', '#4d4690', '#252250'), line, .022);
+  cPath(g, 'M-.21 .15Q-.08 .10 0 -.01M-.12 .17Q0 .13 .07 .02', null, 'rgba(210,205,255,.6)', .018);
+  cPath(g, 'M.32 -.335L.49 -.235L.33 -.20Q.35 -.27 .32 -.335Z', '#aab2c4', line, .018);
+  cDot(g, .205, -.315, .045, '#ffd24a', line, .018); cDot(g, .212, -.315, .02, line);
+}, 0, .01);
 
 GOP[3] = (g, u) => {
   const br = g.createLinearGradient(0, -u * .4, 0, u * .4);
@@ -2824,77 +2590,29 @@ VP[2] = (g, u) => {                      // corn
   g.restore();
 };
 
-VP[3] = (g, u) => {                      // peas -- the one cool thing here
-  g.save(); g.translate(u * .043, u * .023);   // measured
-  const gr = g.createLinearGradient(-u * .1, -u * .3, u * .2, u * .3);
-  gr.addColorStop(0, '#a8e86a'); gr.addColorStop(.5, '#5aaf36'); gr.addColorStop(1, '#2a6b1e');
-  g.fillStyle = gr; g.strokeStyle = '#16400f'; g.lineWidth = u * .026;
-  g.lineJoin = 'round';
-  // Turned further and made deeper. At -.38 radians with a shallow pod it
-  // came out 84% wide by 47.5% tall -- a bar lying across the cell, and
-  // 8% off centre because the stalk hung off one end with nothing opposite.
-  g.save(); g.rotate(-.72); g.translate(u * .045, u * .045);
-  g.beginPath();                         // the pod: a crescent, open along one edge
-  g.moveTo(-u * .40, -u * .07);
-  g.bezierCurveTo(-u * .20, -u * .34, u * .20, -u * .34, u * .40, -u * .07);
-  g.bezierCurveTo(u * .33, u * .25, -u * .33, u * .25, -u * .40, -u * .07);
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#86d14c'; g.strokeStyle = '#1d5316'; g.lineWidth = u * .022;
-  for (const x of [-.215, 0, .215]) {    // three peas showing
-    g.beginPath(); g.arc(u * x, u * .005, u * .135, 0, 7); g.fill(); g.stroke();
+VP[3] = inCell(g => {                    // peas
+  g.rotate(-.55);
+  cPath(g, 'M.44 -.02C.50 -.08 .48 -.16 .42 -.20', null, '#1d5a22', .05);
+  cPath(g, 'M-.49 .03C-.34 -.24 .28 -.27 .47 -.03C.32 .28 -.30 .30 -.49 .03Z', cGrad(g, 0, -.24, 0, .26, '#8fdd62', '#3f9d3a'), '#13431a', .028);
+  cPath(g, 'M-.42 .02C-.28 -.155 .24 -.18 .41 -.03C.26 .16 -.26 .18 -.42 .02Z', '#1c5a24');
+  for (const [x, r] of [[-.27, .092], [-.095, .108], [.095, .108], [.265, .09]]) {
+    cDot(g, x, -.005, r, cBall(g, x, -.005, r, '#eaffa6', '#a5e045', '#5aa52a'), '#245c1c', .02);
+    cDot(g, x - r * .35, -.005 - r * .4, r * .24, 'rgba(255,255,255,.85)');
   }
-  g.strokeStyle = '#16400f'; g.lineWidth = u * .026; g.lineCap = 'round';
-  g.beginPath();                         // the stalk and its curl
-  g.moveTo(-u * .40, -u * .07);
-  g.quadraticCurveTo(-u * .52, -u * .20, -u * .42, -u * .31); g.stroke();
-  g.restore();
-  g.lineCap = 'butt'; g.lineJoin = 'miter';
-  g.restore();
-};
+  cPath(g, 'M-.49 .03C-.36 .13 -.20 .115 0 .115C.20 .115 .34 .10 .47 -.03C.32 .28 -.30 .30 -.49 .03Z', cGrad(g, 0, .08, 0, .26, '#74cc4e', '#2f8a34'), '#13431a', .026);
+  cPath(g, 'M.36 -.09Q.42 .0 .37 .085L.485 -.02Z', '#2f7d36', '#13431a', .02);
+}, 0, 0.036);
 
-VP[4] = (g, u) => {                      // potato
-  // A potato, where there was a pumpkin. The set had TWO orange things in
-  // six, which is the kind of thing you only see with the whole set in a
-  // row -- the carrot and the pumpkin were the same family, and a potato
-  // puts an earthy brown in a set that had none. Six hues now, not five.
-  //
-  // It keeps the pumpkin's job as the set's wide shape: a lumpy horizontal
-  // oval against the tomato's small round one and the mushroom's cap.
-  g.save(); g.translate(0, u * .002);   // measured
-  g.lineJoin = 'round';
-  const sk = g.createLinearGradient(-u * .3, -u * .25, u * .3, u * .3);
-  sk.addColorStop(0, '#dcb176'); sk.addColorStop(.45, '#b4844a');
-  sk.addColorStop(1, '#7a5526');
-  g.fillStyle = sk; g.strokeStyle = '#432c0e'; g.lineWidth = u * .028;
-  // The outline wobbles. A clean ellipse is an egg; the lumps are the
-  // whole difference, and they have to be big enough to survive 44px.
-  g.beginPath();
-  const LUMP = [[-.46, .02], [-.40, -.17], [-.22, -.28], [.02, -.31],
-                [.26, -.27], [.44, -.13], [.47, .06], [.36, .24],
-                [.14, .31], [-.12, .30], [-.34, .23]];
-  g.moveTo(u * LUMP[0][0], u * LUMP[0][1]);
-  for (let k = 1; k <= LUMP.length; k++) {
-    const p = LUMP[k % LUMP.length], q = LUMP[(k + 1) % LUMP.length];
-    g.quadraticCurveTo(u * p[0], u * p[1], u * (p[0] + q[0]) / 2, u * (p[1] + q[1]) / 2);
+VP[4] = inCell(g => {                    // potato
+  g.rotate(-.22);
+  cPath(g, 'M-.46 .04C-.48 -.16 -.30 -.30 -.10 -.26C.04 -.30 .28 -.32 .40 -.16C.50 -.02 .46 .18 .30 .24C.14 .30 .04 .24 -.10 .28C-.30 .32 -.45 .20 -.46 .04Z', cBall(g, .02, .02, .48, '#f2cb8c', '#c78d4b', '#855320'), '#4a2a0c', .028);
+  g.strokeStyle = '#6f431a'; g.lineWidth = .024; g.lineCap = 'round';
+  for (const [x, y, a] of [[-.20, .12, .3], [.10, -.12, -.4], [.28, .08, .8], [-.02, .17, 0], [-.30, -.06, -.6]]) {
+    g.save(); g.translate(x, y); g.rotate(a); g.stroke(new Path2D('M-.035 0Q0 .035 .035 0')); g.restore();
   }
-  g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = 'rgba(67,44,14,.55)';
-  for (const [x, y, r] of [[-.21, -.09, .052], [.06, .09, .046], [.24, -.10, .040],
-                           [-.05, -.16, .034], [.13, -.19, .030]]) {
-    g.beginPath();                       // the eyes
-    g.ellipse(u * x, u * y, u * r, u * r * .72, .4, 0, 7); g.fill();
-  }
-  g.strokeStyle = 'rgba(67,44,14,.45)'; g.lineWidth = u * .018; g.lineCap = 'round';
-  for (const [x, y] of [[-.21, -.09], [.06, .09], [.24, -.10]]) {
-    g.beginPath();
-    g.moveTo(u * x - u * .055, u * y - u * .030);
-    g.lineTo(u * x + u * .055, u * y - u * .042); g.stroke();
-  }
-  g.fillStyle = 'rgba(255,240,210,.30)';
-  g.beginPath(); g.ellipse(-u * .17, -u * .17, u * .105, u * .058, -.35, 0, 7); g.fill();
-  g.lineCap = 'butt'; g.lineJoin = 'miter';
-  g.restore();
-};
+  for (const [x, y] of [[-.08, -.02], [.18, .0], [.02, -.20], [-.14, .22], [.34, -.06], [.20, .17], [-.37, .08]]) cDot(g, x, y, .011, 'rgba(90,52,16,.7)');
+  g.fillStyle = 'rgba(255,248,225,.55)'; g.beginPath(); g.ellipse(-.19, -.155, .11, .045, -.25, 0, 7); g.fill();
+});
 
 VP[5] = (g, u) => {                      // mushroom -- a white button
   // A white button, where it was a fly agaric. The red cap put a SECOND
@@ -2944,29 +2662,7 @@ VP[5] = (g, u) => {                      // mushroom -- a white button
 };
 
 /* ---------- Christmas and Sewing Box ----------
-   Painted in units of the cell, so a path reads the way it looks: 0,0 is the
-   middle and .5 is the edge. `d` is an SVG path. */
-// dx, dy put the INK in the middle, measured with tools/symbounds.py
-const inCell = (f, dx, dy) => (g, u) => { g.save(); g.scale(u, u); g.translate(dx || 0, dy || 0); f(g); g.restore(); };
-const cGrad = (g, x0, y0, x1, y1, ...c) => {
-  const f = g.createLinearGradient(x0, y0, x1, y1);
-  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
-};
-const cBall = (g, x, y, r, ...c) => {
-  const f = g.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r * 1.08);
-  c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
-};
-function cPath(g, d, fill, line, w) {
-  const p = new Path2D(d);
-  if (fill) { g.fillStyle = fill; g.fill(p); }
-  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(p); }
-}
-function cDot(g, x, y, r, fill, line, w) {
-  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-  if (fill) { g.fillStyle = fill; g.fill(); }
-  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(); }
-}
-
+   Painted in units of the cell (inCell, above). */
 /* Christmas. No tree: with holly in the set it would be the second green
    thing, so the gingerbread man took its place and brought a brown. Two reds
    and whites are allowed because the shapes are nothing alike. */
