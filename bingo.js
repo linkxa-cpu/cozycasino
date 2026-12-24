@@ -217,7 +217,7 @@ function bingoRender() {
       b.className = 'bc' + (card && card.daub[i] ? ' on' : '') +
                     (called && card && !card.daub[i] ? ' ready' : '') + (free ? ' free' : '');
       // The stamp is a symbol of the set, turned a little differently cell to cell.
-      if (card && card.daub[i]) b.style.setProperty('--daub', stampMask(theme.symbols, STAMP_OF[theme.symbols], (i + ci * 3) % 8));
+      if (card && card.daub[i]) b.style.setProperty('--daub', stampMask(theme.symbols, bingoStamp(), (i + ci * 3) % 8));
       b.disabled = !card || bingo.over || card.daub[i];
       b.setAttribute('aria-label', !card ? 'empty' :
         'Card ' + (ci + 1) + ', ' + (free ? 'free centre' : 'number ' + card.cells[i]) +
@@ -254,8 +254,9 @@ function bingoRender() {
   const pb = document.getElementById('bingopause');
   pb.style.display = bingo && !bingo.over ? '' : 'none';
   pb.textContent = bingo && bingo.running ? 'Pause the draw' : 'Resume';
-  for (const b of document.querySelectorAll('#bingocards button'))
+  for (const b of document.querySelectorAll('#bingocards [data-bcards]'))
     b.setAttribute('aria-pressed', String(+b.dataset.bcards === want));
+  document.querySelector('#stampb i').style.setProperty('--daub', stampMask(theme.symbols, bingoStamp(), 3));
 }
 
 // How many cards the next buy-in gets. Changing it never reaches a game
@@ -271,7 +272,39 @@ function bingoSetCards(n) {
                        ' buy-in, paid on its own.');
 }
 
+/* ---------- the stamp ----------
+   Any of the set's six symbols. The pick is kept for each set by itself, so
+   changing your look and coming back finds the stamp you left. */
+const STAMP_KEY = () => SAVE_KEY + '.stamp';
+let bingoStamps = null;
+function bingoStamp() {
+  if (!bingoStamps) {
+    let o = null; try { o = JSON.parse(localStorage.getItem(STAMP_KEY()) || 'null'); } catch (e) { /* ignore */ }
+    bingoStamps = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  }
+  const i = bingoStamps[theme.symbols];
+  return i >= 0 && i < 6 && i % 1 === 0 ? +i : STAMP_OF[theme.symbols] || 0;
+}
+function bingoStampPick(i) {
+  bingoStamp(); bingoStamps[theme.symbols] = i;
+  try { localStorage.setItem(STAMP_KEY(), JSON.stringify(bingoStamps)); } catch (e) { /* ignore */ }
+  SFX.swap(); bingoStampOpen(false); bingoRender(); bingoSyncCtl();
+}
+function bingoStampOpen(on) {
+  const host = document.getElementById('stamps'), b = document.getElementById('stampb');
+  host.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on)); host.innerHTML = '';
+  if (!on) return;
+  SYMBOLSETS[theme.symbols].names.forEach((name, i) => {
+    const s = document.createElement('button'), m = document.createElement('i');
+    m.style.setProperty('--daub', stampMask(theme.symbols, i, 3)); s.append(m);
+    s.setAttribute('aria-label', name + ' stamp'); s.setAttribute('aria-pressed', String(i === bingoStamp()));
+    s.addEventListener('click', () => bingoStampPick(i)); host.append(s);
+  });
+}
+document.getElementById('stampb').addEventListener('click', () => { initAudio(); bingoStampOpen(!document.getElementById('stamps').classList.contains('on')); });
+
 function bingoBuildPaytable() {
+  bingoStampOpen(false);
   const t = document.getElementById('bingopay');
   const m = bingoMode(), pays = m.pays;
   const keys = Object.keys(pays).map(Number).sort((a, b) => a - b);

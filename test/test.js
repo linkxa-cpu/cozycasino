@@ -17,6 +17,7 @@ const noop = () => {};
 const ctxStub = new Proxy({}, { get: (t, k) => {
   if (k === 'canvas') return { width: 0, height: 0 };
   if (/^create(Linear|Radial)Gradient$|^createPattern$/.test(k)) return () => ({ addColorStop: noop });
+  if (k === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
   if (k === 'measureText') return () => ({ width: 10 });
   return noop;
 }});
@@ -45,7 +46,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { STAMP_OF, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -1374,8 +1375,10 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   // the daub is the scratchers' blot, not a second drawing that resembles it
   const art0 = fs.readFileSync(__dirname + '/../art.js', 'utf8');
   t('every set has a stamp of its own  ', Object.keys(G.SYMBOLSETS).filter(k => !(G.STAMP_OF[k] >= 0 && G.STAMP_OF[k] < 6)).join() || 'all', 'all');
+  { const T = G.theme, was = T.symbols; T.symbols = 'xmas'; const first = G.bingoStamp(); G.bingoStampPick(1); const set = G.bingoStamp(); T.symbols = 'pets'; const other = G.bingoStamp(); T.symbols = 'xmas';
+    t('a stamp is kept for its own set   ', [first === G.STAMP_OF.xmas, set, other === G.STAMP_OF.pets, G.bingoStamp()].join(), 'true,1,true,1'); T.symbols = was; }
   t('white reads on every stamp ink    ', [...art0.matchAll(/STAMP_INK = \[([^\]]*)\]/g)][0][1].match(/#\w{6}/g).every(h => { const f = i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return 1.05 / (.2126 * f(1) + .7152 * f(3) + .0722 * f(5) + .05) >= 4.5; }), true);
-  t('...and bingo stamps with it        ', /stampMask\(theme\.symbols, STAMP_OF\[theme\.symbols\]/.test(bg), true);
+  t('...and bingo stamps with it        ', /stampMask\(theme\.symbols, bingoStamp\(\)/.test(bg), true);
   t('...and masked, so it takes the palette', /mask-image:var\(--daub\)/.test(html), true);
   t('with a fallback where masks are not supported',
     /@supports not \(mask-image/.test(html), true);

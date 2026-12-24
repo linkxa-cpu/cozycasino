@@ -461,12 +461,23 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .bcap{grid-column:1 / -1;font-size:18px;letter-spacing:.07em;color:var(--dim);margin-top:2px}
 #bingocards{justify-content:flex-start}
-#bingocards button{min-width:56px}
+#bingocards button{min-width:48px}
+#bingocards{position:relative;flex-wrap:nowrap}
+@media (max-width:379px){#stampb span{display:none}}
+#bingocards .lab{min-width:0}
+#bingocards #stampb{margin-left:auto;flex:none;display:flex;align-items:center;justify-content:center;gap:5px;padding:2px 9px 2px 6px;min-height:48px;font-size:18px}
+#stampb i,#stamps i{display:block;flex:none;width:32px;height:32px;background:var(--stamp,#cc2850);-webkit-mask:var(--daub) center/contain no-repeat;mask:var(--daub) center/contain no-repeat}
+/* the six of them, laid over the top of the card until one is picked */
+#stamps{position:absolute;display:none;z-index:5;top:calc(100% + 5px);left:0;right:0;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:7px;border-radius:12px;background:var(--felt2);border:1.5px solid var(--gold);box-shadow:0 8px 22px rgba(0,0,0,.6)}
+#stamps.on{display:grid}
+#bingocards #stamps button{min-width:0;min-height:56px;padding:3px;display:flex;align-items:center;justify-content:center}
+#stamps i{width:44px;height:44px}
+#stamps button[aria-pressed=true]{border-color:var(--gold);background:rgba(232,191,90,.26);box-shadow:0 0 0 1px var(--gold)}
 /* the ball drops in rather than appearing */
 @keyframes bdrop{0%{transform:translateY(-38%) scale(.78);opacity:0}
   58%{transform:translateY(6%) scale(1.07);opacity:1}
   100%{transform:translateY(0) scale(1);opacity:1}}
-#bingoball{display:inline-block;transform-origin:center bottom}
+#bingoball{display:inline-block;transform-origin:left bottom;padding-left:4px}
 #bingoball.drop{animation:bdrop .34s cubic-bezier(.3,1.5,.5,1)}
 #bingogrid .bh{text-align:center;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:.08em;padding:2px 0}
 .bc{min-height:58px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;
@@ -774,7 +785,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <div id="bingores"><div id="bingonet">One card, forty balls.</div><div id="bingodet">Buy a card to start.</div></div>
   <div id="bingohead"><span id="bingoball">&mdash;</span><canvas id="bingocaller" aria-hidden="true"></canvas><span id="bingocount"></span></div>
   <div class="ctl" id="bingocards"><span class="lab">CARDS</span>
-    <button data-bcards="1" aria-pressed="true">1</button><button data-bcards="2" aria-pressed="false">2</button><button data-bcards="3" aria-pressed="false">3</button></div>
+    <button data-bcards="1" aria-pressed="true">1</button><button data-bcards="2" aria-pressed="false">2</button><button data-bcards="3" aria-pressed="false">3</button><button id="stampb" aria-label="Change your stamp" aria-expanded="false" aria-controls="stamps"><i></i><span>Stamp</span></button><div id="stamps" role="group" aria-label="Your stamp"></div></div>
   <div id="bingogrid"></div>
   <div class="ctl" id="bingomore"></div>
   <div id="bingocalled"></div>
