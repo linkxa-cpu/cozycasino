@@ -83,8 +83,11 @@ const CFG = {
   // made a chip $25,000 wearing a hat. An extra token between a player and a
   // price is the mechanic this game exists to oppose, even when it is
   // lossless, so it went and the prices below are simply what things cost.
-  LOOK_PRICE: 5000,          // a palette
-  SET_PRICE: 12500,          // a symbol set
+  // A look is the two together: $7,500, about half a typical run ($14,000).
+  // It was $17,500 when there were eleven of them. At twenty-two that made the
+  // set $367,500, which is a wall rather than a collection.
+  LOOK_PRICE: 2500,          // a palette
+  SET_PRICE: 5000,           // a symbol set
   // what a chip was worth, kept only to refund anyone who still holds some
   OLD_CHIP_PRICE: 2500,
   LUCKY_HIT: 2500,           // the daily number, hit exactly — what a chip used to be worth

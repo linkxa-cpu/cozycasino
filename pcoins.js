@@ -320,6 +320,55 @@ function pSweet(g, r, tier) {
   g.fillStyle = tier === 1 ? '#ffd3dc' : '#c2123a'; g.beginPath(); g.moveTo(0, .32 * r); g.bezierCurveTo(-.5 * r, 0, -.36 * r, -.3 * r, -.16 * r, -.3 * r); g.quadraticCurveTo(-.03 * r, -.3 * r, 0, -.14 * r); g.quadraticCurveTo(.03 * r, -.3 * r, .16 * r, -.3 * r); g.bezierCurveTo(.36 * r, -.3 * r, .5 * r, 0, 0, .32 * r); g.fill();
 }
 
+/* ---------- Easter: an egg, plain, painted, golden ---------- */
+function pEgg(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,70');
+  const egg = () => { g.beginPath(); g.moveTo(0, -1.02 * r); g.bezierCurveTo(.44 * r, -1.02 * r, .76 * r, -.32 * r, .76 * r, .24 * r); g.bezierCurveTo(.76 * r, .74 * r, .42 * r, .98 * r, 0, .98 * r); g.bezierCurveTo(-.42 * r, .98 * r, -.76 * r, .74 * r, -.76 * r, .24 * r); g.bezierCurveTo(-.76 * r, -.32 * r, -.44 * r, -1.02 * r, 0, -1.02 * r); g.closePath(); };
+  g.save(); egg(); g.fillStyle = tier === 0 ? 'rgba(236,228,240,.24)' : tier === 1 ? pFill(g, r, '#b8a0ff', '#6a3fd0') : pFill(g, r, '#fff6b8', '#f0a400'); g.fill(); g.clip();
+  if (tier === 1) { g.fillStyle = '#ff7fbf'; g.fillRect(-r, -.3 * r, 2 * r, .34 * r); g.fillStyle = '#ffe98c'; g.fillRect(-r, .3 * r, 2 * r, .3 * r); }
+  g.restore(); egg(); pEdge(g, r, tier === 2 ? '#fffbe6' : '#f3ecf7', .1); pDot(g, r, -.28, -.45, .11, 'rgba(255,255,255,.85)');
+}
+/* ---------- Pets: the food bowl ---------- */
+function pBowl(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,200,70');
+  if (tier) for (const [x, y] of [[-.5, -.28], [-.17, -.42], [.17, -.42], [.5, -.28], [0, -.2], [-.32, -.14], [.32, -.14]]) { pDot(g, r, x, y, .25, tier === 1 ? '#3d1c08' : '#8a5000'); pDot(g, r, x, y, .18, tier === 1 ? '#c27a3a' : '#fff0a0'); }
+  pPoly(g, r, [[-.8, -.1], [.8, -.1], [1, .74], [-1, .74]]); g.fillStyle = [PGLASS, pFill(g, r, '#7fbcf5', '#1f5fae'), pFill(g, r, '#ffe28a', '#e09a10')][tier]; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .1);
+  g.strokeStyle = ['rgba(228,239,246,.85)', '#ffffff', '#8a5000'][tier]; g.lineWidth = r * .15; g.lineCap = 'round'; g.beginPath(); g.moveTo(-.28 * r, .32 * r); g.lineTo(.28 * r, .32 * r); g.stroke();
+  for (const [x, y] of [[-.34, .23], [-.34, .41], [.34, .23], [.34, .41]]) pDot(g, r, x, y, .11, ['rgba(228,239,246,.85)', '#ffffff', '#8a5000'][tier]);
+}
+/* ---------- 4th of July: a star, hollow, painted, alight ---------- */
+function pStarCoin(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,214,90');
+  const P = [], at = (q, i) => [Math.cos(i * PTAU / 10 - PTAU / 4) * q, Math.sin(i * PTAU / 10 - PTAU / 4) * q + .06]; for (let i = 0; i < 10; i++) P.push(at(i % 2 ? .52 : 1.08, i));
+  g.save(); pPoly(g, r, P); g.fillStyle = [PGLASS, '#ffffff', pFill(g, r, '#fffbe0', '#ffbe1f')][tier]; g.fill(); g.clip();
+  if (tier === 1) { g.fillStyle = '#2f5fd8'; g.fillRect(-r, -1.2 * r, 2 * r, 1.12 * r); g.fillStyle = '#e02a3a'; g.fillRect(-r, .22 * r, 2 * r, r); }
+  g.restore(); pPoly(g, r, P); pEdge(g, r, tier === 2 ? '#fffbe6' : '#eef3ff', .1);
+  if (tier === 2) for (let i = 0; i < 5; i++) { const [x, y] = at(.98, i * 2 + 1); pDot(g, r, x, y, .1, '#ffe98c'); }
+}
+/* ---------- Thanksgiving: a plate from above ---------- */
+function pPlate(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,200,70');
+  g.beginPath(); g.arc(0, 0, .94 * r, 0, PTAU); g.fillStyle = tier === 2 ? pFill(g, r, '#fff0a0', '#dc9a12') : tier ? pFill(g, r, '#ffffff', '#c6d0da') : 'rgba(228,239,246,.26)'; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .09);
+  g.beginPath(); g.arc(0, 0, .62 * r, 0, PTAU); g.strokeStyle = tier === 2 ? '#a86a08' : tier ? '#8e9cab' : 'rgba(228,239,246,.8)'; g.lineWidth = r * .07; g.stroke();
+  if (!tier) return;
+  const c = tier === 1 ? ['#c26a24', '#5fc24b', '#d81f3a', '#fff3d0'] : ['#fff8d8', '#fff8d8', '#fff8d8', '#fff8d8'], l = tier === 1 ? '#3d1c08' : '#8a5000';
+  g.lineWidth = r * .08; g.strokeStyle = l; g.beginPath(); g.ellipse(-.12 * r, -.18 * r, .36 * r, .24 * r, -.5, 0, PTAU); g.fillStyle = c[0]; g.fill(); g.stroke();
+  for (const [x, y, q, k] of [[.32, .02, .15, 1], [.2, .24, .15, 1], [-.02, .32, .15, 2], [-.27, .22, .17, 3]]) { g.beginPath(); g.arc(x * r, y * r, q * r, 0, PTAU); g.fillStyle = c[k]; g.fill(); g.stroke(); }
+}
+/* ---------- Yard Work: a pot, empty, planted, and a sunflower ---------- */
+function pPlant(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,210,70', -.1);
+  if (tier) {
+    const q = tier === 2 ? .62 : .5, n = tier === 2 ? 10 : 6, y = -.42;
+    for (let i = 0; i < n; i++) { const a = i * PTAU / n; pDot(g, r, Math.cos(a) * q * .72, y + Math.sin(a) * q * .72, q * .42, tier === 2 ? '#8a5000' : '#7a1246'); }
+    for (let i = 0; i < n; i++) { const a = i * PTAU / n; pDot(g, r, Math.cos(a) * q * .72, y + Math.sin(a) * q * .72, q * .31, tier === 2 ? '#ffe45a' : '#ff8dc2'); }
+    pDot(g, r, 0, y, q * .44, tier === 2 ? '#7a4010' : '#ffe45a');
+  }
+  const f = [PGLASS, pFill(g, r, '#f0935a', '#a8441a'), pFill(g, r, '#ffe28a', '#dc9a12')][tier], e = tier === 2 ? '#fffbe6' : tier ? '#ffd3b8' : PEDGE;
+  pPoly(g, r, [[-.6, .18], [.6, .18], [.42, .98], [-.42, .98]]); g.fillStyle = f; g.fill(); pEdge(g, r, e, .1);
+  pPoly(g, r, [[-.74, -.08], [.74, -.08], [.74, .22], [-.74, .22]]); g.fillStyle = f; g.fill(); pEdge(g, r, e, .1);
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -338,7 +387,12 @@ const PCOINS = {
   dressup:  { n: ['bare ring', 'pink ring', 'diamond ring'],         paint: pThree(pRing) },
   office:   { n: ['empty cup', 'full cup', 'golden cup'],            paint: pThree(pCup) },
   bakery:   { n: ['empty case', 'cupcake', 'candle cupcake'],        paint: pThree(pCake) },
-  love:     { n: ['empty wrapper', 'chocolate', 'golden chocolate'], paint: pThree(pSweet) }
+  love:     { n: ['empty wrapper', 'chocolate', 'golden chocolate'], paint: pThree(pSweet) },
+  easter:   { n: ['plain egg', 'painted egg', 'golden egg'],         paint: pThree(pEgg) },
+  pets:     { n: ['empty bowl', 'full bowl', 'golden bowl'],         paint: pThree(pBowl) },
+  july:     { n: ['hollow star', 'painted star', 'glowing star'],    paint: pThree(pStarCoin) },
+  thanks:   { n: ['empty plate', 'full plate', 'golden plate'],      paint: pThree(pPlate) },
+  yard:     { n: ['empty pot', 'flower pot', 'sunflower pot'],       paint: pThree(pPlant) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {

@@ -162,6 +162,16 @@ const PALETTES = {
   // Rose walls and a table set for the evening. The table is blue so that a
   // red rose, of all things, has something to stand against.
   parlor:   { name: "Valentine's",    felt: '#7c1c39', felt2: '#420c1d', table: '#1f2246', table2: '#111328', gold: '#fbc6a4', ink: '#fff4f3', dim: '#e6b3bd' },
+  // Violet walls over spring grass.
+  meadow:   { name: 'Easter',         felt: '#4d2a68', felt2: '#281437', table: '#1d4429', table2: '#102817', gold: '#ffe98c', ink: '#fbf5ff', dim: '#c9b3da' },
+  // Burnt orange and denim: a dog bed on a pair of old jeans.
+  biscuit:  { name: 'Pets',           felt: '#6e3210', felt2: '#3a1906', table: '#1f3550', table2: '#11202f', gold: '#ffdca6', ink: '#fff6ea', dim: '#dcb595' },
+  // The third of the three goes in the trim: white.
+  parade:   { name: '4th of July',    felt: '#16224f', felt2: '#0a112b', table: '#46181d', table2: '#270c0f', gold: '#f3f6fc', ink: '#f8f9ff', dim: '#a9b4dc' },
+  // Mustard walls and a walnut table.
+  harvest:  { name: 'Thanksgiving',   felt: '#4c3d0c', felt2: '#292005', table: '#371f10', table2: '#1e1008', gold: '#ffc85c', ink: '#fdf6e3', dim: '#cbbb87' },
+  // A summer sky over the lawn.
+  lawn:     { name: 'Yard Work',      felt: '#174f70', felt2: '#0a2a3d', table: '#21411a', table2: '#12260e', gold: '#ffe066', ink: '#f3faff', dim: '#a4c8db' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -289,7 +299,23 @@ const SYMBOLSETS = {
   // box of chocolates comes in one.
   love:    { name: "Valentine's",    paint: {},
              dice: { mat: 'icing', shape: 'heart', rx: 24, face: '#ffe6ea', side: '#d99aa8', pip: '#c01238', edge: '#e0607f', held: '#b50f36', heldSide: '#6b061d', heldPip: '#ffffff' },
-             names: ['Rose', 'Love letter', 'Chocolates', 'Bow and arrow', 'Teddy bear', 'Ring box'] }
+             names: ['Rose', 'Love letter', 'Chocolates', 'Bow and arrow', 'Teddy bear', 'Ring box'] },
+  // No chocolate bar: it is the same shape as the BAR special.
+  easter:  { name: 'Easter',         paint: {},
+             dice: { mat: 'pastel', shape: 'bean', rx: 26, face: '#fff8e2', side: '#cbb98c', pip: '#b8175a', pips: ['#b8175a', '#6d35bd', '#0f5cab', '#1a6e35', '#a34200', '#a80f2c'], edge: '#b79ad6', held: '#56298a', heldSide: '#2f1152', heldPip: '#ffe98c' },
+             names: ['Egg', 'Bunny', 'Basket', 'Chick', 'Tulip', 'Candy'] },
+  pets:    { name: 'Pets',           paint: {},
+             dice: { mat: 'plain', shape: 'paw', rx: 22, face: '#fbeed6', side: '#c9ab7c', pip: '#5f3212', edge: '#8a5a2c', held: '#24507a', heldSide: '#12304c', heldPip: '#ffe9c4' },
+             names: ['Cat', 'Dog', 'Bird', 'Goldfish', 'Bone', 'Yarn'] },
+  july:    { name: '4th of July',    paint: {},
+             dice: { mat: 'bunting', shape: 'star', rx: 14, face: '#1c2f73', side: '#0e1a45', pip: '#ffffff', edge: '#c9d6ff', held: '#b0162b', heldSide: '#6b0a18', heldPip: '#ffffff' },
+             names: ['Rocket', 'Top hat', 'Ice pop', 'Hot dog', 'Drum', 'Watermelon'] },
+  thanks:  { name: 'Thanksgiving',   paint: {},
+             dice: { mat: 'weave', shape: 'ring', rx: 16, face: '#d9a565', side: '#8f5c24', pip: '#650a1c', edge: '#5a3510', held: '#74102a', heldSide: '#400615', heldPip: '#ffdf9c' },
+             names: ['Turkey', 'Pumpkin', 'Pumpkin pie', 'Wishbone', 'Cornucopia', 'Gravy boat'] },
+  yard:    { name: 'Yard Work',      paint: {},
+             dice: { mat: 'grass', shape: 'daisy', rx: 18, face: '#2c6a27', side: '#173d14', pip: '#ffffff', edge: '#a4dc7c', held: '#1a6aa0', heldSide: '#0c3f63', heldPip: '#ffffff' },
+             names: ['Lawn mower', 'Watering can', 'Wheelbarrow', 'Shovel', 'Sunflower', 'Gnome'] }
 };
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1054,12 +1080,14 @@ const THEME_PRICE = {
              candle: CFG.LOOK_PRICE, grey: CFG.LOOK_PRICE, storm: CFG.LOOK_PRICE, loden: CFG.LOOK_PRICE,
              lacquer: CFG.LOOK_PRICE, onyx: CFG.LOOK_PRICE, soil: CFG.LOOK_PRICE,
              spruce: CFG.LOOK_PRICE, walnut: CFG.LOOK_PRICE, closet: CFG.LOOK_PRICE, cubicle: CFG.LOOK_PRICE,
-             icing: CFG.LOOK_PRICE, parlor: CFG.LOOK_PRICE },
+             icing: CFG.LOOK_PRICE, parlor: CFG.LOOK_PRICE, meadow: CFG.LOOK_PRICE, biscuit: CFG.LOOK_PRICE,
+             parade: CFG.LOOK_PRICE, harvest: CFG.LOOK_PRICE, lawn: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
              xmas: CFG.SET_PRICE, sewing: CFG.SET_PRICE, dressup: CFG.SET_PRICE, office: CFG.SET_PRICE,
-             bakery: CFG.SET_PRICE, love: CFG.SET_PRICE }
+             bakery: CFG.SET_PRICE, love: CFG.SET_PRICE, easter: CFG.SET_PRICE, pets: CFG.SET_PRICE,
+             july: CFG.SET_PRICE, thanks: CFG.SET_PRICE, yard: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'full', unlockAll: false,
@@ -2953,6 +2981,277 @@ LVP[5] = inCell(g => {                   // ring box
   cPath(g, 'M-.32 .20V.36', null, 'rgba(255,255,255,.6)', .032);
 });
 
+/* ---------- Easter ---------- */
+const EAP = SYMBOLSETS.easter.paint;
+EAP[0] = inCell(g => {                   // egg
+  g.rotate(-.62); g.scale(1.04, 1.02);    // leaning: upright it had the bunny's outline, and the tulip's
+  const d = 'M0 -.46C.19 -.46 .335 -.16 .335 .11C.335 .33 .19 .46 0 .46C-.19 .46 -.335 .33 -.335 .11C-.335 -.16 -.19 -.46 0 -.46Z';
+  cPath(g, d, cGrad(g, -.3, -.4, .3, .4, '#a9c8ff', '#6f8ff2', '#3f4fc0'), '#1f2466', .03);
+  g.save(); g.clip(new Path2D(d));
+  cPath(g, 'M-.4 -.13Q0 -.03 .4 -.13V.04Q0 .14 -.4 .04Z', '#fff2a8', '#1f2466', .018);
+  cPath(g, 'M-.36 -.055L-.27 .03L-.18 -.03L-.09 .055L0 -.01L.09 .055L.18 -.03L.27 .03L.36 -.055', null, '#ff6fae', .036);
+  for (const x of [-.2, 0, .2]) { cDot(g, x, .23 + (x ? -.012 : .01), .045, '#ffffff'); cDot(g, x * .62, -.24 - (x ? 0 : .02), .036, '#ffd0e6'); }
+  cPath(g, 'M-.4 .33Q0 .42 .4 .33', null, '#7ff0d8', .045); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-.16, -.22, .045, .085, .45, 0, 7); g.fill();
+}, -0.021, -0.012);
+EAP[1] = inCell(g => {                   // bunny
+  const line = '#5b4a63', fur = ['#ffffff', '#f3edf5', '#bfb1c9'];
+  for (const k of [-1, 1]) { g.save(); g.translate(k * .125, -.10); g.rotate(k * .17);
+    cPath(g, 'M-.095 .05C-.13 -.20 -.06 -.385 0 -.385C.06 -.385 .13 -.20 .095 .05Z', cGrad(g, -.1, -.3, .1, 0, ...fur), line, .028);
+    cPath(g, 'M-.045 .0C-.06 -.17 -.03 -.29 0 -.29C.03 -.29 .06 -.17 .045 .0Z', '#ffabc8'); g.restore(); }
+  cPath(g, 'M0 -.10C.21 -.10 .33 .04 .33 .19C.33 .37 .19 .47 0 .47C-.19 .47 -.33 .37 -.33 .19C-.33 .04 -.21 -.10 0 -.10Z', cBall(g, 0, .18, .36, ...fur), line, .03);
+  for (const k of [-1, 1]) { cDot(g, k * .13, .11, .042, '#2b1d33'); cDot(g, k * .13 - .014, .096, .015, '#ffffff'); cDot(g, k * .22, .23, .05, 'rgba(255,130,170,.55)');
+    cPath(g, `M${k * .10} .245L${k * .285} .215M${k * .10} .27L${k * .28} .29`, null, '#8d7c98', .014); }
+  cPath(g, 'M-.042 .19H.042L0 .235Z', '#ff5f97', '#7a1d44', .014); cPath(g, 'M0 .235V.27M-.075 .27Q-.035 .315 0 .27Q.035 .315 .075 .27', null, line, .022);
+  cPath(g, 'M-.045 .30H.045V.365H-.045Z', '#ffffff', line, .014); cPath(g, 'M0 .30V.365', null, line, .012);
+});
+EAP[2] = inCell(g => {                   // basket
+  const line = '#4a2609';
+  cPath(g, 'M-.33 .04C-.33 -.60 .33 -.60 .33 .04', null, line, .105); cPath(g, 'M-.33 .04C-.33 -.60 .33 -.60 .33 .04', null, '#dca15a', .058);
+  for (const [x, y, a, b] of [[-.20, -.02, '#ff9fd0', '#d8488f'], [.20, -.02, '#a6f0dc', '#2fa58c'], [0, -.06, '#fff0a0', '#eeb52c']]) { g.beginPath(); g.ellipse(x, y, .12, .155, x * .8, 0, 7); g.fillStyle = cGrad(g, x - .1, y - .1, x + .1, y + .1, a, b); g.fill(); g.strokeStyle = line; g.lineWidth = .024; g.stroke(); }
+  const d = 'M-.40 .06H.40L.315 .41Q.305 .455 .26 .455H-.26Q-.305 .455 -.315 .41Z';
+  cPath(g, d, cGrad(g, -.3, 0, .3, .4, '#eebd78', '#c98840', '#8f551e'), line, .03);
+  g.save(); g.clip(new Path2D(d)); for (let r = 0; r < 4; r++) for (let i = -5; i < 6; i++) { const x = i * .1 + (r % 2) * .05, y = .14 + r * .085; cPath(g, `M${x - .036} ${y}Q${x} ${y - .035} ${x + .036} ${y}`, null, '#7a4413', .022); } g.restore();
+  cPath(g, 'M-.43 .035H.43V.105H-.43Z', cGrad(g, 0, .03, 0, .1, '#ffdca0', '#d0924a'), line, .026);
+  for (const k of [-1, 1]) { g.save(); g.translate(0, .075); g.scale(k, 1); cPath(g, 'M0 0C.04 -.10 .19 -.12 .19 -.01C.19 .09 .05 .09 0 0Z', '#b67cf5', '#3d1470', .022); g.restore(); } cDot(g, 0, .075, .038, '#dcbcff', '#3d1470', .018);
+});
+EAP[3] = inCell(g => {                   // chick
+  const line = '#7a4a00', y = ['#fff6b0', '#ffd93d', '#eda20e'];
+  for (const x of [-.09, .09]) { cPath(g, `M${x} .33V.44M${x - .07} .455L${x} .425L${x + .07} .455`, null, line, .06); cPath(g, `M${x} .33V.44M${x - .07} .455L${x} .425L${x + .07} .455`, null, '#ff8f2a', .03); }
+  cPath(g, 'M-.26 .10L-.47 -.02L-.44 .16Z', y[2], line, .026);
+  cPath(g, 'M-.36 .08C-.36 -.02 -.20 -.04 -.13 -.10C-.20 -.32 -.04 -.45 .11 -.44C.27 -.43 .37 -.30 .34 -.16C.33 -.09 .32 -.05 .34 .04C.38 .24 .20 .38 0 .38C-.22 .38 -.36 .26 -.36 .08Z', cBall(g, 0, -.05, .45, ...y), line, .03);
+  cPath(g, 'M-.22 .10C-.10 .02 .10 .02 .12 .12C.10 .26 -.12 .28 -.22 .10Z', '#ffc21f', line, .024);
+  cPath(g, 'M.32 -.28L.48 -.215L.33 -.15Z', '#ff8f2a', line, .022); cDot(g, .185, -.255, .042, '#2b1a05'); cDot(g, .172, -.27, .015, '#ffffff'); cDot(g, .12, -.155, .045, 'rgba(255,120,90,.5)');
+  cPath(g, 'M.05 -.43C.03 -.49 .08 -.50 .10 -.44C.13 -.50 .18 -.48 .15 -.43', null, line, .022);
+});
+EAP[4] = inCell(g => {                   // tulip
+  const line = '#6e0a3c';
+  cPath(g, 'M0 0V.47', null, '#10401f', .085); cPath(g, 'M0 0V.47', null, '#5cc266', .045);
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.01 .47C.06 .30 .16 .14 .37 .04C.38 .24 .24 .42 .01 .47Z', cGrad(g, 0, .1, .3, .45, '#9bea86', '#3a9c4c'), '#10401f', .026); cPath(g, 'M.05 .42Q.16 .26 .31 .12', null, 'rgba(230,255,215,.65)', .016); g.restore(); }
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M0 .10C.20 .12 .29 -.04 .275 -.20C.27 -.30 .25 -.37 .235 -.41C.15 -.36 .06 -.26 0 -.10Z', cGrad(g, 0, -.4, .2, .1, '#ff9ecf', '#f0428f', '#ab1258'), line, .028); g.restore(); }
+  cPath(g, 'M0 .11C-.16 .09 -.17 -.14 0 -.46C.17 -.14 .16 .09 0 .11Z', cGrad(g, -.1, -.4, .1, .1, '#ffc6e2', '#ff63a8', '#cf2170'), line, .028); cPath(g, 'M-.045 -.20C-.08 -.10 -.08 -.04 -.06 .02', null, 'rgba(255,255,255,.8)', .024);
+}, 0.000, -0.020);
+EAP[5] = inCell(g => {                   // wrapped candy
+  g.rotate(-.38); const line = '#8a3200', c = ['#ffd9a0', '#ff9a3a', '#d8560c'];
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.20 0L.47 -.215L.435 -.11L.50 -.05L.44 .0L.50 .055L.435 .115L.47 .215Z', cGrad(g, .2, -.2, .45, .2, ...c), line, .026); cPath(g, 'M.27 -.02L.40 -.12M.28 .0H.40M.27 .02L.40 .12', null, 'rgba(138,50,0,.55)', .016); g.restore(); }
+  cDot(g, 0, 0, .275, cBall(g, 0, 0, .275, ...c), line, .03);
+  g.save(); g.beginPath(); g.arc(0, 0, .26, 0, 7); g.clip(); for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * Math.PI / 3); cPath(g, 'M0 0C.05 -.10 .02 -.20 .10 -.30L.22 -.24C.12 -.17 .10 -.08 0 0Z', 'rgba(255,255,255,.88)'); g.restore(); } g.restore();
+  cDot(g, 0, 0, .275, null, line, .03); g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-.11, -.15, .06, .03, -.6, 0, 7); g.fill();
+});
+
+/* ---------- Pets ---------- */
+const PTP = SYMBOLSETS.pets.paint;
+PTP[0] = inCell(g => {                   // cat
+  const line = '#2c2f3d', fur = ['#dfe3ee', '#a3a9bd', '#666c84'];
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.10 -.22L.36 -.47C.42 -.34 .43 -.18 .39 -.02Z', cGrad(g, .1, -.4, .4, 0, ...fur), line, .03); cPath(g, 'M.215 -.235L.335 -.365C.36 -.29 .36 -.20 .34 -.12Z', '#ffa6bd'); g.restore(); }
+  cPath(g, 'M0 -.27C.26 -.27 .42 -.12 .42 .08C.42 .31 .23 .43 0 .43C-.23 .43 -.42 .31 -.42 .08C-.42 -.12 -.26 -.27 0 -.27Z', cBall(g, 0, .07, .43, ...fur), line, .03);
+  cPath(g, 'M0 -.25V-.11M-.10 -.24L-.075 -.125M.10 -.24L.075 -.125M-.405 .03L-.29 .05M.405 .03L.29 .05', null, '#4b5068', .036);
+  g.beginPath(); g.ellipse(0, .22, .165, .125, 0, 0, 7); g.fillStyle = '#ffffff'; g.fill();
+  for (const k of [-1, 1]) { g.beginPath(); g.ellipse(k * .175, .04, .068, .078, 0, 0, 7); g.fillStyle = '#c8f05a'; g.fill(); g.strokeStyle = line; g.lineWidth = .018; g.stroke(); g.beginPath(); g.ellipse(k * .175, .04, .022, .062, 0, 0, 7); g.fillStyle = '#14161f'; g.fill(); cDot(g, k * .175 - .022, .015, .014, '#ffffff');
+    cPath(g, `M${k * .13} .20L${k * .44} .16M${k * .13} .235L${k * .44} .255`, null, '#ffffff', .016); }
+  cPath(g, 'M-.045 .145H.045L0 .195Z', '#ff7f9f', line, .014); cPath(g, 'M0 .195V.225M-.08 .23Q-.035 .28 0 .225Q.035 .28 .08 .23', null, line, .022);
+}, 0, .015);
+PTP[1] = inCell(g => {                   // dog
+  const line = '#4a2408', fur = ['#ffe9c4', '#e8b56e', '#a86a28'];
+  cPath(g, 'M0 -.42C.20 -.42 .30 -.28 .29 -.08C.30 .02 .28 .10 .25 .18C.21 .36 .12 .46 0 .46C-.12 .46 -.21 .36 -.25 .18C-.28 .10 -.30 .02 -.29 -.08C-.30 -.28 -.20 -.42 0 -.42Z', cBall(g, 0, 0, .46, ...fur), line, .03);
+  cPath(g, 'M-.045 -.405H.045C.07 -.25 .08 -.10 .13 .05H-.13C-.08 -.10 -.07 -.25 -.045 -.405Z', '#fffaf0');
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.16 -.39C.32 -.44 .45 -.32 .47 -.10C.49 .10 .42 .22 .34 .20C.26 .17 .30 -.06 .16 -.39Z', cGrad(g, .15, -.4, .45, .2, '#a8602c', '#74390f', '#4c2207'), line, .03); g.restore(); }
+  g.beginPath(); g.ellipse(0, .20, .185, .165, 0, 0, 7); g.fillStyle = '#fffaf0'; g.fill(); g.strokeStyle = 'rgba(74,36,8,.35)'; g.lineWidth = .014; g.stroke();
+  for (const k of [-1, 1]) { cDot(g, k * .145, -.065, .046, '#24120a'); cDot(g, k * .145 - .015, -.082, .016, '#ffffff'); cPath(g, `M${k * .10} -.165Q${k * .15} -.195 ${k * .20} -.16`, null, '#74390f', .026); }
+  cPath(g, 'M-.085 .275C-.08 .43 .08 .43 .085 .275Z', '#ff6f86', '#7a1430', .02);
+  cPath(g, 'M-.085 .115C-.085 .07 .085 .07 .085 .115C.085 .165 .03 .185 0 .185C-.03 .185 -.085 .165 -.085 .115Z', '#24120a'); cPath(g, 'M-.05 .10H-.01', null, 'rgba(255,255,255,.7)', .018);
+  cPath(g, 'M0 .185V.25M-.13 .245Q-.06 .31 0 .25Q.06 .31 .13 .245', null, line, .024);
+});
+PTP[2] = inCell(g => {                   // bird
+  const line = '#083a6b', b = ['#a8ecff', '#38a8f0', '#1561b8'];
+  cPath(g, 'M-.40 .425H.40', null, '#3d1f08', .085); cPath(g, 'M-.40 .425H.40', null, '#b5783c', .045);
+  cPath(g, 'M-.02 .16L-.30 .47L-.16 .485L.10 .24Z', cGrad(g, -.2, .2, 0, .45, '#ffe45a', '#f0a81c'), line, .026);
+  cPath(g, 'M.09 -.45C.27 -.45 .37 -.33 .36 -.18C.35 -.06 .33 .02 .31 .12C.27 .30 .12 .38 -.02 .35C-.16 .31 -.20 .17 -.17 .02C-.14 -.12 -.11 -.18 -.11 -.27C-.10 -.38 -.02 -.45 .09 -.45Z', cGrad(g, -.1, -.4, .3, .3, ...b), line, .03);
+  cPath(g, 'M.11 -.45C.27 -.45 .37 -.33 .36 -.18C.355 -.12 .345 -.08 .335 -.04C.20 -.03 .10 -.14 .11 -.45Z', '#fff3a6');
+  cPath(g, 'M-.165 .02C-.05 -.10 .13 -.06 .15 .06C.13 .22 -.04 .32 -.19 .37C-.20 .24 -.19 .12 -.165 .02Z', cGrad(g, -.1, -.05, .1, .3, '#6ad0ff', '#1b6fc8', '#0e438c'), line, .026);
+  cPath(g, 'M-.11 .10Q-.02 .13 .08 .08M-.13 .19Q-.05 .21 .03 .17', null, 'rgba(220,245,255,.8)', .018);
+  cPath(g, 'M.33 -.285C.46 -.30 .49 -.19 .43 -.10C.41 -.16 .38 -.18 .335 -.18Z', '#ff9d2a', '#6e3000', .022); cDot(g, .225, -.275, .042, '#10131f'); cDot(g, .212, -.29, .015, '#ffffff'); cDot(g, .25, -.16, .032, '#7a5cf0');
+  cPath(g, 'M.05 .34V.42M.14 .33V.42', null, '#ff9d2a', .034);
+}, -.02, 0);
+PTP[3] = inCell(g => {                   // goldfish
+  const line = '#8a2c00', o = ['#ffd58a', '#ff8a24', '#d64a06'];
+  cPath(g, 'M.17 .0C.30 -.10 .36 -.28 .49 -.30C.45 -.14 .43 -.06 .40 .0C.43 .08 .46 .18 .48 .32C.35 .28 .28 .14 .17 .04Z', cGrad(g, .2, -.2, .5, .2, '#ffc46a', '#f26a12'), line, .028);
+  cPath(g, 'M-.20 -.17C-.12 -.36 .06 -.37 .15 -.33C.12 -.25 .13 -.20 .15 -.13Z', '#ffb04a', line, .026); cPath(g, 'M-.10 .20C-.08 .32 .02 .36 .10 .36C.08 .28 .08 .22 .10 .16Z', '#ffb04a', line, .026);
+  cPath(g, 'M-.47 .02C-.42 -.16 -.24 -.245 -.06 -.235C.10 -.225 .20 -.12 .26 .01C.20 .15 .08 .245 -.08 .25C-.26 .255 -.42 .18 -.47 .02Z', cGrad(g, -.2, -.25, 0, .25, ...o), line, .03);
+  cPath(g, 'M-.20 -.215Q-.10 0 -.20 .225', null, 'rgba(138,44,0,.6)', .022);
+  for (const [x, y] of [[-.04, -.10], [-.04, .04], [-.04, .16], [.06, -.04], [.06, .10], [.15, .02]]) cPath(g, `M${x - .015} ${y - .045}Q${x + .04} ${y} ${x - .015} ${y + .045}`, null, 'rgba(255,240,205,.85)', .02);
+  cDot(g, -.305, -.045, .065, '#ffffff', line, .02); cDot(g, -.315, -.04, .032, '#1a1008'); cPath(g, 'M-.445 .075Q-.39 .115 -.35 .085', null, line, .022);
+  for (const [x, y, r] of [[-.40, -.29, .035], [-.33, -.39, .025]]) cDot(g, x, y, r, 'rgba(200,240,255,.35)', '#c8f0ff', .016);
+}, 0.000, 0.020);
+PTP[4] = inCell(g => {                   // bone
+  g.rotate(-.62); const line = '#6b5234';
+  const d = 'M-.24 -.085H.24C.20 -.20 .29 -.27 .37 -.235C.44 -.205 .455 -.12 .41 -.055C.40 -.03 .40 .03 .41 .055C.455 .12 .44 .205 .37 .235C.29 .27 .20 .20 .24 .085H-.24C-.20 .20 -.29 .27 -.37 .235C-.44 .205 -.455 .12 -.41 .055C-.40 .03 -.40 -.03 -.41 -.055C-.455 -.12 -.44 -.205 -.37 -.235C-.29 -.27 -.20 -.20 -.24 -.085Z';
+  g.scale(1.10, 1.10); cPath(g, d, cGrad(g, -.1, -.25, .1, .25, '#ffffff', '#fbf0d8', '#d3b98c'), line, .03);
+  cPath(g, 'M-.36 -.165C-.32 -.19 -.28 -.17 -.27 -.12M-.20 -.035H.10', null, '#ffffff', .03); cPath(g, 'M-.14 .045H.22', null, 'rgba(160,128,84,.45)', .022);
+});
+PTP[5] = inCell(g => {                   // yarn
+  const line = '#6e0f4a', X = -.03, Y = -.05, R = .37;
+  cPath(g, 'M.06 .29C.20 .42 .34 .30 .42 .38C.47 .44 .40 .475 .33 .46', null, line, .075); cPath(g, 'M.06 .29C.20 .42 .34 .30 .42 .38C.47 .44 .40 .475 .33 .46', null, '#ff8fcf', .038);
+  cDot(g, X, Y, R, cBall(g, X, Y, R, '#ffc4e8', '#f55fb4', '#b01f78'), line, .03);
+  g.save(); g.beginPath(); g.arc(X, Y, R - .015, 0, 7); g.clip();
+  for (let i = 0; i < 5; i++) cPath(g, `M${-.45 + i * .10} .02Q${-.22 + i * .10} -.30 ${.10 + i * .10} -.42`, null, 'rgba(110,15,74,.6)', .02);
+  for (let i = 0; i < 4; i++) cPath(g, `M${-.42 + i * .04} ${.02 + i * .085}Q${-.05} ${.0 + i * .10} ${.36} ${.12 + i * .075}`, null, 'rgba(255,225,244,.75)', .022);
+  g.restore(); cPath(g, 'M-.30 -.17Q-.24 -.31 -.12 -.35', null, 'rgba(255,255,255,.85)', .034);
+}, -0.025, -0.030);
+
+/* ---------- 4th of July ---------- */
+const JLP = SYMBOLSETS.july.paint;
+const star5 = (g, x, y, r, fill, line, w) => { let p = ''; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = r * (i % 2 ? .42 : 1); p += (i ? 'L' : 'M') + (x + Math.cos(a) * q).toFixed(3) + ' ' + (y + Math.sin(a) * q).toFixed(3); } cPath(g, p + 'Z', fill, line, w); };
+JLP[0] = inCell(g => {                   // rocket
+  g.rotate(.52); const line = '#5a0812';
+  cPath(g, 'M.0 .16V.48', null, '#3d1f08', .055); cPath(g, 'M.0 .16V.48', null, '#dca868', .026);
+  for (const [x, y, c] of [[-.09, .30, '#ffe45a'], [.09, .32, '#ff9d2a'], [-.05, .41, '#ff9d2a'], [.055, .43, '#ffe45a']]) star5(g, x, y, .055, c, '#7a3000', .012);
+  cPath(g, 'M-.13 -.20H.13V.22H-.13Z', '#ffffff', line, .03);
+  g.save(); g.clip(new Path2D('M-.13 -.20H.13V.22H-.13Z')); for (let i = 0; i < 5; i++) cPath(g, `M-.2 ${-.13 + i * .13}L.2 ${-.23 + i * .13}`, null, '#e02a3a', .058); cPath(g, 'M-.115 -.2V.22', null, 'rgba(255,255,255,.5)', .03); g.restore(); cPath(g, 'M-.13 -.20H.13V.22H-.13Z', null, line, .03);
+  cPath(g, 'M-.19 -.19H.19L0 -.49Z', cGrad(g, -.15, -.3, .15, -.2, '#7fb0ff', '#2f5fd8', '#163a96'), '#0c1f55', .03); star5(g, 0, -.275, .06, '#ffffff');
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.13 .07L.25 .24V.31L.13 .22Z', '#2f5fd8', '#0c1f55', .024); g.restore(); }
+}, 0.050, 0.000);
+JLP[1] = inCell(g => {                   // top hat
+  const line = '#1a1f45', d = 'M-.27 .22L-.31 -.41Q0 -.47 .31 -.41L.27 .22Z';
+  cPath(g, d, '#ffffff', line, .03); g.save(); g.clip(new Path2D(d)); for (let i = -2; i < 3; i++) cPath(g, `M${i * .15 - .037} -.5H${i * .15 + .037}L${i * .132 + .032} .3H${i * .132 - .032}Z`, '#e02a3a'); cPath(g, 'M.15 -.5H.4V.3H.12Z', 'rgba(20,20,60,.16)'); g.restore(); cPath(g, d, null, line, .03);
+  cPath(g, 'M-.48 .22Q-.49 .155 -.41 .165Q-.25 .24 0 .24Q.25 .24 .41 .165Q.49 .155 .48 .22Q.43 .40 0 .40Q-.43 .40 -.48 .22Z', cGrad(g, 0, .16, 0, .4, '#5f8ff0', '#2650c0', '#14307c'), line, .03);
+  cPath(g, 'M-.282 .03Q0 .10 .282 .03L.272 .20Q0 .265 -.272 .20Z', '#2650c0', line, .022); for (const [x, y] of [[-.19, .125], [-.065, .15], [.065, .15], [.19, .125]]) star5(g, x, y, .05, '#ffffff');
+  cPath(g, 'M-.24 -.34L-.225 -.04', null, 'rgba(255,255,255,.8)', .03);
+}, 0, .02);
+JLP[2] = inCell(g => {                   // ice pop
+  g.rotate(.14); const line = '#3a1240', d = 'M-.20 .24V-.24C-.20 -.40 -.10 -.47 0 -.47C.10 -.47 .20 -.40 .20 -.24V.24Q.20 .275 .165 .275H-.165Q-.20 .275 -.20 .24Z';
+  cPath(g, 'M-.05 .26H.05V.44Q.05 .485 0 .485Q-.05 .485 -.05 .44Z', '#f0c98a', '#5a3510', .026);
+  cPath(g, d, '#ffffff', line, .03); g.save(); g.clip(new Path2D(d)); g.fillStyle = cGrad(g, -.2, 0, .2, 0, '#ff8a92', '#e02a3a', '#a81426'); g.fillRect(-.3, -.5, .6, .275); g.fillStyle = cGrad(g, -.2, 0, .2, 0, '#ffffff', '#f1f4fb', '#c6cfe2'); g.fillRect(-.3, -.225, .6, .235); g.fillStyle = cGrad(g, -.2, 0, .2, 0, '#8ab8ff', '#2f66dc', '#1a3f9c'); g.fillRect(-.3, .01, .6, .3);
+  for (const x of [-.067, .067]) cPath(g, `M${x} -.36V.24`, null, 'rgba(30,10,60,.28)', .03); g.restore(); cPath(g, d, null, line, .03);
+  cPath(g, 'M-.135 -.27V.10', null, 'rgba(255,255,255,.85)', .036);
+});
+JLP[3] = inCell(g => {                   // hot dog
+  g.rotate(-.42); const line = '#5a2c06', bun = ['#ffe2a6', '#e9a94f', '#a8641c'];
+  cPath(g, 'M-.40 -.17H.40Q.47 -.17 .47 -.09V.02H-.47V-.09Q-.47 -.17 -.40 -.17Z', cGrad(g, 0, -.2, 0, .02, ...bun), line, .03);
+  cPath(g, 'M-.42 -.085H.42Q.50 -.085 .50 .0Q.50 .085 .42 .085H-.42Q-.50 .085 -.50 .0Q-.50 -.085 -.42 -.085Z', cGrad(g, 0, -.09, 0, .09, '#ff9a78', '#d4472a', '#8e2410'), '#4e1206', .028);
+  cPath(g, 'M-.36 -.005Q-.30 -.075 -.24 -.005T-.12 -.005T0 -.005T.12 -.005T.24 -.005T.36 -.005', null, '#7a4a00', .064); cPath(g, 'M-.36 -.005Q-.30 -.075 -.24 -.005T-.12 -.005T0 -.005T.12 -.005T.24 -.005T.36 -.005', null, '#ffd93d', .038);
+  cPath(g, 'M-.47 .055H.47V.12Q.47 .235 .35 .235H-.35Q-.47 .235 -.47 .12Z', cGrad(g, 0, .05, 0, .24, ...bun), line, .03); cPath(g, 'M-.36 .105H.12', null, 'rgba(255,250,230,.8)', .03);
+}, 0.000, -0.020);
+JLP[4] = inCell(g => {                   // drum
+  const line = '#0c1f55', gold = '#f5c342';
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M-.02 -.17L.36 -.45', null, '#3d1f08', .07); cPath(g, 'M-.02 -.17L.36 -.45', null, '#e8b878', .036); cDot(g, .38, -.455, .045, '#f7d9a8', '#3d1f08', .02); g.restore(); }
+  const d = 'M-.40 -.12V.30C-.40 .40 -.20 .46 0 .46C.20 .46 .40 .40 .40 .30V-.12Z';
+  cPath(g, d, cGrad(g, -.4, 0, .4, 0, '#7fb0ff', '#2f5fd8', '#163a96'), line, .03);
+  cPath(g, 'M-.39 .01L-.235 .365L-.08 .055L.08 .39L.235 .04L.39 .33', null, line, .05); cPath(g, 'M-.39 .01L-.235 .365L-.08 .055L.08 .39L.235 .04L.39 .33', null, '#ffffff', .026);
+  cPath(g, 'M-.40 .27C-.40 .37 -.20 .43 0 .43C.20 .43 .40 .37 .40 .27V.33C.40 .43 .20 .49 0 .49C-.20 .49 -.40 .43 -.40 .33Z', gold, '#5f3a00', .022);
+  g.beginPath(); g.ellipse(0, -.10, .40, .135, 0, 0, 7); g.fillStyle = gold; g.fill(); g.strokeStyle = '#5f3a00'; g.lineWidth = .026; g.stroke(); g.beginPath(); g.ellipse(0, -.115, .335, .10, 0, 0, 7); g.fillStyle = cGrad(g, -.3, -.2, .3, 0, '#ffffff', '#e6e9f2'); g.fill(); g.strokeStyle = '#5f3a00'; g.lineWidth = .018; g.stroke();
+  for (const k of [-1, 1]) cPath(g, `M${k * .05} -.14L${k * .17} -.225`, null, '#e8b878', .036);
+}, 0, -.01);
+JLP[5] = inCell(g => {                   // watermelon
+  g.rotate(-.16);
+  cPath(g, 'M-.48 -.17H.48C.48 .12 .28 .34 0 .34C-.28 .34 -.48 .12 -.48 -.17Z', cGrad(g, 0, -.1, 0, .34, '#5fcf5a', '#1f8038'), '#0c3d1a', .03);
+  for (const [x, y, a] of [[-.36, .06, .8], [-.21, .22, .4], [0, .285, 0], [.21, .22, -.4], [.36, .06, -.8]]) { g.save(); g.translate(x, y); g.rotate(a); cPath(g, 'M0 -.035V.04', null, '#0f5a26', .034); g.restore(); }
+  cPath(g, 'M-.41 -.17H.41C.40 .08 .23 .265 0 .265C-.23 .265 -.40 .08 -.41 -.17Z', '#f1ffd9'); cPath(g, 'M-.375 -.17H.375C.36 .06 .21 .225 0 .225C-.21 .225 -.36 .06 -.375 -.17Z', cGrad(g, -.2, -.17, .2, .2, '#ff8a96', '#f2384f', '#c41a36'));
+  cPath(g, 'M-.48 -.17H.48', null, '#7a0f22', .024);
+  for (const [x, y, a] of [[-.24, -.08, .3], [-.08, -.06, 0], [.09, -.075, -.1], [.25, -.08, -.3], [-.15, .06, .2], [.02, .08, 0], [.17, .05, -.2], [.0, .175, 0]]) { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.ellipse(0, 0, .018, .032, 0, 0, 7); g.fillStyle = '#2a0a10'; g.fill(); g.restore(); }
+}, 0.025, -0.048);
+
+/* ---------- Thanksgiving ---------- */
+const THP = SYMBOLSETS.thanks.paint;
+THP[0] = inCell(g => {                   // roast turkey
+  const line = '#4e1f04', c = ['#ffd08a', '#d9822e', '#8c430f'];
+  g.beginPath(); g.ellipse(0, .285, .485, .125, 0, 0, 7); g.fillStyle = cGrad(g, -.4, .2, .4, .4, '#ffffff', '#dfe6ee', '#9fadbd'); g.fill(); g.strokeStyle = '#33404d'; g.lineWidth = .028; g.stroke();
+  for (const [x, y] of [[-.40, .245], [-.30, .315], [.40, .245], [.30, .315], [-.12, .345], [.12, .345]]) cDot(g, x, y, .062, '#63c25a', '#12451f', .02);
+  for (const [x, y] of [[-.345, .27], [.345, .27], [0, .345]]) cDot(g, x, y, .042, '#e8283f', '#5a0616', .016);
+  cPath(g, 'M-.36 .20C-.42 -.08 -.22 -.28 .0 -.28C.22 -.28 .42 -.08 .36 .20C.28 .33 -.28 .33 -.36 .20Z', cBall(g, 0, 0, .42, ...c), line, .03);
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1);
+    cPath(g, 'M.30 -.16L.37 -.36', null, line, .10); cPath(g, 'M.30 -.16L.37 -.36', null, '#fff3dc', .05); cDot(g, .345, -.385, .045, '#fff3dc', line, .022); cDot(g, .41, -.37, .045, '#fff3dc', line, .022);
+    cPath(g, 'M.11 .19C.03 .04 .15 -.13 .29 -.20C.37 -.21 .40 -.15 .38 -.08C.38 .08 .27 .25 .11 .19Z', cGrad(g, .1, -.2, .35, .2, ...c), line, .028); cPath(g, 'M.16 .06Q.18 -.05 .27 -.12', null, 'rgba(255,240,205,.75)', .026); g.restore(); }
+  cPath(g, 'M-.07 -.20Q0 -.235 .07 -.20', null, 'rgba(255,240,205,.8)', .03);
+}, 0, .02);
+THP[1] = inCell(g => {                   // pumpkin
+  const line = '#7a2c00', o = ['#ffc06a', '#f5821e', '#bd4c06'];
+  cPath(g, 'M-.03 -.24C-.04 -.34 .01 -.42 .09 -.46L.155 -.40C.10 -.36 .08 -.31 .09 -.23Z', cGrad(g, -.05, -.4, .1, -.25, '#8fce6a', '#3a7a32'), '#173d16', .026);
+  for (const [x, w] of [[-.27, .21], [.27, .21], [-.145, .20], [.145, .20], [0, .16]]) { g.beginPath(); g.ellipse(x, .09, w, .335 - Math.abs(x) * .22, 0, 0, 7); g.fillStyle = cGrad(g, x - w, -.2, x + w, .3, ...o); g.fill(); g.strokeStyle = line; g.lineWidth = .028; g.stroke(); }
+  cPath(g, 'M.07 -.26C.16 -.38 .30 -.38 .36 -.28C.28 -.20 .16 -.19 .07 -.26Z', '#63b554', '#173d16', .024); cPath(g, 'M-.06 -.245C-.16 -.34 -.24 -.24 -.19 -.20C-.15 -.18 -.14 -.24 -.18 -.25', null, '#3a7a32', .024);
+  cPath(g, 'M-.36 -.02Q-.33 -.12 -.27 -.15M-.06 -.10Q-.045 -.16 -.01 -.18', null, 'rgba(255,250,225,.8)', .034);
+});
+THP[2] = inCell(g => {                   // pumpkin pie
+  const line = '#5a2c06';
+  cPath(g, 'M-.46 .02L.42 -.10V.17L-.46 .18Z', cGrad(g, 0, -.05, 0, .18, '#e8872c', '#b3540f'), line, .028);
+  cPath(g, 'M-.46 .155L.42 .13V.24Q.42 .27 .39 .27L-.43 .25Q-.46 .25 -.46 .22Z', cGrad(g, 0, .13, 0, .27, '#ffdf9c', '#c98a3c'), line, .026);
+  cPath(g, 'M-.46 .02L.10 -.34C.27 -.33 .40 -.23 .42 -.10Z', cGrad(g, -.2, -.3, .2, 0, '#ffb35c', '#ee8a2c', '#c9641a'), line, .028);
+  for (let i = 0; i < 6; i++) { const t = i / 5, x = .10 + .33 * Math.sin(t * 1.5), y = -.345 + .25 * (1 - Math.cos(t * 1.5)); cDot(g, x, y, .062, cBall(g, x, y, .062, '#fff0c4', '#efb75e', '#b4762a'), line, .022); }
+  cPath(g, 'M-.14 -.05C-.20 -.13 -.12 -.18 -.07 -.17C-.10 -.26 -.01 -.31 .06 -.36C.06 -.28 .15 -.25 .13 -.17C.20 -.15 .20 -.06 .13 -.03C.05 .0 -.08 .0 -.14 -.05Z', cGrad(g, 0, -.35, 0, 0, '#ffffff', '#fff7ea', '#dcd3dc'), '#6d6078', .024); cPath(g, 'M-.05 -.13Q.02 -.09 .09 -.13', null, 'rgba(109,96,120,.5)', .018);
+}, -0.008, 0.070);
+THP[3] = inCell(g => {                   // wishbone
+  const p = new Path2D('M-.29 .42C-.36 .10 -.20 -.12 0 -.21C.20 -.12 .36 .10 .29 .42'); g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#6b5234'; g.lineWidth = .165; g.stroke(p); cDot(g, 0, -.31, .135, '#6b5234'); g.strokeStyle = cGrad(g, -.3, -.3, .3, .4, '#ffffff', '#f8ecd2', '#d9c095'); g.lineWidth = .105; g.stroke(p); cDot(g, 0, -.31, .105, cBall(g, 0, -.31, .105, '#ffffff', '#fbf0d8', '#dcc59c'));
+  g.lineWidth = .105; g.strokeStyle = '#fbf0d8'; g.stroke(new Path2D('M0 -.26V-.21')); cPath(g, 'M-.31 .30C-.33 .10 -.22 -.06 -.10 -.125M-.04 -.355Q-.02 -.375 .01 -.375', null, '#ffffff', .028); cPath(g, 'M.30 .36C.33 .16 .24 -.02 .10 -.11', null, 'rgba(160,128,84,.4)', .024);
+}, 0.000, -0.024);
+THP[4] = inCell(g => {                   // cornucopia
+  const line = '#4a2609';
+  cPath(g, 'M.10 -.24C-.12 -.36 -.30 -.28 -.33 -.42C-.345 -.47 -.42 -.45 -.44 -.38C-.48 -.20 -.40 .06 -.10 .24Z', cGrad(g, -.4, -.4, .1, .2, '#f0c27a', '#c98840', '#84480f'), line, .03);
+  cPath(g, 'M-.33 -.30C-.38 -.24 -.40 -.18 -.40 -.12M-.23 -.285C-.30 -.18 -.31 -.06 -.29 .02M-.12 -.29C-.22 -.14 -.22 .02 -.19 .14M0 -.27C-.12 -.10 -.13 .06 -.11 .20', null, '#7a4413', .026);
+  g.save(); g.translate(.03, .02); g.rotate(-.42); g.beginPath(); g.ellipse(0, 0, .17, .29, 0, 0, 7); g.fillStyle = '#5a2f0c'; g.fill(); g.strokeStyle = line; g.lineWidth = .075; g.stroke(); g.strokeStyle = '#eebd78'; g.lineWidth = .04; g.stroke(); g.restore();
+  const f = (x, y, r, a, b, c, l) => cDot(g, x, y, r, cBall(g, x, y, r, a, b, c), l, .024);
+  f(.10, -.09, .125, '#ffcf80', '#f5821e', '#b84c06', '#6e2a00'); f(.30, .03, .135, '#ff9ba0', '#e02a3a', '#940d20', '#520612');
+  for (const [x, y] of [[-.03, .16], [.09, .15], [.02, .27], [.14, .27], [.08, .37]]) f(x, y, .078, '#dfb0ff', '#9a4fe0', '#56209c', '#2f0d5e');
+  f(.29, .25, .12, '#eaffa6', '#9ccc3a', '#54861a', '#26440a'); cPath(g, 'M.31 -.10L.34 -.18', null, line, .03); cPath(g, 'M.335 -.15C.38 -.22 .46 -.20 .47 -.15C.43 -.11 .37 -.11 .335 -.15Z', '#63b554', '#173d16', .02);
+}, 0.000, 0.003);
+THP[5] = inCell(g => {                   // gravy boat
+  const line = '#14365e', c = ['#ffffff', '#e8f1fa', '#a9c0d8'];
+  cPath(g, 'M.30 -.14C.50 -.22 .52 .08 .27 .12', null, line, .12); cPath(g, 'M.30 -.14C.50 -.22 .52 .08 .27 .12', null, '#f0f6fc', .066);
+  cPath(g, 'M-.18 .24H.18L.23 .37Q.23 .40 .20 .40H-.20Q-.23 .40 -.23 .37Z', cGrad(g, -.2, 0, .2, 0, ...c), line, .028);
+  cPath(g, 'M-.49 -.20C-.38 -.21 -.32 -.13 -.20 -.13H.34C.36 .12 .20 .28 0 .28C-.22 .28 -.31 .10 -.36 -.02C-.39 -.09 -.44 -.13 -.49 -.20Z', cGrad(g, -.3, -.2, .3, .25, ...c), line, .03);
+  cPath(g, 'M-.42 -.185C-.33 -.20 -.28 -.125 -.18 -.125H.31C.28 -.19 .05 -.215 -.10 -.21C-.24 -.20 -.33 -.205 -.42 -.185Z', cGrad(g, -.3, 0, .3, 0, '#c87a34', '#7a3c10'), line, .022);
+  cPath(g, 'M-.29 .02Q-.02 .10 .325 .02', null, '#2f7fd6', .034); for (const [x, y] of [[-.13, .15], [.02, .165], [.17, .14]]) { for (let i = 0; i < 5; i++) { const a = i * 1.257 - 1.57; cDot(g, x + Math.cos(a) * .033, y + Math.sin(a) * .033, .021, '#2f7fd6'); } cDot(g, x, y, .016, '#ffd93d'); }
+  cPath(g, 'M-.08 -.30C-.13 -.36 -.03 -.40 -.08 -.46M.08 -.30C.03 -.36 .13 -.40 .08 -.46', null, 'rgba(235,242,250,.85)', .034);
+}, 0, .02);
+
+/* ---------- Yard Work ---------- */
+const YP = SYMBOLSETS.yard.paint;
+YP[0] = inCell(g => {                    // lawn mower
+  const line = '#6e2a00';
+  cPath(g, 'M.08 .08L.40 -.42H.48', null, '#1c232b', .085); cPath(g, 'M.08 .08L.40 -.42H.48', null, '#c9d3dc', .042); cPath(g, 'M.41 -.42H.48', null, '#e02a3a', .055);
+  cPath(g, 'M-.44 .27C-.45 .10 -.36 .03 -.22 .03H.20C.32 .03 .38 .12 .38 .27Z', cGrad(g, 0, .0, 0, .28, '#ffc06a', '#f5821e', '#bd4c06'), line, .03); cPath(g, 'M-.36 .16C-.34 .11 -.29 .09 -.22 .09H.02', null, 'rgba(255,245,215,.8)', .03);
+  cPath(g, 'M-.19 .04V-.09Q-.19 -.14 -.14 -.14H.06Q.11 -.14 .11 -.09V.04Z', cGrad(g, -.2, 0, .1, 0, '#7d8996', '#3a444e'), '#151b21', .028); cPath(g, 'M-.12 -.085H.04M-.12 -.035H.04', null, '#c9d3dc', .022); cPath(g, 'M-.10 -.17H.02', null, '#e02a3a', .055);
+  for (const x of [-.29, .25]) { cDot(g, x, .30, .135, '#2a323a', '#0d1115', .026); cDot(g, x, .30, .066, '#e8eef3', '#0d1115', .018); }
+  for (const x of [-.12, -.03, .06]) cPath(g, `M${x} .43L${x + .02} .32L${x + .05} .43Z`, '#6fd05a', '#12451f', .014);
+}, -0.027, 0.010);
+YP[1] = inCell(g => {                    // watering can
+  const line = '#083a6b', b = ['#a8dcff', '#3f97ea', '#1a58b0'];
+  cPath(g, 'M.08 -.13C.10 -.42 .46 -.36 .44 -.10C.43 .06 .36 .15 .28 .20', null, line, .11); cPath(g, 'M.08 -.13C.10 -.42 .46 -.36 .44 -.10C.43 .06 .36 .15 .28 .20', null, '#6cb6f5', .058);
+  cPath(g, 'M-.12 .24L-.36 -.13L-.29 -.17L-.10 .04Z', cGrad(g, -.3, -.1, -.1, .2, ...b), line, .028); g.save(); g.translate(-.345, -.18); g.rotate(-.56); cPath(g, 'M-.115 -.055H.115L.05 .06H-.05Z', '#cfe6fa', line, .024); for (const x of [-.06, 0, .06]) cDot(g, x, -.025, .013, line); g.restore();
+  for (const [x, y] of [[-.44, -.02], [-.47, .11], [-.40, .20]]) cPath(g, `M${x} ${y - .05}Q${x + .035} ${y + .01} ${x} ${y + .025}Q${x - .035} ${y + .01} ${x} ${y - .05}Z`, '#bff0ff', '#1a78b8', .012);
+  cPath(g, 'M-.16 -.10H.27L.32 .36Q.32 .42 .26 .42H-.15Q-.21 .42 -.21 .36Z', cGrad(g, -.2, 0, .3, 0, ...b), line, .03);
+  g.beginPath(); g.ellipse(.055, -.10, .215, .06, 0, 0, 7); g.fillStyle = '#1a4f96'; g.fill(); g.strokeStyle = line; g.lineWidth = .026; g.stroke(); cPath(g, 'M-.19 .15Q.05 .20 .295 .15', null, '#ffe45a', .036); cPath(g, 'M-.115 .0L-.14 .10M-.145 .23L-.15 .33', null, 'rgba(255,255,255,.75)', .034);
+}, 0.000, -0.026);
+YP[2] = inCell(g => {                    // wheelbarrow
+  const line = '#0f3d1c';
+  cPath(g, 'M.48 -.13L-.22 .24M.18 .06L.22 .40', null, '#3d1f08', .08); cPath(g, 'M.48 -.13L-.22 .24M.18 .06L.22 .40', null, '#c98a48', .04); cPath(g, 'M.40 -.09L.48 -.13', null, '#e02a3a', .055);
+  cPath(g, 'M-.24 -.15C-.20 -.34 -.04 -.37 .04 -.30C.14 -.36 .28 -.27 .28 -.14Z', cGrad(g, 0, -.35, 0, -.1, '#a5713c', '#5e3614'), '#331a06', .026); cPath(g, 'M-.07 -.31C-.10 -.40 -.17 -.42 -.20 -.40C-.18 -.33 -.13 -.30 -.07 -.31ZM-.06 -.30C-.05 -.40 .02 -.45 .07 -.44C.07 -.36 .02 -.30 -.06 -.30Z', '#8fe07a', '#12451f', .018);
+  cPath(g, 'M-.45 -.17H.35L.20 .13Q.19 .16 .15 .16H-.18Q-.22 .16 -.24 .13Z', cGrad(g, -.3, -.15, .2, .15, '#a6ee8a', '#45b04e', '#1c7434'), line, .03); cPath(g, 'M-.47 -.17H.37', null, line, .065); cPath(g, 'M-.46 -.17H.36', null, '#c8f7b0', .028); cPath(g, 'M-.33 -.10L-.22 .07', null, 'rgba(245,255,235,.75)', .03);
+  cDot(g, -.27, .29, .155, '#2a323a', '#0d1115', .026); cDot(g, -.27, .29, .085, '#ffd93d', '#0d1115', .018); cDot(g, -.27, .29, .025, '#2a323a');
+}, 0, .0);
+YP[3] = inCell(g => {                    // shovel
+  g.rotate(.62); const wood = cGrad(g, -.05, 0, .05, 0, '#f3c78c', '#b87a3a'), st = cGrad(g, -.17, 0, .17, 0, '#ffffff', '#c3ced9', '#7a8a9a');
+  cPath(g, 'M-.11 -.45H.11M-.105 -.45L-.03 -.33M.105 -.45L.03 -.33', null, '#4a2408', .10); cPath(g, 'M-.105 -.45L-.03 -.33M.105 -.45L.03 -.33', null, '#e02a3a', .05); cPath(g, 'M-.11 -.45H.11', null, '#ff6f7c', .055);
+  cPath(g, 'M-.045 -.34H.045V.08H-.045Z', wood, '#4a2408', .028);
+  cPath(g, 'M-.17 .10Q-.17 .07 -.14 .07H-.07V-.02H.07V.07H.14Q.17 .07 .17 .10V.28C.17 .39 .07 .46 0 .49C-.07 .46 -.17 .39 -.17 .28Z', st, '#26323e', .03); cPath(g, 'M0 .06V.36', null, 'rgba(60,76,92,.55)', .024); cPath(g, 'M-.115 .13V.28', null, '#ffffff', .03);
+  cPath(g, 'M-.155 .33C-.10 .37 -.05 .31 0 .36C.05 .31 .10 .37 .155 .33C.12 .41 .05 .46 0 .49C-.05 .46 -.12 .41 -.155 .33Z', '#6e4218');
+}, -0.020, 0.027);
+YP[4] = inCell(g => {                    // sunflower
+  const line = '#7a4a00';
+  cPath(g, 'M0 .10V.48', null, '#10401f', .085); cPath(g, 'M0 .10V.48', null, '#5cc266', .045); for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.0 .45C.05 .30 .19 .27 .33 .30C.29 .42 .14 .50 0 .45Z', cGrad(g, 0, .3, .3, .45, '#9bea86', '#3a9c4c'), '#10401f', .024); g.restore(); }
+  for (const [n, r, t, c] of [[12, .345, 0, '#f0a01c'], [12, .325, .26, '#ffd93d']]) for (let i = 0; i < n; i++) { g.save(); g.translate(0, -.12); g.rotate(t + i * Math.PI * 2 / n); cPath(g, `M-.058 -.13C-.08 -.24 -.03 ${-r + .02} 0 ${-r - .015}C.03 ${-r + .02} .08 -.24 .058 -.13Z`, c, line, .02); g.restore(); }
+  cDot(g, 0, -.12, .165, cBall(g, 0, -.12, .165, '#a8642c', '#6e3a12', '#3d1c06'), '#2b1204', .026); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = .034 * Math.sqrt(i); cDot(g, Math.cos(a) * r, -.12 + Math.sin(a) * r, .012, '#f0b860'); }
+});
+YP[5] = inCell(g => {                    // gnome
+  const line = '#3a1a2a';
+  cPath(g, 'M-.27 .44C-.30 .22 -.18 .08 0 .08C.18 .08 .30 .22 .27 .44Z', cGrad(g, -.2, .1, .2, .44, '#6ee0d2', '#1f9c94', '#0f6468'), '#06363a', .03);
+  for (const k of [-1, 1]) { g.beginPath(); g.ellipse(k * .13, .445, .115, .045, 0, 0, 7); g.fillStyle = '#6e3a12'; g.fill(); g.strokeStyle = '#2b1204'; g.lineWidth = .022; g.stroke(); }
+  cPath(g, 'M-.24 -.06C-.26 .12 -.12 .32 0 .40C.12 .32 .26 .12 .24 -.06Z', cGrad(g, -.2, 0, .2, .3, '#ffffff', '#f1f3f8', '#c2c9d8'), '#5b6478', .026); cPath(g, 'M-.10 .12Q-.07 .22 -.02 .29M.10 .12Q.07 .22 .02 .29', null, 'rgba(91,100,120,.4)', .018);
+  cPath(g, 'M-.17 -.10H.17V-.01Q.10 .05 0 .05Q-.10 .05 -.17 -.01Z', '#ffd2ad'); for (const k of [-1, 1]) { cDot(g, k * .085, -.055, .022, line); cDot(g, k * .135, -.005, .032, 'rgba(255,110,110,.5)'); }
+  cPath(g, 'M0 .05C-.05 .02 -.16 .03 -.17 .10C-.10 .12 -.04 .11 0 .075C.04 .11 .10 .12 .17 .10C.16 .03 .05 .02 0 .05Z', '#ffffff', '#5b6478', .018); cDot(g, 0, .0, .055, cBall(g, 0, 0, .055, '#ffd2bd', '#f29a86', '#c85f52'), '#7a2c28', .018);
+  cPath(g, 'M-.275 -.09C-.20 -.24 -.12 -.38 .03 -.485C.10 -.36 .20 -.24 .275 -.09Q0 -.16 -.275 -.09Z', cGrad(g, -.2, -.4, .2, -.1, '#ff8a92', '#e02a3a', '#9c1024'), '#5a0616', .03); cPath(g, 'M-.14 -.20Q-.08 -.31 0 -.39', null, 'rgba(255,255,255,.75)', .03);
+});
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -3282,7 +3581,37 @@ const SPECIALMAT = {
              plate: '#3a0c1c', plateRim: 'rgba(251,198,164,.75)',
              stripe: '#fff5f2', stripeInk: '#5a0f26',
              disc: ['#fff6f0', '#efb397'], discRim: 'rgba(255,246,240,.8)', numeral: '#b50f36',
-             bomb: ['#6a565b', '#2e2024', '#130b0d'], collar: '#443136', fuse: '#fbc6a4' }
+             bomb: ['#6a565b', '#2e2024', '#130b0d'], collar: '#443136', fuse: '#fbc6a4' },
+  // sugar-paper pastels
+  easter: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#2f1547', plateRim: 'rgba(255,233,140,.7)',
+             stripe: '#fffbea', stripeInk: '#3a1a57',
+             disc: ['#ffffff', '#d8c2ee'], discRim: 'rgba(255,255,255,.75)', numeral: '#b8175a',
+             bomb: ['#64586c', '#2a2230', '#110d15'], collar: '#3f3548', fuse: '#ffe98c' },
+  // a stamped collar tag
+  pets: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#2e1a0c', plateRim: 'rgba(255,220,166,.7)',
+             stripe: '#fff4e0', stripeInk: '#3d200c',
+             disc: ['#fff8ea', '#e0b26a'], discRim: 'rgba(255,255,255,.75)', numeral: '#24507a',
+             bomb: ['#66574a', '#2c231b', '#120d09'], collar: '#40342a', fuse: '#ffdca6' },
+  // a parade poster
+  july: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#101a40', plateRim: 'rgba(243,246,252,.7)',
+             stripe: '#ffffff', stripeInk: '#16224f',
+             disc: ['#ffffff', '#b9c6ea'], discRim: 'rgba(255,255,255,.75)', numeral: '#b0162b',
+             bomb: ['#585f74', '#23283a', '#0c0f18'], collar: '#353b4f', fuse: '#f3f6fc' },
+  // pewter and linen on a walnut table
+  thanks: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#2a170b', plateRim: 'rgba(255,200,92,.7)',
+             stripe: '#fdf3dc', stripeInk: '#3a200f',
+             disc: ['#fff6dc', '#d99a34'], discRim: 'rgba(255,255,255,.75)', numeral: '#74102a',
+             bomb: ['#665747', '#2c231a', '#120d08'], collar: '#403429', fuse: '#ffc85c' },
+  // a painted garden sign
+  yard: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#17351a', plateRim: 'rgba(255,224,102,.7)',
+             stripe: '#fffdf0', stripeInk: '#1c3a1a',
+             disc: ['#fffbe0', '#efc02c'], discRim: 'rgba(255,255,255,.75)', numeral: '#174f70',
+             bomb: ['#596356', '#242c23', '#0d110c'], collar: '#374136', fuse: '#ffe066' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 

@@ -128,6 +128,10 @@ const DMAT = {
   note:    s => '<path d="M7 9H93V17H7Z" fill="' + s + '" opacity=".13"/><path d="M93 74L79 88H93Z" fill="' + s + '" opacity=".3"/>' + DLINE('M93 74L79 88', s, 2, .6),
   // iced, and running down over the cake
   drip:    s => '<path d="M7 82Q14 92 21 85T35 85T49 85T63 85T77 85T93 82Q92 89 82 89H18Q8 89 7 82Z" fill="' + s + '" opacity=".75"/>' + DLINE('M15 20Q16 13 25 12.5H40', '#ffffff', 3.5, .6),
+  pastel:  () => '<path d="M7 34H93V49H7Z" fill="#ff9fcb" opacity=".22"/><path d="M7 60H93V74H7Z" fill="#7fc4ff" opacity=".22"/><path d="M13 9H87L92 16V22H8V16Z" fill="#8fe0a0" opacity=".25"/>',
+  bunting: () => '<path d="M7 84H93Q91 89 85 89H15Q9 89 7 84Z" fill="#ffffff"/>' + [12, 28, 44, 60, 76].map(x => '<path d="M' + x + ' 84H' + (x + 8) + 'V89H' + x + 'Z" fill="#e02a3a"/>').join(''),
+  weave:   s => [12, 26, 40, 54, 68].map((y, r) => [9, 26, 43, 60, 77].map(x => DLINE('M' + (x + (r % 2) * 8) + ' ' + (y + 5) + 'h9', s, 2.6, .26)).join('')).join(''),
+  grass:   s => '<path d="M8 89L11 81L16 87L22 80L27 87L34 81L39 87L46 80L52 87L58 81L64 87L70 80L76 87L82 81L87 87L91 82L92 89Z" fill="' + s + '" opacity=".55"/>',
   leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
 };
 const DPIP = (() => {
@@ -154,6 +158,10 @@ const DPIP = (() => {
       return '<path d="M' + f(0, 1.2) + 'C' + f(-1.7, .1) + ' ' + f(-1.35, -1.1) + ' ' + f(-.6, -1.1) + 'C' + f(-.25, -1.1) + ' ' + f(-.05, -.85) + ' ' + f(0, -.55) +
         'C' + f(.05, -.85) + ' ' + f(.25, -1.1) + ' ' + f(.6, -1.1) + 'C' + f(1.35, -1.1) + ' ' + f(1.7, .1) + ' ' + f(0, 1.2) + 'Z" fill="' + c + '"/>';
     },
+    bean:  (x, y, r, c) => '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="' + (r * 1.3).toFixed(1) + '" ry="' + (r * .92).toFixed(1) + '" fill="' + c + '" transform="rotate(-28 ' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"/>' + dot(x - r * .3, y - r * .32, r * .24, '#fff', .75),
+    paw:   (x, y, r, c) => '<ellipse cx="' + x.toFixed(1) + '" cy="' + (y + r * .42).toFixed(1) + '" rx="' + (r * .92).toFixed(1) + '" ry="' + (r * .74).toFixed(1) + '" fill="' + c + '"/>' +
+      [[-.95, -.32], [-.34, -.88], [.34, -.88], [.95, -.32]].map(q => dot(x + q[0] * r, y + q[1] * r, r * .33, c)).join(''),
+    daisy: (x, y, r, c, face) => [0, 1, 2, 3, 4, 5].map(i => dot(x + Math.cos(i * Math.PI / 3) * r * .72, y + Math.sin(i * Math.PI / 3) * r * .72, r * .46, c)).join('') + dot(x, y, r * .42, c === '#ffffff' ? '#ffcf2e' : face),
     pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
     button: (x, y, r, c, face) => dot(x, y, r * 1.14, c) +
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => dot(x + q[0] * r * .34, y + q[1] * r * .34, r * .19, face)).join(''),
