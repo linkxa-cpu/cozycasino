@@ -182,11 +182,11 @@ function houseStake(minBet) {
 let walletWas = '';
 function walletShow(n) {
   const host = document.getElementById('tbWallet');
-  const txt = 'Ƶ' + Math.round(n).toLocaleString();
+  const txt = 'Ƶ\u00a0' + Math.round(n).toLocaleString();   // the gap keeps the mark from reading as a 2
   if (txt === walletWas) return;
   const first = !walletWas;
   walletWas = txt;
-  host.className = txt.length > 12 ? 'longer' : txt.length > 9 ? 'long' : '';      // millions, then billions
+  host.className = txt.length > 13 ? 'longer' : txt.length > 10 ? 'long' : txt.length > 8 ? 'mid' : '';      // millions, then billions
   document.getElementById('wpill').setAttribute('aria-label', 'Wallet ' + txt);
   const kids = [...host.children].reverse(), want = [...txt].reverse(), out = [];
   want.forEach((ch, i) => {
