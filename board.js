@@ -794,7 +794,7 @@ function cashOut() {
   pot = 0;            // paid out: nothing left to pay again
   runSnap();          // written as finished, so a reload cannot revive it
   closeOver();
-  document.getElementById('ovt').textContent = 'CASHED OUT';
+  document.getElementById('ovt').textContent = 'ƵASHED OUT';
   document.getElementById('ovp').textContent =
     'Banked Ƶ' + paid.toLocaleString() + ' — a pot of Ƶ' + held.toLocaleString() +
     ' at ×' + potMult(level).toFixed(2) + ' for reaching level ' + level + '. ' +

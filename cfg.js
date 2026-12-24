@@ -368,7 +368,7 @@ const UPGRADES = [
   { id: 'headstart', name: 'Head start',   cost: 10000,
     blurb: 'Level 1 pays at the level 2 multiplier, and every level after keeps the lead.' },
   { id: 'steady',    name: 'Steady climb', cost: 12500,
-    blurb: 'The cash-out multiplier climbs 0.35 a level instead of 0.25.' },
+    blurb: 'The Ƶash Out multiplier climbs 0.35 a level instead of 0.25.' },
   { id: 'spin',      name: 'Between levels', cost: 7500,
     blurb: 'Every new level offers a reel spin before play resumes. It pays like any other spin, and the level banner waits for it.' },
   { id: 'slowburn',  name: 'Slow burn',    cost: 12500,

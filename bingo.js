@@ -354,6 +354,6 @@ function bingoBuildDraw() {
   document.getElementById('drawnote').textContent =
     CFG.BINGO_BALL_CHOICES.map(n => n + ': pays on ' + CFG.BINGO_MODES[n].hit + '% of cards').join(' · ') +
     '. They return ' + CFG.BINGO_BALL_CHOICES.map(n => CFG.BINGO_MODES[n].rtp + '%').join(', ') +
-    ' in that order — close on purpose, so the draw length is a choice about how the money ' +
+    ' in that order — close on purpose, so the draw length is a choice about how the Ƶash ' +
     'arrives rather than how much. Close is not identical, so each is listed.';
 }

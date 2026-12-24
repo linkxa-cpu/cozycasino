@@ -26,7 +26,8 @@ function syncHud() {
     cs.disabled = !live;
     // The figure on the button is what the level-end card used to spell out,
     // except it is now true continuously instead of once a level.
-    cs.textContent = live ? 'Cash out Ƶ' + cashValue().toLocaleString() : 'Cash out';
+    cs.textContent = live ? 'Ƶash Out Ƶ' + cashValue().toLocaleString() : 'Ƶash Out';
+    cs.setAttribute('aria-label', cs.textContent.replace('Ƶash', 'Cash'));      // read aloud as a word
   }
   const d = document.getElementById('dbg');
   if (d.classList.contains('on')) {
@@ -170,7 +171,7 @@ function houseStake(minBet) {
   syncBar(); bankSave();
   const h = document.getElementById('houseline');
   h.textContent = 'The house has staked you Ƶ' + Math.round(given).toLocaleString() +
-    '. Nothing to claim and nothing to wait for — the money is already in the wallet.';
+    '. Nothing to claim and nothing to wait for — the Ƶash is already in the wallet.';
   h.classList.add('on');
   return true;
 }
@@ -267,7 +268,7 @@ function buildShop() {
   if (!list) return;
   const carried = BANK.loadout.length;
   const note = document.getElementById('shopnote');
-  if (note) note.textContent = 'Bought with the cash you win. Board upgrades: carry ' + CFG.LOADOUT_MAX +
+  if (note) note.textContent = 'Bought with the Ƶash you win. Board upgrades: carry ' + CFG.LOADOUT_MAX +
     ' into your next run (' + carried + ' picked). Cabinet upgrades are always on.';
   list.innerHTML = '';
   // Grouped by what they affect. Ungrouped, eight board upgrades ran straight

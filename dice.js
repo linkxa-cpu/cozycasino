@@ -560,7 +560,7 @@ function diceBuildPaytable() {
   t.innerHTML = html;
   document.getElementById('dicertp').textContent =
     'A card is Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ' and the table above is in multiples of it. ' +
-    'This is the one cabinet where how you play moves the money, so it has no ' +
+    'This is the one cabinet where how you play moves the Ƶash, so it has no ' +
     'single return. Over 150,000 games at ' + diceRolls() + ' rolls a round: taking the ' +
     'biggest score each turn returns about ' + diceMode().plain + '%, and chasing the ' +
     'straights and the upper bonus returns about ' + diceMode().well + '%. Both measured through ' +
