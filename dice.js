@@ -136,6 +136,9 @@ const DMAT = {
   web:     s => DLINE('M93 7L78 21M93 7L75 9M93 7L90 26M84 8Q85 12 86 14T91.5 16M78 8.6Q80 15 81.5 18T90.6 22', s, 1.5, .55),
   waves:   s => '<path d="M7 84Q14 78 21 84T35 84T49 84T63 84T77 84T93 83Q92 89 85 89H15Q8 89 7 84Z" fill="#2f9ac4" opacity=".7"/>',
   scan:    s => [16, 28, 40, 52, 64, 76].map(y => DLINE('M12 ' + y + 'H88', s, 1.4, .2)).join(''),
+  // two rows of the flag along the foot
+  check:   s => [0, 1].map(r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => (i + r) % 2 ? '' : '<rect x="' + (10 + i * 10) + '" y="' + (83 + r * 3) + '" width="10" height="3" fill="' + s + '"/>').join('')).join(''),
+  planks:  s => [23.5, 39, 61, 76.5].map(x => DLINE('M' + x + ' 9V86', '#2a0502', 2.2, .28)).join('') + DLINE('M12 12h.1M88 12h.1M12 82h.1M88 82h.1', s, 3.6, .8),
   leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
 };
 const DPIP = (() => {
@@ -173,6 +176,9 @@ const DPIP = (() => {
     note:  (x, y, r, c) => '<ellipse cx="' + (x - r * .3).toFixed(1) + '" cy="' + (y + r * .62).toFixed(1) + '" rx="' + (r * .78).toFixed(1) + '" ry="' + (r * .6).toFixed(1) + '" fill="' + c + '"/><path d="M' + (x + r * .3).toFixed(1) + ' ' + (y + r * .6).toFixed(1) + 'V' + (y - r * 1.2).toFixed(1) +
       'Q' + (x + r * .95).toFixed(1) + ' ' + (y - r * .75).toFixed(1) + ' ' + (x + r * .9).toFixed(1) + ' ' + (y - r * .1).toFixed(1) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .34).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>',
     pixel: (x, y, r, c) => '<rect x="' + (x - r * .95).toFixed(1) + '" y="' + (y - r * .95).toFixed(1) + '" width="' + (r * 1.9).toFixed(1) + '" height="' + (r * 1.9).toFixed(1) + '" fill="' + c + '"/>',
+    tire:  (x, y, r, c, face) => dot(x, y, r * 1.16, c) + dot(x, y, r * .6, face) + dot(x, y, r * .26, c),
+    egg:   (x, y, r, c) => '<path d="M' + x.toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + 'C' + (x + r * .75).toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + ' ' + (x + r * 1.65).toFixed(1) + ' ' + (y + r * 1.15).toFixed(1) + ' ' + x.toFixed(1) + ' ' + (y + r * 1.15).toFixed(1) +
+      'C' + (x - r * 1.65).toFixed(1) + ' ' + (y + r * 1.15).toFixed(1) + ' ' + (x - r * .75).toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + ' ' + x.toFixed(1) + ' ' + (y - r * 1.35).toFixed(1) + 'Z" fill="' + c + '"/>',
     pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
     button: (x, y, r, c, face) => dot(x, y, r * 1.14, c) +
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => dot(x + q[0] * r * .34, y + q[1] * r * .34, r * .19, face)).join(''),

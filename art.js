@@ -180,6 +180,12 @@ const PALETTES = {
   stage:    { name: 'Music',          felt: '#2f2186', felt2: '#170f48', table: '#2d1e18', table2: '#170e0b', gold: '#8deeff', ink: '#f6f3ff', dim: '#b6abea' },
   // Beige plastic and a green screen.
   crt:      { name: 'Retro Tech',     felt: '#4f4638', felt2: '#29241b', table: '#0e311e', table2: '#071c10', gold: '#8dffa6', ink: '#faf6ea', dim: '#c8bca3' },
+  // A blue kitchen and a maple table.
+  gingham:  { name: 'Breakfast',      felt: '#335680', felt2: '#1a2e47', table: '#432411', table2: '#241308', gold: '#ffe9a0', ink: '#fbfaf2', dim: '#c9dbef' },
+  // Racing red over asphalt.
+  track:    { name: 'Racing',         felt: '#8a0f19', felt2: '#47070c', table: '#2b2e34', table2: '#17191d', gold: '#ffe34a', ink: '#fff7f5', dim: '#f0b7b4' },
+  // Pasture outside, old barn boards inside.
+  hay:      { name: 'Farm',           felt: '#355f1c', felt2: '#1b330d', table: '#3d1b12', table2: '#210e09', gold: '#ffe9a6', ink: '#fbfaec', dim: '#c3d8ab' },
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
   // room swallows the Classic Casino spade, and any palette can be worn with
@@ -335,7 +341,18 @@ const SYMBOLSETS = {
              names: ['Guitar', 'Piano', 'Music note', 'Trumpet', 'Microphone', 'Headphones'] },
   retro:   { name: 'Retro Tech',     paint: {},
              dice: { mat: 'scan', shape: 'pixel', rx: 8, face: '#e2d8be', side: '#a8997a', pip: '#1d4a30', edge: '#6a5d42', held: '#0b2f1b', heldSide: '#041a0d', heldPip: '#8dffa6' },
-             names: ['Floppy disk', 'Computer', 'Controller', 'Cassette', 'Joystick', 'Brick phone'] }
+             names: ['Floppy disk', 'Computer', 'Controller', 'Cassette', 'Joystick', 'Brick phone'] },
+  bfast:   { name: 'Breakfast',      paint: {},
+             dice: { mat: 'drip', shape: 'ring', rx: 24, face: '#f5cf8e', side: '#b9762c', pip: '#2b2a78', edge: '#a8581a', held: '#33307f', heldSide: '#1a184a', heldPip: '#ffe9a0' },
+             names: ['Fried egg', 'Bacon', 'Pancakes', 'Waffle', 'Toast', 'Orange juice'] },
+  // No tire: with the watch and the wheel it would have been a third disc. It
+  // is the coin instead, and the wheel is the kind with corners.
+  racing:  { name: 'Racing',         paint: {},
+             dice: { mat: 'check', shape: 'tire', rx: 12, face: '#fbfbfb', side: '#b5bac2', pip: '#17181c', edge: '#3a3f48', held: '#b81424', heldSide: '#6b0711', heldPip: '#ffffff' },
+             names: ['Helmet', 'Checkered flag', 'Steering wheel', 'Race car', 'Trophy', 'Stopwatch'] },
+  farm:    { name: 'Farm',           paint: {},
+             dice: { mat: 'planks', shape: 'egg', rx: 10, face: '#9c2a1c', side: '#5a130b', pip: '#fff6e2', edge: '#f7ead2', held: '#2d6a24', heldSide: '#143a0f', heldPip: '#fff6e2' },
+             names: ['Cow', 'Pig', 'Rooster', 'Barn', 'Tractor', 'Milk can'] }
 };
 // How the shop is laid out. Twenty-odd looks in one run is a long scroll on a
 // phone and nothing in it says where to stop. A test puts every set in exactly
@@ -343,8 +360,9 @@ const SYMBOLSETS = {
 const LOOK_GROUPS = [
   ['Classics',        ['classic', 'casino', 'rainbow', 'german', 'hanafuda']],
   ['Night and magic', ['dreamy', 'tarot', 'element', 'goth']],
-  ['Outdoors',        ['desert', 'veg', 'yard', 'pets', 'sea']],
-  ['Home and hobbies', ['sewing', 'bakery', 'dressup', 'office', 'music', 'retro']],
+  ['Outdoors',        ['desert', 'pets', 'sea', 'farm']],
+  ['Food and garden', ['bakery', 'bfast', 'veg', 'yard']],
+  ['Home and hobbies', ['sewing', 'dressup', 'office', 'music', 'retro', 'racing']],
   ['Holidays',        ['love', 'easter', 'july', 'hween', 'thanks', 'xmas']]
 ];
 // The name of board symbol s under the active set.
@@ -1112,14 +1130,14 @@ const THEME_PRICE = {
              spruce: CFG.LOOK_PRICE, walnut: CFG.LOOK_PRICE, closet: CFG.LOOK_PRICE, cubicle: CFG.LOOK_PRICE,
              icing: CFG.LOOK_PRICE, parlor: CFG.LOOK_PRICE, meadow: CFG.LOOK_PRICE, biscuit: CFG.LOOK_PRICE,
              parade: CFG.LOOK_PRICE, harvest: CFG.LOOK_PRICE, lawn: CFG.LOOK_PRICE, pumpkin: CFG.LOOK_PRICE, reef: CFG.LOOK_PRICE,
-             stage: CFG.LOOK_PRICE, crt: CFG.LOOK_PRICE },
+             stage: CFG.LOOK_PRICE, crt: CFG.LOOK_PRICE, gingham: CFG.LOOK_PRICE, track: CFG.LOOK_PRICE, hay: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
              xmas: CFG.SET_PRICE, sewing: CFG.SET_PRICE, dressup: CFG.SET_PRICE, office: CFG.SET_PRICE,
              bakery: CFG.SET_PRICE, love: CFG.SET_PRICE, easter: CFG.SET_PRICE, pets: CFG.SET_PRICE,
              july: CFG.SET_PRICE, thanks: CFG.SET_PRICE, yard: CFG.SET_PRICE, hween: CFG.SET_PRICE, sea: CFG.SET_PRICE,
-             music: CFG.SET_PRICE, retro: CFG.SET_PRICE }
+             music: CFG.SET_PRICE, retro: CFG.SET_PRICE, bfast: CFG.SET_PRICE, racing: CFG.SET_PRICE, farm: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', motion: 'full', unlockAll: false,
@@ -3476,6 +3494,138 @@ RTP[5] = inCell(g => {                   // brick phone
   cPath(g, 'M-.165 -.10V.30', null, 'rgba(255,255,255,.55)', .02);
 });
 
+/* ---------- Breakfast ---------- */
+const BFP = SYMBOLSETS.bfast.paint;
+BFP[0] = inCell(g => {                   // fried egg -- in its pan: loose, it was the waffle's outline
+  const line = '#0f1318', X = -.13, Y = .12;
+  cPath(g, 'M.10 -.11L.42 -.43', null, line, .155); cPath(g, 'M.10 -.11L.42 -.43', null, '#b9c6d4', .115); cPath(g, 'M.17 -.18L.42 -.43', null, '#e0453a', .085); cPath(g, 'M.22 -.255L.37 -.405', null, 'rgba(255,230,225,.75)', .024); cDot(g, .405, -.415, .02, line);
+  cDot(g, X, Y, .345, cGrad(g, -.4, -.2, .2, .45, '#8d9bab', '#4a5664', '#2a323c'), line, .03); cDot(g, X, Y, .345, null, '#b9c6d4', .014); cDot(g, X, Y, .285, '#2b333d', line, .018);
+  cPath(g, 'M-.20 -.12C-.11 -.18 -.02 -.12 .02 -.06C.11 -.03 .13 .05 .10 .12C.13 .21 .07 .30 -.02 .29C-.08 .37 -.20 .36 -.25 .30C-.35 .30 -.40 .21 -.37 .13C-.41 .04 -.35 -.05 -.27 -.05C-.26 -.08 -.24 -.10 -.20 -.12Z', cGrad(g, -.3, -.1, .1, .35, '#ffffff', '#fbf7ec', '#dcd2ba'), '#8a7a5c', .022);
+  cDot(g, X, Y - .01, .12, cBall(g, X, Y - .01, .12, '#fff2a0', '#ffc21f', '#ee8a00'), '#a85a00', .02); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(X - .04, Y - .055, .032, .02, -.6, 0, 7); g.fill();
+});
+BFP[1] = inCell(g => {                   // bacon
+  g.scale(0.95, 0.95);
+  g.rotate(-.42); const line = '#5a0f0a';
+  const strip = (y, k) => { const d = `M-.46 ${y - .10}C-.36 ${y - .10 - k} -.30 ${y - .10 - k} -.20 ${y - .10}S-.02 ${y - .10 + k} .08 ${y - .10}S.26 ${y - .10 - k} .46 ${y - .10}V${y + .10}C.28 ${y + .10 - k} .20 ${y + .10 - k} .08 ${y + .10}S-.10 ${y + .10 + k} -.20 ${y + .10}S-.36 ${y + .10 - k} -.46 ${y + .10}Z`;
+    cPath(g, d, cGrad(g, 0, y - .1, 0, y + .1, '#f0604a', '#c02a20', '#8a140f'), line, .03); g.save(); g.clip(new Path2D(d));
+    for (const [o, w, c] of [[-.055, .035, '#ffd9b8'], [.03, .055, '#ffc79e']]) cPath(g, `M-.48 ${y + o}C-.36 ${y + o - k} -.30 ${y + o - k} -.20 ${y + o}S-.02 ${y + o + k} .08 ${y + o}S.26 ${y + o - k} .48 ${y + o}`, null, c, w); g.restore(); };
+  strip(-.14, .07); strip(.14, -.07);
+});
+BFP[2] = inCell(g => {                   // pancakes
+  const line = '#6a3408';
+  for (const [y, x] of [[.27, 0], [.13, .025], [-.01, -.015]]) { cPath(g, `M${x - .43} ${y}V${y + .055}C${x - .43} ${y + .20} ${x + .43} ${y + .20} ${x + .43} ${y + .055}V${y}Z`, cGrad(g, 0, y, 0, y + .16, '#ffe2a8', '#e2a24e'), line, .026); g.beginPath(); g.ellipse(x, y, .43, .125, 0, 0, 7); g.fillStyle = cGrad(g, -.4, y - .1, .4, y + .1, '#f2b45e', '#c47a2a'); g.fill(); g.strokeStyle = line; g.lineWidth = .026; g.stroke(); }
+  cPath(g, 'M-.30 -.05C-.14 -.12 .20 -.12 .29 -.03C.32 .01 .30 .05 .30 .15C.30 .21 .22 .21 .22 .15C.22 .10 .19 .07 .12 .07C.06 .07 .06 .12 .06 .25C.06 .32 -.03 .32 -.03 .25V.12C-.03 .06 -.12 .08 -.16 .05C-.20 .04 -.19 .10 -.23 .10C-.28 .10 -.26 .03 -.30 .0C-.33 -.01 -.33 -.04 -.30 -.05Z', cGrad(g, -.2, -.1, .2, .3, '#d8791e', '#8e3f06'), '#4a1e02', .022); cPath(g, 'M-.20 -.045Q-.05 -.085 .10 -.07', null, 'rgba(255,225,170,.8)', .024);
+  cPath(g, 'M-.13 -.17L.03 -.23L.15 -.16V-.09L-.01 -.02L-.13 -.09Z', '#ffe45a', '#8a6200', .024); cPath(g, 'M-.13 -.17L-.01 -.10L.15 -.16M-.01 -.10V-.02', null, '#8a6200', .016); cPath(g, 'M-.07 -.17L.03 -.205L.08 -.17L-.01 -.13Z', '#fff8c0');
+}, 0, -.09);
+BFP[3] = inCell(g => {                   // waffle -- on its corner, clear of the toast
+  const line = '#7a4408', R = .325, sq = (r, q) => `M${-r + q} ${-r}H${r - q}Q${r} ${-r} ${r} ${-r + q}V${r - q}Q${r} ${r} ${r - q} ${r}H${-r + q}Q${-r} ${r} ${-r} ${r - q}V${-r + q}Q${-r} ${-r} ${-r + q} ${-r}Z`;
+  g.save(); g.rotate(Math.PI / 4); cPath(g, sq(R, .07), cGrad(g, -R, 0, R, 0, '#fff0b4', '#f5c04a', '#c88414'), line, .032);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = (i - 1.5) * .148, y = (j - 1.5) * .148; cPath(g, `M${x - .05} ${y - .05}H${x + .05}V${y + .05}H${x - .05}Z`, cGrad(g, x - .05, y - .05, x + .05, y + .05, '#a8660f', '#e0a030'), 'rgba(122,68,8,.6)', .014); } g.restore();
+  for (const [x, y, r] of [[-.12, -.03, .095], [.07, -.10, .10], [.05, .10, .10]]) { cDot(g, x, y, r, cBall(g, x, y, r, '#ff9ba0', '#e8283f', '#980d22'), '#5a0616', .022); cPath(g, `M${x - .05} ${y - r * .75}L${x} ${y - r * 1.15}L${x + .05} ${y - r * .75}L${x} ${y - r * .5}Z`, '#5fc24b', '#12451f', .012); for (const [a, b] of [[-.03, .0], [.03, .02], [0, .05]]) cDot(g, x + a, y + b, .009, '#ffe9a0'); }
+});
+BFP[4] = inCell(g => {                   // toast and jam
+  const line = '#6e3a0c', d = 'M-.33 -.06C-.48 -.12 -.46 -.40 -.24 -.42C-.12 -.43 .12 -.43 .24 -.42C.46 -.40 .48 -.12 .33 -.06V.36Q.33 .43 .26 .43H-.26Q-.33 .43 -.33 .36Z';
+  g.rotate(.08); cPath(g, d, cGrad(g, -.3, -.4, .3, .4, '#d98f3e', '#a8601c'), line, .032); g.save(); g.scale(.83, .83); cPath(g, d, cGrad(g, -.3, -.4, .3, .4, '#fff0c8', '#f2d08c')); g.restore();
+  cPath(g, 'M-.20 -.25C-.10 -.33 .02 -.25 .12 -.29C.26 -.32 .30 -.18 .22 -.10C.18 -.02 .28 .05 .24 .16C.20 .28 .08 .22 .02 .28C-.08 .34 -.20 .30 -.22 .18C-.24 .08 -.17 .04 -.20 -.05C-.24 -.13 -.27 -.19 -.20 -.25Z', cGrad(g, -.2, -.3, .2, .3, '#c078f0', '#8a34c8', '#561a8e'), '#33085e', .024);
+  cPath(g, 'M-.13 -.19Q-.06 -.24 .03 -.20', null, 'rgba(255,240,255,.85)', .034); for (const [x, y] of [[.12, -.14], [-.08, .10], [.11, .11]]) cDot(g, x, y, .036, '#6a22a8', '#33085e', .014);
+});
+BFP[5] = inCell(g => {                   // orange juice
+  const line = '#4a6478', o = ['#ffd06a', '#ff9a1f', '#e06a00'];
+  cPath(g, 'M.05 -.10L.17 -.47L.29 -.44', null, '#6e0a3c', .066); cPath(g, 'M.05 -.10L.17 -.47L.29 -.44', null, '#ff7fb8', .034);
+  const d = 'M-.29 -.30H.27L.21 .41Q.205 .46 .155 .46H-.175Q-.225 .46 -.23 .41Z'; cPath(g, d, 'rgba(225,240,250,.45)', line, .034);
+  cPath(g, 'M-.258 -.18Q-.13 -.13 -.01 -.18T.238 -.18L.19 .38Q.185 .42 .145 .42H-.165Q-.205 .42 -.21 .38Z', cGrad(g, -.2, 0, .2, .1, ...o)); cPath(g, 'M-.255 -.18Q-.13 -.13 -.01 -.18T.235 -.18', null, '#fff0b0', .028); cPath(g, 'M-.19 -.07L-.16 .30', null, 'rgba(255,255,255,.75)', .04); cPath(g, d, null, line, .028);
+  cDot(g, -.27, -.29, .165, '#ff9a1f', '#8a3c00', .026); cDot(g, -.27, -.29, .125, '#ffe2a0'); for (let i = 0; i < 6; i++) { g.save(); g.translate(-.27, -.29); g.rotate(i * Math.PI / 3); cPath(g, 'M0 -.018L-.042 -.105H.042Z', '#ffa838'); g.restore(); }
+}, 0.068, 0.009);
+
+/* ---------- Racing ---------- */
+const RCP = SYMBOLSETS.racing.paint;
+RCP[0] = inCell(g => {                   // helmet
+  const line = '#08265c', d = 'M-.44 .10C-.46 -.24 -.24 -.42 .02 -.42C.30 -.42 .46 -.22 .45 .06C.45 .18 .43 .28 .38 .34Q.36 .38 .30 .38H-.12C-.18 .38 -.20 .34 -.22 .28C-.34 .27 -.43 .22 -.44 .10Z';
+  cPath(g, d, cBall(g, 0, 0, .46, '#a5d0ff', '#2f7fe6', '#123f98'), line, .032); g.save(); g.clip(new Path2D(d)); cPath(g, 'M-.10 -.46C.10 -.34 .30 -.20 .48 -.16V-.30L.2 -.5Z', '#ffffff'); cPath(g, 'M.02 -.46C.18 -.36 .34 -.28 .48 -.26V-.36L.3 -.5Z', '#e8283a'); cPath(g, 'M-.24 .28H.5V.4H-.24Z', 'rgba(8,38,92,.45)'); g.restore(); cPath(g, d, null, line, .032);
+  cPath(g, 'M-.46 -.05C-.44 -.15 -.38 -.19 -.30 -.19H.10Q.18 -.19 .17 -.11L.15 .05Q.13 .14 .04 .14H-.40Q-.47 .13 -.46 -.05Z', cGrad(g, -.4, -.2, .1, .14, '#5a5f78', '#1e2130', '#3f4562'), '#dfe8f5', .026); cPath(g, 'M-.37 -.10L-.30 .06M-.27 -.12L-.21 .04', null, 'rgba(190,225,255,.75)', .034); cDot(g, .22, -.02, .04, '#dfe6ed', line, .018);
+  cPath(g, 'M-.30 .21H-.16', null, line, .03); cPath(g, 'M-.10 -.33Q-.20 -.31 -.28 -.25', null, 'rgba(255,255,255,.8)', .032);
+}, 0, .02);
+RCP[1] = inCell(g => {                   // checkered flag
+  g.scale(0.95, 0.95);
+  const line = '#8a93a0', d = 'M-.30 -.42C-.14 -.50 .02 -.34 .18 -.40C.30 -.44 .38 -.44 .46 -.40V.08C.36 .04 .28 .05 .18 .09C.02 .14 -.14 -.02 -.30 .06Z';
+  cPath(g, 'M-.33 -.46V.47', null, '#3d1f08', .09); cPath(g, 'M-.33 -.46V.47', null, '#d99a4e', .05); cDot(g, -.33, -.45, .05, '#ffd93d', '#5f3a00', .02);
+  cPath(g, d, '#ffffff', '#17181c', .036); g.save(); g.clip(new Path2D(d)); for (let i = 0; i < 5; i++) for (let j = -1; j < 5; j++) if ((i + j) & 1) { const x = -.30 + i * .155, w = q => -.445 + .035 * Math.sin((q + .3) * 8.2) + j * .125; cPath(g, `M${x} ${w(x)}L${x + .155} ${w(x + .155)}V${w(x + .155) + .125}L${x} ${w(x) + .125}Z`, '#17181c'); } cPath(g, 'M-.10 -.5V.2M.24 -.5V.2', null, 'rgba(60,70,100,.18)', .09); g.restore(); cPath(g, d, null, line, .02);
+}, -0.043, 0.005);
+RCP[2] = inCell(g => {                   // steering wheel
+  const line = '#aab4c2';
+  const d = 'M-.30 -.28H.30C.40 -.28 .47 -.20 .47 -.08V.14C.47 .27 .40 .33 .31 .33C.25 .33 .23 .28 .21 .23H-.21C-.23 .28 -.25 .33 -.31 .33C-.40 .33 -.47 .27 -.47 .14V-.08C-.47 -.20 -.40 -.28 -.30 -.28Z';
+  cPath(g, d, cGrad(g, 0, -.3, 0, .33, '#5d6473', '#2a2e38', '#171a21'), '#0b0d11', .055); cPath(g, d, null, line, .022);
+  for (const k of [-1, 1]) cPath(g, `M${k * .36} -.13C${k * .415} -.08 ${k * .415} .12 ${k * .355} .23`, null, '#e02a3a', .06);
+  cPath(g, 'M-.17 -.20H.17V-.05H-.17Z', cGrad(g, 0, -.2, 0, -.05, '#c8f7ff', '#4fc4e8'), '#0b0d11', .02); cPath(g, 'M-.12 -.12H-.02M.03 -.12H.12', null, '#0b3a50', .034);
+  for (const [x, y, c] of [[-.24, -.13, '#ffd93d'], [.24, -.13, '#5fe07a'], [-.24, .02, '#ff9d2a'], [.24, .02, '#5fc0ff'], [-.10, .06, '#ff5f6d'], [.10, .06, '#ffffff']]) cDot(g, x, y, .042, c, '#0b0d11', .018); cDot(g, 0, .145, .055, '#e8eef3', '#0b0d11', .02); cPath(g, 'M0 .145L.025 .115', null, '#e02a3a', .02);
+}, 0, -.02);
+RCP[3] = inCell(g => {                   // race car
+  g.scale(0.96, 0.96);
+  const line = '#4e0610';
+  cPath(g, 'M.32 .02V-.17M.24 -.19H.48', null, line, .085); cPath(g, 'M.32 .02V-.17M.24 -.19H.48', null, '#e8eef3', .042);
+  cPath(g, 'M-.49 .20C-.40 .10 -.24 .05 -.10 .03L-.02 -.07H.08C.13 -.16 .23 -.16 .27 -.07L.42 .0C.46 .03 .47 .08 .47 .20Z', cGrad(g, 0, -.15, 0, .2, '#ff8a80', '#e8283a', '#9c0f20'), line, .03);
+  cDot(g, .075, -.115, .075, cBall(g, .075, -.115, .075, '#ffffff', '#ffe45a', '#e0a010'), line, .02); cPath(g, 'M.01 -.11H.075', null, '#17181c', .035);
+  cPath(g, 'M-.47 .235H.40', null, line, .06); cPath(g, 'M-.50 .24H-.36', null, '#e8eef3', .045); cPath(g, 'M-.32 .115Q-.18 .06 -.06 .06', null, 'rgba(255,235,235,.85)', .028); cDot(g, .16, .10, .068, '#ffffff', line, .016); cPath(g, 'M.135 .075L.165 .055V.145', null, '#17181c', .024);
+  for (const [x, r] of [[-.25, .125], [.33, .15]]) { cDot(g, x, .34 - r, r, '#2a2e38', '#0b0d11', .026); cDot(g, x, .34 - r, r * .52, '#e8eef3', '#0b0d11', .018); cDot(g, x, .34 - r, r * .18, '#e02a3a'); cPath(g, `M${x - r * .7} ${.34 - r * 1.5}Q${x} ${.34 - r * 2.05} ${x + r * .6} ${.34 - r * 1.6}`, null, 'rgba(255,255,255,.4)', .02); }
+}, 0, -.06);
+RCP[4] = inCell(g => {                   // trophy
+  const line = '#6b4300', c = ['#fff3b0', '#f7c02f', '#b87a08'];
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.24 -.33H.42C.45 -.10 .34 .0 .17 .02', null, line, .10); cPath(g, 'M.24 -.33H.42C.45 -.10 .34 .0 .17 .02', null, '#f7c02f', .05); g.restore(); }
+  cPath(g, 'M-.05 .06H.05L.075 .25H-.075Z', cGrad(g, -.07, 0, .07, 0, ...c), line, .026); cPath(g, 'M-.285 -.44H.285C.29 -.12 .20 .11 0 .13C-.20 .11 -.29 -.12 -.285 -.44Z', cGrad(g, -.28, 0, .28, 0, ...c), line, .032); cPath(g, 'M-.32 -.455H.32', null, line, .075); cPath(g, 'M-.315 -.455H.315', null, '#fff3b0', .036);
+  star5(g, 0, -.195, .115, '#ffffff', line, .02); cPath(g, 'M-.17 .24H.17V.31H-.17Z', cGrad(g, -.17, 0, .17, 0, ...c), line, .024); cPath(g, 'M-.25 .31H.25L.27 .46H-.27Z', cGrad(g, 0, .3, 0, .46, '#5d4a78', '#2e2142'), '#d9c8f5', .02); cPath(g, 'M-.10 .385H.10', null, '#f7c02f', .04); cPath(g, 'M-.21 -.36C-.21 -.18 -.17 -.06 -.11 .0', null, 'rgba(255,255,255,.85)', .034);
+});
+RCP[5] = inCell(g => {                   // stopwatch
+  const line = '#0a4a34', c = ['#b8ffdc', '#35c488', '#0f7a50'];
+  cPath(g, 'M-.055 -.34H.055V-.24H-.055Z', '#dfe6ed', line, .026); cPath(g, 'M-.10 -.46H.10V-.35H-.10Z', cGrad(g, -.1, 0, .1, 0, '#ffffff', '#93a2b1'), line, .028); g.save(); g.translate(0, .09); g.rotate(.75); cPath(g, 'M-.05 -.45H.05V-.34H-.05Z', '#dfe6ed', line, .026); g.restore();
+  cDot(g, 0, .09, .37, cBall(g, 0, .09, .37, ...c), line, .032); cDot(g, 0, .09, .275, cGrad(g, -.2, -.15, .2, .3, '#ffffff', '#e3ecf2'), line, .024); cPath(g, 'M0 .09V-.185A.275 .275 0 0 1 .238 .2275Z', 'rgba(232,40,58,.28)');
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, q = i % 3 ? .235 : .21; cPath(g, `M${Math.sin(a) * q} ${.09 - Math.cos(a) * q}L${Math.sin(a) * .25} ${.09 - Math.cos(a) * .25}`, null, '#2a3a44', i % 3 ? .016 : .03); } cPath(g, 'M-.05 .06L.17 .19', null, '#e02a3a', .036); cDot(g, 0, .09, .036, '#e02a3a', '#4e0610', .014);
+}, 0, .01);
+
+/* ---------- Farm ---------- */
+const FMP = SYMBOLSETS.farm.paint;
+FMP[0] = inCell(g => {                   // cow
+  const line = '#2e2a33';
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.14 -.33C.16 -.42 .20 -.47 .27 -.48C.32 -.42 .30 -.32 .24 -.27Z', cGrad(g, .15, -.4, .3, -.3, '#fff4d8', '#d2ab6c'), line, .026); cPath(g, 'M.23 -.22C.32 -.30 .44 -.29 .48 -.20C.44 -.08 .32 -.07 .24 -.12Z', k < 0 ? '#3a3640' : '#ffffff', line, .028); cPath(g, 'M.29 -.19C.34 -.22 .40 -.22 .425 -.19C.40 -.13 .33 -.13 .29 -.15Z', '#ffa6bd'); g.restore(); }
+  const d = 'M0 -.37C.20 -.37 .28 -.24 .27 -.08C.27 .02 .25 .10 .24 .20H-.24C-.25 .10 -.27 .02 -.27 -.08C-.28 -.24 -.20 -.37 0 -.37Z'; cPath(g, d, '#ffffff', line, .03); g.save(); g.clip(new Path2D(d)); cPath(g, 'M-.32 -.4H-.03C-.02 -.26 -.05 -.12 -.10 -.02C-.16 .06 -.24 .04 -.32 .04Z', '#3a3640'); cPath(g, 'M.20 -.12C.12 -.10 .14 .06 .30 .08V-.12Z', '#3a3640'); g.restore(); cPath(g, d, null, line, .03);
+  for (const k of [-1, 1]) { cDot(g, k * .13, -.10, .052, '#ffffff', line, .014); cDot(g, k * .125, -.093, .032, '#17131c'); cDot(g, k * .125 - .01, -.107, .011, '#ffffff'); }
+  cPath(g, 'M0 .06C.20 .06 .33 .13 .32 .26C.31 .41 .16 .46 0 .46C-.16 .46 -.31 .41 -.32 .26C-.33 .13 -.20 .06 0 .06Z', cGrad(g, -.2, .06, .2, .46, '#ffd3de', '#ff9fb8', '#d96a8a'), line, .03); for (const k of [-1, 1]) { g.beginPath(); g.ellipse(k * .12, .20, .036, .05, k * .3, 0, 7); g.fillStyle = '#8a3452'; g.fill(); } cPath(g, 'M-.13 .32Q0 .405 .13 .32', null, '#8a3452', .028);
+});
+FMP[1] = inCell(g => {                   // pig
+  const line = '#8a2a50', p = ['#ffd9e4', '#ff9fbd', '#e06a94'];
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.11 -.27C.18 -.42 .32 -.46 .42 -.42C.45 -.28 .42 -.14 .33 -.06Z', cGrad(g, .1, -.4, .4, -.1, ...p), line, .03); cPath(g, 'M.22 -.28C.27 -.36 .33 -.37 .37 -.36C.38 -.27 .36 -.19 .31 -.14Z', '#e06a94'); g.restore(); }
+  cPath(g, 'M0 -.32C.26 -.32 .43 -.14 .43 .07C.43 .31 .23 .43 0 .43C-.23 .43 -.43 .31 -.43 .07C-.43 -.14 -.26 -.32 0 -.32Z', cBall(g, 0, .05, .44, ...p), line, .03);
+  for (const k of [-1, 1]) { cDot(g, k * .185, -.055, .045, '#2e1220'); cDot(g, k * .185 - .014, -.072, .015, '#ffffff'); cDot(g, k * .30, .10, .055, 'rgba(255,90,130,.45)'); }
+  g.beginPath(); g.ellipse(0, .115, .165, .115, 0, 0, 7); g.fillStyle = cGrad(g, 0, 0, 0, .23, '#ffc0d2', '#f27fa4'); g.fill(); g.strokeStyle = line; g.lineWidth = .026; g.stroke(); for (const k of [-1, 1]) { g.beginPath(); g.ellipse(k * .06, .115, .028, .048, 0, 0, 7); g.fillStyle = line; g.fill(); } cPath(g, 'M-.12 .275Q0 .36 .12 .275', null, line, .026); cPath(g, 'M-.27 -.16Q-.20 -.24 -.10 -.265', null, 'rgba(255,255,255,.8)', .032);
+}, 0, .015);
+FMP[2] = inCell(g => {                   // rooster
+  const line = '#5a2400';
+  for (const [d, c] of [['M-.16 .10C-.28 -.02 -.46 -.10 -.47 -.34C-.34 -.32 -.20 -.20 -.10 -.02Z', '#1f8a7a'], ['M-.16 .14C-.32 .10 -.48 .06 -.48 -.12C-.36 -.14 -.20 -.06 -.10 .06Z', '#2f5fc8'], ['M-.14 .20C-.28 .22 -.44 .22 -.48 .08C-.36 .04 -.20 .04 -.08 .12Z', '#1f8a7a']]) cPath(g, d, c, '#0a2c34', .026);
+  for (const x of [-.03, .10]) { cPath(g, `M${x} .30V.44M${x - .06} .46L${x} .43L${x + .07} .46`, null, line, .06); cPath(g, `M${x} .30V.44M${x - .06} .46L${x} .43L${x + .07} .46`, null, '#ffb52e', .03); }
+  cPath(g, 'M.08 -.30C.03 -.36 .05 -.44 .11 -.40C.12 -.48 .20 -.48 .20 -.41C.26 -.47 .32 -.41 .28 -.33Z', '#e8283a', '#5a0616', .024);
+  cPath(g, 'M-.20 .06C-.10 -.02 .02 -.06 .05 -.18C.06 -.30 .14 -.36 .21 -.36C.31 -.35 .34 -.26 .31 -.17C.36 -.04 .36 .10 .28 .22C.20 .34 .02 .36 -.10 .30C-.22 .25 -.26 .14 -.20 .06Z', cGrad(g, .1, -.35, .0, .3, '#ffd98a', '#f08a2c', '#a8460c'), line, .03);
+  cPath(g, 'M-.14 .08C-.03 .02 .13 .06 .14 .15C.10 .27 -.08 .27 -.14 .08Z', '#8a3a0c', line, .024); cPath(g, 'M.31 -.27L.45 -.215L.31 -.17Z', '#ffd93d', line, .022); cPath(g, 'M.27 -.16C.33 -.14 .33 -.02 .28 -.02C.23 -.03 .24 -.12 .27 -.16Z', '#e8283a', '#5a0616', .02); cDot(g, .215, -.255, .033, '#17100a'); cDot(g, .205, -.267, .011, '#ffffff'); cPath(g, 'M.08 -.10Q.13 -.06 .19 -.09M.06 -.02Q.13 .02 .21 -.02', null, 'rgba(255,245,215,.75)', .022);
+}, 0.027, -0.009);
+FMP[3] = inCell(g => {                   // barn
+  const line = '#4e0a08';
+  cPath(g, 'M-.36 .45V-.09L-.24 -.31L0 -.44L.24 -.31L.36 -.09V.45Z', cGrad(g, -.3, -.4, .3, .4, '#ff7a66', '#d42a22', '#96120f'), line, .032); for (const x of [-.27, -.18, .18, .27]) cPath(g, `M${x} -.05V.43`, null, 'rgba(78,10,8,.35)', .016);
+  cPath(g, 'M-.43 -.05L-.29 -.33L0 -.47L.29 -.33L.43 -.05', null, line, .115); cPath(g, 'M-.43 -.05L-.29 -.33L0 -.47L.29 -.33L.43 -.05', null, '#f4efe4', .06);
+  cPath(g, 'M-.085 -.25H.085V-.10H-.085Z', '#5a2408', '#fffaf0', .036); cPath(g, 'M-.075 -.13L-.02 -.17L.03 -.13L.075 -.16V-.105H-.075Z', '#ffd24a');
+  cPath(g, 'M-.20 .02H.20V.44H-.20Z', '#b81f1a', '#fffaf0', .042); cPath(g, 'M0 .02V.44M-.19 .03L-.01 .43M-.19 .43L-.01 .03M.19 .03L.01 .43M.19 .43L.01 .03', null, '#fffaf0', .03); cPath(g, 'M-.22 -.02H.22V.46H-.22Z', null, line, .016);
+}, 0, .01);
+FMP[4] = inCell(g => {                   // tractor
+  const line = '#0d3d18', c = ['#a6ee8a', '#3fae48', '#1a6e30'];
+  cPath(g, 'M-.36 -.06V-.30', null, '#1c232b', .075); cPath(g, 'M-.36 -.06V-.29', null, '#a9b8c6', .034);
+  cPath(g, 'M.0 -.02L.03 -.36H.31L.36 .06H.02Z', 'rgba(200,236,255,.85)', line, .03); cPath(g, 'M-.04 -.40H.37', null, line, .10); cPath(g, 'M-.03 -.40H.36', null, '#3fae48', .052); cPath(g, 'M.08 -.28L.06 -.10', null, '#ffffff', .03);
+  cPath(g, 'M-.47 .20V-.02Q-.47 -.09 -.40 -.09H.06V-.02H.40V.20Z', cGrad(g, 0, -.1, 0, .2, ...c), line, .03); cPath(g, 'M-.40 -.03H-.10', null, 'rgba(245,255,235,.8)', .028); for (const y of [.04, .10]) cPath(g, `M-.38 ${y}H-.20`, null, line, .022); cDot(g, -.45, .02, .036, '#ffe45a', line, .016);
+  for (const [x, y, r] of [[.21, .19, .255], [-.31, .29, .155]]) { cDot(g, x, y, r, '#2a2e38', '#0b0d11', .028); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; cPath(g, `M${x + Math.cos(a) * r * .80} ${y + Math.sin(a) * r * .80}L${x + Math.cos(a) * r * .97} ${y + Math.sin(a) * r * .97}`, null, '#6b7482', .028); } cDot(g, x, y, r * .56, '#ffd93d', '#5f3a00', .022); cDot(g, x, y, r * .2, '#a86a08', '#5f3a00', .014); }
+}, 0, .0);
+FMP[5] = inCell(g => {                   // milk can
+  const line = '#2c4258', c = ['#ffffff', '#bfd4e6', '#7391ad'];
+  for (const k of [-1, 1]) { g.save(); g.scale(k, 1); cPath(g, 'M.17 -.20C.33 -.24 .36 -.06 .25 -.02', null, line, .085); cPath(g, 'M.17 -.20C.33 -.24 .36 -.06 .25 -.02', null, '#bfd4e6', .04); g.restore(); }
+  cPath(g, 'M-.13 -.36V-.20C-.13 -.10 -.28 -.08 -.28 .06V.39Q-.28 .46 -.21 .46H.21Q.28 .46 .28 .39V.06C.28 -.08 .13 -.10 .13 -.20V-.36Z', cGrad(g, -.28, 0, .28, 0, ...c), line, .032); cPath(g, 'M-.175 -.44H.175Q.21 -.44 .21 -.40Q.21 -.355 .175 -.355H-.175Q-.21 -.355 -.21 -.40Q-.21 -.44 -.175 -.44Z', cGrad(g, -.2, 0, .2, 0, ...c), line, .028); cPath(g, 'M-.05 -.445V-.485H.05V-.445', null, line, .035);
+  cPath(g, 'M-.28 .06H.28M-.28 .37H.28', null, 'rgba(44,66,88,.6)', .022); cPath(g, 'M0 .11C.05 .18 .09 .22 .09 .265C.09 .32 .05 .345 0 .345C-.05 .345 -.09 .32 -.09 .265C-.09 .22 -.05 .18 0 .11Z', '#ffffff', '#3f7fc4', .024); cPath(g, 'M-.20 .11V.32M-.075 -.31V-.20', null, '#ffffff', .036);
+});
+
 /* ---------- playing cards ----------
    The suits are the active set's six symbols, so a card is the painter that
    already exists plus a rank. 78 cards -- six suits of thirteen ranks -- whose
@@ -3859,7 +4009,25 @@ const SPECIALMAT = {
              plate: '#0a2415', plateRim: 'rgba(141,255,166,.7)',
              stripe: '#f3ecd8', stripeInk: '#0e311e',
              disc: ['#f7f1e0', '#c4b48e'], discRim: 'rgba(255,255,255,.75)', numeral: '#1d4a30',
-             bomb: ['#5f5a4c', '#29261e', '#100e0a'], collar: '#3c382d', fuse: '#8dffa6' }
+             bomb: ['#5f5a4c', '#29261e', '#100e0a'], collar: '#3c382d', fuse: '#8dffa6' },
+  // a cafe menu board
+  bfast: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#1f3654', plateRim: 'rgba(255,233,160,.7)',
+             stripe: '#fffaf0', stripeInk: '#24405f',
+             disc: ['#fffbe8', '#f0c14a'], discRim: 'rgba(255,255,255,.75)', numeral: '#c02a20',
+             bomb: ['#5f625f', '#272b2c', '#0f1112'], collar: '#3a3f40', fuse: '#ffe9a0' },
+  // pit-board white and yellow
+  racing: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#17181c', plateRim: 'rgba(255,227,74,.7)',
+             stripe: '#ffffff', stripeInk: '#17181c',
+             disc: ['#ffffff', '#c3cad4'], discRim: 'rgba(255,255,255,.75)', numeral: '#b81424',
+             bomb: ['#62666e', '#26292e', '#0d0e11'], collar: '#3b3f46', fuse: '#ffe34a' },
+  // a painted seed-merchant's sign
+  farm: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#4a150d', plateRim: 'rgba(255,233,166,.7)',
+             stripe: '#fffaea', stripeInk: '#4a150d',
+             disc: ['#fff8e0', '#e0b04a'], discRim: 'rgba(255,255,255,.75)', numeral: '#2d6a24',
+             bomb: ['#625a50', '#2a241e', '#110e0b'], collar: '#3d362f', fuse: '#ffe9a6' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 

@@ -414,6 +414,32 @@ function pBattery(g, r, tier) {
   if (tier === 2) { pPoly(g, r, [[.1, -.5], [-.3, .16], [-.02, .16], [-.1, .7], [.3, -.02], [.02, -.02]]); g.fillStyle = '#0d5a26'; g.fill(); }
 }
 
+/* ---------- Breakfast: a glass of juice ---------- */
+function pGlass(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,190,40');
+  const G = [[-.7, -.82], [.7, -.82], [.5, .95], [-.5, .95]];
+  g.save(); pPoly(g, r, G); g.fillStyle = PGLASS; g.fill(); g.clip();
+  if (tier) { g.fillStyle = tier === 1 ? pFill(g, r, '#ffc14a', '#ec7408') : pFill(g, r, '#fffbd0', '#ffc21f'); g.fillRect(-r, -.5 * r, 2 * r, 2 * r); g.fillStyle = tier === 1 ? '#ffe6a0' : '#ffffff'; g.fillRect(-r, -.54 * r, 2 * r, .14 * r); }
+  g.restore(); pPoly(g, r, G); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .11); g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = r * .1; g.lineCap = 'round'; g.beginPath(); g.moveTo(-.42 * r, -.22 * r); g.lineTo(-.32 * r, .6 * r); g.stroke();
+}
+/* ---------- Racing: a rim, the same rim with its tire on, and in gold ---------- */
+function pTire(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,200,70');
+  if (tier) { g.beginPath(); g.arc(0, 0, .96 * r, 0, PTAU); g.fillStyle = tier === 1 ? '#22252b' : pFill(g, r, '#fff0a0', '#d08a06'); g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : '#9aa3b0', .08);
+    g.strokeStyle = tier === 1 ? '#ffd93d' : '#a86a08'; g.lineWidth = r * .08; for (const a of [.4, 3.54]) { g.beginPath(); g.arc(0, 0, .76 * r, a, a + 1); g.stroke(); } }
+  const q = tier ? .54 : .9; g.beginPath(); g.arc(0, 0, q * r, 0, PTAU); g.fillStyle = tier === 0 ? PGLASS : tier === 1 ? '#dfe6ed' : '#fffbe0'; g.fill(); pEdge(g, r, tier === 2 ? '#a86a08' : PEDGE, .09);
+  g.strokeStyle = ['rgba(228,239,246,.85)', '#5d6873', '#a86a08'][tier]; g.lineWidth = r * (tier ? .1 : .13); for (let i = 0; i < 5; i++) { const a = i * PTAU / 5 - PTAU / 4; g.beginPath(); g.moveTo(Math.cos(a) * .16 * r, Math.sin(a) * .16 * r); g.lineTo(Math.cos(a) * q * .9 * r, Math.sin(a) * q * .9 * r); g.stroke(); }
+  pDot(g, r, 0, 0, .15, tier === 1 ? '#e02a3a' : tier ? '#a86a08' : PEDGE);
+}
+/* ---------- Farm: a nest ---------- */
+function pNest(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,210,70');
+  g.beginPath(); g.ellipse(0, .12 * r, .92 * r, .4 * r, 0, 0, PTAU); g.fillStyle = tier ? '#4a2508' : 'rgba(228,239,246,.16)'; g.fill(); pEdge(g, r, tier === 2 ? '#fff0b0' : tier ? '#e8b468' : PEDGE, .1);
+  if (tier) for (const [x, y, k] of [[-.36, -.06, -.25], [.36, -.06, .25], [0, -.2, 0]]) { g.save(); g.translate(x * r, y * r); g.rotate(k); g.beginPath(); g.ellipse(0, 0, .29 * r, .4 * r, 0, 0, PTAU); g.fillStyle = tier === 1 ? pFill(g, r * .4, '#ffffff', '#dcc6a8') : pFill(g, r * .4, '#fffbd0', '#f5a800'); g.fill(); g.strokeStyle = tier === 1 ? '#5a3510' : '#8a5000'; g.lineWidth = r * .08; g.stroke(); g.restore(); }
+  g.beginPath(); g.moveTo(-.94 * r, .14 * r); g.quadraticCurveTo(0, .56 * r, .94 * r, .14 * r); g.quadraticCurveTo(.84 * r, .92 * r, 0, .92 * r); g.quadraticCurveTo(-.84 * r, .92 * r, -.94 * r, .14 * r); g.closePath(); g.fillStyle = [PGLASS, pFill(g, r, '#d89a4a', '#7a4410'), pFill(g, r, '#ffe28a', '#c8820c')][tier]; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : tier ? '#f3cd90' : PEDGE, .1);
+  g.strokeStyle = tier ? 'rgba(60,28,4,.6)' : 'rgba(228,239,246,.7)'; g.lineWidth = r * .06; for (const [a, b, c, e] of [[-.62, .42, .1, .66], [-.3, .72, .5, .42], [-.7, .56, -.2, .76], [.2, .76, .72, .5]]) { g.beginPath(); g.moveTo(a * r, b * r); g.lineTo(c * r, e * r); g.stroke(); }
+}
+
 const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
@@ -441,7 +467,10 @@ const PCOINS = {
   hween:    { n: ['empty bucket', 'full bucket', 'glowing bucket'],  paint: pThree(pBucket) },
   sea:      { n: ['empty oyster', 'pearl', 'glowing pearl'],         paint: pThree(pOyster) },
   music:    { n: ['clear record', 'black record', 'gold record'],    paint: pThree(pRecord) },
-  retro:    { n: ['flat cell', 'charged cell', 'glowing cell'],    paint: pThree(pBattery) }
+  retro:    { n: ['flat cell', 'charged cell', 'glowing cell'],    paint: pThree(pBattery) },
+  bfast:    { n: ['empty glass', 'juice glass', 'golden glass'],     paint: pThree(pGlass) },
+  racing:   { n: ['bare rim', 'racing tire', 'golden tire'],         paint: pThree(pTire) },
+  farm:     { n: ['empty nest', 'full nest', 'golden nest'],         paint: pThree(pNest) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
