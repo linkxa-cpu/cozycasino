@@ -91,7 +91,7 @@ const RUN_KEY  = 'slotmatch.run.v3';
 const BANK = {
   earned: 0,          // never decreases: every dollar any cabinet has ever paid out
   wallet: 0,          // earned minus spent
-  sfx: 70, mus: 35, muted: false, tune: 'cozy',   // music on by default now that there is music
+  sfx: 70, mus: 35, muted: false, song: 'look', brisk: false,   // music on by default now that there is music
   stake: 50, rchip: 50, vstake: 50, plbet: 50, rcbet: 50, kbet: 50,   // the middle of each ladder, at the tenth scale
   balls: 40,          // bingo draw length, once that unlock is bought
   bcards: 1,          // bingo cards per buy-in
@@ -120,7 +120,8 @@ function bankLoad() {
     BANK.sfx    = Math.min(100, num(o.sfx, 70));
     BANK.mus    = Math.min(100, num(o.mus, 35));
     BANK.muted  = !!o.muted;
-    BANK.tune   = tuneOk(o.tune) ? o.tune : 'cozy';
+    BANK.song   = tuneOk(o.song) ? o.song : 'look';   // was `tune`, before songs belonged to looks
+    BANK.brisk  = !!o.brisk;
     BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 50);
     BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 50);
     BANK.vstake = pick(o.vstake, CFG.SLOT_STAKES, 50);
@@ -395,6 +396,6 @@ function audioSync() {
 function musicSync() {
   if (!actx) return;
   if (BANK.muted || !(BANK.mus > 0)) { musSync(); return; }
-  const list = tuneChoice(BANK.tune);         // the jukebox plays on from room to room
-  if (list) musTunes(list); else musPlay(musOwn(BANK.tune));
+  const list = tuneChoice(BANK.song);         // the jukebox plays on from room to room
+  if (list) musTunes(list); else musPlay(musOwn(BANK.song));
 }

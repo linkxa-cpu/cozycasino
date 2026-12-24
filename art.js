@@ -1781,7 +1781,7 @@ function buildThemePicker() {
       // a full row of its own, under the pair of tiles it is about
       const kids = [...c.parentElement.children], at = kids.indexOf(c); c.parentElement.insertBefore(n, kids[at % 2 ? at + 1 : at + 2] || null);
     };
-    card.append(nm, pic, b); return card;
+    card.append(nm, pic, lookSong(set), b); return card;
   };
   const all = Object.keys(SYMBOLSETS);
   // Owning either half counts as yours: that half can already be worn.

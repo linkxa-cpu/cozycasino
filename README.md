@@ -25,7 +25,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
 | Roulette | 97.297% | all 154 bets, single zero |
 | The races | 96% on every runner | exactly, from the six prices |
-| Plinko | 97.21% | exactly, all 1,024 paths |
+| Plinko | 97.3% | exactly, all 1,024 paths |
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
 | Blackjack | 99.808% following the hint, 94.314% going by feel | exactly, against the published strategy table |
 | Video poker | 99.54% following the hint, 97.13% by simple rules | exactly, every hand, hold and draw (`tools/vpoker/rtp.c`) |
@@ -68,7 +68,7 @@ cfg.js            all tuning constants and shared state
 board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
 audio.js music.js synthesised sound — the page carries no audio files
-tunes.js juke.js  the jukebox: 44 public-domain pieces as packed notes, and its list
+tunes.js juke.js  the jukebox: 74 public-domain songs as packed notes, and its list
 slot.js roulette.js dice.js bingo.js scratch.js lucky.js blackjack.js    the cabinets
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
 poker.js vpoker.js                      hand ranking, and video poker
@@ -91,7 +91,8 @@ work. Still to come: more cabinets, and a daily board that is the same for every
 
 ## Music
 
-The jukebox plays 44 pieces written before 1931, all in the public domain. The
-notes come from scores at the [Mutopia Project](https://www.mutopiaproject.org)
+The jukebox plays 74 pieces written before 1931, all in the public domain, and
+each one comes with a look. Except for Twinkle, Twinkle, arranged here, the notes
+come from scores at the [Mutopia Project](https://www.mutopiaproject.org)
 whose typesetters released them under CC0. No recordings are used: the page plays
 the notes itself. Composers and years are listed in `tunes.js` and in the game.

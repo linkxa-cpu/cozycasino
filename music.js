@@ -118,12 +118,13 @@ function musPump() {
 }
 
 /* ---------- the jukebox ---------- */
-/* Five small instruments. Each is a short list of overtones and the way it
+/* Seven small instruments. Each is a short list of overtones and the way it
    starts and dies away; low notes get a brighter list, because a phone's speaker
    cannot play a deep note but the ear will fill one in from its overtones. */
 const TUNE_ON = {
   piano:   { h: [1, .42, .2, .11, .06, .03],      atk: .006, fade: 1.0 },
   pluck:   { h: [1, .55, .34, .2, .12, .08, .04], atk: .004, fade: .55 },
+  soft:    { h: [1, .12, .05],                    atk: .03,  fade: 1.5 },
   box:     { h: [1, .06, .02, .22, 0, .07],       atk: .003, fade: .7 },
   strings: { h: [1, .5, .3, .16, .09, .05],       atk: .07,  fade: 0 },
   organ:   { h: [1, .6, .22, .34, 0, .1, 0, .1],  atk: .018, fade: 0 },
@@ -169,7 +170,7 @@ function tuneWave(ctx, on, low) {
 
 function tuneHit(ctx, bus, T, e, at) {
   const I = TUNE_ON[T.on], o = ctx.createOscillator(), g = ctx.createGain();
-  const end = at + Math.max(.09, e.d * 60 / T.bpm);
+  const end = at + Math.max(.09, e.d * 60 / tuneBpm(T));
   const vol = T.vol * (e.lead ? 1 : e.n < 50 ? .72 : .48);
   o.setPeriodicWave(tuneWave(ctx, T.on, e.n < 50));
   o.frequency.setValueAtTime(tuneHz(e.n), at);
@@ -182,22 +183,29 @@ function tuneHit(ctx, bus, T, e, at) {
 }
 function tuneBusNew(ctx, to) {
   const b = ctx.createGain(), f = ctx.createBiquadFilter();
-  f.type = 'lowpass'; f.frequency.value = 3200; f.Q.value = .3;
+  f.type = 'lowpass'; f.frequency.value = BANK.brisk ? 3200 : 2100; f.Q.value = .3;
   b.connect(f); f.connect(to);
   return b;
 }
 
 let tuneNow = null, tuneList = [], tuneEv = [], tuneI = 0, tuneT0 = 0, tuneBus = null;
 
-// What the player asked for, as a list of tunes. null means the two pieces
-// written for this game.
+// Every song belongs to a look, and comes with it: bought, given away or being
+// tried on, if you may wear the look you may play the song, with any look.
+const tuneOf = set => Object.keys(TUNES).filter(id => TUNES[id].set === set);
+const tuneMine = id => Object.prototype.hasOwnProperty.call(TUNES, id) && canWear('symbols', TUNES[id].set);
+// What the player asked for, as a list of songs. null means the piece written
+// for this game.
 function tuneChoice(want) {
-  if (want === 'look') return (LOOK_TUNES[theme.symbols] || LOOK_TUNES.classic).split(',');
-  if (TUNES[want]) return [want];
-  const shelf = Object.keys(TUNES).filter(id => TUNES[id].shelf === want);
-  return shelf.length ? shelf : null;
+  if (want === 'look') { const l = tuneOf(theme.symbols); return l.length ? l : null; }
+  if (want === 'mine') return Object.keys(TUNES).filter(tuneMine);
+  return tuneMine(want) ? [want] : null;
 }
-const tuneOk = want => want === 'cozy' || want === 'lively' || want === 'look' || Object.keys(TUNES).indexOf(want) >= 0 || TUNE_SHELVES.some(s => s[0] === want);
+const tuneOk = want => ['cozy', 'lively', 'look', 'mine'].indexOf(want) >= 0 || Object.keys(TUNES).indexOf(want) >= 0;
+// Gentle is every song at about two thirds of its marked speed, on softer
+// instruments: the same music, for a room rather than a stage.
+const tuneBpm = T => T.bpm * (BANK.brisk ? 1 : .68);
+let tuneTaste = null;      // a song from a look not owned yet, played for a moment
 
 function tuneStop() {
   if (tuneBus) {
@@ -210,11 +218,12 @@ function tuneStart(id, wait) {
   tuneStop();
   tuneNow = id; tuneEv = tuneRead(id); tuneI = 0;
   tuneBus = tuneBusNew(actx, musGain);
-  tuneT0 = actx.currentTime + wait - tuneEv[0].t * 60 / TUNES[id].bpm;
+  tuneT0 = actx.currentTime + wait - tuneEv[0].t * 60 / tuneBpm(TUNES[id]);
   if (typeof tuneShow === 'function') tuneShow();
 }
 function tunePump() {
-  const T = TUNES[tuneNow], spb = 60 / T.bpm;
+  if (tuneTaste && actx.currentTime > tuneTaste.till) { tuneTaste = null; tuneStop(); musNow = null; musicSync(); if (typeof tuneShow === 'function') tuneShow(); return; }
+  const T = TUNES[tuneNow], spb = 60 / tuneBpm(T);
   if (tuneI >= tuneEv.length) {                 // over: a breath, then the next one
     const last = tuneEv[tuneEv.length - 1];
     if (actx.currentTime < tuneT0 + (last.t + last.d) * spb + 1.6) return;
@@ -229,14 +238,22 @@ function tunePump() {
     try { tuneHit(actx, tuneBus, T, e, tuneT0 + e.t * spb); } catch (err) { /* audio refused */ }
   }
 }
+function tuneTry(id) {
+  if (!actx) return;
+  musStopTimer(); musGainNew();
+  tuneList = [id]; musNow = 'tunes';
+  tuneTaste = { id, till: actx.currentTime + 22 };
+  tuneStart(id, .1); musSync();
+}
 function musTunes(list) {
   if (!actx || !list || !list.length) return;
+  if (tuneTaste) { musSync(); return; }
   tuneList = list;
   if (tuneNow && list.indexOf(tuneNow) >= 0) { musSync(); return; }   // already on one of them
   musStopTimer();
   musNow = 'tunes';
   musGainNew();
-  tuneStart(list[Math.random() * list.length | 0], .15);
+  tuneStart(list[BANK.song === 'mine' ? Math.random() * list.length | 0 : 0], .15);
   musSync();
 }
 
@@ -246,6 +263,7 @@ function musGainNew() {
 
 function musPlay(name) {
   if (!actx || !SONGS[name]) return;
+  if (tuneTaste) { musSync(); return; }
   if (musNow === name) { musSync(); return; }
   musStopTimer(); tuneStop();
   musNow = name; musStep = 0; musAt = actx.currentTime + .08;

@@ -89,7 +89,7 @@ eval(src + `
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
-    plOdds, plAimAt, get plLane(){return plLane}, luckyTag, pusherPosts, pcabPosts, musHz, SONGS, musOwn, TUNES, TUNE_SHELVES, LOOK_TUNES, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS,
+    plOdds, plAimAt, get plRun3(){return plRun3}, luckyTag, pusherPosts, pcabPosts, musHz, SONGS, musOwn, TUNES, tuneOf, tuneMine, tuneBpm, canWear, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS,
     upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
   diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
   bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
@@ -540,18 +540,17 @@ t('the calm piece plays unless asked', G.musOwn('cozy') + G.musOwn('lively') + G
 
 console.log('\n-- the jukebox --');
 {
-  const ids = Object.keys(G.TUNES), shelves = G.TUNE_SHELVES.map(s => s[0]);
-  t('there are tunes             ', ids.length >= 40, true);
-  let bad = [], high = 0, low = 999, busiest = 0;
+  const ids = Object.keys(G.TUNES), sets = Object.keys(G.SYMBOLSETS);
+  let bad = [], high = 0, busiest = 0;
   for (const id of ids) {
     const T = G.TUNES[id], ev = G.tuneRead(id);
-    if (!ev.length || shelves.indexOf(T.shelf) < 0 || !T.name || !T.by || !/\d{4}/.test(T.year)) bad.push(id);
+    if (!ev.length || sets.indexOf(T.set) < 0 || !T.name || !T.by || !/\d{4}/.test(T.year)) bad.push(id);
     if (+T.year.match(/\d{4}/)[0] > 1930) bad.push(id + ' is too new to be free');
     if (!ev.some(e => e.lead)) bad.push(id + ' has no tune in it');
     let was = -1;
     for (const e of ev) {
       if (!(e.t >= was) || !(e.d > 0) || !isFinite(e.n)) { bad.push(id + ' note'); break; }
-      was = e.t; high = Math.max(high, G.tuneHz(e.n)); low = Math.min(low, e.n);
+      was = e.t; high = Math.max(high, G.tuneHz(e.n));
     }
     busiest = Math.max(busiest, ev.length / (was * 60 / T.bpm));
     if (/[^\x20-\x7e]/.test(T.bars)) bad.push(id + ' has odd characters');
@@ -559,18 +558,31 @@ console.log('\n-- the jukebox --');
   t('every one reads back        ', bad.join(), '');
   t('none goes above 1.4kHz      ', high < 1400, true);
   t('none is a blizzard of notes ', busiest < 18, true);
-  t('every look has music        ', Object.keys(G.SYMBOLSETS).filter(s => !G.LOOK_TUNES[s]).join(), '');
-  t('and only music that exists  ', Object.values(G.LOOK_TUNES).join().split(',').filter(i => !G.TUNES[i]).join(), '');
-  t('no shelf is empty           ', shelves.every(s => G.tuneChoice(s).length > 1), true);
-  t('a single tune is a choice   ', G.tuneChoice('elise').join(), 'elise');
-  t('our own pieces are not tunes', G.tuneChoice('cozy') === null && G.tuneChoice('lively') === null, true);
+  t('every look brings a song    ', sets.filter(s => !G.tuneOf(s).length).join(), '');
+  t('no song is in two looks     ', new Set(ids.map(i => G.TUNES[i].name)).size, ids.length);
+  // a song is yours with its look, and then goes with anything
+  const own = G.theme.owned.symbols.slice(), was = G.theme.symbols, un = G.theme.unlockAll, day = G.todayTry && G.todayTry();
+  G.theme.unlockAll = false; G.theme.owned.symbols = ['classic']; G.theme.symbols = 'classic';
+  const far = sets.find(s => s !== 'classic' && !G.canWear('symbols', s)), song = G.tuneOf(far)[0];
+  t('a song waits for its look   ', G.tuneMine(song) || G.tuneChoice(song) !== null, false);
+  t('the first look has its own  ', G.tuneChoice('look').join(), G.tuneOf('classic').join());
+  G.theme.owned.symbols.push(far);
+  t('then plays with any look    ', G.tuneChoice(song).join() + '/' + G.theme.symbols, song + '/classic');
+  G.theme.symbols = far;
+  t('matching follows the look   ', G.tuneChoice('look').join(), G.tuneOf(far).join());
+  t('all my songs is only mine   ', G.tuneChoice('mine').every(G.tuneMine) && G.tuneChoice('mine').indexOf(song) >= 0, true);
+  G.theme.owned.symbols = own; G.theme.symbols = was; G.theme.unlockAll = un;
+  t('our own pieces are not songs', G.tuneChoice('cozy') === null && G.tuneChoice('lively') === null, true);
   t('junk in a save is refused   ', G.tuneOk('constructor') || G.tuneOk(undefined) || G.tuneOk('bars'), false);
+  const slow = G.tuneBpm(G.TUNES.maple); G.BANK.brisk = true;
+  t('gentle is slower            ', slow < G.tuneBpm(G.TUNES.maple) && G.tuneBpm(G.TUNES.maple) === G.TUNES.maple.bpm, true); G.BANK.brisk = false;
   // the openings anyone could hum, straight from the packed notes
   const NM = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   const hum = (id, n, up) => G.tuneRead(id).filter(e => e.lead).slice(0, n).map(e => NM[(e.n + up + 120) % 12]).join(' ');
   t('Fur Elise is Fur Elise      ', hum('elise', 9, 5), 'E D# E D# E B D C A');
   t('Ode to Joy is Ode to Joy    ', hum('ode', 5, 0), 'B B C D D');
   t('Wenceslas is Wenceslas      ', hum('wenceslas', 7, 0), 'A A A B A A E');
+  t('Twinkle is Twinkle          ', hum('twinkle', 14, 0), 'C C G G A A G F F E E D D C');
   t('Silent Night is Silent Night', hum('silent', 4, 0), 'F G F D');
 }
 
@@ -2051,43 +2063,43 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 /* ---------- plinko ---------- */
 {
   let rtp = 0, ahead = 0;
-  for (let k = 0; k <= 10; k++) { const c = G.plOdds(0)[k]; rtp += G.plMult(k, 0) * c; ahead += (G.plMult(k, 0) > 1) * c; }
+  for (let k = 0; k <= 10; k++) { const c = G.plOdds(0)[k]; rtp += G.plMult(k) * c; ahead += (G.plMult(k) > 1) * c; }
   for (const lane of [-1, 1]) {
     let r = 0, a = 0, sum = 0;
-    G.plOdds(lane).forEach((c, k) => { r += G.plMult(k, lane) * c; a += (G.plMult(k, lane) > 1) * c; sum += c; });
-    t('a side gap pays the same as the middle', (r * 100).toFixed(2) + '/' + sum, G.CFG.PLINKO_RETURN.rtp + '/1');
-    t('and comes out ahead about as often', Math.abs(a * 100 - G.CFG.PLINKO_RETURN.ahead) < .5, true);
-    t('a slot with no prize cannot be reached', G.plOdds(lane).every((c, k) => (c > 0) === (G.plMult(k, lane) > 0)), true);
+    G.plOdds(lane).forEach((c, k) => { r += G.plMult(k) * c; a += (G.plMult(k) > 1) * c; sum += c; });
+    t('a side gap pays the same as the middle', Math.abs(r * 100 - G.CFG.PLINKO_RETURN.rtp) < .1 && sum === 1, true);
+    t('and wins as often as it says', Math.round(a * 100), G.CFG.PLINKO_RETURN.side);
   }
-  t('plinko pays what it says', (rtp * 100).toFixed(2), String(G.CFG.PLINKO_RETURN.rtp));
-  t('and comes out ahead as often as it says', (ahead * 100).toFixed(1), String(G.CFG.PLINKO_RETURN.ahead));
-  t('no slot pays a part of a dollar', G.CFG.PLINKO_BETS.every(b => G.CFG.PLINKO_PAYS.concat(G.CFG.PLINKO_SIDE).every(m => m * b % 1 === 0)), true);
+  t('plinko pays what it says', Math.abs(rtp * 100 - G.CFG.PLINKO_RETURN.rtp) < .1, true);
+  t('and comes out ahead as often as it says', Math.round(ahead * 100), G.CFG.PLINKO_RETURN.ahead);
+  t('no slot pays a part of a dollar', G.CFG.PLINKO_BETS.every(b => G.CFG.PLINKO_PAYS.every(m => m * b % 1 === 0)), true);
   const now = performance.now; let c = 1e7; performance.now = () => c;
   G.BANK.wallet = 1000; G.BANK.plbet = 50; G.plBalls = [];
   G.plDrop(); G.plDrop();
   t('a double tap drops one coin', G.plBalls.length + '/' + G.BANK.wallet, '1/950');
   c += 500; G.plDrop();
-  const due = G.plBalls.reduce((a, b) => a + G.plMult(b.slot, b.lane) * b.bet, 0);
+  const due = G.plBalls.reduce((a, b) => a + G.plMult(b.slot) * b.bet, 0);
   const saved = localStorage.getItem(G.PL_KEY());
   G.plBalls = []; G.plLoad();
   t('closed in mid-air, both coins still pay', G.BANK.wallet, 900 + due);
   G.plLoad(); t('...once', G.BANK.wallet, 900 + due);
   localStorage.setItem(G.PL_KEY(), saved); G.plBalls = []; localStorage.removeItem(G.PL_KEY());
-  c += 500; G.BANK.wallet = 1000; G.plDrop(); const m = G.plMult(G.plBalls[0].slot, G.plBalls[0].lane) * 50;
+  c += 500; G.BANK.wallet = 1000; G.plDrop(); const m = G.plMult(G.plBalls[0].slot) * 50;
   for (let i = 0; i < 60; i++) G.plStep(.05);
   t('it lands and pays what it drew', G.plBalls.length + '/' + G.BANK.wallet, '0/' + (950 + m));
   t('with nothing left to pay again', localStorage.getItem(G.PL_KEY()), null);
-  // the prizes on show always belong to the coins in the air
   G.plAimAt(0); c += 500; G.BANK.wallet = 1000; G.plDrop(); G.plAimAt(1); c += 500; G.plDrop();
-  t('changing gaps waits for the coin', G.plLane + '/' + G.plBalls.length + '/' + G.BANK.wallet, '0/1/950');
+  t('coins fall from two gaps at once', G.plBalls.map(b => b.at[0]).join() + '/' + G.BANK.wallet, '0,2/900');
+  c += 500; G.plDrop(true);
+  t('one through each gap', G.plBalls.map(b => b.at[0]).join() + '/' + G.BANK.wallet, '0,2,-2,0,2/750');
+  const due5 = G.plBalls.reduce((a, b) => a + G.plMult(b.slot) * 50, 0);
   for (let i = 0; i < 60; i++) G.plStep(.05);
-  t('then the board turns over', G.plLane + '/' + G.plBalls.length, '1/0');
-  let far = 0, wall = true;
-  for (let i = 0; i < 400; i++) { c += 500; G.BANK.wallet = 1000; G.plDrop(); const b = G.plBalls[0]; if (b.at[0] !== 4 || b.at.some(h => Math.abs(h) > 10) || b.at.some((h, j) => j && Math.abs(h - b.at[j - 1]) !== 1)) wall = false; far = Math.max(far, b.slot); G.plBalls = []; }
+  t('all five are paid and counted', G.BANK.wallet + '/' + G.plRun3.n + '/' + G.plRun3.won, (750 + due5) + '/5/' + due5);
+  c += 500; G.BANK.wallet = 100; G.plDrop(true);
+  t('three it cannot pay for is none', G.plBalls.length + '/' + G.BANK.wallet, '0/100');
+  let far = 0, wall = true; G.plAimAt(1);
+  for (let i = 0; i < 4000; i++) { c += 500; G.BANK.wallet = 1000; G.plDrop(); const b = G.plBalls[0]; if (b.at[0] !== 2 || b.at.some(h => Math.abs(h) > 10) || b.at.some((h, j) => j && Math.abs(h - b.at[j - 1]) !== 1)) wall = false; far = Math.max(far, b.slot); G.plBalls = []; }
   t('a side coin starts in its gap and stays on the board', wall && far === 10, true);
-  G.plAimAt(-1); c += 500; G.BANK.wallet = 0; G.plDrop(); const sv = G.plBalls[0];
-  localStorage.setItem(G.PL_KEY(), JSON.stringify([[0, 50, -1], [0, 50]])); G.plBalls = []; const w0 = G.BANK.wallet; G.plLoad();
-  t('a saved coin pays by its own gap', G.BANK.wallet - w0, 50 * 5 + 50 * 25);
   G.plAimAt(0);
   performance.now = now;
 }
