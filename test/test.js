@@ -3,8 +3,8 @@
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
-               'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','boot.js'];
+               'floor.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','people.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -1389,7 +1389,7 @@ console.log('\n-- the floor --');
 {
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
-  t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
+  t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 4);  // your people, the floor + the two shops
   t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
   t('and so does the page description', /floor of fourteen cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
@@ -1893,6 +1893,49 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('left open overnight, the floor puts it back', G.tryOnBack(later) + '/' + (G.canWear('symbols', k3, later) || T.symbols === 'veg'), 'true/true');
   t('...once', G.tryOnBack(later), false); G.tryOnBack(new Date());
   Object.assign(T, JSON.parse(keep)); B.wallet = w0; G.saveTheme();
+}
+
+/* ---------- the people you make ---------- */
+{
+  const T = G.theme, keep = JSON.stringify(T), P = G.AV_PARTS, J = JSON.stringify;
+  T.unlockAll = false; T.owned = { symbols: ['classic'], palette: ['classic'] }; T.home = { symbols: 'classic', palette: 'classic' }; T.symbols = T.palette = 'classic'; T.day = { n: G.dayNo(new Date()), set: 'veg' };
+  t('junk becomes somebody             ', [null, 5, 'x', {}, { skin: 99, hair: 'nope', nudge: { eyeUp: 50 }, print: ['nope', 2], name: 7 }].every(x => { const p = G.avClean(x); return Object.keys(P).every(k => P[k].indexOf(p[k]) >= 0) && p.nudge.eyeUp === 0 && p.print === null && p.name === ''; }), true);
+  t('and somebody stays who they are   ', (() => { const p = G.avRandom(); return J(G.avClean(JSON.parse(J(p)))) === J(p); })(), true);
+  t('a name is twelve letters at most  ', G.avClean({ name: '  Bartholomew the Third' }).name, 'Bartholomew');
+  t('every shirt can be painted        ', P.shirt.every(k => G.AV_SHIRT[G.AV_FITS[k] ? G.AV_FITS[k].shirt[0] : k]), true);
+  t('every hat can be painted          ', P.hat.every(k => k === 'none' || G.AV_HATS[k]), true);
+  t('every outfit belongs to a look    ', Object.keys(G.AV_FITS).filter(k => !G.SYMBOLSETS[k]).join() || 'all', 'all');
+  t('every choice has a name to say    ', Object.keys(P).every(k => P[k].every(v => { const s = G.avSay(k, v); return typeof s === 'string' && s.length > 0 && !/undefined/.test(s); })), true);
+  const ctx = document.createElement('canvas').getContext('2d'); let drew = 0;
+  for (const k in P) for (const v of P[k]) { G.avatarPaint(ctx, G.avClean({ [k]: v }), 0, 0, 100, drew % 2); drew++; }
+  t('every part draws                  ', drew > 100, true);
+  const free = [...G.AV_FOLK, ...Array.from({ length: 300 }, G.avRandom)];
+  t('starters and strangers wear only what everyone has', free.every(p => G.AV_BASIC.indexOf(p.shirt) >= 0 && (p.hat === 'none' || G.AV_FREEHAT.indexOf(p.hat) >= 0) && (!p.print || p.print[0] === 'classic')), true);
+  // clothes and the looks they come with
+  const pir = G.avClean({ shirt: 'pirate', hat: 'pirate', color: 'green' });
+  t('no look, no coat and no hat       ', G.avLook(pir).cut + '/' + (G.avLook(pir).hat || 'none'), 'plain/none');
+  T.owned.symbols.push('pirate'); t('buy the look and they are there   ', G.avLook(pir).cut + '/' + G.avLook(pir).hat, 'pirate/pirate'); T.owned.symbols.pop();
+  T.day.set = 'pirate'; t('or try it on for the day          ', G.avLook(pir).cut, 'pirate'); T.day.set = 'veg';
+  t('and the save still remembers it   ', pir.shirt, 'pirate');
+  t('a tee print goes the same way     ', String(G.avLook(G.avClean({ shirt: 'tee', print: ['dino', 0] })).print), 'null');
+  // or no person at all
+  const rav = G.avClean({ kind: 'symbol', sym: ['goth', 2] });
+  t('a symbol from a look not owned waits', G.avLook(rav).sym.join(), 'classic,2'); T.owned.symbols.push('goth'); t('...until it is                    ', G.avLook(rav).sym.join(), 'goth,2'); T.owned.symbols.pop();
+  t('without one it is the horseshoe   ', G.SYMBOLSETS.classic.names[G.avClean({ kind: 'symbol', sym: ['x', 9] }).sym[1]], 'Horseshoe');
+  G.pplBegin({ kind: 'person', hair: 'afro' }); G.pplSet('kind', 'symbol'); G.pplSet('sym', ['classic', 0]); G.pplSet('kind', 'person'); t('switching loses neither           ', G.pplDraft.hair + G.pplDraft.sym.join(), 'afroclassic,0'); G.pplCancel();
+  // three, and one of them is you
+  G.ppl = { me: 0, list: [] }; G.pplBar();
+  for (let i = 0; i < 5; i++) { G.pplStart(); G.pplBegin(G.AV_FOLK[i]); G.pplKeep(); }
+  t('three people and no more          ', G.ppl.list.length, 3);
+  t('named if you do not name them     ', G.ppl.list.map(p => p.name).join(), 'Player 1,Player 2,Player 3');
+  G.pplBe(2); G.pplEdit(1); G.pplSet('hair', 'afro'); for (let i = 0; i < 9; i++) G.pplSet('eyeUp', i); G.pplCancel(); t('Cancel changes nothing            ', G.ppl.list[1].hair, G.AV_FOLK[1].hair);
+  G.pplEdit(1); G.pplSet('hair', 'afro'); G.pplSet('eyeUp', 9); G.pplKeep(); t('SAVE does, and a nudge has an end ', G.ppl.list[1].hair + G.ppl.list[1].nudge.eyeUp, 'afro3');
+  const was = J(G.ppl); G.ppl = { me: 0, list: [] }; G.pplLoad(); t('they are here next time           ', J(G.ppl), was);
+  G.pplRemove(0); t('removing takes two taps           ', G.ppl.list.length, 3); G.pplRemove(0); t('...and you are still you          ', G.ppl.list.length + '/' + G.ppl.list[G.ppl.me].name, '2/Player 3');
+  localStorage.setItem(G.PPL_KEY(), '{"me":9,"list":[{},null,{"hair":3},{},{}]}'); G.pplLoad(); t('a broken save is mended           ', G.ppl.me + '/' + G.ppl.list.length, '0/3');
+  localStorage.removeItem(G.PPL_KEY()); G.ppl = { me: 0, list: [] };
+  const src = fs.readFileSync(__dirname + '/../people.js', 'utf8'); t('a name is never read as markup    ', /innerHTML = (?!'')/.test(src), false);
+  Object.assign(T, JSON.parse(keep)); G.saveTheme();
 }
 
 /* ---------- keno ---------- */

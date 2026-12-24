@@ -183,6 +183,7 @@ function walletShow(n) {
   if (txt === walletWas) return;
   const first = !walletWas;
   walletWas = txt;
+  host.className = txt.length > 12 ? 'longer' : txt.length > 9 ? 'long' : '';      // millions, then billions
   document.getElementById('wpill').setAttribute('aria-label', 'Wallet ' + txt);
   const kids = [...host.children].reverse(), want = [...txt].reverse(), out = [];
   want.forEach((ch, i) => {
@@ -337,12 +338,12 @@ function buildShop() {
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
-                  blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
+                  blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', people: 'pplScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
   screenNow = n;
-  if (n === 'floor' || n === 'looks') tryOnBack();   // yesterday's try-on goes back here
+  if ((n === 'floor' || n === 'looks') && tryOnBack()) pplBar();   // yesterday's try-on goes back here
   for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', k === n);
   musicSync();                                 // the board and the floor have different pieces
   document.getElementById('houseline').classList.remove('on');
@@ -362,6 +363,7 @@ function showScreen(n) {
   if (n === 'plinko') { houseStake(CFG.PLINKO_BETS[0]); plOpen(); } else plClose();
   if (n === 'race') { houseStake(CFG.SLOT_STAKES[0]); rcOpen(); } else rcClose();
   if (n === 'keno') { houseStake(CFG.SLOT_STAKES[0]); kenOpen(); } else kenClose();
+  if (n === 'people') pplOpen();
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
   // Free, so no house stake. Leaving freezes the deck and saves it.
   if (n === 'pusher') pcabOpen(); else pcabClose();

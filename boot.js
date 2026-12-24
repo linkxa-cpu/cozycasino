@@ -65,6 +65,7 @@ function wireFloor() {
   document.querySelectorAll('[data-go]').forEach(b =>
     b.addEventListener('click', () => { initAudio(); showScreen(b.dataset.go); }));
   document.getElementById('toFloor').addEventListener('click', () => showScreen('floor'));
+  document.getElementById('meb').addEventListener('click', () => showScreen('people'));
   document.getElementById('audiot').addEventListener('click', () =>
     setPanel(!document.getElementById('audio').classList.contains('on')));
   // a tap anywhere outside the settings closes them
@@ -246,10 +247,12 @@ solLoad();
 plLoad();
 rcLoad();
 kenLoad();
+pplLoad();
 layout();
 if (!runRestore()) newRun();
 cabRestore();
 wireFloor();
+pplBar();
 unlockAllSet(theme.unlockAll);   // paints the button to match what was saved
 showScreen('floor');
 if (stripRefund) {
@@ -261,6 +264,6 @@ if (stripRefund) {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   rouFaceKey = rouTextKey = ''; slotStrip = { key: '' }; slotRestC = { key: '' }; pcabStillC = { key: '' }; bgCache = null;
-  symStamps.clear(); redrawAll();
+  symStamps.clear(); redrawAll(); pplBar();
 });
 requestAnimationFrame(frame);

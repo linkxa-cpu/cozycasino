@@ -75,6 +75,7 @@ klondike.js solitaire.js                the rules, and the table
 plinko.js                               ten rows of fair pegs
 racers.js race.js                       who runs for each set, and the race
 keno.js                                 forty numbers, ten balls
+avatar.js people.js                     your icon: a person or a symbol, and the maker
 floor.js          the floor, the wallet and the shop
 loop.js input.js boot.js                frame loop, input, startup and saves
 test/             the unit suite and the measurement scripts

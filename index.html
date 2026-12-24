@@ -39,12 +39,15 @@ button:active{transform:translateY(1px)}
    place. Up and down roll exactly the same way, so it never cheers a loss. */
 #tbWallet{display:inline-flex;font-size:26px;font-weight:700;color:var(--gold);line-height:1.2;
   font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#tbWallet.long{font-size:21px}#tbWallet.longer{font-size:18px}
 #tbWallet .dg{display:inline-block;height:1.2em;overflow:hidden}
 #tbWallet .dg i{display:block;font-style:normal;transition:transform .7s cubic-bezier(.2,.8,.25,1)}
 #tbWallet .dg i b{display:block;height:1.2em;font-weight:inherit}
 .tbtn{min-height:44px;min-width:44px;font-size:18px;padding:8px 11px}
 #toFloor,#audiot{flex:none;min-width:92px;border-radius:10px}
-#audiot{min-width:92px;display:flex;align-items:center;justify-content:center}
+#meb{flex:none;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(0,0,0,.3)}
+#mecv{width:44px;height:44px;display:block}
+#audiot{min-width:56px;display:flex;align-items:center;justify-content:center}
 /* There was no disabled style for these at all, so every disabled .tbtn in
    the game has looked pressable. */
 .tbtn:disabled{opacity:.45;cursor:default}
@@ -158,6 +161,56 @@ button:active{transform:translateY(1px)}
 
 /* ---------- board settings ---------- */
 
+/* ---------- people ---------- */
+#pplScreen{justify-content:flex-start;overflow-y:auto;gap:0}
+#pplbody{width:100%;max-width:520px;flex:1 0 auto;display:flex;flex-direction:column;gap:9px;align-items:center}
+#ppldock:empty{display:none}
+#pplbody h1{margin:4px 0 0;font-size:26px;letter-spacing:.1em;color:var(--gold);font-weight:700}
+#pplbody h2{margin:10px 2px 5px;font-size:19px;color:var(--gold);font-weight:700}
+#pplbody .sub{margin:4px 0;font-size:18px;color:var(--dim);text-align:center;line-height:1.4}
+#pplbody canvas{display:block;box-shadow:none;border-radius:10px;background:none;flex:none}
+.pplcard{width:100%;display:flex;align-items:center;gap:8px;padding:4px 10px 8px 4px;border-radius:14px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.pplcard.me{box-shadow:inset 0 0 0 2px var(--gold)}
+.pplside{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.pplside button{min-height:44px;font-size:18px;padding:4px 8px}
+.pplname{font-size:22px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pplyou{font-size:18px;color:var(--gold);min-height:26px}
+.pplrow{display:flex;gap:7px}.pplrow button{flex:1 1 0;min-width:0}.pplrow .sure{border-color:#ff8a86;color:#ffb3b0}
+.ppladd{width:100%;min-height:92px;border-radius:14px;border-style:dashed;font-size:20px;display:flex;align-items:center;justify-content:center;gap:12px}
+.ppladd .plus{font-size:34px;color:var(--gold);line-height:1}
+.pplgrid{width:100%;display:grid;gap:5px}
+.pplgrid.four .pplopt canvas{width:100%!important;height:auto!important}
+.pplgrid.three .pplopt canvas{max-width:100%;height:auto!important}
+.pplgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.pplgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}.pplgrid.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pplopt{min-width:0;min-height:44px;padding:1px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.22);border-color:rgba(255,255,255,.12);overflow:hidden}
+.pplopt span{font-size:18px;line-height:1.12;padding:0 2px 5px;overflow-wrap:anywhere}
+.pplopt[aria-pressed=true],.pplyes[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 1.5px var(--gold);background:rgba(232,191,90,.2)}
+.pplopt.locked{opacity:1;border-style:dashed;cursor:default}.pplopt.locked canvas{opacity:.42;filter:saturate(.4)}.pplopt.locked span{color:var(--dim)}
+.pplopt.print{height:50px;font-size:18px}
+/* the maker: the person and the tabs stay, the choices scroll */
+#pplScreen.making{overflow:hidden}
+#pplScreen.making #pplbody{flex:1 1 0;min-height:0;gap:5px}
+.ppltop{width:100%;display:flex;align-items:center;gap:6px;flex:none}
+.ppltop canvas{margin:-6px 0 -4px -6px}
+.pplright{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.pplright input{width:100%;box-sizing:border-box;min-height:48px;font:700 20px ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:6px 10px}
+.pplright input::placeholder{color:var(--dim)}
+.pplkind{display:flex;gap:6px}.pplkind button{flex:1 1 0;min-width:0;min-height:48px;padding:4px;font-size:18px;font-weight:700}
+.pplkind button[aria-pressed=true]{background:var(--gold);color:#17100a;border-color:var(--gold)}
+#ppldock .wide{max-width:112px;line-height:1.1}
+.ppltabs{width:100%;flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.ppltabs::-webkit-scrollbar{display:none}
+.ppltabs button{flex:none;min-height:46px;font-size:18px;font-weight:700;padding:5px 14px;border-radius:23px}
+.ppltabs button[aria-selected=true]{background:var(--gold);color:#17100a;border-color:var(--gold)}
+#pplopts{width:100%;flex:1 1 0;min-height:0;overflow-y:auto;padding:0 2px 10px;box-sizing:border-box}
+.pplswatch{display:flex;flex-wrap:wrap;gap:8px}
+.pplswatch button{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.35)}
+.pplswatch button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+.pplnudge{display:flex;align-items:center;gap:8px;margin-top:7px}
+.pplnudge span{flex:1;text-align:center;font-size:18px}
+.pplnudge button{flex:none;width:104px;min-height:48px;font-size:18px}
+.pplnudge button:disabled{opacity:.45}
+.pplyes{width:100%;min-height:50px;margin-top:8px;font-size:18px}
 /* ---------- slot machine ---------- */
 #slotScreen{justify-content:flex-start;gap:8px;overflow-y:auto}
 #slotScreen>*,#rouScreen>*,#diceScreen>*,#bingoScreen>*,#bjScreen>*,#scScreen>*{flex:0 0 auto}
@@ -502,6 +555,11 @@ button:active{transform:translateY(1px)}
   <h1>UPGRADES</h1>
   <p id="shopnote" class="sub"></p>
   <div id="shoplist"></div>
+</div>
+
+<div id="pplScreen" class="screen">
+  <div id="pplbody"></div>
+  <div class="dock" id="ppldock"></div>
 </div>
 
 <div id="slotScreen" class="screen">
@@ -880,6 +938,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 </div>
 <div id="topbar">
   <button class="tbtn" id="toFloor" aria-label="Back to the floor">&#8592; Floor</button>
+  <button id="meb" aria-label="Make your icon"><canvas id="mecv" aria-hidden="true"></canvas></button>
   <span class="pill" id="wpill" role="img" aria-label="Wallet"><span class="lab">WALLET</span><span id="tbWallet" aria-hidden="true">$0</span></span>
   <button class="tbtn" id="audiot" aria-label="Sound and settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="f" d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5Z"/><path class="on" d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="m16 9.4 5.2 5.2M21.2 9.4 16 14.6"/></svg></button>
 </div>
@@ -894,6 +953,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="loop.js"></script>
 <script src="input.js"></script>
 <script src="floor.js"></script>
+<script src="avatar.js"></script>
 <script src="slot.js"></script>
 <script src="roulette.js"></script>
 <script src="dice.js"></script>
@@ -913,6 +973,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="racers.js"></script>
 <script src="race.js"></script>
 <script src="keno.js"></script>
+<script src="people.js"></script>
 <script src="boot.js"></script>
 </body>
 </html>
