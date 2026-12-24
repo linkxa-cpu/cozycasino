@@ -32,6 +32,7 @@ SET = [('floor',"()=>showScreen('floor')"),
        ('pusher',"()=>{showScreen('pusher');}"),
        ('looks',"()=>{BANK.chips=4;showScreen('looks');}"),
        ('upgrades',"()=>{BANK.chips=9;showScreen('upgrades');}"),
+       ('vpoker',"()=>{showScreen('vpoker');vp=null;vpDeal();vpHint();}"),
        ('blackjack',"()=>{showScreen('blackjack');bjBuild();BANK.wallet=5e5;bjPhase='idle';bjShoe=[{r:7,s:3},{r:7,s:1},{r:11,s:0},{r:5,s:2},{r:9,s:4},{r:2,s:5}];bjPos=0;bjDeal();bjSplit();}")]
 with sync_playwright() as p:
     # a screen the game has but this list does not is a screen nobody measures

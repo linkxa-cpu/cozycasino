@@ -92,7 +92,7 @@ const BANK = {
   earned: 0,          // never decreases: every dollar any cabinet has ever paid out
   wallet: 0,          // earned minus spent
   sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
-  stake: 50, lines: 5, rchip: 50,   // the middle of each ladder, at the tenth scale
+  stake: 50, lines: 5, rchip: 50, vstake: 50,   // the middle of each ladder, at the tenth scale
   dens: null,         // a player-built slot strip, or null for the shipped one
   balls: 40,          // bingo draw length, once that unlock is bought
   bcards: 1,          // bingo cards per buy-in
@@ -123,6 +123,7 @@ function bankLoad() {
     BANK.stake  = pick(o.stake, CFG.SLOT_STAKES, 50);
     BANK.lines  = (o.lines >= 1 && o.lines <= CFG.SLOT_LINES.length) ? (o.lines | 0) : 5;
     BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 50);
+    BANK.vstake = pick(o.vstake, CFG.SLOT_STAKES, 50);
     BANK.dens   = (o.dens && typeof o.dens === 'object') ? o.dens : null;
     BANK.bcards = Math.min(CFG.BINGO_CARDS_MAX, Math.max(1, o.bcards | 0 || 1));
     BANK.balls  = pick(o.balls, CFG.BINGO_BALL_CHOICES, 40);
@@ -336,7 +337,7 @@ function buildShop() {
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
-                  blackjack: 'bjScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
+                  blackjack: 'bjScreen', vpoker: 'vpScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
@@ -353,6 +354,7 @@ function showScreen(n) {
   if (n === 'dice') { houseStake(CFG.DICE_BUYIN);  diceBuildPaytable(); diceBuildRolls(); diceRender(); }
   if (n === 'bingo'){ houseStake(CFG.BINGO_BUYIN); bingoBuildPaytable(); bingoBuildDraw(); bingoRender(); bingoSyncCtl(); }
   if (n === 'blackjack'){ bjBuild(); }
+  if (n === 'vpoker') { houseStake(CFG.SLOT_STAKES[0]); vpBuild(); }
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
   // Free, so no house stake. Leaving freezes the deck and saves it.
   if (n === 'pusher') pcabOpen(); else pcabClose();

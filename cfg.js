@@ -270,6 +270,12 @@ const CFG = {
   LOADOUT_MAX: 2,
 
   ROU_CHIPS: [10, 50, 250],
+
+  // ---- video poker ---- by category, nothing up to a royal, stake included.
+  // The classic full-pay table. RETURN is exact: every one of the 2,598,960
+  // hands, every way of holding, every draw (tools/vpoker/rtp.c).
+  VP_PAYS: [0, 1, 2, 3, 4, 6, 9, 25, 50, 800],
+  VP_RETURN: { best: 99.54, plain: 97.13, hit: 45, ahead: 24 },
   ROU_SPIN_MS: 3400,
   ROU_TURNS: 5,
   ROU_BALL_TURNS: 9,          // the ball runs the other way, and faster

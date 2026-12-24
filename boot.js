@@ -129,6 +129,7 @@ function wireFloor() {
   window.addEventListener('resize', () => {
     if (screenNow === 'slot') slotLayout();
     if (screenNow === 'rou') rouLayout();
+    if (screenNow === 'vpoker') vpRender();
   });
 
   slotBuildPaytable();
@@ -236,6 +237,7 @@ boxLoad();
 // Same reason: blackjack's stake leaves the wallet when the hand is dealt,
 // so the hand has to outlive the tab.
 bjLoad();
+vpLoad();
 slotApplyDens(BANK.dens);   // a built strip is on before anything prices against it
 layout();
 if (!runRestore()) newRun();

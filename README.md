@@ -1,6 +1,6 @@
 # Cozy Casino
 
-A small casino floor you play in a browser. Five cabinets, one wallet, nothing
+A small casino floor you play in a browser. Ten cabinets, one wallet, nothing
 to buy and nothing to wait for.
 
 It was built as a deliberate alternative to the free-to-play social casino
@@ -23,10 +23,12 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Three-reel slot | 93.34% | every one of the 1,728 reel combinations |
 | Roulette | 97.297% | all 154 bets, single zero |
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
+| Blackjack | 99.808% following the hint, 94.314% going by feel | exactly, against the published strategy table |
+| Video poker | 99.54% following the hint, 97.13% by simple rules | exactly, every hand, hold and draw (`tools/vpoker/rtp.c`) |
 | Five Dice | ~90% played plainly, ~117% played well | 150,000 games per standard |
 
-Five Dice is the one game here where judgment moves the money, so it has no
-single honest return and the cabinet publishes both ends of the range.
+Five Dice, blackjack and video poker are the games where judgment moves the money,
+so they have no single honest return and each cabinet publishes both ends.
 
 ## Running it
 

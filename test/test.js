@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
                'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
+;global.__g = { pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, stripAt, slotLineMult, theme, newRun, addScore, cashOut, walkAway,
@@ -1387,8 +1387,8 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   t('a tab still never un-peels', /a tab does not un-peel/.test(sc), true);
 
   // The two cabinets share one bet-row rule. Two rules is how they drift.
-  t('blackjack and the slot share the bet-row style',
-    (html.match(/class="ctl betrow"/g) || []).length, 2);
+  t('blackjack, the slot and video poker share the bet-row style',
+    (html.match(/class="ctl betrow"/g) || []).length, 3);
   // the stake rows are built from CFG at boot, so the ladder lives in one
   // place; testing the markup would test a row that no longer exists there
   const bootjs = fs.readFileSync(__dirname + '/../boot.js', 'utf8');
@@ -1427,7 +1427,7 @@ console.log('\n-- the floor --');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
   t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
-  t('and so does the page description', /floor of nine cabinets/.test(html), true);
+  t('and so does the page description', /floor of ten cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1821,7 +1821,7 @@ console.log('\n-- whole lines, and the published return being true --');
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
   const cabs = (grid.match(/data-go=/g) || []).length;
-  t('cabinets on the floor           ', cabs, 9);
+  t('cabinets on the floor           ', cabs, 10);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);
@@ -1847,6 +1847,45 @@ console.log('\n-- whole lines, and the published return being true --');
   }
   t('no price is typed into the scratcher markup',
     /\$\d/.test(html.slice(html.indexOf('id="scScreen"'), html.indexOf('id="diceScreen"'))), false);
+}
+
+/* ---------- video poker ---------- */
+{
+  // every hand there is, against the counts any poker book prints
+  const n = new Array(10).fill(0);
+  for (let a = 0; a < 52; a++) for (let b = a + 1; b < 52; b++) for (let c = b + 1; c < 52; c++)
+    for (let d = c + 1; d < 52; d++) for (let e = d + 1; e < 52; e++) n[G.pkCat(a, b, c, d, e)]++;
+  t('all 2,598,960 hands rank as the books say', n.slice(1).join(), '337920,123552,54912,10200,5108,3744,624,36,4');
+
+  const K = (r, s) => ({ r, s }), P = G.CFG.VP_PAYS, hold = h => G.pkBestHold(h, P);
+  t('ace to five is a straight', G.pkHand([K(0,0),K(1,1),K(2,2),K(3,3),K(4,0)]), 4);
+  t('queen king ace two three is not', G.pkHand([K(11,0),K(12,1),K(0,2),K(1,3),K(2,0)]), 0);
+  t('ten to ace suited is the royal', G.pkHand([K(9,1),K(10,1),K(11,1),K(12,1),K(0,1)]), 9);
+  t('the hint breaks a flush for four to a royal', hold([K(0,1),K(12,1),K(11,1),K(10,1),K(3,1)]).mask, 15);
+  t('it keeps a low pair over one high card', hold([K(4,0),K(4,1),K(12,2),K(8,3),K(1,0)]).mask, 3);
+  t('it swaps all five when nothing is worth keeping', hold([K(1,0),K(3,1),K(5,2),K(7,3),K(8,0)]).mask, 0);
+
+  const store2 = () => JSON.parse(localStorage.getItem(G.VP_KEY()));
+  G.vp = null; G.BANK.wallet = 1000; G.BANK.vstake = 50; G.vpDeal();
+  t('the bet leaves on the deal', G.BANK.wallet, 950);
+  t('ten different cards', new Set([...G.vp.cards, ...G.vp.next].map(c => c.r * 4 + c.s)).size, 10);
+  const next = JSON.stringify(G.vp.next);
+  G.vpHold(2); G.vp = null; G.vpLoad();
+  t('a reload brings back the hand, holds and all', G.vp.phase + G.vp.held[2], 'holdtrue');
+  t('...with the same cards to come', JSON.stringify(G.vp.next), next);
+  G.vpDeal();
+  t('and no second bet is taken mid-hand', G.BANK.wallet, 950);
+  G.vp.cards = [K(12,0),K(12,1),K(3,2),K(5,3),K(7,0)]; G.vp.next = [K(1,0),K(1,1),K(12,2),K(6,3),K(8,0)];
+  G.vp.held = [true, true, false, false, false];
+  G.vpDraw();
+  t('held cards stay, the rest are swapped', G.vp.cards.map(c => c.r).join(), '12,12,12,6,8');
+  G.vp = null; G.vpLoad();
+  t('closed mid-draw, it still pays', G.BANK.wallet, 1100);
+  G.vpSettle(); G.vp = null; G.vpLoad();
+  t('...once', G.BANK.wallet + store2().phase, '1100done');
+  localStorage.setItem(G.VP_KEY(), '{"cards":[1,2],"phase":"hold"}'); G.vp = null; G.vpLoad();
+  t('junk in the save is ignored', G.vp, null);
+  localStorage.removeItem(G.VP_KEY());
 }
 
 /* ---------- roulette chips survive leaving and closing ---------- */
