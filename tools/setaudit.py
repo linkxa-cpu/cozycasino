@@ -25,6 +25,7 @@ with sync_playwright() as p:
         noMat:   S.filter(k => !SPECIALMAT[k]),
         noFont:  S.filter(k => SPECIALMAT[k] && !SPECIALMAT[k].font),
         noDice:  S.filter(k => !SYMBOLSETS[k].dice),
+        noCoins: S.filter(k => !PCOINS[k]),
         noNames: S.filter(k => !SYMBOLSETS[k].names || SYMBOLSETS[k].names.length !== 6),
         notSix:  S.filter(k => Object.keys(SYMBOLSETS[k].paint).length !== 6),
         unpaired: S.filter(k => !P.some(q => PALETTES[q].name === SYMBOLSETS[k].name)),
@@ -35,6 +36,7 @@ with sync_playwright() as p:
 print('\n%d symbol sets, %d palettes\n' % (r['sets'], r['pals']))
 rows = [('no price in THEME_PRICE', r['noPrice']), ('no SPECIALMAT', r['noMat']),
         ('SPECIALMAT with no font', r['noFont']), ('no dice skin', r['noDice']),
+        ('no pusher coins', r['noCoins']),
         ('names missing or not six', r['noNames']), ('not six painters', r['notSix']),
         ('no palette of the same name', r['unpaired'])]
 bad = 0

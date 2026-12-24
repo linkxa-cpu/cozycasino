@@ -17,8 +17,6 @@
    a coin paid would bring that coin back to be paid again. */
 
 const PCAB_KEY = () => SAVE_KEY + '.pusher';
-const PTAU = Math.PI * 2;
-const PTIER = ['bronze', 'silver', 'gold'];
 
 let pcab = null;            // the live deck
 let pcabDay = '';           // the day the hand belongs to
@@ -98,7 +96,7 @@ function pcabRelease(x) {
   if (tier) pcabHand[tier - 1]--;
   pcabCool = CFG.PUSHER_GAP_MS / 1000;
   if (tier === 2) SFX.uncover(); else SFX.tick();
-  pcabSay(tier && !pcabTier() ? 'That was the last of today\u2019s hand. Bronze from here, as many as you like.' : '');
+  pcabSay(tier && !pcabTier() ? 'That was the last of today\u2019s good ones. Now ' + pcoinSet().n[0] + 's, as many as you like.' : '');
   pcabSave(); pcabSync();
 }
 
@@ -178,61 +176,8 @@ function pcabWire() {
   window.addEventListener('pagehide', pcabSave);
 }
 
-/* ---------- the coins ----------
-   Three tiers told apart by MARK and rim before colour. A symbol set may bring
-   its own three faces by adding an entry here; any set without one uses the
-   struck coins, so a new set can never leave the cabinet unreadable. */
+/* ---------- drawing: the coins themselves are in pcoins.js ---------- */
 
-const PCOINS = { classic: [pcoinBronze, pcoinSilver, pcoinGold] };
-
-function pcoinDisc(g, r, base, dark, light, rim) {
-  const f = g.createLinearGradient(-r * .6, -r, r * .6, r);
-  f.addColorStop(0, light); f.addColorStop(.45, base); f.addColorStop(1, dark);
-  g.fillStyle = f; g.strokeStyle = rim; g.lineWidth = r * .13;
-  g.beginPath(); g.arc(0, 0, r * .93, 0, PTAU); g.fill(); g.stroke();
-}
-function pcoinBronze(g, r) {               // plain, dull, struck with an X
-  pcoinDisc(g, r, '#a9632f', '#6d3a17', '#cf8b52', '#3f1f0b');
-  g.strokeStyle = '#3f1f0b'; g.lineWidth = r * .2; g.lineCap = 'round';
-  const a = r * .34;
-  g.beginPath(); g.moveTo(-a, -a); g.lineTo(a, a); g.moveTo(a, -a); g.lineTo(-a, a); g.stroke();
-}
-function pcoinSilver(g, r) {               // bright, ringed, a crown
-  pcoinDisc(g, r, '#dbe3ec', '#98a6b8', '#ffffff', '#4a5666');
-  g.strokeStyle = '#7b899b'; g.lineWidth = r * .07;
-  g.beginPath(); g.arc(0, 0, r * .74, 0, PTAU); g.stroke();
-  g.fillStyle = '#3b4757';
-  g.beginPath();
-  g.moveTo(-r * .46, r * .34); g.lineTo(-r * .5, -r * .26); g.lineTo(-r * .22, r * .02);
-  g.lineTo(0, -r * .44); g.lineTo(r * .22, r * .02); g.lineTo(r * .5, -r * .26);
-  g.lineTo(r * .46, r * .34); g.closePath(); g.fill();
-}
-function pcoinGold(g, r) {                 // a scalloped edge and a six-point star
-  g.save();
-  g.shadowColor = 'rgba(255,214,90,.9)'; g.shadowBlur = r * .5;
-  g.fillStyle = '#ffd23f'; g.strokeStyle = '#6b4300'; g.lineWidth = r * .1;
-  g.beginPath();
-  for (let i = 0; i <= 48; i++) {
-    const a = i / 48 * PTAU, q = r * (1.06 + .08 * Math.cos(a * 12));
-    if (i) g.lineTo(Math.cos(a) * q, Math.sin(a) * q); else g.moveTo(Math.cos(a) * q, Math.sin(a) * q);
-  }
-  g.closePath(); g.fill(); g.shadowBlur = 0; g.stroke(); g.restore();
-  pcoinDisc(g, r * .84, '#ffcf33', '#d08f00', '#fff3b0', '#8a5a00');
-  g.fillStyle = '#6b4300';
-  for (const turn of [0, Math.PI]) {
-    g.beginPath();
-    for (let i = 0; i < 3; i++) {
-      const a = turn - Math.PI / 2 + i * PTAU / 3;
-      if (i) g.lineTo(Math.cos(a) * r * .5, Math.sin(a) * r * .5); else g.moveTo(Math.cos(a) * r * .5, Math.sin(a) * r * .5);
-    }
-    g.closePath(); g.fill();
-  }
-}
-function pcoinPaint(g, tier, r) {
-  g.save(); g.lineJoin = 'round';
-  (PCOINS[theme.symbols] || PCOINS.classic)[tier](g, r);
-  g.restore();
-}
 // Up to 180 coins a frame, each with gradients: painted once, then stamped.
 let pcoinCache = { key: '', cv: [] };
 function pcoinSprite(tier, sc) {
@@ -349,9 +294,9 @@ function pcabSync() {
   const $ = n => '$' + Math.round(n).toLocaleString(), hand = pcabHand[0] + pcabHand[1];
   document.getElementById('pnet').textContent = 'Your deck holds ' + $(pcabWorth());
   document.getElementById('pdet').textContent = (hand
-    ? hand + (hand === 1 ? ' good coin' : ' good coins') + ' left today' : 'Playing bronze')
+    ? hand + (hand === 1 ? ' good coin' : ' good coins') + ' left today' : 'Playing ' + pcoinSet().n[0] + 's')
     + '  \u00b7  ' + $(pcabToday) + ' won today';
-  document.getElementById('pdrop').textContent = 'Drop ' + PTIER[pcabTier()];
+  document.getElementById('pdrop').textContent = 'Drop ' + pcoinSet().n[pcabTier()];
 }
 function pcabBuildPanel() {
   const P = CFG.PUSHER_PAYS, $ = n => '$' + n.toLocaleString();
@@ -360,7 +305,7 @@ function pcabBuildPanel() {
                 [0, 'As many as you like']];
   document.getElementById('ppay').innerHTML = rows.map(([t, s]) =>
     '<tr><td><canvas class="pcoin" width="88" height="88" data-tier="' + t + '"></canvas></td><td>' +
-    PTIER[t][0].toUpperCase() + PTIER[t].slice(1) + '<br><span class="pdim">' + s + '</span></td><td class="m">' +
+    pcoinSet().n[t][0].toUpperCase() + pcoinSet().n[t].slice(1) + '<br><span class="pdim">' + s + '</span></td><td class="m">' +
     $(P[t]) + '</td></tr>').join('');
   document.querySelectorAll('#ppay canvas').forEach(c => {
     const g = c.getContext('2d'); g.setTransform(2, 0, 0, 2, 44, 44); pcoinPaint(g, +c.dataset.tier, 17);

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
                'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pushercab.js','bjstrategy.js','blackjack.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -1885,7 +1885,8 @@ console.log('\n-- whole lines, and the published return being true --');
   t('pusher: junk in the save is safe  ', bad, 0);
   localStorage.setItem(K, JSON.stringify({ day: 'x', hand: [9999, 50], deck: G.pusherPack(G.pusherMake(1)) })); reload();
   t('pusher: a hand cannot be inflated ', G.pcabHand.join(), C.PUSHER_HAND + ',1');
-  t('pusher: the fallback coins exist  ', G.PCOINS.classic.length, 3);
+  t('pusher: every set has three coins ', Object.keys(G.SYMBOLSETS).filter(k => !G.PCOINS[k] ||
+      G.PCOINS[k].paint.length !== 3 || new Set(G.PCOINS[k].n).size !== 3).join() || 'all', 'all');
   localStorage.removeItem(K);
 }
 

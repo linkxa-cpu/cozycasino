@@ -1,0 +1,247 @@
+/* ======================= The pusher's coins =======================
+   Three tiers for every symbol set. The rule, J's, is the same in all of them
+   so it only has to be learnt once:
+
+       low   EMPTY    hollow, clear or blank, held by its outline
+       middle FILLED  the same object with something in it
+       high  GLOWING  the only thing on the deck that gives off light
+
+   They are drawn about 23px across on a phone, so each is one big shape and
+   one idea. Every empty one carries a pale edge: it is see-through, and the
+   deck behind it is dark.
+
+   The potions, the cut stone and the struck coins come from OrbitPusher.
+   A set with no entry here uses the struck coins. `n` is what the cabinet
+   calls each tier; it must take a plain "s".                              */
+
+const PTAU = Math.PI * 2;
+const PGLASS = 'rgba(214,232,244,.20)', PEDGE = '#e4eff6', PDARK = 'rgba(10,8,14,.75)';
+
+// Painted light, not a canvas shadow: a shadow is sized in device pixels, so
+// it would be a different glow on every phone.
+function pGlow(g, r, rgb, y) {
+  const f = g.createRadialGradient(0, (y || 0) * r, r * .5, 0, (y || 0) * r, r * 1.52);
+  f.addColorStop(0, 'rgba(' + rgb + ',.95)'); f.addColorStop(.45, 'rgba(' + rgb + ',.5)'); f.addColorStop(1, 'rgba(' + rgb + ',0)');
+  g.fillStyle = f; g.beginPath(); g.arc(0, (y || 0) * r, r * 1.52, 0, PTAU); g.fill();
+}
+function pFill(g, r, top, bot) {
+  const f = g.createLinearGradient(-r * .4, -r, r * .4, r);
+  f.addColorStop(0, top); f.addColorStop(1, bot); return f;
+}
+function pPoly(g, r, pts) {
+  g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0] * r, p[1] * r) : g.moveTo(p[0] * r, p[1] * r)); g.closePath();
+}
+function pDot(g, r, x, y, q, c) { g.fillStyle = c; g.beginPath(); g.arc(x * r, y * r, q * r, 0, PTAU); g.fill(); }
+// a dark line under a coloured one: the edge that works on any table
+function pEdge(g, r, c, w) {
+  g.strokeStyle = PDARK; g.lineWidth = r * (w + .12); g.stroke();
+  g.strokeStyle = c; g.lineWidth = r * w; g.stroke();
+}
+
+/* ---------- Fruit Machine: struck coins ---------- */
+function pcoinDisc(g, r, base, dark, light, rim) {
+  const f = g.createLinearGradient(-r * .6, -r, r * .6, r);
+  f.addColorStop(0, light); f.addColorStop(.45, base); f.addColorStop(1, dark);
+  g.fillStyle = f; g.strokeStyle = rim; g.lineWidth = r * .13;
+  g.beginPath(); g.arc(0, 0, r * .93, 0, PTAU); g.fill(); g.stroke();
+}
+function pcoinBronze(g, r) {
+  pcoinDisc(g, r, '#a9632f', '#6d3a17', '#cf8b52', '#3f1f0b');
+  g.strokeStyle = '#3f1f0b'; g.lineWidth = r * .2; g.lineCap = 'round';
+  const a = r * .34;
+  g.beginPath(); g.moveTo(-a, -a); g.lineTo(a, a); g.moveTo(a, -a); g.lineTo(-a, a); g.stroke();
+}
+function pcoinSilver(g, r) {
+  pcoinDisc(g, r, '#dbe3ec', '#98a6b8', '#ffffff', '#4a5666');
+  g.strokeStyle = '#7b899b'; g.lineWidth = r * .07;
+  g.beginPath(); g.arc(0, 0, r * .74, 0, PTAU); g.stroke();
+  g.fillStyle = '#3b4757';
+  pPoly(g, r, [[-.46, .34], [-.5, -.26], [-.22, .02], [0, -.44], [.22, .02], [.5, -.26], [.46, .34]]); g.fill();
+}
+function pScallop(g, r, q, n, d) {
+  g.beginPath();
+  for (let i = 0; i <= n * 6; i++) {
+    const a = i / (n * 6) * PTAU, k = r * (q + d * Math.cos(a * n));
+    if (i) g.lineTo(Math.cos(a) * k, Math.sin(a) * k); else g.moveTo(Math.cos(a) * k, Math.sin(a) * k);
+  }
+  g.closePath();
+}
+function pcoinGold(g, r) {
+  pGlow(g, r, '255,206,70');
+  pScallop(g, r, 1.06, 12, .08); g.fillStyle = '#ffd23f'; g.fill();
+  g.strokeStyle = '#6b4300'; g.lineWidth = r * .1; g.stroke();
+  pcoinDisc(g, r * .84, '#ffcf33', '#d08f00', '#fff3b0', '#8a5a00');
+  g.fillStyle = '#6b4300';
+  for (const s of [-1, 1]) { pPoly(g, r, [[0, .5 * s], [.43, -.25 * s], [-.43, -.25 * s]]); g.fill(); }
+}
+
+/* ---------- Dreamy Nights: the moon, new, half and full ---------- */
+function pMoon(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,240,190');
+  g.beginPath(); g.arc(0, 0, r * .95, 0, PTAU);
+  g.fillStyle = tier === 2 ? pFill(g, r, '#fffbe8', '#f3d98c') : '#23214f'; g.fill();
+  if (tier === 0) {                          // new: only the rim is lit
+    g.fillStyle = '#d9d6f4'; g.beginPath(); g.arc(0, 0, r * .95, -PTAU / 4, PTAU / 4, true);
+    g.ellipse(0, 0, r * .72, r * .95, 0, PTAU / 4, -PTAU / 4); g.fill();
+  } else if (tier === 1) {
+    g.fillStyle = pFill(g, r, '#ffffff', '#cfd3ea'); g.beginPath(); g.arc(0, 0, r * .95, -PTAU / 4, PTAU / 4, true); g.closePath(); g.fill();
+    pDot(g, r, -.45, -.3, .15, '#aeb4d6'); pDot(g, r, -.35, .35, .2, '#aeb4d6');
+  } else for (const [x, y, q] of [[-.35, -.3, .2], [.3, .1, .26], [-.25, .45, .15], [.35, -.5, .12]]) pDot(g, r, x, y, q, '#dfb95f');
+  g.beginPath(); g.arc(0, 0, r * .95, 0, PTAU); pEdge(g, r, tier === 2 ? '#fff6cf' : '#aaa6dc', .09);
+}
+
+/* ---------- Desert Sunset: a concho, its setting empty, then set ---------- */
+function pConcho(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,150,60');
+  const [a, b, e, line] = [['#8d5a3c', '#4d2c1b', '#e0a87e', '#3a1f12'], ['#f2f4f6', '#8d99a6', '#ffffff', '#39434e'], ['#ffe08a', '#c98a1c', '#fff2c4', '#5a3500']][tier];
+  pScallop(g, r, .95, 8, .1); g.fillStyle = pFill(g, r, a, b); g.fill(); pEdge(g, r, e, .08);
+  g.beginPath(); g.ellipse(0, 0, r * .5, r * .5, 0, 0, PTAU);
+  g.fillStyle = tier === 0 ? '#1d0e0b' : tier === 1 ? pFill(g, r * .5, '#4fe3d2', '#0f8f8c') : pFill(g, r * .5, '#fff0a0', '#ff5a1e');
+  g.fill(); g.strokeStyle = line; g.lineWidth = r * .12; g.stroke();
+  if (tier) pDot(g, r, -.17, -.18, .1, 'rgba(255,255,255,.85)');
+}
+
+/* ---------- Card Room: chips ---------- */
+function pChip(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,200,70');
+  const [body, spot, face, mark] = [['#d9d3c7', '#8f887c', '#c4bdb0', ''], ['#c3202f', '#ffffff', '#a51624', '#ffffff'], ['#17141a', '#ffd23f', '#2a242e', '#ffd23f']][tier];
+  g.beginPath(); g.arc(0, 0, r * .96, 0, PTAU); g.fillStyle = body; g.fill();
+  g.strokeStyle = spot; g.lineWidth = r * .27;
+  for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(0, 0, r * .81, i * PTAU / 6 - .24, i * PTAU / 6 + .24); g.stroke(); }
+  g.beginPath(); g.arc(0, 0, r * .96, 0, PTAU); pEdge(g, r, tier === 2 ? '#ffe79a' : '#f4eee2', .07);
+  g.beginPath(); g.arc(0, 0, r * .56, 0, PTAU); g.fillStyle = face; g.fill();
+  g.strokeStyle = spot; g.lineWidth = r * .07; g.stroke();
+  if (tier === 1) { pPoly(g, r, [[0, -.36], [.27, 0], [0, .36], [-.27, 0]]); g.fillStyle = mark; g.fill(); }
+  if (tier === 2) {                          // a crown
+    pPoly(g, r, [[-.32, .24], [-.36, -.2], [-.15, .02], [0, -.34], [.15, .02], [.36, -.2], [.32, .24]]); g.fillStyle = mark; g.fill();
+  }
+}
+
+/* ---------- The Reading: rune stones, blank, carved, and awake ---------- */
+function pRune(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '70,235,215');
+  g.beginPath(); g.moveTo(-.55 * r, -.86 * r);
+  g.bezierCurveTo(.1 * r, -1.1 * r, .8 * r, -.85 * r, .82 * r, -.2 * r);
+  g.bezierCurveTo(.88 * r, .5 * r, .55 * r, .98 * r, -.05 * r, .96 * r);
+  g.bezierCurveTo(-.7 * r, .98 * r, -.9 * r, .4 * r, -.84 * r, -.15 * r);
+  g.bezierCurveTo(-.82 * r, -.5 * r, -.75 * r, -.76 * r, -.55 * r, -.86 * r); g.closePath();
+  g.fillStyle = tier === 0 ? pFill(g, r, '#8b8f94', '#54585d') : tier === 1 ? pFill(g, r, '#f4ead2', '#bda77c') : pFill(g, r, '#1d4a55', '#0a2129');
+  g.fill(); pEdge(g, r, ['#c6cbd0', '#fff8e6', '#a8fff0'][tier], .09);
+  if (!tier) { pDot(g, r, -.3, -.35, .09, '#6c7075'); pDot(g, r, .3, .3, .12, '#474b50'); return; }
+  g.lineCap = 'round';
+  const rune = () => { g.beginPath(); g.moveTo(-.12 * r, .55 * r); g.lineTo(-.12 * r, -.55 * r); g.lineTo(.36 * r, -.18 * r); g.lineTo(-.12 * r, .12 * r); g.lineTo(.38 * r, .52 * r); g.stroke(); };
+  g.strokeStyle = tier === 1 ? '#8a2f1d' : '#2fd9c4'; g.lineWidth = r * (tier === 1 ? .2 : .3); rune();
+  if (tier === 2) { g.strokeStyle = '#eafffb'; g.lineWidth = r * .14; rune(); }
+}
+
+/* ---------- Rainbow: OrbitPusher's brilliant, clear, blue, and all of it ---------- */
+function pGem(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,255,255');
+  const out = () => pPoly(g, r, [[-.58, -.8], [.58, -.8], [1.02, -.22], [0, 1], [-1.02, -.22]]);
+  out();
+  if (tier === 2) {
+    const f = g.createLinearGradient(-r, 0, r, 0);
+    ['#ff4d5e', '#ff9a3c', '#ffe24a', '#4fd66a', '#3fa8ff', '#a45cff'].forEach((c, i) => f.addColorStop(i / 5, c)); g.fillStyle = f;
+  } else g.fillStyle = tier ? pFill(g, r, '#7cc4ff', '#1552c4') : PGLASS;
+  g.fill(); pEdge(g, r, tier === 1 ? '#cfe8ff' : '#ffffff', .1);
+  g.strokeStyle = tier === 0 ? 'rgba(228,239,246,.75)' : 'rgba(255,255,255,.75)'; g.lineWidth = r * .07;
+  g.beginPath(); g.moveTo(-r, -.22 * r); g.lineTo(r, -.22 * r);
+  g.moveTo(-.58 * r, -.8 * r); g.lineTo(-.36 * r, -.22 * r); g.lineTo(0, r); g.lineTo(.36 * r, -.22 * r); g.lineTo(.58 * r, -.8 * r); g.stroke();
+}
+
+/* ---------- Elements: a glass orb, empty, holding water, holding fire ---------- */
+function pOrb(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,120,30');
+  g.save(); g.beginPath(); g.arc(0, 0, r * .94, 0, PTAU);
+  g.fillStyle = tier === 2 ? '#4a0f06' : PGLASS; g.fill(); g.clip();
+  if (tier === 1) {
+    g.fillStyle = pFill(g, r, '#58d0ff', '#0d5fc0'); g.beginPath(); g.moveTo(-r, -.12 * r);
+    g.bezierCurveTo(-.5 * r, -.5 * r, -.3 * r, .2 * r, .2 * r, -.12 * r); g.bezierCurveTo(.5 * r, -.32 * r, .7 * r, -.2 * r, r, -.05 * r);
+    g.lineTo(r, r); g.lineTo(-r, r); g.closePath(); g.fill(); g.strokeStyle = '#d6f5ff'; g.lineWidth = r * .1; g.stroke();
+  } else if (tier === 2) {
+    const flame = (k, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(.05 * r * k, (.8 - 1.55 * k) * r);
+      g.bezierCurveTo(.75 * r * k, (.8 - .8 * k) * r, .7 * r * k, .8 * r, 0, .85 * r); g.bezierCurveTo(-.75 * r * k, .8 * r, -.65 * r * k, (.8 - .75 * k) * r, .05 * r * k, (.8 - 1.55 * k) * r); g.fill(); };
+    flame(1, '#ff6a1a'); flame(.72, '#ffb52e'); flame(.42, '#fff2b0');
+  }
+  g.restore();
+  g.beginPath(); g.arc(0, 0, r * .94, 0, PTAU); pEdge(g, r, tier === 2 ? '#ffd9a0' : PEDGE, .1);
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = r * .12; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, r * .66, PTAU * .54, PTAU * .68); g.stroke();
+}
+
+/* ---------- Acorns & Bells: a beer mug ---------- */
+function pMug(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,196,60');
+  const line = tier === 2 ? '#fff3c4' : PEDGE;
+  g.beginPath(); g.ellipse(.62 * r, .12 * r, .34 * r, .4 * r, 0, -PTAU / 4, PTAU / 4); pEdge(g, r, line, .15);
+  pPoly(g, r, [[-.78, -.72], [.56, -.72], [.5, .92], [-.72, .92]]);
+  g.fillStyle = [PGLASS, pFill(g, r, '#a8541a', '#5a2508'), pFill(g, r, '#fff0a0', '#ffb400')][tier]; g.fill(); pEdge(g, r, line, .11);
+  g.strokeStyle = tier ? 'rgba(255,255,255,.55)' : 'rgba(228,239,246,.6)'; g.lineWidth = r * .1;
+  for (const x of [-.4, -.1, .2]) { g.beginPath(); g.moveTo(x * r, -.3 * r); g.lineTo(x * r, .66 * r); g.stroke(); }
+  if (tier) for (const [x, y, q] of [[-.62, -.72, .25], [-.25, -.84, .3], [.15, -.82, .28], [.48, -.7, .23]]) pDot(g, r, x, y, q, '#fffdf4');
+}
+
+/* ---------- Hanafuda: old money, a square-holed mon, then a gold koban ---------- */
+function pMon(g, r, tier) {
+  if (tier === 2) {
+    pGlow(g, r, '255,196,60');
+    g.beginPath(); g.ellipse(0, 0, r * .72, r * 1.06, 0, 0, PTAU); g.fillStyle = pFill(g, r, '#fff0a0', '#d99a12'); g.fill(); pEdge(g, r, '#fff6cc', .08);
+    g.strokeStyle = '#8a4b00'; g.lineWidth = r * .08;
+    for (const y of [-.72, -.55, .55, .72]) { const w = .72 * Math.sqrt(1 - (y / 1.06) ** 2) - .14; g.beginPath(); g.moveTo(-w * r, y * r); g.lineTo(w * r, y * r); g.stroke(); }
+    for (let i = 0; i < 5; i++) { const a = i / 5 * PTAU - PTAU / 4; pDot(g, r, Math.cos(a) * .2, Math.sin(a) * .2, .16, '#b3261e'); }
+    pDot(g, r, 0, 0, .1, '#ffe48a'); return;
+  }
+  g.beginPath(); g.arc(0, 0, r * .95, 0, PTAU); g.rect(r * .27, -r * .27, -r * .54, r * .54);
+  g.fillStyle = tier ? pFill(g, r, '#ffffff', '#9fadbd') : pFill(g, r, '#8a6a55', '#4a3428'); g.fill('evenodd');
+  g.beginPath(); g.arc(0, 0, r * .95, 0, PTAU); pEdge(g, r, tier ? '#ffffff' : '#c79f83', .09);
+  g.beginPath(); g.rect(-r * .27, -r * .27, r * .54, r * .54); g.strokeStyle = tier ? '#4a5666' : '#d8b397'; g.lineWidth = r * .1; g.stroke();
+  if (tier) { g.fillStyle = '#c0282a'; for (const [x, y] of [[0, -.6], [0, .6], [-.6, 0], [.6, 0]]) { g.beginPath(); g.arc(x * r, y * r, r * .14, 0, PTAU); g.fill(); } }
+}
+
+/* ---------- Goth: OrbitPusher's potions ---------- */
+function pPotion(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '120,255,120', .15);
+  const flask = () => { g.beginPath(); g.moveTo(-.24 * r, -.62 * r); g.lineTo(-.24 * r, -.36 * r);
+    g.bezierCurveTo(-.95 * r, -.1 * r, -.98 * r, .98 * r, 0, .98 * r); g.bezierCurveTo(.98 * r, .98 * r, .95 * r, -.1 * r, .24 * r, -.36 * r); g.lineTo(.24 * r, -.62 * r); g.closePath(); };
+  g.save(); flask(); g.fillStyle = PGLASS; g.fill(); g.clip();
+  if (tier) { g.fillStyle = tier === 1 ? pFill(g, r, '#c07bff', '#5a1fa8') : pFill(g, r, '#eaffb0', '#2fc944'); g.fillRect(-r, -.12 * r, 2 * r, 2 * r);
+    g.fillStyle = tier === 1 ? '#dcb0ff' : '#ffffff'; g.fillRect(-r, -.14 * r, 2 * r, .1 * r); }
+  g.restore(); flask(); pEdge(g, r, tier === 2 ? '#eaffdc' : PEDGE, .1);
+  if (tier) { pDot(g, r, .2, .42, .13, 'rgba(255,255,255,.6)'); pDot(g, r, -.12, .66, .09, 'rgba(255,255,255,.6)'); }
+  pDot(g, r, -.4, .12, .1, 'rgba(255,255,255,.9)');
+  g.fillStyle = '#a8703c'; g.strokeStyle = '#3d1f08'; g.lineWidth = r * .08; g.beginPath(); g.rect(-.32 * r, -.98 * r, .64 * r, .36 * r); g.fill(); g.stroke();
+}
+
+/* ---------- Veggie Garden: a preserving jar, empty, tomatoes, honey ---------- */
+function pJar(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,190,40');
+  const jar = () => { g.beginPath(); g.moveTo(-.5 * r, -.56 * r); g.quadraticCurveTo(-.8 * r, -.5 * r, -.8 * r, -.15 * r); g.lineTo(-.8 * r, .74 * r); g.quadraticCurveTo(-.8 * r, .96 * r, -.56 * r, .96 * r);
+    g.lineTo(.56 * r, .96 * r); g.quadraticCurveTo(.8 * r, .96 * r, .8 * r, .74 * r); g.lineTo(.8 * r, -.15 * r); g.quadraticCurveTo(.8 * r, -.5 * r, .5 * r, -.56 * r); g.closePath(); };
+  g.save(); jar(); g.fillStyle = PGLASS; g.fill(); g.clip();
+  if (tier === 1) { g.fillStyle = '#7d1410'; g.fillRect(-r, -.3 * r, 2 * r, 2 * r);
+    for (const [x, y] of [[-.4, 0], [.4, .02], [0, .4], [-.62, .68], [.62, .68]]) { pDot(g, r, x, y, .37, '#e8402c'); pDot(g, r, x - .1, y - .12, .09, '#ffb3a0'); } }
+  if (tier === 2) { g.fillStyle = pFill(g, r, '#fff3a0', '#ff9d00'); g.fillRect(-r, -.34 * r, 2 * r, 2 * r); }
+  g.restore(); jar(); pEdge(g, r, tier === 2 ? '#fff4c8' : PEDGE, .1);
+  if (tier === 2) { pPoly(g, r, [[0, -.12], [.34, .08], [.34, .46], [0, .66], [-.34, .46], [-.34, .08]]); g.strokeStyle = '#a85a00'; g.lineWidth = r * .12; g.stroke(); }
+  g.fillStyle = ['#aeb9c2', '#5fae4a', '#ffd23f'][tier]; g.strokeStyle = '#26303a'; g.lineWidth = r * .08; g.beginPath(); g.rect(-.62 * r, -.94 * r, 1.24 * r, .36 * r); g.fill(); g.stroke();
+}
+
+const pThree = f => [0, 1, 2].map(t => (g, r) => f(g, r, t));
+const PCOINS = {
+  classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
+  dreamy:   { n: ['new moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
+  desert:   { n: ['empty concho', 'turquoise concho', 'sunstone concho'], paint: pThree(pConcho) },
+  casino:   { n: ['blank chip', 'red chip', 'crown chip'],           paint: pThree(pChip) },
+  tarot:    { n: ['blank rune', 'carved rune', 'waking rune'],       paint: pThree(pRune) },
+  rainbow:  { n: ['clear gem', 'blue gem', 'rainbow gem'],           paint: pThree(pGem) },
+  element:  { n: ['empty orb', 'water orb', 'fire orb'],             paint: pThree(pOrb) },
+  german:   { n: ['empty mug', 'full mug', 'golden mug'],            paint: pThree(pMug) },
+  hanafuda: { n: ['iron mon', 'silver mon', 'gold koban'],           paint: pThree(pMon) },
+  goth:     { n: ['empty potion', 'purple potion', 'glowing potion'], paint: pThree(pPotion) },
+  veg:      { n: ['empty jar', 'tomato jar', 'honey jar'],           paint: pThree(pJar) }
+};
+const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
+function pcoinPaint(g, tier, r) {
+  g.save(); g.lineJoin = 'round';
+  pcoinSet().paint[tier](g, r);
+  g.restore();
+}

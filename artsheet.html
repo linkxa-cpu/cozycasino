@@ -50,6 +50,7 @@
 <script src="music.js"></script>
 <script src="art.js"></script>
 <script src="dice.js"></script>
+<script src="pcoins.js"></script>
 <script>
 /* The sheet is generated, never written out by hand: it reads SYMBOLSETS and
    PALETTES at run time. Nothing below names a single set or colour. */
@@ -142,6 +143,19 @@
       try { drawSpecial(g, kind, 37, 37, 66); } catch (e) { /* skip */ }
       const d = el('div', 'cell'); d.appendChild(c);
       d.appendChild(el('small', null, kind));
+      row.appendChild(d);
+    }
+
+    // --- the coin pusher's three, big, and at the size a phone shows them ---
+    row = block(sheet, 'PUSHER COINS');
+    for (let t = 0; t < 3; t++) {
+      const [c, g] = mkcv(100, 74);
+      ground(g, 100, 74);
+      g.save(); g.translate(36, 37); pcoinPaint(g, t, 22); g.restore();
+      g.fillStyle = '#6b4622'; g.fillRect(74, 0, 26, 37);
+      for (const y of [19, 56]) { g.save(); g.translate(87, y); pcoinPaint(g, t, 11.4); g.restore(); }
+      const d = el('div', 'cell'); d.appendChild(c);
+      d.appendChild(el('small', null, pcoinSet().n[t]));
       row.appendChild(d);
     }
 
