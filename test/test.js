@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
                'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS, THEME_REEL_IX, SLOT_SYMS,
   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
@@ -1388,8 +1388,8 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   t('a tab still never un-peels', /a tab does not un-peel/.test(sc), true);
 
   // The two cabinets share one bet-row rule. Two rules is how they drift.
-  t('blackjack, the slot and video poker share the bet-row style',
-    (html.match(/class="ctl betrow"/g) || []).length, 3);
+  t('the four bet-row cabinets share the bet-row style',
+    (html.match(/class="ctl betrow"/g) || []).length, 4);
   // the stake rows are built from CFG at boot, so the ladder lives in one
   // place; testing the markup would test a row that no longer exists there
   const bootjs = fs.readFileSync(__dirname + '/../boot.js', 'utf8');
@@ -1428,7 +1428,7 @@ console.log('\n-- the floor --');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
   t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
-  t('and so does the page description', /floor of twelve cabinets/.test(html), true);
+  t('and so does the page description', /floor of thirteen cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1822,7 +1822,7 @@ console.log('\n-- whole lines, and the published return being true --');
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
   const cabs = (grid.match(/data-go=/g) || []).length;
-  t('cabinets on the floor           ', cabs, 12);
+  t('cabinets on the floor           ', cabs, 13);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);
@@ -1902,6 +1902,37 @@ console.log('\n-- whole lines, and the published return being true --');
   localStorage.setItem(G.SOL_KEY(), '{"t":[[1],[1]]}'); G.sol = null; G.solLoad();
   t('junk in the save is ignored', G.sol, null);
   localStorage.removeItem(G.SOL_KEY());
+}
+
+/* ---------- the races ---------- */
+{
+  const P = G.CFG.RACE_PAYS;
+  t('the six chances add up to one', P.reduce((a, p) => a + G.rcChance(p), 0).toFixed(12), '1.000000000000');
+  t('every racer gives back the same', [...new Set(P.map(p => (p * G.rcChance(p) * 100).toFixed(6)))].join(), G.CFG.RACE_RETURN + '.000000');
+  const N = 200000, w = new Array(6).fill(0);
+  for (let i = 0; i < N; i++) w[G.rcOrder(P)[0]]++;
+  t('and they win as often as the board says', P.every((p, i) => Math.abs(w[i] / N - G.rcChance(p)) < .006), true);
+  t('every set has a racer it really owns', Object.keys(G.SYMBOLSETS).filter(k => {
+    const r = G.RACERS[k]; return !r || ['run', 'fly', 'roll'].indexOf(r.go) < 0 || (!r.paint && !G.SYMBOLSETS[k].paint[r.i]); }).join() || 'none', 'none');
+  t('and no racer without a set', Object.keys(G.RACERS).length, Object.keys(G.SYMBOLSETS).length);
+
+  G.BANK.wallet = 1000; G.BANK.rcbet = 50; G.rcCard();
+  G.rcMain(); t('no racer, no bet', G.BANK.wallet + G.rc.phase, '1000card');
+  G.rcPick(2); G.rcMain(); G.rcMain();
+  t('the bet leaves once', G.BANK.wallet + G.rc.phase, '950run');
+  let back = 0;
+  for (let i = 0; i < 6; i++) { let last = -1; for (let u = 0; u <= 1; u += .01) { G.rcRun.t = u * G.rcRun.end[i]; const x = G.rcAt(i); if (x < last) back++; last = x; } }
+  t('nobody runs backwards', back, 0);
+  t('they finish in the order drawn', G.rc.order.every((r, k) => !k || G.rcRun.end[r] > G.rcRun.end[G.rc.order[k - 1]]), true);
+  const pay = G.rc.order[0] === 2 ? G.rc.pays[2] * 50 : 0;
+  G.rc = null; G.rcLoad(); t('closed mid-race, it is settled', G.BANK.wallet + G.rc.phase, (950 + pay) + 'done');
+  G.rc = null; G.rcLoad(); t('...once', G.BANK.wallet, 950 + pay);
+  G.rcMain(); t('the next race is free to look at', G.BANK.wallet + G.rc.phase, (950 + pay) + 'card');
+  G.rcPick(0); G.rcMain(); G.rc.order = [0, 1, 2, 3, 4, 5]; const b4 = G.BANK.wallet; G.rcSettle(); G.rcSettle();
+  t('a winner pays its price, once', G.BANK.wallet - b4, G.rc.pays[0] * 50);
+  localStorage.setItem(G.RC_KEY(), '{"pays":[9,9],"phase":"run"}'); G.rc = null; G.rcLoad();
+  t('junk in the save is ignored', G.rc, null);
+  localStorage.removeItem(G.RC_KEY());
 }
 
 /* ---------- plinko ---------- */

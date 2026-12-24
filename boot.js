@@ -136,6 +136,7 @@ function wireFloor() {
     if (screenNow === 'vpoker') vpRender();
     if (screenNow === 'solitaire') solRender();
     if (screenNow === 'plinko') plRender();
+    if (screenNow === 'race') rcRender();
   });
 
   slotBuildPaytable();
@@ -246,6 +247,7 @@ bjLoad();
 vpLoad();
 solLoad();
 plLoad();
+rcLoad();
 slotApplyDens(BANK.dens);   // a built strip is on before anything prices against it
 layout();
 if (!runRestore()) newRun();

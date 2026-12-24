@@ -272,6 +272,11 @@ const CFG = {
 
   ROU_CHIPS: [10, 50, 250],
 
+  // ---- the races ---- 1/3 + 1/4 + 1/5 + 1/8 + 1/12 + 1/20 is 1.0416..., so
+  // giving each runner a chance of .96 over its price uses up exactly 100%.
+  RACE_PAYS: [3, 4, 5, 8, 12, 20],
+  RACE_RETURN: 96,
+
   // ---- plinko ---- from the edge slot to the middle one. Ten fair flips, so
   // the chances are 2, 20, 90, 240, 420 and 252 in 1,024 and the return is
   // 995.4 / 1,024. The bets are the pusher's three coins.
