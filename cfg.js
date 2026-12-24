@@ -269,6 +269,11 @@ const CFG = {
   RACE_PAYS: [3, 4, 5, 8, 12, 20],
   RACE_RETURN: 96,
 
+  // ---- keno ---- in bets, by how many were picked and how many came up. Exact
+  // returns with the gold ball: 96.3, 96.6, 95.7 and 96.4%. Never under 1, and
+  // in halves, so nothing is a loss dressed as a win and a $10 bet pays whole dollars
+  KENO_PAYS: { 3: { 2: 2.5, 3: 35 }, 4: { 2: 1, 3: 6, 4: 125 }, 5: { 2: 1, 3: 2, 4: 14, 5: 400 }, 6: { 3: 2, 4: 8, 5: 80, 6: 1500 } },
+  KENO_FIRST_MS: 500, KENO_BALL_MS: 600, KENO_GOLD_MS: 1300, KENO_END_MS: 800,
   // ---- plinko ---- from the edge slot to the middle one. Ten fair flips, so
   // the chances are 2, 20, 90, 240, 420 and 252 in 1,024 and the return is
   // 995.4 / 1,024. The bets are the pusher's three coins.

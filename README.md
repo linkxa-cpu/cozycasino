@@ -1,6 +1,6 @@
 # Cozy Casino
 
-A small casino floor you play in a browser. Thirteen cabinets, one wallet, nothing
+A small casino floor you play in a browser. Fourteen cabinets, one wallet, nothing
 to buy and nothing to wait for.
 
 It was built as a deliberate alternative to the free-to-play social casino
@@ -21,6 +21,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
 | Solitaire | free to play, $2,600 for a finished deal | every deal is won once by the game before it is dealt |
+| Keno | 95.7–96.6% | exact, by how many numbers are picked |
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
 | Roulette | 97.297% | all 154 bets, single zero |
 | The races | 96% on every runner | exactly, from the six prices |
@@ -73,6 +74,7 @@ poker.js vpoker.js                      hand ranking, and video poker
 klondike.js solitaire.js                the rules, and the table
 plinko.js                               ten rows of fair pegs
 racers.js race.js                       who runs for each set, and the race
+keno.js                                 forty numbers, ten balls
 floor.js          the floor, the wallet and the shop
 loop.js input.js boot.js                frame loop, input, startup and saves
 test/             the unit suite and the measurement scripts
@@ -81,5 +83,5 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. Thirteen cabinets and 44 looks
+Playable and in active development. Fourteen cabinets and 44 looks
 work. Still to come: more cabinets, and a daily board that is the same for everyone.

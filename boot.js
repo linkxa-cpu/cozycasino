@@ -245,6 +245,7 @@ vpLoad();
 solLoad();
 plLoad();
 rcLoad();
+kenLoad();
 layout();
 if (!runRestore()) newRun();
 cabRestore();

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','art.js','loop.js','input.js',
                'floor.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -45,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -1351,8 +1351,8 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
   t('a tab still never un-peels', /a tab does not un-peel/.test(sc), true);
 
   // The two cabinets share one bet-row rule. Two rules is how they drift.
-  t('the four bet-row cabinets share the bet-row style',
-    (html.match(/class="ctl betrow"/g) || []).length, 4);
+  t('the five bet-row cabinets share the bet-row style',
+    (html.match(/class="ctl betrow"/g) || []).length, 5);
   // the stake rows are built from CFG at boot, so the ladder lives in one
   // place; testing the markup would test a row that no longer exists there
   const bootjs = fs.readFileSync(__dirname + '/../boot.js', 'utf8');
@@ -1391,7 +1391,7 @@ console.log('\n-- the floor --');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
   t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 3);  // floor + the two shops
   t('the floor still says it is free of real money', /Nothing here ever costs real money/.test(html), true);
-  t('and so does the page description', /floor of thirteen cabinets/.test(html), true);
+  t('and so does the page description', /floor of fourteen cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1750,13 +1750,13 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('the description is there        ', meta.length > 200, true);
 
   const WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
-                 eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13 };
+                 eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14 };
   const said = w => WORD[(meta.match(new RegExp('(\\w+) ' + w)) || [])[1]];
 
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
   const cabs = (grid.match(/data-go=/g) || []).length;
-  t('cabinets on the floor           ', cabs, 13);
+  t('cabinets on the floor           ', cabs, 14);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);
@@ -1893,6 +1893,41 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('left open overnight, the floor puts it back', G.tryOnBack(later) + '/' + (G.canWear('symbols', k3, later) || T.symbols === 'veg'), 'true/true');
   t('...once', G.tryOnBack(later), false); G.tryOnBack(new Date());
   Object.assign(T, JSON.parse(keep)); B.wallet = w0; G.saveTheme();
+}
+
+/* ---------- keno ---------- */
+{
+  const P = G.CFG.KENO_PAYS, B = G.BANK, ns = [3, 4, 5, 6];
+  t('the chances of a card add up to one', ns.every(n => { let s = 0; for (let k = 0; k <= n; k++) s += G.kenChance(n, k); return Math.abs(s - 1) < 1e-12; }), true);
+  t('each card gives back about the same', ns.map(n => G.kenReturn(n).toFixed(1)).join(), '96.3,96.6,95.7,96.4');
+  t('nothing pays less than the bet     ', ns.every(n => Object.values(P[n]).every(v => v >= 1)), true);
+  t('more matches always pay more       ', ns.every(n => Object.values(P[n]).every((v, i, a) => !i || v > a[i - 1])), true);
+  t('and always in whole dollars        ', ns.every(n => Object.values(P[n]).every(v => G.CFG.SLOT_STAKES.every(s => Number.isInteger(v * s)))), true);
+  const d = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  t('two of five is the bet back        ', G.kenResult([1, 2, 30, 31, 32], d).mult, 1);
+  t('doubled when the gold ball is yours', G.kenResult([1, 10, 30, 31, 32], d).mult, 2);
+  t('gold on a card that does not pay is nothing', G.kenResult([10, 30, 31, 32, 33], d).mult, 0);
+  let N = 300000, seen = new Array(41).fill(0), last = new Array(41).fill(0), back = 0, dup = 0; const mine = [4, 11, 19, 27, 38];
+  for (let i = 0; i < N; i++) { const x = G.kenDeal(10); if (new Set(x).size !== 10) dup++; x.forEach(b => seen[b]++); last[x[9]]++; back += G.kenResult(mine, x).mult; }
+  t('ten different balls, every time    ', dup, 0);
+  t('every number as likely as any other', seen.slice(1).every(v => Math.abs(v / N - .25) < .005), true);
+  t('and as likely to be the gold one   ', last.slice(1).every(v => Math.abs(v / N - .025) < .002), true);
+  t('played out, it returns what it says', Math.abs(100 * back / N - G.kenReturn(5)) < 6, true);
+
+  G.ken = { picks: [], bet: 0, draw: null, phase: 'card' }; B.wallet = 1000; B.kbet = 50;
+  G.kenPick(1); G.kenPick(2); G.kenMain(); t('two numbers are not a card         ', B.wallet + G.ken.phase, '1000card');
+  for (const k of [3, 4, 5, 6, 7]) G.kenPick(k); t('six is the most                    ', G.ken.picks.length, 6);
+  G.kenPick(6); G.kenPick(5); t('a tap takes one off                ', G.ken.picks.join(), '1,2,3,4');
+  G.kenQuick(); t('Quick Pick keeps the size of the card', new Set(G.ken.picks).size, 4);
+  const now = performance.now, play = (picks, draw) => { G.ken = { picks, bet: 0, draw: null, phase: 'card' }; global.performance.now = () => now() + 1e7; G.kenMain(); global.performance.now = now; if (draw) G.ken.draw = draw; };
+  B.wallet = 1000; play([1, 2, 30, 31, 32], d); G.kenMain(); G.kenPick(9); G.kenClear();
+  t('the bet leaves once, and the card is held', B.wallet + G.ken.picks.join(), '9501,2,30,31,32');
+  for (let i = 0; i < 10; i++) G.kenBall(); G.kenSettle(); G.kenSettle(); t('paid once                          ', B.wallet, 1000);
+  const w = B.wallet; G.kenMain(); t('a tap as it ends does not buy another', B.wallet, w);
+  B.wallet = 1000; play([1, 2, 3, 10, 30], d); G.kenBall(); G.kenClose(); t('walking away settles it            ', B.wallet, 950 + 50 * 28);
+  B.wallet = 1000; play([1, 2, 3, 4], d); localStorage.setItem(G.KEN_KEY(), JSON.stringify(G.ken)); G.ken = { picks: [], phase: 'card' }; G.kenLoad();
+  t('so does closing the page           ', B.wallet + G.ken.phase, 950 + 50 * 125 + 'done'); G.kenLoad(); t('...once                            ', B.wallet, 950 + 50 * 125);
+  localStorage.setItem(G.KEN_KEY(), '{"picks":[1,1,2],"phase":"draw","draw":[1]}'); G.ken = { picks: [], bet: 0, draw: null, phase: 'card' }; G.kenLoad(); t('a broken save is ignored           ', G.ken.phase, 'card');
 }
 
 /* ---------- the races ---------- */

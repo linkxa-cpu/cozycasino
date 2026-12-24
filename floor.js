@@ -92,7 +92,7 @@ const BANK = {
   earned: 0,          // never decreases: every dollar any cabinet has ever paid out
   wallet: 0,          // earned minus spent
   sfx: 70, mus: 35, muted: false,   // music on by default now that there is music
-  stake: 50, rchip: 50, vstake: 50, plbet: 50, rcbet: 50,   // the middle of each ladder, at the tenth scale
+  stake: 50, rchip: 50, vstake: 50, plbet: 50, rcbet: 50, kbet: 50,   // the middle of each ladder, at the tenth scale
   balls: 40,          // bingo draw length, once that unlock is bought
   bcards: 1,          // bingo cards per buy-in
   rolls: 3,           // dice rolls a round, once that unlock is bought
@@ -124,6 +124,7 @@ function bankLoad() {
     BANK.rchip  = pick(o.rchip, CFG.ROU_CHIPS, 50);
     BANK.vstake = pick(o.vstake, CFG.SLOT_STAKES, 50);
     BANK.rcbet  = pick(o.rcbet, CFG.SLOT_STAKES, 50);
+    BANK.kbet   = pick(o.kbet, CFG.SLOT_STAKES, 50);
     BANK.plbet  = pick(o.plbet, CFG.PLINKO_BETS, 50);
     BANK.bcards = Math.min(CFG.BINGO_CARDS_MAX, Math.max(1, o.bcards | 0 || 1));
     BANK.balls  = pick(o.balls, CFG.BINGO_BALL_CHOICES, 40);
@@ -336,7 +337,7 @@ function buildShop() {
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
-                  blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
+                  blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
@@ -360,6 +361,7 @@ function showScreen(n) {
   if (n === 'solitaire') solOpen(); else solStop();   // free, so no house stake
   if (n === 'plinko') { houseStake(CFG.PLINKO_BETS[0]); plOpen(); } else plClose();
   if (n === 'race') { houseStake(CFG.SLOT_STAKES[0]); rcOpen(); } else rcClose();
+  if (n === 'keno') { houseStake(CFG.SLOT_STAKES[0]); kenOpen(); } else kenClose();
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
   // Free, so no house stake. Leaving freezes the deck and saves it.
   if (n === 'pusher') pcabOpen(); else pcabClose();
