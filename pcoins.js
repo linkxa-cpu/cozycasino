@@ -662,6 +662,43 @@ function pEye(g, r, tier) {
   g.beginPath(); g.arc(.06 * r, .06 * r, .5 * r, 0, PTAU); g.fillStyle = ['rgba(10,8,14,.22)', '#4cc42c', '#f0700a'][tier]; g.fill(); g.strokeStyle = ['rgba(228,239,246,.6)', '#14500c', '#7a2c02'][tier]; g.lineWidth = r * .07; g.stroke(); if (tier) { pDot(g, r, .06, .06, .25, '#14101c'); pDot(g, r, -.12, -.14, .14, '#ffffff'); }
 }
 
+/* ---------- Bowling Alley: a ball ---------- */
+function pBowl(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,84');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.beginPath(); g.arc(0, 0, .92 * r, 0, PTAU); g.fillStyle = [PGLASS, pFill(g, r, '#7ab4ff', '#1c2ca8'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .1);
+  for (const [x, y] of [[-.02, -.46], [.34, -.32], [.08, -.06]]) pDot(g, r, x, y, .155, ['rgba(228,239,246,.6)', '#0a0e3a', '#8a4404'][tier]); g.beginPath(); g.arc(0, 0, .64 * r, Math.PI * .85, Math.PI * 1.2); g.strokeStyle = 'rgba(255,255,255,' + (tier ? .9 : .55) + ')'; g.lineWidth = r * .13; g.lineCap = 'round'; g.stroke();
+}
+/* ---------- Robots: a gear ---------- */
+function pGear(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,84');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.beginPath(); for (let i = 0; i < 32; i++) { const a = (i + .5) * PTAU / 32, q = (i % 4 < 2 ? 1.0 : .74) * r; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fillStyle = [PGLASS, pFill(g, r, '#ffb890', '#b84a1c'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .09);
+  g.beginPath(); g.arc(0, 0, .34 * r, 0, PTAU); g.fillStyle = ['rgba(10,8,14,.35)', '#3a1204', '#ffffff'][tier]; g.fill(); g.strokeStyle = ['rgba(228,239,246,.6)', '#ffe0cc', '#a85a04'][tier]; g.lineWidth = r * .09; g.stroke();
+}
+/* ---------- Bath Time: a bubble ---------- */
+function pBubble(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,222,110');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.beginPath(); g.arc(0, 0, .92 * r, 0, PTAU); g.fillStyle = [PGLASS, pFill(g, r, '#ffd0ec', '#f05cb0'), pFill(g, r, '#fffad0', '#ffbc2c')][tier]; g.fill(); pEdge(g, r, e, .09);
+  g.beginPath(); g.arc(0, 0, .64 * r, Math.PI * 1.02, Math.PI * 1.45); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = r * .18; g.lineCap = 'round'; g.stroke(); pDot(g, r, .42, .42, .13, 'rgba(255,255,255,.85)'); if (tier) { g.beginPath(); g.arc(0, 0, .68 * r, Math.PI * .1, Math.PI * .42); g.strokeStyle = tier === 2 ? 'rgba(232,118,10,.7)' : 'rgba(122,92,240,.7)'; g.lineWidth = r * .13; g.stroke(); }
+}
+/* ---------- Detective: a badge ---------- */
+function pBadge(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,210,90');
+  const e = tier === 2 ? '#fffbe6' : PEDGE; g.beginPath(); for (let i = 0; i < 14; i++) { const a = i * PTAU / 14 - PTAU / 4, q = (i % 2 ? .74 : 1.04) * r; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fillStyle = [PGLASS, pFill(g, r, '#a8c8ff', '#2a4cb0'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .09);
+  g.beginPath(); g.arc(0, 0, .5 * r, 0, PTAU); if (tier) { g.fillStyle = '#ffffff'; g.fill(); } g.strokeStyle = tier ? PDARK : 'rgba(228,239,246,.6)'; g.lineWidth = r * .07; g.stroke(); if (tier) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * PTAU / 10 - PTAU / 4, q = (i % 2 ? .16 : .38) * r; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fillStyle = tier === 2 ? '#d8700a' : '#1c3c94'; g.fill(); }
+}
+/* ---------- Mad Science: a vial ---------- */
+function pVial(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,220,90');
+  const e = tier === 2 ? '#fffbe6' : PEDGE, v = () => { g.beginPath(); g.moveTo(-.26 * r, -.98 * r); g.lineTo(.26 * r, -.98 * r); g.lineTo(.26 * r, -.34 * r); g.lineTo(.82 * r, .62 * r); g.quadraticCurveTo(.9 * r, .98 * r, .54 * r, .98 * r); g.lineTo(-.54 * r, .98 * r); g.quadraticCurveTo(-.9 * r, .98 * r, -.82 * r, .62 * r); g.lineTo(-.26 * r, -.34 * r); g.closePath(); };
+  v(); g.fillStyle = tier ? '#f0fff4' : PGLASS; g.fill(); if (tier) { g.save(); v(); g.clip(); g.fillStyle = tier === 2 ? pFill(g, r, '#ffe45a', '#ff9a0a') : pFill(g, r, '#b8ff4a', '#1c9a28'); g.fillRect(-r, .02 * r, 2 * r, r); pDot(g, r, -.2, .5, .15, 'rgba(255,255,255,.8)'); pDot(g, r, .28, .34, .1, 'rgba(255,255,255,.8)'); pDot(g, r, .2, .74, .1, 'rgba(255,255,255,.8)'); g.restore(); } v(); pEdge(g, r, e, .1); g.beginPath(); g.moveTo(-.38 * r, -.98 * r); g.lineTo(.38 * r, -.98 * r); g.lineCap = 'round'; pEdge(g, r, e, .13);
+}
+/* ---------- Mythical Beasts: a unicorn's shoe ---------- */
+function pShoe(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,210,96');
+  const e = tier === 2 ? '#fffbe6' : PEDGE, u = () => { g.beginPath(); g.moveTo(-.56 * r, .94 * r); g.bezierCurveTo(-1.24 * r, -.2 * r, -.86 * r, -.96 * r, 0, -.96 * r); g.bezierCurveTo(.86 * r, -.96 * r, 1.24 * r, -.2 * r, .56 * r, .94 * r); g.lineTo(.2 * r, .8 * r); g.bezierCurveTo(.66 * r, .0, .5 * r, -.44 * r, 0, -.44 * r); g.bezierCurveTo(-.5 * r, -.44 * r, -.66 * r, .0, -.2 * r, .8 * r); g.closePath(); };
+  u(); g.fillStyle = [PGLASS, pFill(g, r, '#e4b8ff', '#7a34d8'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, e, .09); for (const [x, y] of [[0, -.7], [-.47, -.5], [.47, -.5], [-.66, -.02], [.66, -.02], [-.54, .48], [.54, .48]]) pDot(g, r, x, y, .075, ['rgba(228,239,246,.7)', '#2a0c5c', '#8a4404'][tier]);
+}
+
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
   dreamy:   { n: ['crescent moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
@@ -718,7 +755,13 @@ const PCOINS = {
   jungle:   { n: ['clear raindrop', 'blue raindrop', 'golden raindrop'], paint: pThree(pRain) },
   egypt:    { n: ['empty urn', 'blue urn', 'golden urn'],             paint: pThree(pUrn) },
   build:    { n: ['blank sign', 'orange sign', 'golden sign'],        paint: pThree(pRoad) },
-  monster:  { n: ['blank eyeball', 'green eyeball', 'golden eyeball'], paint: pThree(pEye) }
+  monster:  { n: ['blank eyeball', 'green eyeball', 'golden eyeball'], paint: pThree(pEye) },
+  bowl:     { n: ['clear ball', 'blue ball', 'golden ball'],          paint: pThree(pBowl) },
+  robot:    { n: ['blank gear', 'copper gear', 'golden gear'],        paint: pThree(pGear) },
+  bath:     { n: ['clear bubble', 'pink bubble', 'golden bubble'],    paint: pThree(pBubble) },
+  noir:     { n: ['blank badge', 'blue badge', 'golden badge'],       paint: pThree(pBadge) },
+  lab:      { n: ['empty vial', 'green vial', 'golden vial'],         paint: pThree(pVial) },
+  myth:     { n: ['blank horseshoe', 'violet horseshoe', 'golden horseshoe'], paint: pThree(pShoe) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {

@@ -1874,7 +1874,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const own = l => { T.owned = { symbols: ['classic', ...l], palette: ['classic', ...l.map(G.pairedPalette)] }; };
   const fresh = () => { T.day = null; T.unlockAll = false; T.symbols = T.palette = 'classic'; T.home = { symbols: 'classic', palette: 'classic' }; };
   own([]); fresh();
-  const keys = Object.keys(G.SYMBOLSETS), run = []; for (let i = 0; i < 90; i++) run.push(G.todayTry(D(2, 1 + i)));
+  const keys = Object.keys(G.SYMBOLSETS), run = []; for (let i = 0; i < 130; i++) run.push(G.todayTry(D(2, 1 + i)));   // twice round
   t('every day has one', run.every(k => keys.indexOf(k) > 0), true);
   t('never the same two days running', run.every((k, i) => !i || k !== run[i - 1]), true);
   t('never the month\'s free one', run.every((k, i) => !G.monthFree(k, D(2, 1 + i))), true);
