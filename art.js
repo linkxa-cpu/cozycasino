@@ -173,23 +173,23 @@ const PALETTES = {
 // "Cherry x 3" beside a drawn heart as soon as a set was on.
 const SYMBOLSETS = {
   classic: { name: 'Fruit Machine',  paint: {},
-             dice: { face: '#f5f3ec', pip: '#174a28', rim: 'rgba(0,0,0,.42)',  held: '#f6e3b0', heldPip: '#5a3d05', heldRim: '#e8bf5a' },
+             dice: { mat: 'plain', shape: 'round', rx: 20, face: '#f7f1df', side: '#cbbf9f', pip: '#b3202c', edge: '#5b4a33', held: '#ffd76a', heldSide: '#c08a1c', heldPip: '#6b0f16' },
              names: ['Cherry', 'Lemon', 'Clover', 'Grapes', 'Horseshoe', 'Diamond'] },
   dreamy:  { name: 'Dreamy Nights',  paint: {},
-             dice: { face: '#ece9fb', pip: '#2a2060', rim: 'rgba(0,0,0,.42)',  held: '#d8c6ff', heldPip: '#2a1a5e', heldRim: '#b9a0f0' },
+             dice: { mat: 'night', shape: 'star', rx: 24, face: '#2b2768', side: '#17143f', pip: '#ffe9a3', edge: '#b9b2f2', held: '#d8c6ff', heldSide: '#9a83d6', heldPip: '#2a1a5e' },
              names: ['Crescent', 'Moon', 'Constellation', 'Star', 'Comet', 'Planet'] },
   desert:  { name: 'Desert Sunset',  paint: {},
-             dice: { face: '#fbe9d2', pip: '#7a3a18', rim: 'rgba(0,0,0,.42)',  held: '#ffd0a0', heldPip: '#6a2a0c', heldRim: '#e8a05a' },
+             dice: { mat: 'strata', shape: 'ring', rx: 14, face: '#e0a16c', side: '#a35c33', pip: '#07474f', edge: '#5a2a14', held: '#52d3c4', heldSide: '#1d8f8a', heldPip: '#5a2308' },
              names: ['Cactus', 'Sunset', 'Badge', 'Skull', 'Wheel', 'Arrowhead'] },
   casino:  { name: 'Card Room',      paint: {},
-             dice: { face: '#d4283c', pip: '#fff4f4', rim: 'rgba(0,0,0,.5)',   held: '#ff5a66', heldPip: '#ffffff', heldRim: '#ffd0d4' },
+             dice: { mat: 'clear', shape: 'round', rx: 7, face: '#c91f33', side: '#86101f', pip: '#ffffff', edge: '#ffb3bb', held: '#fff1f2', heldSide: '#d9a4aa', heldPip: '#c0152a' },
              names: ['Hearts', 'Diamonds', 'Clubs', 'Spades', 'Bell', 'Chip'] },
   // Index order IS the pay ladder -- 6, 15, 15, 60, 70, 95 -- so the set is
   // ordered by material: glass, paper, wood, silver, gold, money. Money on top,
   // in a casino. Index 0 also carries the two-of-a-kind rule, which here reads
   // "two eyes".
   tarot:   { name: 'The Reading',    paint: {},
-             dice: { face: '#f1e3c4', pip: '#4a1420', rim: 'rgba(0,0,0,.45)',  held: '#f6d79a', heldPip: '#3a0e18', heldRim: '#c9a44c' },
+             dice: { mat: 'frame', shape: 'spark', rx: 12, face: '#f1e3c4', side: '#b99a63', pip: '#6a1630', edge: '#4a2a12', held: '#6a1630', heldSide: '#3a0a19', heldPip: '#ffdf94' },
              names: ['Eye', 'Card', 'Wands', 'Sword', 'Cups', 'Pentacles'] },
   // Six shapes carrying six colours. A set told apart by colour ALONE would be
   // the one set here that fails a colour-blind player, and red and green sit
@@ -199,14 +199,14 @@ const SYMBOLSETS = {
   // square at 1.74px, comfortably clear, and oval beat every alternative
   // suggested for it.
   rainbow: { name: 'Rainbow',        paint: {},
-             dice: { face: '#fbfbfb', pip: '#16181a', rim: 'rgba(0,0,0,.5)',   held: '#c8ced3', heldPip: '#0b0c0d', heldRim: '#8a9299' },
+             dice: { mat: 'plain', shape: 'round', rx: 26, face: '#ffffff', side: '#c3c9cf', pip: '#16181a', pips: ['#d81f3a', '#c65400', '#8f7000', '#1c8a3c', '#1c6fd0', '#8436cf'], edge: '#30353a', held: '#24282d', heldSide: '#0c0e10', heldPip: '#ffffff', heldPips: ['#ff7080', '#ff9d4a', '#ffe04a', '#5fdc7c', '#6cb8ff', '#c795ff'] },
              names: ['Circle', 'Square', 'Triangle', 'Diamond', 'Cross', 'Oval'] },
   // Wood, water, air, earth, metal, fire. Water IS a droplet now: the reason
   // it could not be one was that the flame beside it was a teardrop too --
   // 0.78px apart, the closest pair found anywhere in this project. Fire is a
   // burning heart, so the conflict is gone and the obvious shape is free.
   element: { name: 'Elements',       paint: {},
-             dice: { face: '#dde9f1', pip: '#153040', rim: 'rgba(0,0,0,.42)',  held: '#bcd9ec', heldPip: '#0e2330', heldRim: '#7fa8c4' },
+             dice: { mat: 'ice', shape: 'drop', rx: 16, face: '#c8e8f7', side: '#7fb3d1', pip: '#0d4c94', edge: '#23506b', held: '#5a1408', heldSide: '#2e0803', heldPip: '#ffb347' },
              names: ['Wood', 'Water', 'Air', 'Earth', 'Metal', 'Fire'] },
   // The German and Swiss suits, which share a deck family: acorns, leaves,
   // hearts and bells are German, shields and roses Swiss. Ordered by material
@@ -214,7 +214,7 @@ const SYMBOLSETS = {
   // heraldry. Measured before drawing: the six sit 2.05px apart at their
   // closest (acorn against leaf), and both variants tried were worse.
   german:  { name: 'Acorns & Bells', paint: {},
-             dice: { face: '#f0e7d0', pip: '#3b2a10', rim: 'rgba(0,0,0,.42)',  held: '#e0c98a', heldPip: '#2e1f06', heldRim: '#b3843f' },
+             dice: { mat: 'wood', shape: 'ring', rx: 16, face: '#d29a55', side: '#8d5a26', pip: '#3b1f08', edge: '#3b1f08', held: '#fff0b8', heldSide: '#d0a13a', heldPip: '#3b1f08' },
              names: ['Leaves', 'Acorns', 'Roses', 'Hearts', 'Bells', 'Shields'] },
   // The flower cards: a real deck family, like Acorns & Bells, so the six go
   // together without the coherence having to be invented. Six of the twelve
@@ -227,7 +227,7 @@ const SYMBOLSETS = {
   // miniature -- at 44px a five-petal plum and a five-petal cherry are one
   // symbol drawn twice, so the set keeps the one with notched petals.
   hanafuda:{ name: 'Hanafuda',       paint: {},
-             dice: { face: '#f7efdc', pip: '#8c1a16', rim: 'rgba(0,0,0,.5)',   held: '#e8b84a', heldPip: '#2a1008', heldRim: '#f7d78a' },
+             dice: { mat: 'lacquer', shape: 'plum', rx: 18, face: '#1f1413', side: '#0b0605', pip: '#f2c04e', edge: '#d9a441', held: '#c3241f', heldSide: '#7d110e', heldPip: '#fff0c4' },
              names: ['Pine', 'Cherry', 'Wisteria', 'Iris', 'Maple', 'Crane'] },
   // Objects off a Victorian table, drawn as a set rather than found as one.
   // These six started as candidates to replace The Reading's hand; five of
@@ -239,7 +239,7 @@ const SYMBOLSETS = {
   // first pass skipped: widths 86% to 111% of the set's own average, closest
   // silhouette pair 62.5% (Hourglass/Crystal), measured with the rim excluded.
   goth:    { name: 'Goth',           paint: {},
-             dice: { face: '#ece6ea', pip: '#241a2c', rim: 'rgba(0,0,0,.5)',   held: '#c9b26a', heldPip: '#241a2c', heldRim: '#e4d49a' },
+             dice: { mat: 'facet', shape: 'gem', rx: 6, face: '#352a40', side: '#17101e', pip: '#dfe3ea', edge: '#9c8fae', held: '#d5dae2', heldSide: '#8d93a0', heldPip: '#3b1a52' },
              // The iron key and the moth are the two dark bodies here, and
              // they are the two that go hunting for an edge on a dark table.
              // Measured as a share of each symbol's OWN ink clearing 3:1 at its
@@ -265,7 +265,7 @@ const SYMBOLSETS = {
   // the tomato and the potato. A cap on a stem is the one outline in the
   // running that nothing else here approaches.
   veg:     { name: 'Veggie Garden',  paint: {},
-             dice: { face: '#f4efdc', pip: '#2f4a2c', rim: 'rgba(0,0,0,.42)',  held: '#f0c04a', heldPip: '#2a3d18', heldRim: '#ffd97a' },
+             dice: { mat: 'leaf', shape: 'pea', rx: 24, face: '#24582c', side: '#123518', pip: '#b9ea5c', edge: '#8fc46a', held: '#f4efdc', heldSide: '#c0b68e', heldPip: '#2f7d26' },
              names: ['Carrot', 'Tomato', 'Corn', 'Peas', 'Potato', 'Mushroom'] }
 };
 // The name of board symbol s under the active set.
@@ -1196,7 +1196,8 @@ TP[5] = (g, u) => {                      // the pentacle: black coin, red device
 
 // A palette is five colour values; a symbol set is six painters. The prices
 // follow that, so the cheap half is what you collect first.
-// Cash, like everything else on the floor. The first of each is what the
+// Cash, like everything else on the floor. The two are sold as one look, at
+// the sum of its halves (pairCost below). The first of each is what the
 // game ships wearing, so it costs nothing.
 const THEME_PRICE = {
   palette: { classic: 0, midnight: CFG.LOOK_PRICE, sunset: CFG.LOOK_PRICE, cardroom: CFG.LOOK_PRICE,
@@ -1275,16 +1276,34 @@ function loadTheme() {
   } catch (e) {}
 }
 
-// Buying is the only sink for cash in the game, so it is also the only reason the
-// cash a cabinet pays out matters beyond the next spin.
-function buyTheme(key, id) {
-  const price = THEME_PRICE[key][id] || 0;
-  if (owns(key, id)) return true;
-  if (!bankSpend(price)) return false;
-  theme.owned[key].push(id);
+// A symbol set and the palette of the same name are one purchase. The ids
+// differ (german / loden), so the pairing is by what they are called.
+const pairedPalette = set =>
+  Object.keys(PALETTES).find(p => PALETTES[p].name === SYMBOLSETS[set].name) || 'classic';
+
+// What finishing a pair costs from here. Halves used to be sold separately, so
+// somebody holding one pays only for the other and never twice for the first.
+const pairCost = set => {
+  const p = pairedPalette(set);
+  return (owns('symbols', set) ? 0 : THEME_PRICE.symbols[set] || 0) +
+         (owns('palette', p) ? 0 : THEME_PRICE.palette[p] || 0);
+};
+function buyPair(set) {
+  const p = pairedPalette(set), cost = pairCost(set);
+  if (owns('symbols', set) && owns('palette', p)) return true;
+  if (!bankSpend(cost)) return false;
+  if (!owns('symbols', set)) theme.owned.symbols.push(set);
+  if (!owns('palette', p)) theme.owned.palette.push(p);
   saveTheme();
   SFX.made('bar2');
   return true;
+}
+function wearLook(set, palette) {
+  if (set) theme.symbols = set;
+  if (palette) theme.palette = palette;
+  applyPalette(); saveTheme();
+  // the paytable's little canvases are drawn once, so redraw them
+  if (typeof slotBuildPaytable === 'function') slotBuildPaytable();
 }
 
 // The picker is built from script so it needs no markup of its own, and it is
@@ -1423,119 +1442,120 @@ function buildThemePicker() {
   const wrap = document.createElement('div');
   wrap.id = 'themePick';
   wrap.style.cssText = 'font-size:18px';
-  // The two lists sit SIDE BY SIDE, one column each. Stacked, choosing a
-  // palette meant scrolling past every symbol set to reach it and back again
-  // to compare -- and the two halves are a pair, so they belong in view
-  // together. Two columns also halve the scroll: eleven rows instead of
-  // twenty-two.
+  // One card per look: its name, one button, and its two halves side by side.
+  // The button buys the pair, or wears it. Once it is owned each half is a
+  // button of its own, and that is how looks get mixed.
   //
-  // Each cell stacks its parts rather than laying them in a line, because a
-  // column is about 175px on a phone and a price, a sample and a name do not
-  // fit across that. The price is gone once something is owned -- it is not
-  // a price any more -- and a pip takes its place: filled for the one being
-  // worn, hollow for the rest.
-  const col = (label, table, key, order) => {
-    const block = document.createElement('div');
-    block.style.cssText = 'flex:1 1 0;min-width:0';
-    const lab = document.createElement('div');
-    lab.textContent = label;
-    lab.style.cssText = 'color:var(--dim);margin-bottom:5px;font-size:18px';
-    block.appendChild(lab);
-    for (const id of order) {
-      const have = owns(key, id);
-      const price = THEME_PRICE[key][id] || 0;
-      const on = have && theme[key] === id;
-      const b = document.createElement('button');
-      b.style.cssText = 'width:100%;min-height:44px;font-size:18px;padding:7px 6px;' +
-        'display:flex;flex-direction:column;align-items:center;gap:4px;' +
-        'margin-bottom:6px;text-align:center';
-
-      // A name is not a look. Every option carries a sample of the thing it
-      // sells, drawn by the same code the board uses rather than by a picture
-      // of it that could drift.
-      b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
-
-      const nm = document.createElement('span');
-      nm.textContent = table[id].name;
-      nm.style.cssText = 'width:100%;min-width:0;overflow-wrap:break-word;line-height:1.25';
-      if (on) nm.style.cssText += ';font-weight:700';
-      b.appendChild(nm);
-
-      const slot = document.createElement('span');
-      slot.style.cssText = 'display:flex;align-items:center;justify-content:center;' +
-        'min-height:20px';
-      if (have) {
-        const pip = document.createElement('span');
-        pip.style.cssText = 'width:13px;height:13px;border-radius:50%;' +
-          (on ? 'background:var(--gold);box-shadow:0 0 0 4px rgba(232,191,90,.22)'
-              : 'background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.34)');
-        slot.appendChild(pip);
-      } else {
-        slot.textContent = themeCost(price);
-        slot.style.cssText += ';font-weight:700;color:var(--gold);font-size:18px;' +
-          'font-variant-numeric:tabular-nums';
-      }
-      b.appendChild(slot);
-
-      if (have) {
-        if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18)';
-        b.setAttribute('aria-pressed', String(on));
-        b.setAttribute('aria-label', table[id].name + (on ? ', worn now' : ', owned, tap to wear'));
-        b.onclick = () => {
-          theme[key] = id; applyPalette(); saveTheme();
-          // the paytable's little canvases are drawn once, so redraw them
-          if (typeof slotBuildPaytable === 'function') slotBuildPaytable();
-          buildThemePickerRefresh();
-        };
-      } else {
-        const afford = BANK.wallet >= price;
-        b.style.opacity = afford ? '.9' : '.5';
-        b.setAttribute('aria-label', table[id].name + ', locked, costs ' + themeCost(price));
-        b.onclick = () => {
-          // buying equips it straight away: nobody buys a look to not wear it
-          if (buyTheme(key, id)) { theme[key] = id; applyPalette(); saveTheme(); syncBar(); }
-          else say2('Not enough in the wallet for that \u2014 the match board is free, and it pays.');
-          buildThemePickerRefresh();
-        };
-      }
-      block.appendChild(b);
+  // A locked half is not a button. A tap on a picture should not spend money;
+  // the only thing here that does has the price written on it.
+  // said on the card that was tapped, because the top of the list is well
+  // off the screen by the time anyone reaches the last few
+  const say2 = (set, msg) => {
+    const card = document.querySelector('.lookcard[data-set="' + set + '"]');
+    if (!card) return;
+    const n = document.createElement('p');
+    n.className = 'lookmsg';
+    n.setAttribute('role', 'status');
+    n.style.cssText = 'margin:0 0 8px;padding:0 4px;font-size:18px;color:#ffd18a;line-height:1.35';
+    n.textContent = msg;
+    card.insertBefore(n, card.lastChild);
+  };
+  const half = (key, id, label) => {
+    const have = owns(key, id), on = have && theme[key] === id;
+    const b = document.createElement(have ? 'button' : 'div');
+    b.style.cssText = 'flex:1 1 0;min-width:0;min-height:44px;font-size:18px;padding:7px 4px;' +
+      'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;' +
+      'border-radius:10px;text-align:center';
+    // A name is not a look. Every option carries a sample of the thing it
+    // sells, drawn by the same code the board uses rather than by a picture
+    // of it that could drift.
+    b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
+    const row = document.createElement('span');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:9px;min-height:24px';
+    if (have) {
+      const pip = document.createElement('span');
+      pip.style.cssText = 'width:13px;height:13px;border-radius:50%;flex:none;' +
+        (on ? 'background:var(--gold);box-shadow:0 0 0 4px rgba(232,191,90,.22)'
+            : 'background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.34)');
+      row.appendChild(pip);
     }
-    return block;
+    const nm = document.createElement('span');
+    nm.textContent = label;
+    if (on) nm.style.cssText = 'font-weight:700';
+    row.appendChild(nm);
+    b.appendChild(row);
+    if (have) {
+      if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18)';
+      const table = key === 'palette' ? PALETTES : SYMBOLSETS;
+      b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', table[id].name + ' ' + label.toLowerCase() + (on ? ', worn now' : ', tap to wear'));
+      b.onclick = () => {
+        if (key === 'palette') wearLook(null, id); else wearLook(id, null);
+        buildThemePickerRefresh();
+      };
+    }
+    return b;
   };
-  const say2 = msg => {
-    const n = document.getElementById('themeMsg');
-    if (n) n.textContent = msg;
+  const lookCard = set => {
+    const p = pairedPalette(set), name = SYMBOLSETS[set].name, cost = pairCost(set);
+    const both = owns('symbols', set) && owns('palette', p);
+    const some = !both && (owns('symbols', set) || owns('palette', p));
+    const worn = both && theme.symbols === set && theme.palette === p;
+    const card = document.createElement('div');
+    card.className = 'lookcard'; card.dataset.set = set;
+    card.style.cssText = 'margin-bottom:9px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);' +
+      'box-shadow:inset 0 0 0 1px ' + (worn ? 'var(--gold)' : 'rgba(255,255,255,.12)');
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;align-items:center;gap:9px;min-height:44px;margin-bottom:7px';
+    const nm = document.createElement('span');
+    nm.textContent = name;
+    nm.style.cssText = 'flex:1 1 0;min-width:0;font-weight:700;font-size:19px;line-height:1.2;padding-left:4px';
+    top.appendChild(nm);
+    if (worn) {
+      const w = document.createElement('span');
+      w.textContent = 'Wearing both';
+      w.style.cssText = 'color:var(--gold);font-size:18px;padding-right:6px';
+      top.appendChild(w);
+    } else {
+      const b = document.createElement('button');
+      b.style.cssText = 'flex:none;min-height:44px;font-size:18px;padding:8px 13px';
+      if (both) {
+        b.textContent = 'Wear both';
+        b.setAttribute('aria-label', 'Wear ' + name + ', symbols and palette');
+        b.onclick = () => { wearLook(set, p); buildThemePickerRefresh(); };
+      } else {
+        b.textContent = (some ? 'Finish the pair ' : 'Buy ') + themeCost(cost);
+        b.style.cssText += ';font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums';
+        if (BANK.wallet < cost) b.style.opacity = '.75';
+        b.setAttribute('aria-label', (some ? 'Finish the ' + name + ' pair' : 'Buy ' + name +
+          ', symbols and palette together') + ', ' + themeCost(cost));
+        b.onclick = () => {
+          // buying puts it on straight away: nobody buys a look to not wear it
+          if (buyPair(set)) { wearLook(set, p); syncBar(); buildThemePickerRefresh(); }
+          else {
+            buildThemePickerRefresh();
+            say2(set, 'Not enough in the wallet yet. The match board and the coin pusher are free, and they pay.');
+          }
+        };
+      }
+      top.appendChild(b);
+    }
+    card.appendChild(top);
+    const halves = document.createElement('div');
+    halves.style.cssText = 'display:flex;gap:8px';
+    halves.appendChild(half('symbols', set, 'Symbols'));
+    halves.appendChild(half('palette', p, 'Palette'));
+    card.appendChild(halves);
+    return card;
   };
-  // The two columns are ORDERED so a matched pair sits on the same row. The
-  // shop's own advice is that a palette and a set of the same name were made
-  // for each other, and in key order they landed on different rows --
-  // Hanafuda's palette beside The Reading's symbols -- which quietly argued
-  // the opposite. The sets lead and the palettes follow them by name; any
-  // palette with no set of its name goes last, so nothing can fall out of
-  // the list if that ever stops being true.
   wrap.appendChild(activeLookCard());
-  const setOrder = Object.keys(SYMBOLSETS);
-  const palOrder = [];
-  for (const k of setOrder) {
-    const match = Object.keys(PALETTES).find(q => PALETTES[q].name === SYMBOLSETS[k].name);
-    if (match && palOrder.indexOf(match) < 0) palOrder.push(match);
-  }
-  for (const q of Object.keys(PALETTES)) if (palOrder.indexOf(q) < 0) palOrder.push(q);
-  const cols = document.createElement('div');
-  cols.style.cssText = 'display:flex;gap:9px;align-items:flex-start';
-  cols.appendChild(col('Palette', PALETTES, 'palette', palOrder));
-  cols.appendChild(col('Symbols', SYMBOLSETS, 'symbols', setOrder));
-  wrap.appendChild(cols);
+  for (const set of Object.keys(SYMBOLSETS)) wrap.appendChild(lookCard(set));
   const note = document.createElement('p');
-  note.textContent = 'Each row is a pair made for each other, but nothing stops you ' +
-    'mixing any palette with any set. Nothing here changes how a single game plays — ' +
-    'it only changes what it looks like, on every cabinet at once.';
+  note.textContent = 'A look is a symbol set and the palette made for it, bought together. Once a ' +
+    'look is yours, tap either half to wear it with anything else you own. Nothing here changes how ' +
+    'a game plays \u2014 only what it looks like, on every cabinet at once.';
   note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4';
   wrap.appendChild(note);
-  const msg = document.createElement('p');
-  msg.id = 'themeMsg';
-  msg.style.cssText = 'margin:5px 0 0;font-size:18px;color:#ffd18a;line-height:1.4;min-height:1px';
-  wrap.appendChild(msg);
   host.appendChild(wrap);
 }
 // Turning the switch off can leave the player WEARING something they do not

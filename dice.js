@@ -84,23 +84,94 @@ const PIPS = { 1: [[.5,.5]], 2: [[.27,.27],[.73,.73]], 3: [[.27,.27],[.5,.5],[.7
                4: [[.27,.27],[.73,.27],[.27,.73],[.73,.73]],
                5: [[.27,.27],[.73,.27],[.5,.5],[.27,.73],[.73,.73]],
                6: [[.27,.25],[.73,.25],[.27,.5],[.73,.5],[.27,.75],[.73,.75]] };
-// The dice follow the set, like everything else on the floor. They were the
-// one thing in the game that stayed the same in all eight themes -- the art
-// sheet is what made that obvious, because it draws every theme in a row and
-// the dice were the only identical cell down the whole page.
+// The dice follow the set, like everything else on the floor. The colours are
+// with the set in art.js; what the die is MADE of and what its pips are cut
+// like are here. Three rules hold for all of them:
+//   - the pips stay where a real die has them, so it is read by its pattern;
+//   - no surface mark is strong enough to be miscounted as a pip;
+//   - a held die changes colour altogether and wears a thick gold ring.
 //
-// Card Room's are the real thing: casino dice are translucent red with white
-// pips, which is the one set here where the face is dark and the pips light.
+// No SVG gradients: those are found by id across the whole page, and these
+// are rebuilt several times a second while they roll.
 function diceSkin() {
   const set = SYMBOLSETS[theme.symbols] || SYMBOLSETS.classic;
   return set.dice || SYMBOLSETS.classic.dice;
 }
+const DLINE = (d, c, w, o) => '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w +
+  '" opacity="' + o + '" stroke-linecap="round" stroke-linejoin="round"/>';
+const DMAT = {
+  plain:   () => '',
+  // far stars, too small to count
+  night:   () => [[17, 47], [38, 13], [60, 84], [85, 40], [47, 33], [39, 66]].map(p =>
+             '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.5" fill="#fff" opacity=".6"/>').join(''),
+  strata:  () => DLINE('M9 21Q30 13 52 21T91 18', '#fff0d8', 5, .4) + DLINE('M9 44Q32 36 56 44T91 40', '#8a3f1c', 5, .24) +
+             DLINE('M9 66Q30 59 54 67T91 62', '#fff0d8', 4, .36) + DLINE('M11 82Q34 77 58 83T89 79', '#8a3f1c', 4, .24),
+  // see-through: the far edges of the die show inside it
+  clear:   () => DLINE('M24 22H76V72H24ZM10 10L24 22M90 10L76 22M10 86L24 72M90 86L76 72', '#ffffff', 2, .26),
+  frame:   s => DLINE('M20 11.5H80L88 19.5V75L80 83H20L12 75V19.5Z', s, 1.8, .8) + DLINE('M12 11.5h.1M88 11.5h.1M12 83h.1M88 83h.1', s, 4.5, .8),
+  // cracks in from the edges, clear of every place a pip can be
+  ice:     s => DLINE('M9 40L18 37M34 7L39 17L36 25M39 17L46 21M92 36L84 40M64 87L60 77L65 70M60 77L53 73M9 60L17 62', s, 2.4, .5),
+  wood:    () => DLINE('M9 20Q34 14 60 20T91 17M9 33Q26 29 42 34T91 31M9 63Q36 57 62 63T91 60M9 77Q30 72 56 77T91 74', '#6b3d12', 2.5, .42) +
+             DLINE('M36 48Q50 40 64 48Q50 56 36 48M9 48H28M72 48H91', '#6b3d12', 2.2, .36),
+  lacquer: s => '<rect x="12" y="11" width="76" height="73" rx="11" fill="none" stroke="' + s + '" stroke-width="2" opacity=".75"/>' +
+             DLINE('M18 24Q19 17 28 17', '#ffffff', 3.5, .5),
+  // a cut stone: four flat sides round a table
+  facet:   () => '<path d="M7 6L21 20H79L93 6Z" fill="#fff" opacity=".2"/><path d="M7 6L21 20V74L7 90Z" fill="#fff" opacity=".1"/>' +
+             '<path d="M7 90L21 74H79L93 90Z" fill="#000" opacity=".24"/>',
+  leaf:    () => DLINE('M50 88V10M50 72L18 52M50 72L82 52M50 50L20 30M50 50L80 30M50 29L34 15M50 29L66 15', '#9ad27a', 2.2, .3)
+};
+const DPIP = (() => {
+  const poly = (n, r0, r1, turn) => (x, y, r) => {
+    let p = '';
+    for (let i = 0; i < n * 2; i++) {
+      const a = i * Math.PI / n + turn, q = r * (i % 2 ? r1 : r0);
+      p += (i ? ' ' : '') + (x + Math.cos(a) * q).toFixed(1) + ',' + (y + Math.sin(a) * q).toFixed(1);
+    }
+    return p;
+  };
+  const dot = (x, y, r, c, o) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) +
+    '" fill="' + c + '"' + (o ? ' opacity="' + o + '"' : '') + '/>';
+  const shape = pts => (x, y, r, c) => '<polygon points="' + pts(x, y, r) + '" fill="' + c + '" stroke="' + c +
+    '" stroke-width="1.6" stroke-linejoin="round"/>';
+  return {
+    round: (x, y, r, c) => dot(x, y, r, c),
+    ring:  (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .2, y - r * .22, r * .3, '#fff', .55),
+    star:  shape(poly(5, 1.32, .62, -Math.PI / 2)),
+    spark: shape(poly(4, 1.36, .58, -Math.PI / 2)),
+    gem:   shape(poly(2, 1.28, 1.0, -Math.PI / 2)),
+    pea:   (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .32, y - r * .36, r * .3, '#fff', .8),
+    plum:  (x, y, r, c, face) => {
+      let s = '';
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * .4 - Math.PI / 2;
+        s += dot(x + Math.cos(a) * r * .68, y + Math.sin(a) * r * .68, r * .56, c);
+      }
+      return s + dot(x, y, r * .3, face);
+    },
+    drop:  (x, y, r, c) => {
+      const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return '<path d="M' + f(0, -1.36) + 'C' + f(.5, -.6) + ' ' + f(.98, -.1) + ' ' + f(.98, .3) + 'C' + f(.98, .86) + ' ' +
+        f(.55, 1.2) + ' ' + f(0, 1.2) + 'C' + f(-.55, 1.2) + ' ' + f(-.98, .86) + ' ' + f(-.98, .3) + 'C' + f(-.98, -.1) + ' ' +
+        f(-.5, -.6) + ' ' + f(0, -1.36) + 'Z" fill="' + c + '"/>';
+    }
+  };
+})();
 function dieSvg(v, held) {
   const d = diceSkin();
-  const face = held ? d.held : d.face, ink = held ? d.heldPip : d.pip;
-  let s = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="4" y="4" width="92" height="92" rx="18" fill="' +
-          face + '" stroke="' + (held ? d.heldRim : d.rim) + '" stroke-width="4"/>';
-  for (const [x, y] of (PIPS[v] || [])) s += '<circle cx="' + (x*100) + '" cy="' + (y*100) + '" r="9" fill="' + ink + '"/>';
+  const face = held ? d.held : d.face, ink = held ? d.heldPip : d.pip, inks = held ? d.heldPips : d.pips;
+  const box = (x, y, w, h, rx, c, more) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h +
+    '" rx="' + rx + '" fill="' + c + '"' + (more || '') + '/>';
+  // the side under the face is what makes it a block and not a card
+  let s = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+    box(5, 5, 90, 90, d.rx, held ? d.heldSide : d.side) + box(7, 6, 86, 82, d.rx * .9, face) +
+    DMAT[d.mat](held ? d.heldPip : d.edge) +
+    box(5, 5, 90, 90, d.rx, 'none', ' stroke="' + (held ? '#17100a' : d.edge) + '" stroke-width="' + (held ? 9 : 3) + '"') +
+    (held ? box(5, 5, 90, 90, d.rx, 'none', ' stroke="#ffd23f" stroke-width="6"') : '');
+  const at = PIPS[v] || [];
+  at.forEach(([x, y], i) => {
+    // the face is centred a little above the block it sits on
+    s += DPIP[d.shape](x * 100, y * 100 - 2.5, v === 1 ? 14 : 8.6, inks ? inks[v === 1 ? 0 : i] : ink, face);
+  });
   return s + '</svg>';
 }
 

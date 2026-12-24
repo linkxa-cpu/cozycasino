@@ -52,7 +52,7 @@ eval(src + `
   get pcab(){return pcab}, set pcab(v){pcab=v}, get pcabHand(){return pcabHand}, set pcabHand(v){pcabHand=v},
   get pcabDay(){return pcabDay}, set pcabDay(v){pcabDay=v}, get pcabToday(){return pcabToday},
   set pcabCool(v){pcabCool=v}, get pcabNext(){return pcabNext},
-  owns, unlockAllSet, loadTheme, saveTheme, buyTheme,
+  owns, unlockAllSet, loadTheme, saveTheme, buyPair, pairCost, pairedPalette, wearLook, dieSvg, DMAT, DPIP,
   levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
   hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
@@ -1648,23 +1648,9 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // one option a row: a wrapping flex paired up the short names and left the
   // rest alone, which read as a mistake because it was one
   t('one option a row, not a wrap     ', /flex-wrap:wrap;margin:6px 0/.test(art), false);
-  // The price used to sit in a fixed 76px column on the left. The cells
-  // stack now, because a column is ~175px on a phone and a price, a sample
-  // and a name do not fit across that -- but the invariant is the same one:
-  // the slot is always there, so owned and unowned cells are the same height
-  // and the column does not jag as things are bought.
-  t('the price slot is always there   ', /min-height:20px/.test(art), true);
-  t('...and is gone once it is owned  ', /if \(have\) \{\s*const pip/.test(art), true);
   t('a pip marks what is worn         ', /on \? 'background:var\(--gold\)/.test(art), true);
-  // The shop's advice is that a palette and a set of the same name were made
-  // for each other. In key order they landed on different rows, which argued
-  // the opposite; the columns are ordered so a pair shares a row.
-  t('the two lists sit side by side   ',
-    /cols\.style\.cssText = 'display:flex/.test(art), true);
-  t('and a matched pair shares a row  ',
-    /PALETTES\[q\]\.name === SYMBOLSETS\[k\]\.name/.test(art), true);
-  t('nothing drops out if one is odd  ',
-    /if \(palOrder\.indexOf\(q\) < 0\) palOrder\.push\(q\)/.test(art), true);
+  // tapping a picture must never spend money: a locked half is not a button
+  t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(art), true);
   // what you are wearing, at the top, so an option has something to be
   // compared against
   t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
@@ -1703,6 +1689,51 @@ console.log('\n-- whole lines, and the published return being true --');
   t('...so nothing is lost to rounding', r.staked <= 100, true);
 }
 
+
+// A look is one purchase: the set and the palette of its name.
+{
+  console.log('\n-- a look is bought whole --');
+  const B = G.BANK, T = G.theme, C = G.CFG, sets = Object.keys(G.SYMBOLSETS);
+  const w0 = B.wallet, c0 = B.cash, own0 = JSON.stringify(T.owned);
+  const fresh = () => { T.owned = { palette: ['classic'], symbols: ['classic'] }; T.unlockAll = false; B.wallet = 50000; };
+  t('every set has a palette of its own', new Set(sets.map(G.pairedPalette)).size, Object.keys(G.PALETTES).length);
+  t('...of the same name               ', sets.every(k => G.PALETTES[G.pairedPalette(k)].name === G.SYMBOLSETS[k].name), true);
+  fresh();
+  t('one price, both halves            ', G.pairCost('goth'), C.LOOK_PRICE + C.SET_PRICE);
+  t('buying gives the set and palette  ', G.buyPair('goth') && G.owns('symbols', 'goth') && G.owns('palette', 'onyx'), true);
+  t('...for exactly that price         ', 50000 - B.wallet, C.LOOK_PRICE + C.SET_PRICE);
+  G.buyPair('goth');
+  t('...and never twice                ', 50000 - B.wallet, C.LOOK_PRICE + C.SET_PRICE);
+  G.buyPair('veg'); G.wearLook('goth', 'soil');
+  t('halves mix once bought            ', T.symbols + '/' + T.palette, 'goth/soil');
+  fresh(); T.owned.palette.push('onyx');
+  t('holding the palette, pay the set  ', G.pairCost('goth'), C.SET_PRICE);
+  fresh(); T.owned.symbols.push('goth');
+  t('holding the set, pay the palette  ', G.pairCost('goth'), C.LOOK_PRICE);
+  G.buyPair('goth');
+  t('...and it is not listed twice     ', T.owned.symbols.filter(x => x === 'goth').length, 1);
+  fresh(); B.wallet = C.SET_PRICE;
+  t('short of the price buys nothing   ', G.buyPair('goth') || G.owns('symbols', 'goth') || B.wallet !== C.SET_PRICE, false);
+  T.owned = JSON.parse(own0); T.symbols = 'classic'; T.palette = 'classic'; B.wallet = w0; B.cash = c0; G.saveTheme();
+}
+
+// Dice are read by counting, so a theme may not cost any of that.
+{
+  console.log('\n-- every set has dice you can read --');
+  const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+    .map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((a, c, i) => a + c * [.2126, .7152, .0722][i], 0);
+  const con = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const D = Object.entries(G.SYMBOLSETS).map(([k, s]) => [k, s.dice]);
+  const bad = D.filter(([, d]) => !((d.pips || [d.pip]).every(p => con(p, d.face) >= 4) &&
+    (d.heldPips || [d.heldPip]).every(p => con(p, d.held) >= 4))).map(x => x[0]);
+  t('pips stand out, loose and held    ', bad.join() || 'all', 'all');
+  t('every material and pip is drawn   ', D.filter(([, d]) => !G.DMAT[d.mat] || !G.DPIP[d.shape]).map(x => x[0]).join() || 'all', 'all');
+  t('no die borrows an id off the page ', /url\(#/.test(fs.readFileSync(__dirname + '/../dice.js', 'utf8')), false);
+  const was = G.theme.symbols, seen = new Set();
+  for (const [k] of D) { G.theme.symbols = k; seen.add(G.dieSvg(5, false)); }
+  G.theme.symbols = was;
+  t('and no two sets share a die       ', seen.size, D.length);
+}
 
 // The debug switch answers owns() rather than writing to theme.owned, which
 // is the whole reason it is safe. If it ever starts granting ownership for
