@@ -29,7 +29,7 @@ function drawSlotSym(g, name, cx, cy, u) {
   const d = SLOT_SYMS[name];
   if (!d) return;
   if (d.spec) drawSpecial(g, d.spec, cx, cy, u);
-  else drawSymbol(g, d.s, cx, cy, u);
+  else stampSymbol(g, d.s, cx, cy, u);
 }
 const mod12 = i => ((i % 12) + 12) % 12;
 // The single definition of which strip symbol sits at row k of a reel resting

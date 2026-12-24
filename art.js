@@ -3338,12 +3338,37 @@ function drawCover(g, x, y, layers, lifted) {
   g.restore();
 }
 
+/* The board redraws every symbol every frame, and a symbol is expensive: three
+   painted passes with a blurred shadow, six if its set asks for a bright rim.
+   Goth's rims put a full board at about 97ms a frame, which is a visible lag.
+   So each symbol is painted once at the size it is needed and stamped after.
+   The canvas is scaled exactly as the board's is, because a shadow's blur is
+   measured in device pixels and would come out a different width otherwise. */
+const symStamps = new Map();
+function stampSymbol(g, s, cx, cy, u) {
+  const d = Math.min(window.devicePixelRatio || 1, 3);
+  const key = theme.symbols + '/' + theme.palette + '/' + s + '/' + u + '/' + d;
+  let c = symStamps.get(key);
+  if (!c) {
+    if (symStamps.size > 60) symStamps.clear();      // old sizes and old looks
+    c = document.createElement('canvas');
+    c.width = c.height = 2 * Math.ceil(u * .75 * d);  // room for the rim to spill
+    const q = c.getContext('2d');
+    q.setTransform(d, 0, 0, d, c.width / 2, c.height / 2);
+    drawSymbol(q, s, 0, 0, u);
+    symStamps.set(key, c);
+  }
+  // land on whole device pixels, or every stamp is resampled and goes soft
+  const h = c.width / 2;
+  g.drawImage(c, (Math.round(cx * d) - h) / d, (Math.round(cy * d) - h) / d, c.width / d, c.height / d);
+}
+
 function drawPiece(g, p, x, y, sc) {
   const u = CELL;
   const cx = x + u / 2, cy = y + u / 2;
   g.save();
   if (sc !== 1) { g.translate(cx, cy); g.scale(sc, sc); g.translate(-cx, -cy); }
-  if (p.kind === 'sym') drawSymbol(g, p.sym, cx, cy, u);
+  if (p.kind === 'sym') stampSymbol(g, p.sym, cx, cy, u);
   else drawSpecial(g, p.kind, cx, cy, u);
   g.restore();
 }
