@@ -23,5 +23,6 @@ const RACERS = {
   camping: { i: 4, go: 'run', word: 'Boot' }, bday: { i: 3, go: 'run' }, flower: { i: 2, go: 'fly', word: 'Bee' }, beach: { i: 1, go: 'roll' },
   fair: { i: 3, go: 'run', word: 'Carousel' }, school: { i: 2, go: 'run', word: 'Bus' }, woods: { i: 2, go: 'run' }, dino: { i: 0, go: 'run' },
   space: { i: 3, go: 'run', word: 'Rover' }, pirate: { i: 0, go: 'run', word: 'Ship' }, castle: { i: 1, go: 'fly' }, winter: { i: 2, go: 'run' },
-  garage: { i: 2, go: 'roll' }, train: { i: 0, go: 'run', word: 'Engine' }, upnorth: { i: 1, go: 'run' }, candy: { i: 2, go: 'run', word: 'Gummy bear' }, safari: { i: 5, go: 'run' }, nook: { i: 5, go: 'run' }
+  garage: { i: 2, go: 'roll' }, train: { i: 0, go: 'run', word: 'Engine' }, upnorth: { i: 1, go: 'run' }, candy: { i: 2, go: 'run', word: 'Gummy bear' }, safari: { i: 5, go: 'run' }, nook: { i: 5, go: 'run' },
+  diner: { i: 0, go: 'run' }, movie: { i: 1, go: 'roll', word: 'Reel' }, jungle: { i: 1, go: 'run', word: 'Frog' }, egypt: { i: 4, go: 'run' }, build: { i: 1, go: 'run', word: 'Truck' }, monster: { i: 2, go: 'run' }
 };

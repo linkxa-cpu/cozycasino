@@ -166,6 +166,15 @@ const DMAT = {
   birch:   s => DLINE('M9 18H19M81 14H91M9 34H16M84 36H91M9 51H18M82 57H91M9 70H15M83 76H91M11 83H22M70 11H78M36 84.5H46M28 10.5H36', s, 2.6, .6),
   stripes: s => [0, 1, 2, 3, 4, 5, 6, 7].map(i => DLINE('M' + (13 + i * 10) + ' 14l5 -5M' + (13 + i * 10) + ' 87l5 -5', s, 4, .75)).join(''),
   zebra:   s => DLINE('M8 18Q15 20 19 16M8 31Q14 33 17 30M8 44Q15 47 19 43M8 57Q14 59 17 56M8 70Q15 73 19 69M92 18Q85 20 81 16M92 31Q86 33 83 30M92 44Q85 47 81 43M92 57Q86 59 83 56M92 70Q85 73 81 69M30 9Q31 13 28 15M50 9Q51 13 49 15M70 9Q69 13 72 15', s, 3.2, .6),
+  // a chrome band along the foot of the counter
+  counter: s => DLINE('M9 81H91M9 85H91', s, 2, .6) + DLINE('M9 10.5H91', s, 2, .35),
+  film:    s => [9, 83].map(y => [0, 1, 2, 3, 4, 5, 6].map(i => '<rect x="' + (12 + i * 11.4) + '" y="' + y + '" width="6.6" height="4" rx="1" fill="' + s + '" opacity=".8"/>').join('')).join(''),
+  fern:    s => DLINE('M8 86Q20 82 28 70M12 84L10 76M17 80L14 72M22 76L20 68M92 9Q80 13 72 25M88 11L90 19M83 15L86 23M78 19L80 27', s, 2.2, .45),
+  // water, as they drew it
+  nile:    s => [11, 83].map(y => { let p = 'M9 ' + y; for (let i = 0; i < 14; i++) p += 'l5.85 ' + (i % 2 ? -4 : 4); return DLINE(p, s, 2.2, .65); }).join(''),
+  hazard:  s => ['M7 ', 'M7 '].map((_, r) => { const y = r ? 82.5 : 7; let o = ''; for (let i = 0; i < 6; i++) o += '<path d="M' + (12 + i * 14) + ' ' + (y + 5.5) + 'L' + (17 + i * 14) + ' ' + y + 'H' + (24 + i * 14) + 'L' + (19 + i * 14) + ' ' + (y + 5.5) + 'Z" fill="' + s + '" opacity=".75"/>'; return o; }).join(''),
+  // something has got at the top of it
+  slime:   s => '<path d="M24 7H76Q82 7 86 11Q84 16 81 13Q77 10 74 12Q70 16 67 12Q62 9 58 11Q54 14 51 11Q46 9 42 11Q38 16 35 12Q31 9 27 12Q23 17 20 13Q17 10 14 12Q18 7 24 7Z" fill="' + s + '" opacity=".6"/>',
   // the edges of the pages, under the cover
   pages:   s => DLINE('M14 80.5H90M14 83.5H90M14 86.5H88', s, 1.3, .8) + DLINE('M14 9V86', s, 2.4, .6),
   // along the edge only, so none can be taken for a pip
@@ -236,6 +245,14 @@ const DPIP = (() => {
       return '<path d="M' + f(-.9, .95) + 'L' + f(-1.15, -.6) + 'L' + f(-.5, .02) + 'L' + f(0, -1.1) + 'L' + f(.5, .02) + 'L' + f(1.15, -.6) + 'L' + f(.9, .95) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M' + f(-.72, .56) + 'H' + (x + r * .72).toFixed(1) + '" stroke="' + face + '" stroke-width="' + (r * .2).toFixed(1) + '"/>'; },
     flake: (x, y, r, c) => [0, 1, 2, 3, 4, 5].map(i => { const a = i * Math.PI / 3 - Math.PI / 2, q = (b, k) => (x + Math.cos(b) * r * k).toFixed(1) + ' ' + (y + Math.sin(b) * r * k).toFixed(1);
       return '<path d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + q(a, 1.3) + 'M' + q(a - .42, 1.12) + 'L' + q(a, .72) + 'L' + q(a + .42, 1.12) + '" fill="none" stroke="' + c + '" stroke-width="' + (r * .27).toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }).join(''),
+    // a bottle cap
+    cap:   (x, y, r, c, face) => { let p = ''; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, q = r * (i % 2 ? 1.0 : 1.24); p += (i ? ' ' : '') + (x + Math.cos(a) * q).toFixed(1) + ',' + (y + Math.sin(a) * q).toFixed(1); } return '<polygon points="' + p + '" fill="' + c + '"/>' + '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (r * .62).toFixed(1) + '" fill="none" stroke="' + face + '" stroke-width="' + (r * .2).toFixed(1) + '"/>'; },
+    play:  (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1); return '<path d="M' + f(-.72, -1.0) + 'L' + f(1.08, 0) + 'L' + f(-.72, 1.0) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="' + (r * .42).toFixed(1) + '" stroke-linejoin="round"/>'; },
+    // one leaf, with its rib
+    sprig: (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1); return '<path d="M' + f(1.12, -1.12) + 'C' + f(1.35, .55) + ' ' + f(.3, 1.35) + ' ' + f(-.72, .72) + 'C' + f(-1.35, -.3) + ' ' + f(-.55, -1.35) + ' ' + f(1.12, -1.12) + 'Z" fill="' + c + '"/><path d="M' + f(-1.15, 1.15) + 'L' + f(-.7, .7) + '" stroke="' + c + '" stroke-width="' + (r * .32).toFixed(1) + '" stroke-linecap="round"/><path d="M' + f(-.7, .7) + 'L' + f(.62, -.62) + '" stroke="' + face + '" stroke-width="' + (r * .2).toFixed(1) + '" stroke-linecap="round"/>'; },
+    pyr:   (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1); return '<path d="M' + f(0, -1.15) + 'L' + f(1.35, .95) + 'H' + (x - 1.35 * r).toFixed(1) + 'Z" fill="' + c + '" stroke="' + c + '" stroke-width="1" stroke-linejoin="round"/><path d="M' + f(0, -.95) + 'L' + f(.42, .95) + '" stroke="' + face + '" stroke-width="' + (r * .22).toFixed(1) + '"/>'; },
+    cone:  (x, y, r, c, face) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1); return '<path d="M' + f(-.24, -1.3) + 'H' + (x + .24 * r).toFixed(1) + 'L' + f(.76, .7) + 'H' + (x + 1.2 * r).toFixed(1) + 'V' + (y + 1.2 * r).toFixed(1) + 'H' + (x - 1.2 * r).toFixed(1) + 'V' + (y + .7 * r).toFixed(1) + 'H' + (x - .76 * r).toFixed(1) + 'Z" fill="' + c + '"/><path d="M' + f(-.5, -.08) + 'H' + (x + .5 * r).toFixed(1) + '" stroke="' + face + '" stroke-width="' + (r * .36).toFixed(1) + '"/>'; },
+    eyeball: (x, y, r, c, face) => dot(x, y, r * 1.2, c) + dot(x, y, r * .84, face) + dot(x + r * .12, y + r * .1, r * .48, c),
     // a hex nut
     nut:   (x, y, r, c, face) => { let p = ''; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; p += (i ? ' ' : '') + (x + Math.cos(a) * r * 1.22).toFixed(1) + ',' + (y + Math.sin(a) * r * 1.22).toFixed(1); }
       return '<polygon points="' + p + '" fill="' + c + '" stroke="' + c + '" stroke-width="1.6" stroke-linejoin="round"/>' + dot(x, y, r * .46, face); },
