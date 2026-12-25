@@ -16,9 +16,10 @@ import { DurableObject } from 'cloudflare:workers';
 import { bingo } from './bingo.js';
 import { blackjack } from './blackjack.js';
 import * as P from './holdem.js';
+import { roulette, race, keno } from './luck.js';
 // poker keeps its own time and its own seats; the table looks after who is here, and the money
 const poker = { seats: P.HD_SEATS, steps: 0, own: true, count: () => 0 };
-const GAMES = { bingo, blackjack, poker }, WAIT = 45000, HOUR = 36e5, DAY = 24 * HOUR, KEEP = 60 * DAY;
+const GAMES = { bingo, blackjack, poker, roulette, race, keno }, WAIT = 45000, HOUR = 36e5, DAY = 24 * HOUR, KEEP = 60 * DAY;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
 
 export class Table extends DurableObject {
@@ -32,7 +33,7 @@ export class Table extends DurableObject {
     if (path === '/ws') return this.sit(req, { u: Number(h.get('x-uid')), name: decodeURIComponent(h.get('x-name')), icon: JSON.parse(decodeURIComponent(h.get('x-icon') || 'null')) });
     const b = await req.json();
     if (path === '/init') {
-      if (!this.s) { this.s = { code: b.code, game: b.game, open: !!b.open, phase: 'open', round: 0, seats: {}, order: [], at: 0, chat: [], since: 0, owed: {}, ...(b.game === 'poker' ? { pk: P.hdNew() } : {}) }; await this.keep(); await this.sleepy(); }
+      if (!this.s) { this.s = { code: b.code, game: b.game, open: !!b.open, phase: 'open', round: 0, seats: {}, order: [], at: 0, chat: [], since: 0, owed: {}, ...(b.game === 'poker' ? { pk: P.hdNew() } : {}) }; if (GAMES[b.game].fresh) GAMES[b.game].fresh(this.s); await this.keep(); await this.sleepy(); }
       return json({ code: this.s.code });
     }
     if (path === '/settle') return json(await this.settle(b));
@@ -67,15 +68,15 @@ export class Table extends DurableObject {
     await this.keep(); this.send(theirs, this.whole(who.u)); this.seats(); await this.note(); if (S.pk) await this.pkRun();
     return new Response(null, { status: 101, webSocket: mine });
   }
-  seen(u) { const s = this.s.seats[u], g = GAMES[this.s.game]; return { u: +u, name: s.name, icon: s.icon, here: this.here(u), in: s.cards ? s.cards.length : 0, watch: s.watch, ...(g.hands && s.cards ? { hands: s.cards } : {}), lines: s.cards && this.s.phase !== 'open' ? g.count(s.cards, this.s.order.slice(0, this.s.at)) : 0, won: s.won || 0 }; }
+  seen(u) { const s = this.s.seats[u], g = GAMES[this.s.game]; return { u: +u, name: s.name, icon: s.icon, here: this.here(u), in: s.cards ? s.cards.length : 0, watch: s.watch, ...(g.hands && s.cards ? { hands: s.cards } : {}), ...(g.draw && s.cards ? { bets: s.cards } : {}), lines: s.cards && this.s.phase !== 'open' ? g.count(s.cards, this.s.order.slice(0, this.s.at)) : 0, won: s.won || 0 }; }
   // the dealer's second card is nobody's business until every hand is played
   dealt() { const S = this.s; return !S.dealer || S.phase === 'open' ? [] : S.phase === 'play' ? S.dealer.slice(0, 1) : S.dealer; }
   seatList() { return Object.keys(this.s.seats).map(u => this.seen(u)); }
-  seats() { this.all({ t: 'seats', seats: this.seatList(), wait: this.waited(), phase: this.s.phase, dealer: this.dealt() }); }
+  seats() { this.all({ t: 'seats', seats: this.seatList(), wait: this.waited(), phase: this.s.phase, dealer: this.dealt(), card: this.s.card }); }
   whole(u) {
     const S = this.s, me = S.seats[u], owed = {};
     for (const r in S.owed) if (S.owed[r].u === u) owed[r] = S.owed[r].win;
-    return { t: 'state', you: u, code: S.code, game: S.game, open: S.open, phase: S.phase, round: S.round, steps: GAMES[S.game].steps, called: S.phase === 'open' ? [] : S.order.slice(0, S.at), seats: this.seatList(), mine: S.pk ? (me.rid ? { rid: me.rid, more: [], cards: [] } : null) : me.cards ? { rid: me.rid, more: me.more || [], cards: me.cards } : null, owed, dealer: this.dealt(), chat: S.chat, wait: this.waited() };
+    return { t: 'state', you: u, code: S.code, game: S.game, open: S.open, phase: S.phase, round: S.round, steps: GAMES[S.game].steps, called: S.phase === 'open' ? [] : S.order.slice(0, S.at), seats: this.seatList(), mine: S.pk ? (me.rid ? { rid: me.rid, more: [], cards: [] } : null) : me.cards ? { rid: me.rid, more: me.more || [], cards: me.cards } : null, owed, dealer: this.dealt(), card: S.card, chat: S.chat, wait: this.waited() };
   }
   // how long until the ones who are in may start without the rest, or -1 if nobody is waiting
   waited() { return this.s.since && (this.s.phase === 'open' || this.s.phase === 'play') ? Math.max(0, this.s.since + WAIT - Date.now()) : -1; }
@@ -99,8 +100,8 @@ export class Table extends DurableObject {
     if (S.pk) { await this.pkSay(w, u, me, m); return; }
     if (m.t === 'in') {
       const n = m.n | 0, rid = String(m.rid || '');
-      if (!/^[0-9a-f]{16,40}$/.test(rid) || S.phase !== 'open' || me.cards || S.owed[rid] || !g.buy(n)) { if (me.rid !== rid) this.send(w, { t: 'no', rid }); return; }
-      me.cards = g.buy(n); me.rid = rid; me.more = []; me.watch = false; me.won = 0; if (!S.since) S.since = Date.now();
+      if (!/^[0-9a-f]{16,40}$/.test(rid) || S.phase !== 'open' || me.cards || S.owed[rid] || !g.buy(n, m.b)) { if (me.rid !== rid) this.send(w, { t: 'no', rid }); return; }
+      me.cards = g.buy(n, m.b); me.rid = rid; me.more = []; me.watch = false; me.won = 0; if (!S.since) S.since = Date.now();
       await this.keep(); this.tell(u, { t: 'mine', rid, more: [], cards: me.cards }); this.seats(); await this.ready(); return;
     }
     // changed their mind before the start: the stake goes back
@@ -145,9 +146,9 @@ export class Table extends DurableObject {
   }
   async begin() {
     const S = this.s, g = GAMES[S.game]; S.phase = 'play'; S.round++; S.since = 0; g.begin(S, this.playing());
-    await this.keep(); this.all({ t: 'start', round: S.round, steps: g.steps });
+    await this.keep(); this.all({ t: 'start', round: S.round, steps: g.steps, out: g.draw ? S.out : undefined });
     if (g.hands) { if (this.playing().some(s => s.cards.every(h => h.done))) S.since = Date.now(); await this.played(); if (S.phase === 'play' && Object.keys(S.seats).some(u => S.seats[u].cards && !this.here(u))) await this.ctx.storage.setAlarm(Date.now() + 60000); }
-    else { this.seats(); await this.ctx.storage.setAlarm(Date.now() + 2600); }
+    else { this.seats(); await this.ctx.storage.setAlarm(Date.now() + (g.draw ? g.show(S) : 2600)); }
     await this.note();
   }
   playing() { return Object.values(this.s.seats).filter(s => s.cards); }
@@ -166,7 +167,7 @@ export class Table extends DurableObject {
       if (n) await this.played(); return;
     }
     if (S.phase === 'play') {
-      const g = GAMES[S.game]; if (S.at >= g.steps) { await this.end(); return; }
+      const g = GAMES[S.game]; if (g.draw || S.at >= g.steps) { await this.end(); return; }
       const was = S.order.slice(0, S.at), n = S.order[S.at++], is = S.order.slice(0, S.at), made = [];
       for (const u in S.seats) { const s = S.seats[u]; if (!s.cards) continue; const a = g.count(s.cards, was), b = g.count(s.cards, is); if (b > a) made.push({ u: +u, lines: b }); }
       await this.keep(); this.all({ t: 'ball', n, at: S.at, made });
@@ -185,7 +186,7 @@ export class Table extends DurableObject {
       s.won = win; s.cards = null; s.rid = ''; s.more = []; if (!this.here(u)) delete S.seats[u];
     }
     for (const r in S.owed) if (now - S.owed[r].at > KEEP) delete S.owed[r];
-    S.phase = 'open'; S.since = 0; await this.keep();                            // written down first, then said
+    S.phase = 'open'; S.since = 0; if (g.fresh) g.fresh(S); await this.keep();      // written down first, then said
     this.all({ t: 'end', res: res.map(({ u, name, lines, win, cost }) => ({ u, name, lines, win, cost })) });
     for (const r of res) this.tell(r.u, { t: 'won', rid: r.rid, more: r.more, win: r.win });
     this.seats(); await this.note(); if (!this.socks().length) await this.sleepy();

@@ -279,14 +279,14 @@ const CFG = {
   // the chances are 2, 20, 90, 240, 420 and 252 in 1,024 and the return is
   // 995.4 / 1,024. The bets are the pusher's three coins.
   PLINKO_BETS: [10, 50, 250],
-  // You may drop anywhere, so the prizes move with your aim: a prize that stood
-  // still could simply be stood over. Slots left to right, for a drop in the
-  // middle, 2 or 3 to the right, 4, and against the wall; mirrored on the left.
-  // 0 is a slot a coin cannot reach from there. Each is worked out exactly, over
-  // every path, to hand back the same (test.js counts them).
-  PLINKO_ROWS: [[10, .6, .4, .3, 1.2, 1.4, 1.2, .3, .4, .6, 10], [0, 0, 10, 5, 4, .3, .2, 1.1, 1.1, .6, 2],
-                [0, 0, 0, 0, 20, 10, 3, .2, .2, 1.1, 1.2], [0, 0, 0, 0, 0, 25, 6, 1.5, 1.2, .3, 1.1]],
-  PLINKO_RETURN: 97.3,
+  // You may drop anywhere and the prizes never move (J: goals that jump about are
+  // no fun), so the row itself has to be fair from every gap. The fall is a
+  // blur about six slots wide; big prizes spaced three and four apart look the
+  // same through it wherever you stand. That is also why nothing here is huge:
+  // a 10 could simply be stood over. From the middle gap out to the wall it
+  // gives back the percentages below, exactly (test.js counts every path).
+  PLINKO_ROW: [2.5, .3, .1, 2.5, .2, 1.1, .2, 2.5, .1, .3, 2.5],
+  PLINKO_RETURN: [95.8, 97.2, 98.7, 98.5, 98.4, 98.8],
   PLINKO_MAX: 12,      // coins in the air at once
 
   // ---- solitaire ---- free, and a finished deal is about a third of a good

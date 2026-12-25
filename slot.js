@@ -345,6 +345,13 @@ function slotRender() {
         g.globalAlpha = any && !on ? .42 : 1;
         put(q, r, k, on && st ? 1 - off * .75 : 1);
       }));
+      // a line through what paid, reel to reel, drawing itself from the left
+      if (st) for (const w of st.wins) {
+        const at = (r, k) => [slotReelX(r) + C / 2, slotGap + k * C + C / 2], go = Math.min(1, slot.t / 420) * (w.len - 1);
+        const p = new Path2D();
+        for (let r = 0; r + 1 < w.len && r < go; r++) G[r].forEach((q, k) => { if (q === w.q) G[r + 1].forEach((z, j) => { if (z !== w.q) return; const [x0, y0] = at(r, k), [x1, y1] = at(r + 1, j), u = Math.min(1, go - r); p.moveTo(x0, y0); p.lineTo(x0 + (x1 - x0) * u, y0 + (y1 - y0) * u); }); });
+        g.globalAlpha = 1 - off; g.lineCap = 'round'; g.strokeStyle = 'rgba(60,30,0,.75)'; g.lineWidth = 9; g.stroke(p); g.strokeStyle = '#ffe27a'; g.lineWidth = 5; g.stroke(p);
+      }
       g.globalAlpha = 1;
     }
     g.restore();

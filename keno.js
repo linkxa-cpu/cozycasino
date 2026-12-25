@@ -32,7 +32,7 @@ function kenDeal(n) {                       // n different numbers out of forty,
 }
 
 /* ---------- play ---------- */
-function kenSave() { try { localStorage.setItem(KEN_KEY(), JSON.stringify(ken)); } catch (e) { /* ignore */ } }
+function kenSave() { try { localStorage.setItem(KEN_KEY(), JSON.stringify(lv && lv.cab === 'keno' ? { picks: ken.picks, bet: 0, draw: null, phase: 'card' } : ken)); } catch (e) { /* ignore */ } }
 function kenLoad() {
   let o = null;
   try { o = JSON.parse(localStorage.getItem(KEN_KEY()) || 'null'); } catch (e) { return; }
@@ -46,7 +46,7 @@ function kenLoad() {
 // a finished card is wiped by the first thing done to it; the numbers stay
 function kenFresh() { if (ken.phase === 'done') { ken.phase = 'card'; ken.draw = null; kenAt = 0; } }
 function kenPick(n) {
-  if (ken.phase === 'draw') return;
+  if (ken.phase === 'draw') return; if (lcOn('keno') && lcIn()) return;
   initAudio(); kenFresh();
   const i = ken.picks.indexOf(n);
   if (i >= 0) { ken.picks.splice(i, 1); SFX.swap(); }
@@ -56,17 +56,18 @@ function kenPick(n) {
 }
 // as many as you had, so a card of four stays a card of four
 function kenQuick() {
-  if (ken.phase === 'draw') return;
+  if (ken.phase === 'draw') return; if (lcOn('keno') && lcIn()) return;
   initAudio(); kenFresh();
   ken.picks = kenDeal(ken.picks.length >= 3 ? ken.picks.length : 5); SFX.coins(0); kenSave(); kenSync();
 }
 function kenClear() {
-  if (ken.phase === 'draw') return;
+  if (ken.phase === 'draw') return; if (lcOn('keno') && lcIn()) return;
   initAudio(); kenFresh(); ken.picks = []; SFX.swap(); kenSave(); kenSync();
 }
 function kenMain() {
   initAudio();
   if (ken.phase === 'draw' || dockSettling() || ken.picks.length < 3) return;
+  if (lcOn('keno')) { lcMain(); return; }
   const bet = BANK.kbet;
   houseStake(CFG.SLOT_STAKES[0]);
   if (!bankSpend(bet)) { kenSay('Ƶ' + bet.toLocaleString() + ' is more than you have.', 'Pick a smaller bet.'); return; }
@@ -88,12 +89,12 @@ function kenSettle() {
   ken.phase = 'done'; kenAt = 10; dockTurn();
   const r = kenResult(ken.picks, ken.draw), won = r.mult * ken.bet;
   kenSave();                                // before the money, so it cannot be paid twice
-  if (won) bankEarn(won);
+  if (won && !(lv && lv.cab === 'keno')) bankEarn(won);
   if (screenNow === 'keno') { if (!won) SFX.wear(); else if (r.mult >= 50) SFX.jackpot(); else if (r.mult >= 5) SFX.seven(); else if (r.mult > 1) SFX.coins(2); }
   kenSync();
 }
 // Leaving settles it: the balls were drawn when the bet went down.
-function kenClose() { if (ken.phase === 'draw') kenSettle(); }
+function kenClose() { if (lv && lv.cab === 'keno') return; if (ken.phase === 'draw') kenSettle(); }
 
 /* ---------- the screen ---------- */
 function kenSay(head, detail, cls) {
@@ -108,7 +109,7 @@ function kenSync() {
   if (live) kenSay(hits + ' of ' + n + ' so far', kenAt === 9 ? 'Gold ball next. Yours doubles a win.' : gold ? 'The gold ball is one of yours!' : kenAt ? 'Ball ' + kenAt + ' of 10' : $(ken.bet) + ' on ' + n + ' numbers.');
   else if (done) {
     const r = kenResult(ken.picks, ken.draw), won = r.mult * ken.bet, net = won - ken.bet, tail = r.gold && won ? ', doubled by the gold ball' : '';
-    if (!won) kenSay(r.hits + ' of ' + n + ' \u00b7 \u2212' + $(ken.bet), Object.keys(pays)[0] + ' or more pays.', 'down');
+    if (!ken.bet) kenSay('That\u2019s the draw', r.hits + ' of yours came up.'); else if (!won) kenSay(r.hits + ' of ' + n + ' \u00b7 \u2212' + $(ken.bet), Object.keys(pays)[0] + ' or more pays.', 'down');
     else if (!net) kenSay(r.hits + ' of ' + n + ' \u00b7 Even', $(won) + ' back.');
     else kenSay(r.hits + ' of ' + n + ' \u00b7 +' + $(net), $(won) + ' back' + tail + '.', 'up');
   } else kenSay(n ? n + (n === 1 ? ' number' : ' numbers') + ' picked' : 'Pick 3 to 6 numbers', n < 3 ? (n ? 3 - n + ' more to play.' : 'Or let Quick Pick choose.') : n < 6 ? 'Ready. You can add ' + (6 - n) + ' more.' : 'Ready.');
@@ -136,6 +137,7 @@ function kenSync() {
   m.disabled = live || n < 3;
   m.textContent = live ? 'DRAWING' : n < 3 ? 'PICK ' + (3 - n) + ' MORE' : 'PLAY \u00b7 ' + $(BANK.kbet);
   kenTable(pays ? n : 5);
+  lcDock();
 }
 let kenTableFor = 0;
 function kenTable(n) {

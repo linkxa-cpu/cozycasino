@@ -160,7 +160,7 @@ function pcabWire() {
   const cv = document.getElementById('pcv');
   cv.addEventListener('pointermove', e => { pcabAimX = pcabClampAim(pcabX(e)); });
   cv.addEventListener('click', e => pcabFire(pcabX(e)));
-  document.getElementById('pdrop').addEventListener('click', () => pcabFire());
+  document.getElementById('pdrop').addEventListener('click', e => pcabFire(e.clientX ? pcabX(e) : undefined));      // the button aims too: right under where it falls
   window.addEventListener('keydown', e => {
     if (screenNow !== 'pusher' || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (e.target && e.target.tagName) || '';

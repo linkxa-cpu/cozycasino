@@ -92,7 +92,7 @@ let rouLast = null;
 
 function rouPlace(bet) {
   initAudio();
-  if (rou) return;
+  if (rou || (lcOn('roulette') && lcIn())) return;
   houseStake(CFG.ROU_CHIPS[0]);
   const amt = BANK.rchip;
   if (!bankSpend(amt)) {
@@ -108,7 +108,7 @@ function rouPlace(bet) {
   cabSave(); rouSyncCtl();
 }
 function rouClear(i) {
-  if (rou) return;
+  if (rou || (lcOn('roulette') && lcIn())) return;
   const s = rouSlip[i];
   if (!s) return;
   BANK.wallet += s.amount;            // taking a bet back is a refund, not a payout
@@ -121,9 +121,12 @@ const rouReturn = (slip, pocket) => slip.reduce((a, s) =>
 const rouStaked = () => rouSlip.reduce((a, s) => a + s.amount, 0);
 
 function rouSpinStart() {
-  if (rou || !rouSlip.length) return;
+  if (rou) return;
   initAudio();
-  const pocket = ROU_WHEEL[rnd(37)];
+  if (lcOn('roulette')) { lcMain(); return; }
+  if (rouSlip.length) rouSpinGo(ROU_WHEEL[rnd(37)]);
+}
+function rouSpinGo(pocket) {
   const at = ROU_WHEEL.indexOf(pocket);
   const per = Math.PI * 2 / 37;
   // The pocket is drawn uniformly above; the ball then comes to rest at a fresh
@@ -201,7 +204,7 @@ function rouSettle() {
       ret += r; won.push(rouLabel(s.bet) + ' +Ƶ' + Math.round(r - s.amount).toLocaleString());
     }
   }
-  if (ret > 0) bankEarn(ret);
+  if (ret > 0 && !(lv && lv.cab === 'rou')) bankEarn(ret);      // a live table pays by its own word
   rouHist.unshift(pocket);
   if (rouHist.length > 10) rouHist.length = 10;
   rouLast = pocket;
@@ -220,7 +223,8 @@ function rouSettle() {
   // Same shape as the slot: the pocket, then the signed net. Honest without
   // explaining itself every spin.
   let head, detail, cls;
-  if (ret === 0) {
+  if (!staked) { head = where; detail = ''; cls = ''; }
+  else if (ret === 0) {
     head = where + ' · −' + money(staked); cls = 'down';
     detail = 'No bet on it.';
     SFX.wear();
@@ -243,7 +247,7 @@ function rouSettle() {
   const n = document.getElementById('rounet');
   n.className = cls; n.textContent = head;
   document.getElementById('roudet').textContent = detail;
-  rouSyncCtl();
+  rouSyncCtl(); lcLanded();
 }
 function rouSay(head, detail, cls) {
   const n = document.getElementById('rounet');
@@ -407,7 +411,11 @@ function rouChips() {
   const host = document.getElementById('rouchips'), box = document.getElementById('roufelt'); if (!host || !box.clientWidth) return;
   const had = {}; [...host.children].forEach(c => { had[c.dataset.key] = c.textContent; });
   const mid = el => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2, el.offsetWidth, el.offsetHeight], num = n => mid(document.querySelector('#numgrid [data-num="' + n + '"]'));
-  host.replaceChildren(...rouSlip.map(s => {
+  const rest = !(lv && lv.cab === 'rou') ? [] : lv.seats.filter(q => q.u !== lv.you && q.bets).flatMap(q => q.bets.slice().sort((a, b) => b.a - a.a).slice(0, 4).map(b => {
+    const el = b.n.length === 1 ? document.querySelector('#numgrid [data-num="' + b.n[0] + '"]') : [...document.querySelectorAll('#outside button')].find(o => o.dataset.key.split(':')[1] === b.n.join()) || document.querySelector('#numgrid [data-num="' + b.n[0] + '"]'), f = scFace(q);
+    const [x, y, w] = mid(el); f.className = 'rface'; f.style.cssText = 'left:' + (x - w / 2 + 11 + (q.u % 3) * 7) + 'px;top:' + (y - 9) + 'px'; return f;
+  }));
+  host.replaceChildren(...rest, ...rouSlip.map(s => {
     const out = [...document.querySelectorAll('#outside button')].find(b => b.dataset.key === s.key), N = s.bet.nums, c = document.createElement('i'); let x, y;
     if (out) { [x, y] = mid(out); x += out.offsetWidth / 2 - 15; y -= 9; }
     else {
@@ -430,4 +438,5 @@ function rouSyncCtl() {
   document.getElementById('rouundo').disabled = !!rou || !rouSlip.length;
   const h = document.getElementById('hist'); h.hidden = !more.hidden;
   h.innerHTML = rouHist.slice(0, 6).map(n => '<b class="' + rouClass(n) + '">' + n + '</b>').join('');
+  lcDock();
 }

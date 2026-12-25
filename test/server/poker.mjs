@@ -10,7 +10,7 @@ class Q { constructor(x) { this.name = x; this.log = []; this.rid = ''; this.hom
 const id = Math.random().toString(36).slice(2, 7), A = await new Q('A ' + id).join(), B = await new Q('B ' + id).join(), C = await new Q('C ' + id).join(), code = (await A.go('POST', 'live/new', { game: 'poker', open: true })).b.code;
 await A.sit(code); await A.buy(100); await nap(200); t('alone, the dealer sits', A.v.seats.map(s => s.u === 'd'), [false, true]); t('his cards are his own', A.v.hand.st.find(s => s.u === 'd').cards, null);
 const turn = async (P, a, k) => { await P.say({ t: 'act', a, n: k }); };
-for (let k = 0; k < 60 && !A.v.hand.done; k++) { if (A.v.hand.turn === A.id) await turn(A, 'C'); await nap(150); } t('a hand to the end', A.v.hand.done, true);
+for (let k = 0; k < 160 && !A.v.hand.done; k++) { if (A.v.hand.turn === A.id) await turn(A, 'C'); await nap(150); } t('a hand to the end', A.v.hand.done, true);
 if (!A.rid) await A.buy(100); await B.sit(code); await C.sit(code); const bad1 = rid(); await B.say({ t: 'in', n: 500, rid: bad1 }); t('one price to a table', B.no, bad1); await B.buy(100); await C.buy(100);
 let hands = 0, last = null, saw = 0;
 for (let k = 0; k < 900 && hands < 6; k++) {

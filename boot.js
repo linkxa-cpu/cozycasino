@@ -88,18 +88,20 @@ function wireFloor() {
     unlockAllSet(!theme.unlockAll); SFX.tick();
   });
 
-  document.querySelectorAll('[data-stake]').forEach(b => b.addEventListener('click', () => {
+  // on the row, not the buttons: the buttons are built further down, and again whenever they change
+  const pickOn = (row, f) => document.getElementById(row).addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) f(b); });
+  pickOn('slotstakes', b => {
     if (slot) return;
     BANK.stake = +b.dataset.stake; bankSave(); slotSyncCtl(); SFX.swap();
-  }));
+  });
   document.getElementById('spinbtn').addEventListener('click', slotSpinStart);
 
-  document.querySelectorAll('[data-rbet]').forEach(b => b.addEventListener('click', () => {
+  pickOn('roubets', b => {
     BANK.rchip = +b.dataset.rbet; bankSave(); rouSyncCtl(); SFX.swap();
-  }));
+  });
   document.getElementById('rouspin').addEventListener('click', rouSpinStart);
   document.getElementById('roumore').addEventListener('click', () => { if (rouAt !== null) rouOpenPanel(rouAt); });
-  document.getElementById('rouundo').addEventListener('click', () => rouClear(rouSlip.length - 1));
+  document.getElementById('rouundo').addEventListener('click', () => { if (lcOn('roulette') && lcIn()) lcBack(); else rouClear(rouSlip.length - 1); });
   document.getElementById('roucv').addEventListener('click', () => { if (!rou) rouGrow(false); });
 
   pcabWire();
@@ -168,7 +170,8 @@ const CAB_KEY = SAVE_KEY + '.cab';
 
 function cabSave() {
   try {
-    const live = !!(dice || bingo || slot || scratch || rouSlip.length);
+    const felt = rouSlip.length && !(lv && lv.cab === 'rou' && (lv.held || rou));      // at a live table the receipt stands for the chips
+    const live = !!(dice || bingo || slot || scratch || felt);
     if (!live) { localStorage.removeItem(CAB_KEY); return; }
     localStorage.setItem(CAB_KEY, JSON.stringify({
       dice: dice, bingo: bingo,
@@ -176,7 +179,7 @@ function cabSave() {
       slot: slot ? { stake: slot.stake, seed: slot.seed } : null,
       scratch: scratch, scType: scType,
       // chips leave the wallet when they go down, so they are saved like a card
-      rou: rouSlip.length ? { slip: rouSlip, pocket: rou ? rou.pocket : null } : null
+      rou: felt ? { slip: rouSlip, pocket: rou ? rou.pocket : null } : null
     }));
   } catch (e) { /* ignore */ }
 }

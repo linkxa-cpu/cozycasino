@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['move.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
                'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','holdem.js','live.js','livepoker.js','house.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','holdem.js','live.js','livepoker.js','livecab.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -46,7 +46,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { PPL_TABS, UPGRADES_ON, plTap, get plNext(){return plNext}, set plNext(v){plNext=v}, get plAim(){return plAim}, moveClean, movePack, moveUnpack, moveSay, moveAll, moveEmpty, MOVE_OLD, findMoves, dayDeal, dayReplay, dayOpen, dayLeave, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, DAY_SWAPS, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, set dayFun(v){dayFun=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { PPL_TABS, UPGRADES_ON, plTap, get plAim(){return plAim}, moveClean, movePack, moveUnpack, moveSay, moveAll, moveEmpty, MOVE_OLD, findMoves, dayDeal, dayReplay, dayOpen, dayLeave, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, DAY_SWAPS, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, set dayFun(v){dayFun=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -2076,6 +2076,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('upgrades off: what was bought is paid back, once', (() => { const keep = localStorage.getItem(G.SAVE_KEY || 'slotmatch.save.v4'), k = 'slotmatch.save.v4'; G.UPGRADES_ON.v = false; localStorage.setItem(k, JSON.stringify({ earned: 9e4, wallet: 100, owned: ['light', 'third'], loadout: ['light'] })); G.bankLoad(); const a = [G.BANK.wallet, G.BANK.owned.length, G.BANK.loadout.length].join(); G.bankSave(); G.bankLoad(); const b = G.BANK.wallet; G.UPGRADES_ON.v = true; if (keep) { localStorage.setItem(k, keep); G.bankLoad(); } return a + '/' + b; })(), '15100,0,0/15100');
   t('and there is no door to them      ', /data-go="upgrades"/.test(fs.readFileSync(__dirname + '/../index.html', 'utf8')), false);
   t('the server deals poker by the same rules', (() => { try { require('child_process').execSync('python3 tools/holdem.py check', { cwd: __dirname + '/..' }); return true; } catch (e) { return false; } })(), true);
+  t('bets are listened for on the row, not on buttons not built yet', [/querySelectorAll\('\[data-(stake|rbet)\]'\)\.forEach\(b => b\.addEventListener/.test(fs.readFileSync(__dirname + '/../boot.js', 'utf8'))].join(), 'false');
   t('no gradient line reaches an iPhone', /if \(!\(ink instanceof CanvasGradient\)\) return/.test(fs.readFileSync(__dirname + '/../art.js', 'utf8')), true);
   t('pictures let the page scroll     ', /\ncanvas\{[^}]*touch-action:manipulation/.test(fs.readFileSync(__dirname + '/../index.html', 'utf8')), true);
   G.pplBe(2); G.pplEdit(1); G.pplSet('hair', 'afro'); for (let i = 0; i < 9; i++) G.pplSet('eyeUp', i); G.pplCancel(); t('Cancel changes nothing            ', G.ppl.list[1].hair, G.AV_FOLK[1].hair);
@@ -2156,24 +2157,20 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 
 /* ---------- plinko ---------- */
 {
-  for (let lane = -5; lane <= 5; lane++) {
-    const O = G.plOdds(lane); let r = 0, a = 0, sum = 0; O.forEach((c, k) => { r += G.plMult(k, lane) * c; a += (G.plMult(k, lane) > 1) * c; sum += c; });
-    t('dropping at ' + lane + ' pays what it says', [Math.abs(r * 100 - G.CFG.PLINKO_RETURN) < .15, sum, a > .54 && a < .68].join(), 'true,1,true');
-    t('...and every slot shows a prize if a coin can reach it', O.every((c, k) => !(c > 0) || G.plMult(k, lane) > 0), true);
-  }
-  t('no slot pays a part of a dollar', G.CFG.PLINKO_BETS.every(b => G.CFG.PLINKO_ROWS.every(r => r.every(m => Math.abs(m * b - Math.round(m * b)) < 1e-9))), true);
+  for (let lane = -5; lane <= 5; lane++) { const O = G.plOdds(lane); let r = 0, sum = 0; O.forEach((c, k) => { r += G.plMult(k) * c; sum += c; }); t('dropping at ' + lane + ' pays what it says', [Math.abs(r * 100 - G.CFG.PLINKO_RETURN[Math.abs(lane)]) < .06, sum].join(), 'true,1'); }
+  t('no slot pays a part of a dollar', G.CFG.PLINKO_BETS.every(b => G.CFG.PLINKO_ROW.every(m => Math.abs(m * b - Math.round(m * b)) < 1e-9)), true);
   const now = performance.now; let c = 1e7; performance.now = () => c;
   G.BANK.wallet = 1000; G.BANK.plbet = 50; G.plBalls = [];
   G.plDrop(); G.plDrop();
   t('a double tap drops one coin', G.plBalls.length + '/' + G.BANK.wallet, '1/950');
   c += 500; G.plDrop();
-  const due = G.plBalls.reduce((a, b) => a + G.plMult(b.slot, b.lane) * b.bet, 0);
+  const due = G.plBalls.reduce((a, b) => a + G.plMult(b.slot) * b.bet, 0);
   const saved = localStorage.getItem(G.PL_KEY());
   G.plBalls = []; G.plLoad();
   t('closed in mid-air, both coins still pay', G.BANK.wallet, 900 + due);
   G.plLoad(); t('...once', G.BANK.wallet, 900 + due);
   localStorage.setItem(G.PL_KEY(), saved); G.plBalls = []; localStorage.removeItem(G.PL_KEY());
-  c += 500; G.BANK.wallet = 1000; G.plDrop(); const m = G.plMult(G.plBalls[0].slot, G.plBalls[0].lane) * 50;
+  c += 500; G.BANK.wallet = 1000; G.plDrop(); const m = G.plMult(G.plBalls[0].slot) * 50;
   for (let i = 0; i < 60; i++) G.plStep(.05);
   t('it lands and pays what it drew', G.plBalls.length + '/' + G.BANK.wallet, '0/' + (950 + m));
   t('with nothing left to pay again', localStorage.getItem(G.PL_KEY()), null);
@@ -2181,8 +2178,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('coins fall from two gaps at once', G.plBalls.map(b => b.at[0]).join() + '/' + G.BANK.wallet, '0,2/900');
   c += 500; G.plDrop(true);
   t('three at once, where you aim', G.plBalls.map(b => b.at[0]).join() + '/' + G.BANK.wallet, '0,2,2,2,2/750');
-  t('a drop that would move the prizes waits', (() => { G.plTap(4.2); return [G.plNext, G.plAim, G.plBalls.length].join(); })(), '4.2,1,5'); G.plNext = null;
-  const due5 = G.plBalls.reduce((a, b) => a + G.plMult(b.slot, b.lane) * 50, 0);
+  const due5 = G.plBalls.reduce((a, b) => a + G.plMult(b.slot) * 50, 0);
   for (let i = 0; i < 60; i++) G.plStep(.05);
   t('all five are paid and counted', G.BANK.wallet + '/' + G.plRun3.n + '/' + G.plRun3.won, (750 + due5) + '/5/' + due5);
   c += 500; G.BANK.wallet = 100; G.plDrop(true);

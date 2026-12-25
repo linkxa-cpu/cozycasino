@@ -93,7 +93,7 @@ function pkDraw() {
   strip.replaceChildren(...all.map(s => {
     const x = v && v.seats.find(y => String(y.u) === String(s.u)), h = v && v.hand, p = h && h.st.find(y => String(y.u) === String(s.u)), turn = h && !h.done && String(h.turn) === String(s.u);
     const d = scNode('div', 'lvseat' + (s.here && !(p && p.folded) ? '' : ' away') + (s.u === lv.you ? ' me' : '') + (turn ? ' turn' : '')), f = s.u === 'd' ? scNode('span', 'scface dealer', 'D') : scFace(s), tag = !x ? 'watching' : p && p.folded && !h.done ? 'folded' : p && p.allin && !h.done ? 'all in' : x.out ? 'out' : x.chips.toLocaleString();
-    d.append(f, scNode('b', '', s.name), scNode('i', '', tag)); d.setAttribute('aria-label', s.name + ', ' + (x ? pkZ(x.chips) : 'watching') + (turn ? ', to play' : '') + (p && p.folded ? ', folded' : '')); return d;
+    const q = scNode('span'); q.append(scNode('b', '', s.name), scNode('i', '', tag)); d.append(f, q); d.setAttribute('aria-label', s.name + ', ' + (x ? pkZ(x.chips) : 'watching') + (turn ? ', to play' : '') + (p && p.folded ? ', folded' : '')); return d;
   }));
   const t = strip.querySelector('.turn'); if (t && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = t.offsetLeft - strip.clientWidth / 2 + 40;
   pkDock(); lvTalk(); pkFelt();

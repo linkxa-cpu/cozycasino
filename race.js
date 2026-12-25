@@ -22,7 +22,7 @@ let rcRaf = 0, rcLast = 0, rcTick = 0, rcSprite = { key: '' };
 const rcRacer = () => RACERS[theme.symbols] || HORSE_RACER;
 const rcWord = () => rcRacer().word || SYMBOLSETS[theme.symbols].names[rcRacer().i];
 const rcChance = p => CFG.RACE_RETURN / 100 / p;
-function rcSave() { try { if (rc) localStorage.setItem(RC_KEY(), JSON.stringify(rc)); } catch (e) { /* ignore */ } }
+function rcSave() { if (lv && lv.cab === 'race') return; try { if (rc) localStorage.setItem(RC_KEY(), JSON.stringify(rc)); } catch (e) { /* ignore */ } }
 function rcShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function rcCard() {
   rcRun = null;
@@ -50,12 +50,13 @@ function rcOrder(pays) {
   return out;
 }
 function rcPick(i) {
-  if (!rc || rc.phase !== 'card') return;
+  if (!rc || rc.phase !== 'card' || (lcOn('race') && lcIn())) return;
   initAudio(); rc.pick = i; SFX.tick(); rcSave(); rcSync();
 }
 function rcMain() {
   initAudio();
   if (!rc || rc.phase === 'run') return;
+  if (lcOn('race')) { lcMain(); return; }
   if (rc.phase === 'done') { rcCard(); SFX.swap(); rcSync(); return; }
   if (rc.pick < 0) { rcSay('Pick a racer first.', 'Tap a number or a lane.'); return; }
   const bet = BANK.rcbet;
@@ -75,8 +76,8 @@ function rcSettle() {
   rc.phase = 'done';
   const w = rc.order[0], hit = w === rc.pick, won = hit ? rc.pays[w] * rc.bet : 0;
   rcSave();
-  if (won) bankEarn(won);
-  if (!hit) SFX.wear(); else if (rc.pays[w] >= 12) SFX.jackpot(); else if (rc.pays[w] >= 5) SFX.seven(); else SFX.coins(2);
+  if (won && !(lv && lv.cab === 'race')) bankEarn(won);
+  if (rc.pick < 0) SFX.tick(); else if (!hit) SFX.wear(); else if (rc.pays[w] >= 12) SFX.jackpot(); else if (rc.pays[w] >= 5) SFX.seven(); else SFX.coins(2);
   rcSync();
 }
 // where runner i is, 0 at the start and 1 on the line
@@ -105,7 +106,7 @@ function rcGo() {
   rcRaf = requestAnimationFrame(go);
 }
 // Leaving settles it: the result was drawn when it started.
-function rcClose() { if (rc && rc.phase === 'run') rcSettle(); rcRun = null; }
+function rcClose() { if (lv && lv.cab === 'race') return; if (rc && rc.phase === 'run') rcSettle(); rcRun = null; }
 
 /* ---------- the screen ---------- */
 function rcSay(head, detail, cls) {
@@ -119,7 +120,7 @@ function rcSync() {
   else if (rc.phase === 'run') rcSay('And they\u2019re off!', $(rc.bet) + ' on number ' + (rc.pick + 1) + ', ' + rc.names[rc.pick] + '.');
   else {
     const w = rc.order[0], hit = w === rc.pick;
-    if (hit) rcSay(rc.names[w] + ' wins! \u00b7 +' + $((rc.pays[w] - 1) * rc.bet), $(rc.pays[w] * rc.bet) + ' back.', 'up');
+    if (rc.pick < 0) rcSay(rc.names[w] + ' wins', ''); else if (hit) rcSay(rc.names[w] + ' wins! \u00b7 +' + $((rc.pays[w] - 1) * rc.bet), $(rc.pays[w] * rc.bet) + ' back.', 'up');
     else rcSay(rc.names[w] + ' wins \u00b7 \u2212' + $(rc.bet), rc.names[rc.pick] + ' came ' + RC_PLACE[rc.order.indexOf(rc.pick)] + '.', 'down');
   }
   [...document.getElementById('rcpicks').children].forEach((b, i) => {
@@ -135,7 +136,7 @@ function rcSync() {
   const m = document.getElementById('rcmain');
   m.disabled = rc.phase === 'run' || (rc.phase === 'card' && rc.pick < 0);
   m.textContent = rc.phase === 'done' ? 'NEXT RACE' : rc.phase === 'run' ? 'RACING' : rc.pick < 0 ? 'PICK A RACER' : 'RACE \u00b7 Ƶ' + BANK.rcbet.toLocaleString();
-  rcRender();
+  rcRender(); lcDock();
 }
 function rcRender() {
   const cv = document.getElementById('rccv'), W = cv.clientWidth, H = cv.clientHeight;

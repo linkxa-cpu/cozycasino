@@ -363,7 +363,7 @@ function showScreen(n) {
   if (n === 'people') pplOpen();
   if (n === 'scores') scOpen();
   if (n === 'tables') lvLobby();
-  if (n === 'table') lvTableOpen(); else lvLeave();
+  if (n === 'table') lvTableOpen(); else if (!(lv && lv.cab === n)) lvLeave();
   if (n === 'floor') netIcon();
   netSoon();
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }

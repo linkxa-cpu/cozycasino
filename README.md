@@ -26,7 +26,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
 | Roulette | 97.297% | all 154 bets, single zero |
 | The races | 96% on every runner | exactly, from the six prices |
-| Plinko | 97.3% from anywhere | exactly, every path from all eleven gaps |
+| Plinko | 95.8 to 98.8%, by where you drop | exactly, every path from all eleven gaps |
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
 | Blackjack | 99.808% following the hint, 94.314% going by feel | exactly, against the published strategy table |
 | Poker | no rake: every Ƶ in a pot is paid out | the dealer never sees your cards |
