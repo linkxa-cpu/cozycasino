@@ -86,7 +86,8 @@ function stampInk(p) {
 const STAMP_OF = { classic: 2, dreamy: 3, desert: 3, casino: 3, tarot: 0, rainbow: 3, element: 5, german: 1, hanafuda: 4, goth: 4, veg: 1, xmas: 5, sewing: 0, dressup: 4,
   office: 5, bakery: 0, love: 2, easter: 1, pets: 0, july: 1, thanks: 0, yard: 4, hween: 0, sea: 0, music: 2, retro: 0, bfast: 4, racing: 0, farm: 1, newyear: 3, studio: 0,
   stpat: 4, camping: 0, bday: 0, flower: 1, beach: 5, fair: 1, school: 0, woods: 0, dino: 4, space: 1, pirate: 4, castle: 0, winter: 0, garage: 5, train: 0, upnorth: 0, candy: 2, safari: 1, nook: 5,
-  diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, quilt: 4, quilt2: 0, quilt3: 2, quilt4: 0, horror: 2 };
+  diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, quilt: 4, quilt2: 0, quilt3: 2, quilt4: 0, horror: 2,
+  gran: 0, xst: 4, neon: 2, fruit2: 0, wonder: 1, birds: 5, tackle: 0, glass: 1, mardi: 0, tiki: 1, kitch: 5, laund: 4, viking: 1 };
 const stampMasks = {};
 function stampMask(set, i, seed) {
   const key = set + i + '/' + seed; if (stampMasks[key]) return stampMasks[key];
@@ -315,7 +316,20 @@ const PALETTES = {
   // and duller, which is what keeps it clear of Casino Green -- that one is a
   // blue-green emerald, and the two read as different rooms rather than two
   // goes at the same one.
-  loden:    { name: 'Acorns & Bells', felt: '#1b2014', felt2: '#0e1109', table: '#2f3a22', table2: '#1c2415', gold: '#c7a35a', ink: '#f2f4ea', dim: '#a3ab92' }
+  loden:    { name: 'Acorns & Bells', felt: '#1b2014', felt2: '#0e1109', table: '#2f3a22', table2: '#1c2415', gold: '#c7a35a', ink: '#f2f4ea', dim: '#a3ab92' },
+  wallppr:  { name: 'Grandma\'s House', felt: '#3a2a2e', felt2: '#20161a', table: '#5a3c40', table2: '#3c262a', gold: '#f0c060', ink: '#fff4ea', dim: '#d2b4ac' },
+  aida:     { name: 'Cross-Stitch', felt: '#481c34', felt2: '#280e1c', table: '#743054', table2: '#4c1e36', gold: '#f6cc84', ink: '#fff2f6', dim: '#d8a8bc' },
+  midblvd:  { name: 'Neon Signs', felt: '#160c26', felt2: '#090412', table: '#26123e', table2: '#160a26', gold: '#ff6ac8', ink: '#f8f0ff', dim: '#b49cd0' },
+  crate:    { name: 'Fruit Stand', felt: '#33301a', felt2: '#1b1a0c', table: '#55501f', table2: '#383512', gold: '#ffc84a', ink: '#fffbe8', dim: '#c8c49a' },
+  teaprty:  { name: 'Wonderland', felt: '#1c2a4e', felt2: '#0d1530', table: '#2c4a78', table2: '#1a2e52', gold: '#ffce5a', ink: '#f2f6ff', dim: '#a4b4dc' },
+  feeder:   { name: 'Backyard Birds', felt: '#28402c', felt2: '#142416', table: '#30606a', table2: '#1c3c44', gold: '#ffcc60', ink: '#f4fff4', dim: '#a8c8b0' },
+  dawnlk:   { name: 'Tackle Box', felt: '#28382e', felt2: '#141f18', table: '#48604a', table2: '#2c3e2e', gold: '#ff9a4a', ink: '#f4fbf2', dim: '#b2c6ae' },
+  chapel:   { name: 'Stained Glass', felt: '#221a34', felt2: '#100b1c', table: '#38305c', table2: '#211a3a', gold: '#f8c84a', ink: '#f6f2ff', dim: '#b4a8d0' },
+  krewe:    { name: 'Mardi Gras', felt: '#2e1244', felt2: '#170824', table: '#4a2070', table2: '#2e1248', gold: '#ffd03a', ink: '#fff6e0', dim: '#c4a0dc' },
+  torches:  { name: 'Tiki Night', felt: '#40141a', felt2: '#22080c', table: '#6e3410', table2: '#44200a', gold: '#ffb43a', ink: '#fff2e4', dim: '#dca898' },
+  enamel:   { name: 'Kitchen Drawer', felt: '#1a3a3a', felt2: '#0c1f20', table: '#2c5e5c', table2: '#193c3c', gold: '#ffd25a', ink: '#f2fffc', dim: '#a0c8c2' },
+  clothln:  { name: 'Laundry Day', felt: '#24406a', felt2: '#122440', table: '#3c64a0', table2: '#24406c', gold: '#ffe07a', ink: '#f4faff', dim: '#acc6ea' },
+  fjord:    { name: 'Vikings', felt: '#262c34', felt2: '#12161b', table: '#5a3430', table2: '#381e1c', gold: '#f0b450', ink: '#f4f6fa', dim: '#b4b8c0' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -575,21 +589,61 @@ const SYMBOLSETS = {
              names: ['Lone Star', 'Irish Chain', 'Flower Garden', 'Tumbling Blocks', 'Log Cabin', 'Jacob\'s Ladder'] },
   horror:  { name: 'Classic Monsters', paint: {},
              dice: { mat: 'scratch', shape: 'bat', rx: 12, face: '#eef2e4', side: '#a8b09a', pip: '#6a1040', edge: '#5a6450', held: '#3a1434', heldSide: '#1c0818', heldPip: '#ffbe6a' },
-             names: ['The Count', 'The Creature', 'Mummy', 'Werewolf', 'Invisible Man', 'The Phantom'] }
+             names: ['The Count', 'The Creature', 'Mummy', 'Werewolf', 'Invisible Man', 'The Phantom'] },
+  // these are painted in sets2.js
+  gran:    { name: 'Grandma\'s House', paint: {},
+             dice: { mat: 'knit', shape: 'bean', rx: 14, face: '#fff4e0', side: '#d8bc94', pip: '#9c2438', edge: '#a86a3c', held: '#4a2468', heldSide: '#241034', heldPip: '#ffd86a' },
+             names: ['Rotary phone', 'Cookie jar', 'Rocking chair', 'Television', 'Afghan', 'Butterscotch'] },
+  xst:     { name: 'Cross-Stitch', paint: {},
+             dice: { mat: 'stitch', shape: 'xmark', rx: 6, face: '#fbf6e8', side: '#cdc0a0', pip: '#b01830', edge: '#3c6ca8', held: '#1c4a34', heldSide: '#0c281a', heldPip: '#ffe08a' },
+             names: ['Heart', 'House', 'Pine tree', 'Sunflower', 'Bird', 'Teacup'] },
+  neon:    { name: 'Neon Signs', paint: {},
+             dice: { mat: 'frame', shape: 'bolt', rx: 12, face: '#1c1030', side: '#08040e', pip: '#4af0ff', edge: '#ff3aa8', held: '#ff3aa8', heldSide: '#7a0c4c', heldPip: '#14041c' },
+             names: ['Flamingo', 'Martini', 'Arrow', 'Palm tree', 'Coffee', 'Lips'] },
+  fruit2:  { name: 'Fruit Stand', paint: {},
+             dice: { mat: 'planks', shape: 'apple', rx: 10, face: '#ffe8b8', side: '#c89a58', pip: '#a01c28', edge: '#7a4a18', held: '#2a6a28', heldSide: '#123a12', heldPip: '#fff08a' },
+             names: ['Strawberry', 'Banana', 'Blueberry', 'Orange', 'Pear', 'Plum'] },
+  wonder:  { name: 'Wonderland', paint: {},
+             dice: { mat: 'check', shape: 'heart', rx: 14, face: '#fffaf0', side: '#c8bcd8', pip: '#b8142e', edge: '#3a2a78', held: '#5a1a8a', heldSide: '#2c0a48', heldPip: '#ffe05a' },
+             names: ['Teacups', 'Top hat', 'Grinning cat', 'Pocket watch', 'Drink me', 'Painted rose'] },
+  birds:   { name: 'Backyard Birds', paint: {},
+             dice: { mat: 'birch', shape: 'egg', rx: 16, face: '#f4f6ee', side: '#b4c0b8', pip: '#1c5a8a', edge: '#6a5a48', held: '#8a2430', heldSide: '#480e18', heldPip: '#ffe08a' },
+             names: ['Cardinal', 'Hummingbird', 'Goldfinch', 'Birdhouse', 'Nest', 'Feather'] },
+  tackle:  { name: 'Tackle Box', paint: {},
+             dice: { mat: 'waves', shape: 'fish', rx: 12, face: '#eaf6ff', side: '#98bccc', pip: '#0c4a78', edge: '#3a8a9c', held: '#b83a18', heldSide: '#601a08', heldPip: '#fff0c0' },
+             names: ['Bobber', 'Spinner', 'Fly', 'Reel', 'Worm', 'Net'] },
+  glass:   { name: 'Stained Glass', paint: {},
+             dice: { mat: 'facet', shape: 'gem', rx: 6, face: '#8a1c3c', side: '#480a1c', pip: '#ffe8a0', edge: '#1a1620', held: '#1c4a9c', heldSide: '#0a2458', heldPip: '#ffe05a' },
+             names: ['Rose', 'Dragonfly', 'Sun', 'Sailboat', 'Lily', 'Grapes'] },
+  mardi:   { name: 'Mardi Gras', paint: {},
+             dice: { mat: 'stripes', shape: 'crown', rx: 14, face: '#ffe27a', side: '#c89218', pip: '#5a148a', edge: '#1c8a48', held: '#0f6a38', heldSide: '#063a1c', heldPip: '#ffe88a' },
+             names: ['Mask', 'Beads', 'King cake', 'Trombone', 'Jester hat', 'Street lamp'] },
+  tiki:    { name: 'Tiki Night', paint: {},
+             dice: { mat: 'bark', shape: 'daisy', rx: 12, face: '#f0c888', side: '#a87434', pip: '#7a1430', edge: '#5a2c10', held: '#0c5a58', heldSide: '#04302e', heldPip: '#ffe49a' },
+             names: ['Tiki mug', 'Hibiscus', 'Ukulele', 'Surfboard', 'Lei', 'Coconut drink'] },
+  kitch:   { name: 'Kitchen Drawer', paint: {},
+             dice: { mat: 'counter', shape: 'round', rx: 18, face: '#fdfdf8', side: '#b8c8c8', pip: '#c02030', edge: '#2c7a78', held: '#c02030', heldSide: '#6a0c18', heldPip: '#ffffff' },
+             names: ['Whisk', 'Rolling pin', 'Cookie cutter', 'Egg timer', 'Skillet', 'Oven mitt'] },
+  laund:   { name: 'Laundry Day', paint: {},
+             dice: { mat: 'ruled', shape: 'button', rx: 16, face: '#f4fbff', side: '#a8c4e0', pip: '#1c4a9c', edge: '#5aa4d8', held: '#6a2ab0', heldSide: '#340e60', heldPip: '#fff08a' },
+             names: ['Clothespin', 'Sock', 'Washer', 'Iron', 'T-shirt', 'Detergent'] },
+  viking:  { name: 'Vikings', paint: {},
+             dice: { mat: 'wood', shape: 'spoke', rx: 8, face: '#d8b484', side: '#8a5e30', pip: '#5a1410', edge: '#4a2a10', held: '#8a1c1c', heldSide: '#480a0a', heldPip: '#ffe0a0' },
+             names: ['Longship', 'Hammer', 'Drinking horn', 'Rune stone', 'Shield', 'Red beard'] }
 };
 // How the shop is laid out: one shelf at a time, picked from the row of buttons
 // at the top. A test puts every set on exactly one of these.
 const LOOK_GROUPS = [
   ['Classics',         ['classic', 'casino', 'rainbow', 'german', 'hanafuda']],
-  ['Holidays',         ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas']],
-  ['Animals',          ['woods', 'pets', 'farm', 'safari', 'jungle', 'sea', 'dino']],
-  ['Outdoors',         ['camping', 'upnorth', 'beach', 'winter', 'desert']],
-  ['Once upon a time', ['horror', 'castle', 'pirate', 'egypt']],
-  ['Food and garden',  ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower']],
-  ['Quilts and sewing', ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing']],
-  ['Around the house', ['nook', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school']],
-  ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build']],
-  ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir']]
+  ['Holidays',         ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas', 'mardi']],
+  ['Animals',          ['woods', 'pets', 'farm', 'safari', 'jungle', 'sea', 'dino', 'birds']],
+  ['Outdoors',         ['camping', 'upnorth', 'beach', 'winter', 'desert', 'tackle']],
+  ['Once upon a time', ['horror', 'castle', 'pirate', 'egypt', 'wonder', 'viking']],
+  ['Food and garden',  ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower', 'fruit2']],
+  ['Quilts and sewing', ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing', 'xst']],
+  ['Around the house', ['nook', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school', 'gran', 'kitch', 'laund']],
+  ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build', 'neon', 'tiki']],
+  ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir', 'glass']]
 ];
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1288,7 +1342,8 @@ const THEME_PRICE = {
              bench: CFG.LOOK_PRICE, depot: CFG.LOOK_PRICE, lake: CFG.LOOK_PRICE, gum: CFG.LOOK_PRICE, savanna: CFG.LOOK_PRICE, library: CFG.LOOK_PRICE,
              chrome: CFG.LOOK_PRICE, cinema: CFG.LOOK_PRICE, canopy: CFG.LOOK_PRICE, nile: CFG.LOOK_PRICE, hazard: CFG.LOOK_PRICE, undrbed: CFG.LOOK_PRICE,
              lanes: CFG.LOOK_PRICE, circuit: CFG.LOOK_PRICE, bubbles: CFG.LOOK_PRICE, noir: CFG.LOOK_PRICE, beaker: CFG.LOOK_PRICE,
-             crypt: CFG.LOOK_PRICE, parlour: CFG.LOOK_PRICE, porch: CFG.LOOK_PRICE, orchard: CFG.LOOK_PRICE, lamplit: CFG.LOOK_PRICE },
+             crypt: CFG.LOOK_PRICE, parlour: CFG.LOOK_PRICE, porch: CFG.LOOK_PRICE, orchard: CFG.LOOK_PRICE, lamplit: CFG.LOOK_PRICE,
+             wallppr: CFG.LOOK_PRICE, aida: CFG.LOOK_PRICE, midblvd: CFG.LOOK_PRICE, crate: CFG.LOOK_PRICE, teaprty: CFG.LOOK_PRICE, feeder: CFG.LOOK_PRICE, dawnlk: CFG.LOOK_PRICE, chapel: CFG.LOOK_PRICE, krewe: CFG.LOOK_PRICE, torches: CFG.LOOK_PRICE, enamel: CFG.LOOK_PRICE, clothln: CFG.LOOK_PRICE, fjord: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
@@ -1303,7 +1358,8 @@ const THEME_PRICE = {
              garage: CFG.SET_PRICE, train: CFG.SET_PRICE, upnorth: CFG.SET_PRICE, candy: CFG.SET_PRICE, safari: CFG.SET_PRICE, nook: CFG.SET_PRICE,
              diner: CFG.SET_PRICE, movie: CFG.SET_PRICE, jungle: CFG.SET_PRICE, egypt: CFG.SET_PRICE, build: CFG.SET_PRICE, monster: CFG.SET_PRICE,
              bowl: CFG.SET_PRICE, robot: CFG.SET_PRICE, bath: CFG.SET_PRICE, noir: CFG.SET_PRICE, lab: CFG.SET_PRICE, quilt: CFG.SET_PRICE, quilt2: CFG.SET_PRICE, quilt3: CFG.SET_PRICE, quilt4: CFG.SET_PRICE,
-             horror: CFG.SET_PRICE }
+             horror: CFG.SET_PRICE,
+             gran: CFG.SET_PRICE, xst: CFG.SET_PRICE, neon: CFG.SET_PRICE, fruit2: CFG.SET_PRICE, wonder: CFG.SET_PRICE, birds: CFG.SET_PRICE, tackle: CFG.SET_PRICE, glass: CFG.SET_PRICE, mardi: CFG.SET_PRICE, tiki: CFG.SET_PRICE, kitch: CFG.SET_PRICE, laund: CFG.SET_PRICE, viking: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', unlockAll: false,
@@ -6016,7 +6072,72 @@ const SPECIALMAT = {
   horror: { font: 'ui-serif,Georgia,"Times New Roman",serif',
              plate: '#6a1040', plateRim: 'rgba(255,190,106,.92)', stripe: '#fff4e0', stripeInk: '#4c0a2c',
              disc: ['#fff4d8', '#ffa84a'], discRim: 'rgba(255,255,255,.8)', numeral: '#6a1040',
-             bomb: ['#585e5a', '#252a27', '#0d0f0e'], collar: '#3a413d', fuse: '#ffbe6a' }
+             bomb: ['#585e5a', '#252a27', '#0d0f0e'], collar: '#3a413d', fuse: '#ffbe6a' },
+  // doily and carnival glass
+  gran: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#7a1c30', plateRim: 'rgba(255,216,140,.92)', stripe: '#fff4e2', stripeInk: '#5a1020',
+             disc: ['#fff6dc', '#f0b848'], discRim: 'rgba(255,255,255,.85)', numeral: '#a01c34',
+             bomb: ['#6e5a50', '#33261f', '#140d0a'], collar: '#4a382e', fuse: '#f0c060' },
+  // floss on cloth
+  xst: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#2a4c84', plateRim: 'rgba(255,228,160,.92)', stripe: '#fdf8ea', stripeInk: '#1c3868',
+             disc: ['#fffdf0', '#e8d098'], discRim: 'rgba(255,255,255,.85)', numeral: '#b01830',
+             bomb: ['#5c6470', '#292e38', '#0e1116'], collar: '#3e4652', fuse: '#f2cc7a' },
+  // lit from behind
+  neon: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#1a0a30', plateRim: 'rgba(255,74,180,.95)', stripe: '#2affe0', stripeInk: '#120624',
+             disc: ['#fff0fa', '#ff6ac0'], discRim: 'rgba(255,255,255,.85)', numeral: '#6a0c60',
+             bomb: ['#54466c', '#231a34', '#0a0612'], collar: '#38294e', fuse: '#4af0ff' },
+  // a painted crate
+  fruit2: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#2c6a2a', plateRim: 'rgba(255,220,110,.92)', stripe: '#fff6dc', stripeInk: '#1c4a1a',
+             disc: ['#fff4c8', '#ffb42c'], discRim: 'rgba(255,255,255,.85)', numeral: '#b81c2c',
+             bomb: ['#6a5c40', '#302814', '#120e06'], collar: '#4a3e24', fuse: '#ffc84a' },
+  // cards and tea things
+  wonder: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#4a1c80', plateRim: 'rgba(255,214,100,.95)', stripe: '#fff8ea', stripeInk: '#36105e',
+             disc: ['#fffbe0', '#ffcc3c'], discRim: 'rgba(255,255,255,.85)', numeral: '#b8142e',
+             bomb: ['#605878', '#2a243c', '#0f0c18'], collar: '#403858', fuse: '#ffce5a' },
+  // bark and eggshell
+  birds: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#1c5470', plateRim: 'rgba(255,214,120,.92)', stripe: '#f4faf4', stripeInk: '#0e3a50',
+             disc: ['#f8fff4', '#a8dcec'], discRim: 'rgba(255,255,255,.85)', numeral: '#a81c2c',
+             bomb: ['#5a625c', '#28302c', '#0d120f'], collar: '#3c4842', fuse: '#ffc85a' },
+  // tin tray and steel shot
+  tackle: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#1c4a3c', plateRim: 'rgba(255,170,90,.92)', stripe: '#f4f8ec', stripeInk: '#0e3026',
+             disc: ['#ffffff', '#b4c8d4'], discRim: 'rgba(255,255,255,.85)', numeral: '#b02018',
+             bomb: ['#5c686c', '#283034', '#0c1012'], collar: '#3c4a4e', fuse: '#ff9a4a' },
+  // leaded, with the sun behind it
+  glass: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#241c40', plateRim: 'rgba(255,206,90,.95)', stripe: '#ffe9a8', stripeInk: '#1c1434',
+             disc: ['#fff6c0', '#f0a01c'], discRim: 'rgba(255,255,255,.85)', numeral: '#7a1050',
+             bomb: ['#565064', '#24202e', '#0b0910'], collar: '#3a3446', fuse: '#f8c84a' },
+  // purple, green and gold
+  mardi: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#5a148a', plateRim: 'rgba(255,214,70,.95)', stripe: '#fff4c0', stripeInk: '#43106a',
+             disc: ['#fff8c8', '#ffc420'], discRim: 'rgba(255,255,255,.85)', numeral: '#0c6a34',
+             bomb: ['#64586c', '#2c2434', '#100c14'], collar: '#443850', fuse: '#ffd03a' },
+  // carved wood by torchlight
+  tiki: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#6a2c10', plateRim: 'rgba(255,190,80,.95)', stripe: '#fff0cc', stripeInk: '#481a06',
+             disc: ['#fff0c0', '#ffa830'], discRim: 'rgba(255,255,255,.85)', numeral: '#a81838',
+             bomb: ['#66503c', '#2e2014', '#110a05'], collar: '#48341f', fuse: '#ffb43a' },
+  // red enamel and cast iron
+  kitch: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#b02430', plateRim: 'rgba(255,240,220,.92)', stripe: '#fdfdf6', stripeInk: '#8a1420',
+             disc: ['#ffffff', '#c4d4d8'], discRim: 'rgba(255,255,255,.85)', numeral: '#b02430',
+             bomb: ['#5a5e64', '#282b30', '#0d0f11'], collar: '#3c4046', fuse: '#ffd25a' },
+  // white cotton, blue sky
+  laund: { font: 'ui-sans-serif,system-ui,sans-serif',
+             plate: '#1c5aa8', plateRim: 'rgba(255,255,255,.92)', stripe: '#ffffff', stripeInk: '#0e3a78',
+             disc: ['#ffffff', '#a8d8f8'], discRim: 'rgba(255,255,255,.85)', numeral: '#6a2ab0',
+             bomb: ['#5e6a7a', '#28323e', '#0d1218'], collar: '#3e4c5c', fuse: '#ffe07a' },
+  // iron, oak and a gold rim
+  viking: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#5a1814', plateRim: 'rgba(230,180,90,.95)', stripe: '#f0e2c4', stripeInk: '#401008',
+             disc: ['#fff0c8', '#d8a040'], discRim: 'rgba(255,255,255,.85)', numeral: '#7a1410',
+             bomb: ['#5c666e', '#2a3238', '#0e1216'], collar: '#404a52', fuse: '#f0b04a' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 
