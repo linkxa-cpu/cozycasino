@@ -9,8 +9,8 @@
    Two rules make it fair, and they are the reason this file exists.
    1. The luck is fixed. Each column has its own line of symbols waiting above
       it, worked out from the date, so the same swaps always give the same
-      board. Reels stop by themselves, because where a finger lands is timing
-      and timing is not the same for everyone.
+      board. Each reel stops when it is tapped, but always at the same place,
+      because timing is not the same for everyone.
    2. A score is never taken on trust. What is kept is the SWAPS. Playing them
       again gives the score, here and later on the server, through the very
       functions the board itself plays by.

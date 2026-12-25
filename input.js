@@ -97,7 +97,7 @@ cv.addEventListener('pointerdown', ev => {
   ev.preventDefault();
   const i = cellAt(ev);
   if (i < 0) return;
-  if (phase === 'spin') { if (!dayGame) stopReel(colOf(i)); return; }
+  if (phase === 'spin') { tapReel(colOf(i)); return; }
   if (phase !== 'idle' || gameOver) return;
   downCell = i; downXY = { x: ev.clientX, y: ev.clientY }; dragged = false;
   if (armed === 'pocket') { pocketTap(i); downCell = -1; return; }

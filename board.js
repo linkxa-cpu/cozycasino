@@ -977,8 +977,8 @@ function addScore(n) { score += n; if (!dayGame) pot += n; syncHud(); }
 /* ============================ slot roll ============================ */
 function beginSpin(message, cosmetic) {
   if (!cosmetic) counts.rolls++;
-  const fixed = !!dayGame && !cosmetic;           // the same stops for everybody, so nobody taps
-  if (fixed) message = message.replace(/ — tap each reel to stop it\./, ' — the whole board spins.').replace(', the level paid out', ', and then some');
+  const fixed = !!dayGame && !cosmetic;           // you say when each one stops; where is the same for everybody
+  if (fixed) message = message.replace(', the level paid out', ', and then some');
   say(message);
   spin = {
     cols: [],
@@ -993,12 +993,17 @@ function beginSpin(message, cosmetic) {
       snapping: false, snapFrom: 0, snapTo: 0, snapT: 0,
       fix: fixed ? dayGame.luck.reel(ROWS) : -1,
       // the cutscene stops itself, left to right
-      autoAt: cosmetic ? performance.now() + 420 + c * CFG.CUTSCENE_STAGGER : fixed ? performance.now() + 800 + c * 240 : null
+      autoAt: cosmetic ? performance.now() + 420 + c * CFG.CUTSCENE_STAGGER : null
     });
   }
   setPhase('spin');
 }
 
+// a finger on a reel. On the daily board it runs on, under a turn, to its own place
+function tapReel(c) {
+  const rc = spin.cols[c];
+  if (rc.fix < 0) stopReel(c); else if (rc.spinning && rc.autoAt === null) { rc.autoAt = performance.now(); SFX.tick(); }
+}
 function stopReel(c) {
   const rc = spin.cols[c];
   if (!rc.spinning || rc.snapping) return;

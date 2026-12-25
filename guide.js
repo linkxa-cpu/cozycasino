@@ -80,7 +80,7 @@ function guideBuild() {
     const sign = t => { const s = document.createElement('span'); s.textContent = t; return s; };
     d.append(guideIcon(a, 50), sign('+'), guideIcon(b, 50), sign('='), guideIcon(c, 50)); host.append(d);
   }
-  words(['seven'], 'Lucky 7', 'Spins the board like a slot machine. ' + (dayGame ? 'On the daily board the reels stop by themselves.' : 'Tap each reel to stop it.') + ' No blast can touch a 7.');
+  words(['seven'], 'Lucky 7', 'Spins the board like a slot machine. ' + 'Tap each reel to stop it.' + (dayGame ? ' On the daily board they land in the same place for everyone.' : '') + ' No blast can touch a 7.');
 
   head('SWAP TWO TOGETHER', 'The best moves on the board. Tiles cleared this way count double.');
   const two = (a, b, title, text) => { const D = guideDemo([[3, 3, a], [3, 4, b]]); host.append(guideRow(guideBoard(D, guideAsk(D, () => comboBlast(a, b, idx(3, 4)).cells), title), [a, b], title, text)); };
