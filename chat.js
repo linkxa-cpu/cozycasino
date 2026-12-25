@@ -10,7 +10,7 @@
 let hc = null, hcOpen = false, hcNew = 0;
 // the boards need every inch: there it starts closed, and opens over the board instead of squeezing it
 const HC_OVER = ['board', 'daily', 'pusher', 'solitaire'];
-const hcOver = () => HC_OVER.indexOf(screenNow) >= 0;
+const hcOver = () => HC_OVER.indexOf(screenNow) >= 0 || window.innerHeight < 640;     // and so does every page on a short phone
 const hcSaved = () => { try { return localStorage.getItem(HC_KEY) === '1'; } catch (e) { return false; } };
 function hcScreen() { hcOpen = !hcOver() && hcSaved(); hcDraw(); }
 const HC_KEY = 'cozychat', hcEl = id => document.getElementById(id);
@@ -55,6 +55,7 @@ function hcDraw() {
     hcEl('hcx').textContent = hcOpen ? 'Close' : 'Chat' + (hcNew ? ' ' + Math.min(99, hcNew) : ''); hcEl('hcx').classList.toggle('new', !!hcNew && !hcOpen); hcEl('hcx').setAttribute('aria-expanded', String(hcOpen));
     hcEl('hcn').textContent = n > 1 ? n + ' here' : '';
   }
+  document.body.classList.toggle('hcopen', on && hcOpen && !hcOver());      // the games draw in a little to make room
   // everything sized by the screen gives this much of it up
   const tall = !on ? 0 : hcOver() ? 55 : box.offsetHeight + 5; hcEl('foot').style.paddingTop = on && hcOver() && hcOpen ? '55px' : ''; if (tall !== hcTall) { hcTall = tall; document.documentElement.style.setProperty('--hc', tall + 'px'); if (window.dispatchEvent) window.dispatchEvent(new Event('resize')); if (typeof lv !== 'undefined' && lv && screenNow === 'table' && lv.st) lvDraw(); }
 }

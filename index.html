@@ -35,7 +35,7 @@ button:active{transform:translateY(1px)}
 #hc{position:relative;display:flex;align-items:center;gap:6px;margin-bottom:5px;padding:2px 5px 2px 10px;border-radius:14px;background:var(--panel);border:1px solid rgba(232,191,90,.3)}#hc[hidden]{display:none}
 #hclines{flex:1;min-width:0;height:44px;overflow:hidden;font-size:18px;line-height:22px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end}#hclines p{margin:0;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#hclines b{color:var(--gold)}#hclines b.me{color:#8ee6a6}#hclines .hush{color:var(--dim)}
 #hcform{display:none}#hcx{flex:none;min-width:66px;padding:4px 8px}#hcx.new{color:#17120a;background:var(--gold);font-weight:800}
-#hc.open{display:grid;grid-template-columns:1fr auto;gap:5px;padding:6px 6px 6px 10px}#hc.open #hclines{height:104px;overflow-y:auto;line-height:26px;display:block;cursor:auto;overscroll-behavior:contain;-webkit-user-select:text;user-select:text}#hc.open #hclines p{white-space:normal;overflow-wrap:anywhere}#hc.open #hcform{display:flex;gap:6px;grid-column:1/-1;grid-row:2;align-items:center;margin-left:-4px}#hc.open #hcx{align-self:start}
+#hc.open{display:grid;grid-template-columns:1fr auto;gap:4px;padding:4px 5px 5px 10px}#hc.open #hclines{height:92px;overflow-y:auto;line-height:23px;display:block;cursor:auto;overscroll-behavior:contain;-webkit-user-select:text;user-select:text}#hc.open #hclines p{white-space:normal;overflow-wrap:anywhere}#hc.open #hcform{display:flex;gap:6px;grid-column:1/-1;grid-row:2;align-items:center;margin-left:-4px}#hc.open #hcx{align-self:start}
 #hc.open.over{position:absolute;left:0;right:0;bottom:62px;z-index:30;background:var(--felt2);border-color:var(--gold);box-shadow:0 -8px 24px rgba(0,0,0,.6)}
 #hcn{font-size:18px;color:var(--dim);white-space:nowrap}#hcn:empty{display:none}#hctype{flex:1;min-width:0;font:inherit;font-size:18px;height:46px;padding:4px 12px;border-radius:12px;border:1.5px solid rgba(232,191,90,.45);background:rgba(0,0,0,.35);color:var(--ink)}
 #topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -1126,6 +1126,23 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #dbg{display:none;width:100%;max-width:560px;font-size:11px;color:var(--dim);background:var(--panel);border-radius:8px;padding:7px 9px;line-height:1.7}
 #dbg.on{display:block}
 #dbg code{color:var(--ink)}
+/* ---------- short of room: chat open, or a short phone ---------- */
+.hcopen :is(#rcres,#kenres,#plres,#roures){height:38px;display:flex;align-items:center;gap:10px;padding-top:0;padding-bottom:0}.hcopen :is(#rcres,#kenres,#plres)>div:first-child{white-space:nowrap}.hcopen :is(#rcres,#kenres,#plres,#roures)>div+div{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hcopen #slotres{height:56px;padding:0 12px}.hcopen #slotres>div{line-height:1.15;margin:0}.hcopen #slotnet{font-size:25px!important}.hcopen #slotstakes button{min-height:44px;padding:2px;font-size:0}.hcopen #plbets button{min-height:46px}.hcopen #plbets canvas{width:36px;height:36px}
+.hcopen #scres,.hcopen #bingores{height:50px;padding-top:2px;padding-bottom:2px}.hcopen :is(#scnet,#bingonet){font-size:19px;line-height:1.2}.hcopen :is(#scdet,#bingodet){line-height:1.2;margin:0}.hcopen #kenpays{min-height:44px}
+.hcopen :is(#rcScreen,#kenScreen) #lcbar{display:none}.hcopen #bingoScreen #bingogrid .bc{height:32px}.hcopen #sccard{width:min(100%,420px,max(230px,calc(100dvh - var(--hc,0px) - 318px)))}
+/* roulette: the wheel sits smaller while the chat is open, and still grows for the spin */
+.hcopen #routop{height:72px}.hcopen #rouwheel{width:72px}.hcopen #rouwheel:not(.big) #roubox{left:36px;transform:translateX(-50%) scale(calc(var(--small,.5)*.58))}.hcopen #rouside #lcbar,.hcopen #rouside #hist{display:none}.hcopen #rouside #roures{height:58px;display:block}
+@media (max-height:640px){
+:is(#rcres,#kenres,#plres)>div:first-child{white-space:nowrap}:is(#rcres,#kenres,#plres,#roures){height:38px;display:flex;align-items:center;gap:10px;padding-top:0;padding-bottom:0}:is(#rcres,#kenres,#plres,#roures)>div+div{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#slotres{height:56px;padding:0 12px}#slotres>div{line-height:1.15;margin:0}#slotnet{font-size:25px!important}#slotstakes button{min-height:44px;padding:2px;font-size:0}#plbets button{min-height:46px}#plbets canvas{width:36px;height:36px}
+#scres,#bingores{height:50px;padding-top:2px;padding-bottom:2px}:is(#scnet,#bingonet){font-size:19px;line-height:1.2}:is(#scdet,#bingodet){line-height:1.2;margin:0}#kenpays{min-height:44px}
+#rcScreen #rccv,#rcScreen:has(#lcbar) #rccv{height:clamp(132px,calc(100dvh - var(--hc,0px) - 403px),400px)}
+:is(#rcScreen,#kenScreen) #lcbar{height:44px}:is(#rcScreen,#kenScreen) .lcface i{display:none}
+#roudet{white-space:nowrap}#kengrid button{height:32px}#kenpays{min-height:38px!important}#bingoScreen #bingogrid .bc{height:clamp(32px,calc((100dvh - var(--hc,0px) - 408px)/5),58px)}#sccard{width:min(100%,420px,max(230px,calc(100dvh - var(--hc,0px) - 318px)))}
+#routop{height:96px}#rouwheel{width:96px}#rouwheel:not(.big) #roubox{left:48px;transform:translateX(-50%) scale(calc(var(--small,.5)*.774))}#rouside #roures{height:40px}#rouside #lcbar{height:50px}#rouside #hist{display:none}#rouside:has(#lcbar) #roumore{height:40px}
+#roufelt button{min-height:clamp(30px,calc((100dvh - var(--hc,0px) - 269px)/9),46px)}
+}
 </style>
 <div id="msg">Match three or more. Four in a line makes a BAR, a 2 by 3 block a bomb.</div>
 <div class="dock">
