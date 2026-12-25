@@ -78,6 +78,19 @@ button:active{transform:translateY(1px)}
 #houseline{display:none;width:100%;max-width:620px;font-size:18px;line-height:1.4;color:var(--ink);
   background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
 #houseline.on{display:block}
+/* the old address, pointing at the new one */
+#movebar{display:none;flex:none;width:100%;max-width:520px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--gold);background:var(--table2);text-align:center}
+#movebar.on{display:block}#movebar p{margin:0 0 8px;font-size:18px;line-height:1.35;color:var(--ink)}
+#movebar div{display:flex;flex-wrap:wrap;gap:8px}#movebar button{flex:1 1 130px;min-height:46px;font-size:18px}
+#movego,#moveyes{font-weight:800;color:#17120a;background:linear-gradient(180deg,var(--gold),#b8912f)}
+#movein{display:none;position:fixed;inset:0;z-index:50;overflow-y:auto;padding:16px;background:rgba(2,8,6,.9)}
+#movein.on{display:flex}
+#movein>div{margin:auto;width:100%;max-width:420px;padding:18px 16px;border-radius:16px;border:1.5px solid var(--gold);background:linear-gradient(var(--felt),var(--felt2));text-align:center}
+#movein h2{margin:0 0 8px;font-size:24px;color:var(--gold)}#movein p{margin:0 0 12px;font-size:18px;line-height:1.45}
+#movetab{margin:0 auto 16px;border-collapse:collapse;font-size:18px;font-variant-numeric:tabular-nums}
+#movetab td,#movetab th{padding:5px 10px;text-align:right}#movetab td:first-child{text-align:left;color:var(--dim)}#movetab th{color:var(--gold)}#movetab td{font-weight:700}
+#movein.keep #moveyes{color:var(--ink);background:var(--panel);font-weight:400}#movein.keep #moveno{font-weight:800;color:#17120a;background:linear-gradient(180deg,var(--gold),#b8912f)}
+#movein button{width:100%;min-height:54px;font-size:19px;margin-top:8px}
 
 /* ---------- the match board's guide ---------- */
 #guide{display:none;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(var(--felt),var(--felt2));padding:0 max(12px,calc(50% - 280px)) calc(24px + env(safe-area-inset-bottom))}
@@ -636,6 +649,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 <div id="floorScreen" class="screen">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><mask id="mk1" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><rect fill="#000" stroke="#000" stroke-width="6" x="13.5" y="6" width="21" height="31" rx="4"/></mask><mask id="mk2" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><rect fill="#000" stroke="#000" stroke-width="6" x="4" y="18" width="25" height="25" rx="6"/></mask><mask id="mk3" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><rect fill="#000" stroke="#000" stroke-width="6" x="19.5" y="9.5" width="22" height="32" rx="4" transform="rotate(8 30.5 25.5)"/></mask><mask id="mk4" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><path fill="#fff" stroke="none" d="M0 0h48v48H0z"/><circle fill="#000" stroke="#000" stroke-width="6" cx="35" cy="35" r="8"/></mask><clipPath id="cf1"><path d="M8.5 7c6.4-4.2 11.6 3.4 18.4.8 5-1.9 8.6-2.4 12.6-1.6v20.6c-4-.8-7.6-.3-12.6 1.6-6.8 2.6-12-5-18.4-.8Z"/></clipPath></defs></svg>
   <h1><span>COZY CASINO</span><canvas id="signcv" aria-hidden="true"></canvas></h1>
+  <div id="movebar"><p id="movetxt" aria-live="polite"></p><div><button id="movego">Move my casino</button><button id="moveagain" hidden>Move it again</button><button id="movecopy">Copy as a link</button></div></div>
   <div id="floorgrid">
   <div id="cabgrid">
   <button class="cab" data-go="board"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="5" width="38" height="38" rx="8"/><rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="13.6" cy="13.2" r="2.7"/><circle cx="24" cy="13.2" r="2.7"/><circle cx="34.4" cy="13.2" r="2.7"/><circle cx="13.6" cy="34.8" r="2.7"/><circle cx="24" cy="34.8" r="2.7"/><circle cx="34.4" cy="34.8" r="2.7"/><path class="f" d="m13.6 18.6 4.6 5.4-4.6 5.4L9 24ZM24 18.6l4.6 5.4-4.6 5.4-4.6-5.4ZM34.4 18.6 39 24l-4.6 5.4-4.6-5.4Z"/></svg>Match Board<span class="free">FREE</span></b></button>
@@ -1084,6 +1098,11 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
   <div id="guidelist"></div>
 </div>
 
+<div id="movein" role="dialog" aria-modal="true" aria-labelledby="movehead"><div>
+  <h2 id="movehead"></h2><p id="movewhy"></p><table id="movetab"></table>
+  <button id="moveyes">Bring it in</button><button id="moveno">Not now</button>
+</div></div>
+
 <div id="foot">
 <div id="audio">
   <label><span>Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="5"><b id="sfxN">70</b></label>
@@ -1107,6 +1126,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 </div>
 
 </div>
+<script src="move.js"></script>
 <script src="cfg.js"></script>
 <script src="board.js"></script>
 <script src="audio.js"></script>

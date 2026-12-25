@@ -2,7 +2,7 @@
 // loads them. The old harness read a single pre-split file that no longer
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
-const FILES = ['cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
+const FILES = ['move.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
                'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
                'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
@@ -46,7 +46,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { findMoves, dayDeal, dayReplay, dayOpen, dayLeave, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, DAY_SWAPS, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, set dayFun(v){dayFun=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { moveClean, movePack, moveUnpack, moveSay, moveAll, moveEmpty, MOVE_OLD, findMoves, dayDeal, dayReplay, dayOpen, dayLeave, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, DAY_SWAPS, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, set dayFun(v){dayFun=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -1863,6 +1863,17 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const src = fs.readFileSync('daily.js', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
   t('it takes nothing, and never nags', /bankSpend|houseStake|streak|remind|Notification|setInterval/.test(src), false);
   G.dayS = { now: null, past: {}, best: 0 }; for (const k in store) delete store[k]; Object.assign(store, store0);
+}
+
+{
+  console.log('\n-- moving a casino to the new address --');
+  const good = { 'slotmatch.save.v4': '{"wallet":5,"earned":9,"owned":["light"]}', 'slotmatch.theme': '{"owned":{"symbols":["casino","veg"]}}' };
+  t('a casino is allowed in', JSON.stringify(G.moveClean(good)), JSON.stringify(good));
+  t('anything else is not', [null, [], {}, { 'slotmatch.save.v4': 'x' }, Object.assign({ other: '1' }, good), Object.assign({}, good, { 'slotmatch.theme': 5 }), { 'slotmatch.save.v4': '{"wallet":-1,"earned":1}' }, Object.assign({}, good, { 'slotmatch.big': 'x'.repeat(5e5) })].map(G.moveClean).every(x => x === null), true);
+  t('it says what is in one', JSON.stringify(G.moveSay(good)), '{"wallet":5,"earned":9,"looks":1,"ups":1,"icons":0}');
+  t('the offer shows only at the old addresses', ['linkxa-cpu.github.io', 'cozycasino.pages.dev', 'casino.linkxa.net', '', 'github.io.example.com'].map(h => G.MOVE_OLD.test(h)).join(), 'true,true,false,false,false');
+  // nothing that leaves by the link may be read by anyone but the browser: it stays after the #
+  t('it travels after the #, and nowhere else', /MOVE_HOME \+ '#move='/.test(fs.readFileSync('move.js', 'utf8')) && !/fetch\(|XMLHttp|sendBeacon/.test(fs.readFileSync('move.js', 'utf8')), true);
 }
 
 {

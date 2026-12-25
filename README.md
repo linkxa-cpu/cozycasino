@@ -65,6 +65,7 @@ The Python tools need Playwright (`pip install playwright && playwright install 
 
 ```
 index.html        the page; loads the modules below in order
+move.js           carries a saved casino from an old address to the new one
 cfg.js            all tuning constants and shared state
 board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
