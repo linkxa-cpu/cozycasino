@@ -107,6 +107,7 @@ const HELP = {
   lucky: ['LUCKY NUMBER', 'Pick a number. One free draw a day, the same for everybody.'],
   blackjack: ['BLACKJACK', 'Get closer to 21 than the dealer without going over. Face cards are 10, an ace is 1 or 11.', 'Blackjack, an ace and a ten on the deal, pays 3 to 2. A tie gives your bet back.', 'Double: twice the bet for exactly one more card. Split: a pair becomes two hands.', 'The dealer stands on 17. Hint marks the best play.', 'With the best play it returns 99.81% over time.'],
   poker: ['POKER', 'Texas Hold’em. You get two cards of your own, and five are shared by everybody. The best five-card hand takes the pot.', 'Each round: check or call to stay in, raise to make it cost more, or fold to give up the hand.', 'Best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.', 'You sit down for one price, and that is all you can lose. Whatever is in front of you when you leave goes back in your wallet. The house takes nothing.', 'On your own, you play the dealer. He cannot see your cards. He leaves when somebody else sits down.', 'If you go away for a minute, you check or fold.'],
+  big: ['BIG PUSHER', 'One deck for the whole casino. It is free, and it is always the same one.', 'You take turns, ten coins each. Your first five of the day are silver.', 'Whatever goes over the front goes to whoever dropped last.', 'The deck rests when nobody is dropping. Ten silvers and a gold are added every day.', 'If others are in line and you stop dropping for 30 seconds, the turn moves on.'],
   solitaire: ['SOLITAIRE'], pusher: ['COIN PUSHER', 'Tap where you want a coin to drop. Every coin that goes over the front is yours.'],
   plinko: ['PLINKO', 'Tap anywhere along the top to drop a coin there.'], race: ['THE RACES', 'Pick a racer and a bet.'], keno: ['KENO', 'Pick three to six numbers, then watch ten balls.'],
   people: ['PROFILE', 'Make up to three icons and pick which one is you.', 'With an account, your casino follows you to every device, and you can play with other people and be on the scoreboards. It is free and needs no email.', 'Write down the recovery code you are given. It is the only way back in if you forget your password.'],
@@ -115,7 +116,7 @@ const HELP = {
   tables: ['LIVE TABLES', 'Sit at a table with people at it, or open your own.', 'Everyone sees a table that is open to everyone. The other kind needs your link.'], upgrades: ['UPGRADES']
 };
 function helpBuild() {
-  const n = screenNow === 'table' ? (lv && lv.game) || 'tables' : screenNow, list = guideEl('guidelist'); list.innerHTML = '';
+  const n = bp ? 'big' : screenNow === 'table' ? (lv && lv.game) || 'tables' : screenNow, list = guideEl('guidelist'); list.innerHTML = '';
   if (n === 'board' || n === 'daily') {
     guideEl('guidehead').textContent = 'THE MATCH BOARD'; guideBuild();
     const p = document.createElement('p'); p.textContent = n === 'daily' ? 'Swap two tiles to match three or more. The board is the same for everybody today, and you get ' + DAY_SWAPS + ' swaps. Your first try goes on the scoreboard, and every try pays.' : 'Swap two tiles to match three or more, and fill the bar to clear the level. Ƶash Out takes what you have. If the board runs out of moves you keep only part of it.'; list.prepend(p); return;
@@ -123,7 +124,7 @@ function helpBuild() {
   const H = HELP[n] || HELP.floor; guideEl('guidehead').textContent = H[0];
   const add = (tag, t) => { const e = document.createElement(tag); e.textContent = t; list.append(e); };
   H.slice(1).forEach(t => add('p', t));
-  document.querySelectorAll('#' + SCREENS[screenNow] + ' .info p').forEach(p => { const t = p.textContent.trim(); if (t && p.style.display !== 'none' && p.closest('.info').style.display !== 'none') add('p', t); });
+  if (!bp) document.querySelectorAll('#' + SCREENS[screenNow] + ' .info p').forEach(p => { const t = p.textContent.trim(); if (t && p.style.display !== 'none' && p.closest('.info').style.display !== 'none') add('p', t); });
 }
 let guideFrom = null;
 function guideOpen(on) {

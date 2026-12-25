@@ -85,7 +85,7 @@ function lcLanded() { if (lv && lv.aside) { rouSlip = lv.aside; lv.aside = null;
 
 /* ---------- the strip of faces ---------- */
 function lcDraw() {
-  if (!lv || !lv.cab || screenNow !== lv.cab) return; const scr = document.getElementById(SCREENS[lv.cab]); let bar = document.getElementById('lcbar');
+  if (!lv || !lv.cab || screenNow !== lv.cab) return; const scr = document.getElementById(lv.cab === 'rou' ? 'rouside' : SCREENS[lv.cab]); let bar = document.getElementById('lcbar');
   if (!bar) { bar = scNode('div'); bar.id = 'lcbar'; const f = scNode('div'); f.id = 'lcfaces'; const c = scBtn('Table', () => { lcOpen = !lcOpen; lcTalk(); }, 'tbtn'); c.id = 'lcchat'; bar.append(f, c); }
   if (bar.parentNode !== scr) scr.prepend(bar);
   const quiet = lv.phase === 'open' && !(lv.cab === 'rou' ? rou : lv.cab === 'race' ? rc.phase === 'run' : ken.phase === 'draw');

@@ -32,7 +32,7 @@ let pcabFloat = [];
 /* ---------- the save, and the day ---------- */
 
 function pcabSave() {
-  if (!pcab) return;
+  if (!pcab || bp) return;
   try {
     localStorage.setItem(PCAB_KEY(), JSON.stringify({
       day: pcabDay, hand: pcabHand, today: pcabToday, deck: pusherPack(pcab) }));
@@ -60,7 +60,7 @@ function pcabPosts() { if (pcab) pcab.posts = luckyHash('cozy-casino/posts/' + l
 // wrong once must not lock the player out until the calendar catches up.
 function pcabDeal() {
   const day = luckyDay();
-  if (!pcab || pcabDay === day) return false;
+  if (!pcab || bp || pcabDay === day) return false;
   const gold = pusherTopUp(pcab, luckyHash('cozy-casino/pusher/' + day), CFG.PUSHER_TOPUP);
   pcabPosts();
   pcabDay = day;
@@ -71,7 +71,7 @@ function pcabDeal() {
 }
 const pcabWorth = () => pcab ? pcab.coins.reduce((t, c) => t + CFG.PUSHER_PAYS[c.tier], 0) : 0;
 // Gold first, so it cannot be left to expire; bronze when the hand is empty.
-const pcabTier = () => pcabHand[1] > 0 ? 2 : pcabHand[0] > 0 ? 1 : 0;
+const pcabTier = () => bp ? bpTier() : pcabHand[1] > 0 ? 2 : pcabHand[0] > 0 ? 1 : 0;
 
 /* ---------- playing ---------- */
 
@@ -85,6 +85,7 @@ function pcabFire(x) {
   initAudio();
   if (!pcab) return;
   if (x !== undefined) pcabAimX = pcabClampAim(x);
+  if (bp) { bpFire(); return; }
   if (pcabCool > 0) { pcabNext = pcabAimX; return; }
   pcabRelease(pcabAimX);
 }
@@ -112,6 +113,7 @@ function pcabCollect() {
     pcabFloat.push({ x: o.x, t: 0, n: n, tier: o.tier });
   }
   pcab.out.length = 0;
+  if (bp) { if (top) SFX.coins(1); else SFX.tick(); return; }      // shown here, paid by the server
   pcabToday += cash;
   pcabSave();                              // the deck first, then the wallet
   bankEarn(cash);
@@ -134,7 +136,7 @@ function pcabStepTime(dt) {
   if (pcabKeys) pcabAimX = pcabClampAim(pcabAimX + pcabKeys * 330 * dt);
   if (pcabCool > 0) pcabCool -= dt;
   if (pcabCool <= 0 && pcabNext !== null) { const x = pcabNext; pcabNext = null; pcabRelease(x); }
-  pusherRun(pcab, dt);
+  if (!bp || !bp.still) pusherRun(pcab, dt);
   pcabCollect();
   for (const f of pcabFloat) f.t += dt;
   pcabFloat = pcabFloat.filter(f => f.t < 1.2);
@@ -143,12 +145,13 @@ function pcabStepTime(dt) {
 }
 
 function pcabOpen() {
+  if (bp) bpClose();
   pcabLoad(); pcabPosts();
   pcabSay(pcabDeal() ? 'Today\u2019s coins are on the deck and in your hand.' : '');
   pcabBuildPanel(); pcabSync();
   if (!pcabRaf) { pcabLast = performance.now(); pcabRaf = requestAnimationFrame(pcabFrame); }
 }
-function pcabClose() { pcabKeys = 0; pcabNext = null; pcabSave(); }
+function pcabClose() { if (bp) bpClose(); pcabKeys = 0; pcabNext = null; pcabSave(); }
 
 /* ---------- input: tap or click to drop there, arrows and space ---------- */
 
@@ -357,6 +360,7 @@ function pcabSay(s) {
   if (s) pcabSayT = setTimeout(() => { e.textContent = ''; }, 4500);
 }
 function pcabSync() {
+  if (bp) { bpSync(); return; }
   if (!pcab) return;
   const $ = n => 'Ƶ' + Math.round(n).toLocaleString(), hand = pcabHand[0] + pcabHand[1];
   document.getElementById('pnet').textContent = 'Your deck holds ' + $(pcabWorth());

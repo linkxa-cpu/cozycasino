@@ -268,6 +268,7 @@ showScreen('floor');
 moveStart();
 netStart();
 lvStart(); hcStart();
+document.getElementById('bigpush').addEventListener('click', () => { initAudio(); bpGo(); });
 if (stripRefund) {
   const h = document.getElementById('houseline');
   h.textContent = 'The slot machine has five reels now, so Build your own strip is gone. Its Ƶ' + stripRefund.toLocaleString() + ' is back in your wallet.';
