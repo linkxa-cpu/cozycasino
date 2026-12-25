@@ -1828,7 +1828,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 // when the game had eight and eleven. Prose cannot be tested, but the
 // COUNTS in it can, and those are what go stale.
 {
-  console.log('\n-- the daily board: the same for everyone, and it pays nothing --');
+  console.log('\n-- the daily board: the same for everyone, and it pays what you win --');
   const no = 20811, snap = () => G.board.map(p => p.kind[0] + p.sym).join(), store0 = Object.assign({}, store);
   const play = n => { for (let k = 0; k < n && G.phase === 'idle'; k++) { const m = G.findMoves(true, true); const q = m[(k * 7) % m.length]; G.tryMove(q[0], q[1]); G.boardRest(); } };
   G.showScreen('board'); G.newRun(); const mine = G.runPack(), w0 = G.BANK.wallet, e0 = G.BANK.earned;
@@ -1841,7 +1841,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('on another day they do not', G.dayReplay(no + 1, m) === pts, false);
   t('a swap nobody could make is refused', [G.dayReplay(no, 'zz'), G.dayReplay(no, '03'), G.dayReplay(no, m + '00'), G.dayReplay(no, 'fd')].join(), ',,,');
   t('every swap reads back as itself', [[0, 1], [9, 8], [63, 55], [20, 28]].every(p => G.dayPair(G.dayCode(p[0], p[1])).join() === p.join()), true);
-  t('it never touched the wallet', G.BANK.wallet === w0 && G.BANK.earned === e0 && G.pot === 0, true);
+  t('it pays its points, once', [G.BANK.wallet - w0, G.BANK.earned - e0, G.pot].join(), [pts, pts, 0].join());
   G.dayLeave(); G.newRun();
 
   // in and out: the ordinary run waits, and an unfinished day keeps its place
@@ -1850,17 +1850,18 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   G.showScreen('floor'); t('your run is where you left it', G.runPack() === run && G.dayGame === null, true);
   G.dayLoad(); G.showScreen('daily'); t('and so is the daily board', [snap(), G.score, G.dayGame.m].join('|') === half, true);
   play(99); const first = G.score;
-  t('the first try is written down', G.dayS.past[today][0], first); t('and nothing is left half way', G.dayS.now, null);
-  G.dayDeal(today, true); play(99); t('playing again does not change it', G.dayS.past[today][0], first);
+  t('the first try is written down', G.dayS.past[today][0], first);
+  { const w = G.BANK.wallet; G.showScreen('floor'); G.showScreen('daily'); G.showScreen('floor'); G.dayLoad(); G.showScreen('daily'); t('coming back to it does not pay twice', G.BANK.wallet, w); } t('and nothing is left half way', G.dayS.now, null);
+  { const w = G.BANK.wallet; G.dayDeal(today, true); play(99); t('playing again pays, and does not change it', [G.dayS.past[today][0], G.BANK.wallet - w].join(), [first, G.score].join()); }
   G.showScreen('floor');
   // left on an earlier day: it counts for that day as far as it got
   G.dayDeal(today - 1); play(5); const early = [G.score, G.dayGame.m]; G.dayLeave(); G.dayS = { now: { no: today - 1, v: 1, m: early[1] }, past: {}, best: 0 };
-  G.showScreen('daily'); t('yesterday\u2019s counts as far as it got', G.dayS.past[today - 1][0] === early[0] && G.dayGame.n === 0 && G.dayS.now === null, true); G.showScreen('floor');
+  const wy = G.BANK.wallet; G.showScreen('daily'); t('and is paid', G.BANK.wallet - wy, early[0]); t('yesterday\u2019s counts as far as it got', G.dayS.past[today - 1][0] === early[0] && G.dayGame.n === 0 && G.dayS.now === null, true); G.showScreen('floor');
   const mon = no - (no + 3) % 7; t('weeks start on Monday', new Date(mon * 864e5).getUTCDay(), 1);
   G.dayS = { now: null, past: { [mon - 1]: [1000, '', 1], [mon]: [10, '', 1], [mon + 2]: [5, '', 1] }, best: 0 };
   t('a week adds up every day played', JSON.stringify(G.dayTotals(mon + 2).week), '{"n":2,"pts":15}');
   const src = fs.readFileSync('daily.js', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  t('it cannot pay, and never nags', /bankEarn|bankSpend|wallet|streak|remind|Notification|setInterval/.test(src), false);
+  t('it takes nothing, and never nags', /bankSpend|houseStake|streak|remind|Notification|setInterval/.test(src), false);
   G.dayS = { now: null, past: {}, best: 0 }; for (const k in store) delete store[k]; Object.assign(store, store0);
 }
 

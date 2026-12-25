@@ -20,7 +20,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Cabinet | Returns | How it was measured |
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
-| Daily board | free to play, and it pays nothing: it is for bragging | 600 games, each played back from its swaps to the same score (`tools/daybot.js`) |
+| Daily board | free to play, and it pays its points | 600 games, each played back from its swaps to the same score (`tools/daybot.js`) |
 | Solitaire | free to play, Ƶ2,600 for a finished deal | every deal is won once by the game before it is dealt |
 | Keno | 95.7–96.6% | exact, by how many numbers are picked |
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |

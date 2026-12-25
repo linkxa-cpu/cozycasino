@@ -2,8 +2,9 @@
 
 /* ============================ the daily board ============================
    One match board a day, the same for everybody: thirty swaps, one try that
-   counts, and then as many more as you like for fun. No upgrades, no covers,
-   no levels and no pot. It pays nothing. It is for bragging.
+   counts, and then as many more as you like. No upgrades, no covers, no levels
+   and nothing at risk. Every game pays its points, like the ordinary board, so
+   nobody's evening is wasted on a high score. A place on a board pays nothing.
 
    Two rules make it fair, and they are the reason this file exists.
    1. The luck is fixed. Each column has its own line of symbols waiting above
@@ -87,6 +88,8 @@ function dayDeal(no, fun) {
   settleLegal(fillFresh);
   setPhase('idle');
 }
+// what a finished game came to goes in the wallet, once
+const dayPay = n => bankEarn(n);
 // Every swap on the daily board comes through here. False refuses it.
 function daySwap(a, b, legal) {
   if (dayLeft() <= 0) return false;
@@ -129,6 +132,7 @@ function dayDone() {
   if (dayGame.quiet) return;
   if (dayGame.fun) dayFun = null;
   else { dayBank(dayGame.no, score, dayGame.m); dayS.now = null; daySave(); }
+  dayPay(score);
   SFX.level(); dayCard();
 }
 
@@ -169,8 +173,10 @@ function dayOpen() {
   // one left unfinished on an earlier day counts for that day, as far as it got
   if (dayS.now && dayS.now.no !== no) {
     const was = dayS.now, pts = dayReplay(was.no, was.m);
-    if (pts !== null && was.m) dayBank(was.no, pts, was.m);
+    const ok = pts !== null && was.m;
+    if (ok) dayBank(was.no, pts, was.m);
     dayS.now = null; daySave();
+    if (ok) dayPay(pts);
   }
   const done = dayS.past[no];
   if (done && dayFun && dayFun.no === no) { if (dayReplay(no, dayFun.m, true) === null) dayDeal(no, true); }
@@ -180,7 +186,7 @@ function dayOpen() {
   if (phase === 'over' && !done) dayDone();
   dayLook(true);
   if (phase === 'over') dayCard();
-  else say(dayGame.n ? 'Right where you left it.' : dayGame.fun ? 'The same board again, just for fun.' : 'The same board for everyone today. Your first try counts.');
+  else say(dayGame.n ? 'Right where you left it.' : dayGame.fun ? 'The same board again. It pays again too.' : 'The same board for everyone today. Your first try counts.');
   syncAbilities(); syncHud();
 }
 function dayLeave() {
@@ -191,7 +197,7 @@ function dayLeave() {
   if (!h || !runRestore(h.run)) newRun();
   else { pocket = h.pocket; abilitySpent = h.spent; levelSpun = h.spun; syncAbilities(); }
 }
-function dayAgain() { dayFun = null; dayDeal(dayGame.no, true); dayLook(true); syncHud(); say('The same board again, just for fun.'); }
+function dayAgain() { dayFun = null; dayDeal(dayGame.no, true); dayLook(true); syncHud(); say('The same board again. It pays again too.'); }
 
 /* ---------- the screen ---------- */
 const dayEl = id => document.getElementById(id);
@@ -199,18 +205,18 @@ function dayLook(on) { dayEl('boardScreen').classList.toggle('daily', on); dayEl
 function dayHud() {
   const left = dayLeft(), mine = dayS.past[dayGame.no];
   dayEl('lvl').textContent = daySay(dayGame.no, { month: 'short', day: 'numeric' }).toUpperCase();
-  dayEl('score').textContent = score.toLocaleString();
+  dayEl('score').textContent = 'Ƶ' + score.toLocaleString();
   dayEl('mk').innerHTML = '<b>' + left + '</b> ' + (left === 1 ? 'swap' : 'swaps');
   dayEl('fill').style.width = left / DAY_SWAPS * 100 + '%';
-  dayEl('prog').textContent = dayGame.fun ? 'Just for fun' : 'This one counts';
-  dayEl('cov').textContent = mine ? 'Today: ' + mine[0].toLocaleString() : dayS.best ? 'Your best: ' + dayS.best.toLocaleString() : 'Points only';
+  dayEl('prog').textContent = dayGame.fun ? 'Another go' : 'This one counts';
+  dayEl('cov').textContent = mine ? 'Today: ' + mine[0].toLocaleString() : dayS.best ? 'Your best: ' + dayS.best.toLocaleString() : 'Pays what you win';
 }
 function dayCard() {
   const no = dayGame.no, mine = dayS.past[no], T = dayTotals(no), n = x => x.toLocaleString();
   dayEl('dayt').textContent = n(score) + ' POINTS';
   dayEl('dayp').textContent = dayGame.fun
-    ? (score > mine[0] ? 'Better than the one that counts! ' : '') + 'That was for fun. Your score for today is ' + n(mine[0]) + '.'
-    : 'Your score for ' + daySay(no, { weekday: 'long', month: 'long', day: 'numeric' }) + '.' + (T.month.n > 1 && mine[0] >= dayS.best ? ' Your best yet!' : '');
+    ? 'Ƶ' + n(score) + ' is in your wallet. Your score for today is still ' + n(mine[0]) + '.'
+    : 'Your score for ' + daySay(no, { weekday: 'long', month: 'long', day: 'numeric' }) + ', and Ƶ' + n(mine[0]) + ' is in your wallet.' + (T.month.n > 1 && mine[0] >= dayS.best ? ' Your best yet!' : '');
   const row = (name, t) => '<tr><td>' + name + '</td><td>' + t.n + (t.n === 1 ? ' day' : ' days') + '</td><td>' + n(t.pts) + '</td></tr>';
   dayEl('daytab').innerHTML = row('This week', T.week) + row('This month', T.month);
   dayEl('dayend').classList.add('on');

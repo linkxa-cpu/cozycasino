@@ -971,7 +971,7 @@ function levelUp() {
 // board mostly takes back. `score` is the run's cumulative total and is what
 // level progress is measured against; `pot` is that same money minus whatever
 // rescues have cost, and is the only figure at risk.
-// The daily board has no pot: it is points, and points pay nothing.
+// The daily board has no pot: its points are paid out when it is finished.
 function addScore(n) { score += n; if (!dayGame) pot += n; syncHud(); }
 
 /* ============================ slot roll ============================ */
