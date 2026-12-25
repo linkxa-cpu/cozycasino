@@ -4,7 +4,7 @@ const U = 'http://localhost:8799'; let n = 0, bad = 0; const t = (w, a, b) => { 
 const nap = ms => new Promise(r => setTimeout(r, ms)), rid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 class P {
   constructor(name) { this.name = name; this.log = []; }
-  async go(m, p, b) { const r = await fetch(U + '/api/' + p, { method: m, headers: { ...(b ? { 'content-type': 'application/json' } : {}), ...(this.ck ? { cookie: this.ck } : {}) }, body: b ? JSON.stringify(b) : undefined }); const s = r.headers.get('set-cookie'); if (s) this.ck = s.split(';')[0]; return { s: r.status, b: await r.json() }; }
+  async go(m, p, b) { const r = await (async f => { try { return await f(); } catch (e) { return f(); } })(() => fetch(U + '/api/' + p, { method: m, headers: { ...(b ? { 'content-type': 'application/json' } : {}), ...(this.ck ? { cookie: this.ck } : {}) }, body: b ? JSON.stringify(b) : undefined })); const s = r.headers.get('set-cookie'); if (s) this.ck = s.split(';')[0]; return { s: r.status, b: await r.json() }; }
   async join() { const r = await this.go('POST', 'join', { name: this.name, auth: 'ab'.repeat(32) }); if (r.s !== 200) throw r.b.say; return this; }
   sit(code, origin = U) { this.shut = 0; this.ws = new WebSocket(U.replace('http', 'ws') + '/api/live/ws?code=' + code, { headers: { cookie: this.ck, origin } }); this.ws.onmessage = e => { if (e.data !== 'pong') this.log.push(JSON.parse(e.data)); }; this.ws.onclose = e => { this.shut = e.code; }; this.ws.onerror = () => { this.shut = this.shut || 1; }; return nap(250); }
   say(o) { this.ws.send(JSON.stringify(o)); return nap(120); }
@@ -12,7 +12,7 @@ class P {
 }
 const id = Math.random().toString(36).slice(2, 7), A = await new P('A ' + id).join(), B = await new P('B ' + id).join(), C = await new P('C ' + id).join();
 t('five to a column, one free', (() => { for (let k = 0; k < 500; k++) { const c = card(); if (c[12] !== 0 || new Set(c).size !== 25 || c.some((v, i) => i !== 12 && Math.floor((v - 1) / 15) !== Math.floor(i / 5))) return false; } return LINES.length; })(), 12);
-{ let got = 0, hit = 0; const N = 60000; for (let k = 0; k < N; k++) { const w = bingo.win([card()], bingo.order()); got += w; if (w) hit++; } const r = got / N; t('it pays what the cabinet pays, ' + r.toFixed(1) + '%', Math.abs(r - 94.76) < 6, true); }
+{ let got = 0, hit = 0; const N = 60000; for (let k = 0; k < N; k++) { const w = bingo.pay([card()], bingo.order()); got += w; if (w) hit++; } const r = got / N; t('it pays what the cabinet pays, ' + r.toFixed(1) + '%', Math.abs(r - 94.76) < 6, true); }
 const code = (await A.go('POST', 'live/new', { game: 'bingo', open: true })).b.code, hid = (await B.go('POST', 'live/new', { game: 'bingo', open: false })).b.code;
 await A.sit(code); t('sat down', [A.last('state').phase, A.last('state').seats.length], ['open', 1]); await B.sit(code);
 t('listed', (await C.go('GET', 'live/list')).b.tables.filter(x => x.code === code).map(x => [x.n, x.game]), [[2, 'bingo']]);
@@ -29,7 +29,7 @@ await B.sit(code); t('back where it was', [B.last('state').mine.cards.length, B.
 const first = A.ws; await A.sit(code); await nap(200); t('one seat, not two', [first.readyState > 1, A.last('state').seats.length], [true, 3]);
 B.ws.close(); console.log('  (playing the round out)'); for (let i = 0; i < 100 && !A.last('end'); i++) await nap(1000);
 const called = A.log.filter(x => x.t === 'ball').map(x => x.n); const E = A.last('end').res; t('two results', E.length, 2); const st = B.last('state').mine.cards, seenB = [...new Set([...B.last('state').called, ...B.log.filter(x => x.t === 'ball').map(x => x.n), ...called])]; t('forty calls', seenB.length, 40);
-t('the pay is right', E.find(r => r.name === B.name).win, bingo.win(st, seenB)); const w = await B.go('POST', 'live/settle', { code, ids: [rb] }); t('still owed to B, who left', w.b.ids[rb], bingo.win(st, seenB));
+t('the pay is right', E.find(r => r.name === B.name).win, bingo.pay(st, seenB)); const w = await B.go('POST', 'live/settle', { code, ids: [rb] }); t('still owed to B, who left', w.b.ids[rb], bingo.pay(st, seenB));
 t('nobody else can take it', (await C.go('POST', 'live/settle', { code, ids: [rb], got: [rb] })).b.ids[rb], null); await B.go('POST', 'live/settle', { code, got: [rb] }); t('and paid once', (await B.go('POST', 'live/settle', { code, ids: [rb] })).b.ids[rb], null); t('A was told', A.last('won').rid, ra2);
 t('ready for another', A.last('seats').phase, 'open');
 const H = { key: 'correct horse battery' }, u = (await C.go('POST', 'host', { ...H, find: C.name })).b.list[0].id; await A.go('POST', 'host', { ...H, act: 'block', id: u }); await nap(400); t('blocked, and out at once', C.shut, 4003);

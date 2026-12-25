@@ -111,11 +111,14 @@ function bjAdvice() {
   if (bjPhase !== 'play' || typeof BJ_STRATEGY === 'undefined') return null;
   const h = bjHands[bjActive];
   if (!h || h.done) return null;
-  const up = bjUpIndex(bjDealer[0]), t = bjTotal(h.cards);
-  const first = h.cards.length === 2;
+  return bjMarked(h.cards, bjDealer[0], bjCanDouble(h), bjCanSplit(h));
+}
+// the best play for these cards against that one, given what is allowed
+function bjMarked(cards, upcard, canDouble, canSplit) {
+  const up = bjUpIndex(upcard), t = bjTotal(cards);
   let row = null;
-  if (first && bjCanSplit(h)) {
-    const r = h.cards[0].r;
+  if (canSplit) {
+    const r = cards[0].r;
     row = BJ_STRATEGY.pair[r === 0 ? 1 : bjRankValue(r)];
   }
   if (!row) row = t.soft && t.total - 11 >= 2 && t.total - 11 <= 9
@@ -124,8 +127,8 @@ function bjAdvice() {
   if (!row) return null;
   let a = row[up];
   // the table assumes the option exists; fall back the way a real chart does
-  if (a === 'D' && !bjCanDouble(h)) a = t.soft ? 'S' : 'H';
-  if (a === 'P' && !bjCanSplit(h)) a = 'H';
+  if (a === 'D' && !canDouble) a = t.soft ? 'S' : 'H';
+  if (a === 'P' && !canSplit) a = 'H';
   return a;
 }
 
