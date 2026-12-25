@@ -137,6 +137,7 @@ function pcabStepTime(dt) {
   if (pcabCool > 0) pcabCool -= dt;
   if (pcabCool <= 0 && pcabNext !== null) { const x = pcabNext; pcabNext = null; pcabRelease(x); }
   if (!bp || !bp.still) pusherRun(pcab, dt);
+  if (bp) bpEase(dt);
   pcabCollect();
   for (const f of pcabFloat) f.t += dt;
   pcabFloat = pcabFloat.filter(f => f.t < 1.2);
@@ -319,7 +320,7 @@ function pcabRender() {
     for (const c of pcab.coins) {
       if (c.tier !== tier) continue;
       const flip = c.flip > 0 ? Math.max(.12, Math.abs(Math.cos((1 - c.flip / C.FLIP_TIME) * Math.PI))) : 1;
-      g.save(); g.translate(c.x, c.y);
+      g.save(); g.translate(c.x + (c.ox || 0), c.y + (c.oy || 0));
       if (flip !== 1) g.scale(1, flip);
       g.rotate(c.tilt);
       g.drawImage(flip === 1 ? lit : sp, -28, -28, 56, 56);

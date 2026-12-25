@@ -7,7 +7,7 @@
    between times, so it is smooth; what counts is what happened here. */
 import { pusherMake, pusherPack, pusherUnpack, pusherTopUp, pusherDrop, pusherRun, PUSHERCFG } from './pusher.js';
 export const PAYS = [1, 50, 500], TURN = 10, GIFT = 5, TOPUP = 10;
-const TICK = 2000, GAP = 350, IDLE = 30000, AFTER = 3000, REST = 60000;
+const TICK = 2000, GAP = 60, IDLE = 30000, AFTER = 3000, REST = 60000;
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Detroit' }).format(Date.now());
 const hex = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');

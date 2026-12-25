@@ -13,7 +13,7 @@ const bpTier = () => bp.gift > 0 ? 1 : 0;
 function bpGo() {
   if (!NET_ON || !net) { showScreen('pusher'); pcabSay('Sign in to play the shared pusher. This one is yours.'); return; }
   showScreen('pusher'); pcabSave();
-  bp = { keep: [pcab, pcabHand, pcabToday, pcabDay], seats: [], turn: null, line: [], gift: 0, you: 0, won: 0, tries: 0, off: null };
+  bp = { keep: [pcab, pcabHand, pcabToday, pcabDay], seats: [], turn: null, line: [], gift: 0, you: 0, won: 0, tries: 0, off: null, sent: [], old: 0 };
   pcab = null; pcabFloat = []; pcabNext = null; pcabSay(''); document.getElementById('pusherScreen').classList.add('big'); bpJoin(); bpSync();
 }
 function bpClose() {
@@ -32,14 +32,29 @@ function bpHear(m) {
   else if (m.t === 'deck') {
     // the least the trip has ever taken is the trip: anything over it is time the deck has already moved
     const lag = Date.now() - m.at; if (bp.off === null || lag < bp.off) bp.off = lag;
-    const d = pusherUnpack(m.d, 1); bp.still = !!m.still; if (d) { d.posts = m.posts; pcab = d; pusherRun(pcab, Math.min(1.5, Math.max(0, (lag - bp.off) / 1000))); pcab.out.length = 0; }
+    // one that got badly held up on the way is older than what is on the screen: wait for the next
+    if (pcab && lag - bp.off > 1200 && ++bp.old < 3) return; if (bp.old >= 3) bp.off = lag; bp.old = 0;
+    const d = pusherUnpack(m.d, 1); bp.still = !!m.still && !bp.sent.length; if (d) { d.posts = m.posts; pusherRun(d, Math.min(1.5, Math.max(PUSHERCFG.DT * 1.01, (lag - bp.off) / 1000))); d.out.length = 0; bpTake(d); }
   }
-  else if (m.t === 'drop') { bp.still = false; if (pcab) { pusherDrop(pcab, m.x, m.tier); if (m.u === bp.you) SFX.uncover(); else SFX.tick(); } }
+  else if (m.t === 'drop') { bp.still = false; if (m.u === bp.you && bp.sent.length) bp.sent.shift(); else if (pcab) { pusherDrop(pcab, m.x, m.tier); SFX.tick(); } }
   else if (m.t === 'paid') bpPaid(m.rid, m.win);
   else if (m.t === 'full') { SFX.refuse(); pcabSay('The deck is full. Give the pushers a moment.'); }
-  if (m.t === 'deck' || m.t === 'turn') { const was = bpMine(); bp.turn = m.turn; bp.line = m.line; bp.gift = m.gift; if (!was && bpMine()) { SFX.level(); pcabSay('Your turn!'); } }
+  if (m.t === 'deck' || m.t === 'turn') { const was = bpMine(); bp.turn = m.turn; bp.line = m.line; bp.gift = m.gift; if (bpMine()) { bp.turn.left = Math.max(0, bp.turn.left - bp.sent.length); bp.gift = Math.max(0, bp.gift - bp.sent.length); } if (!was && bpMine()) { SFX.level(); pcabSay('Your turn!'); } }
   bpSync();
 }
+// The deck as the server has it, over the one on the screen. A coin that is a
+// little out slides to its place instead of jumping there.
+function bpTake(d) {
+  const now = performance.now(), was = pcab ? pcab.coins.slice() : []; bp.sent = bp.sent.filter(s => now - s.at < 4000);
+  const mine = bp.sent.map(s => s.coin);                       // dropped here, and not heard of there yet
+  for (const c of d.coins) {
+    let k = -1, best = c.y < 40 ? 130 : 45;
+    was.forEach((o, i) => { if (!o || o.tier !== c.tier || mine.includes(o)) return; const r = Math.hypot(o.x - c.x, o.y - c.y); if (r < best) { best = r; k = i; } });
+    if (k >= 0) { const o = was[k]; was[k] = null; c.ox = o.x + (o.ox || 0) - c.x; c.oy = o.y + (o.oy || 0) - c.y; c.flip = o.flip; }
+  }
+  d.coins.push(...mine.filter(c => was.includes(c))); pcab = d;
+}
+function bpEase(dt) { const k = Math.exp(-dt * 6); for (const c of pcab.coins) if (c.ox || c.oy) { c.ox *= k; c.oy *= k; if (Math.abs(c.ox) + Math.abs(c.oy) < .2) c.ox = c.oy = 0; } }
 // each win has a number, so one that is told twice is still paid once
 function bpPaid(rid, win) {
   let had = []; try { had = JSON.parse(localStorage.getItem(BP_KEY()) || '[]'); } catch (e) { had = []; } if (!Array.isArray(had)) had = [];
@@ -49,7 +64,13 @@ function bpPaid(rid, win) {
 function bpFire() {
   if (!bp.ws || bp.ws.readyState !== 1 || !pcab) return; if (bpMine() && (!bp.turn.left || pcabCool > 0)) return;
   if (bp.line.indexOf(bp.you) >= 0) { bp.ws.send('{"t":"unline"}'); return; }
-  pcabCool = CFG.PUSHER_GAP_MS / 1000; bp.ws.send(JSON.stringify({ t: 'drop', x: pcabAimX }));
+  // your coin falls when you tap, not when the server has heard about it
+  if (bpMine() || (!bp.turn && !bp.line.length)) {
+    if (pcabCool > 0) return; if (!bp.turn) bp.turn = { u: bp.you, left: 10 }; const tier = bpTier();
+    if (!pusherDrop(pcab, Math.round(pcabAimX), tier)) { SFX.refuse(); pcabSay('The deck is full. Give the pushers a moment.'); return; }
+    bp.sent.push({ at: performance.now(), coin: pcab.coins[pcab.coins.length - 1] }); bp.turn.left--; if (tier) bp.gift--; bp.still = false; SFX.uncover(); setTimeout(bpSync, 0);
+  }
+  pcabCool = CFG.PUSHER_GAP_MS / 1000; bp.ws.send(JSON.stringify({ t: 'drop', x: Math.round(pcabAimX) }));
 }
 function bpSync() {
   const E = id => document.getElementById(id), t = bp.turn, at = bp.line.indexOf(bp.you), coin = pcoinSet().n;
