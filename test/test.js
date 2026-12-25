@@ -3,7 +3,7 @@
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
 const FILES = ['move.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
-               'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
+               'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','days.js',
                'pusher.js','pcoins.js','bigpusher.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','holdem.js','live.js','livepoker.js','livecab.js','chat.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
@@ -89,13 +89,12 @@ eval(src + `
   bingoCard, bIdx, bingoLinesDone, bingoPayMult,
   bjSave, bjLoad, bjSettle, SAVE_KEY,
   set bjHole(v){bjHole=v}, get bjHole(){return bjHole},
-    plOdds, plAimAt, get plRun3(){return plRun3}, luckyTag, pusherPosts, pcabPosts, musHz, SONGS, musOwn, TUNES, tuneOf, tuneMine, tuneBpm, canWear, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS, signLit, signSpots, SIGN_LAP,
+    plOdds, plAimAt, get plRun3(){return plRun3}, pusherPosts, pcabPosts, musHz, SONGS, musOwn, TUNES, tuneOf, tuneMine, tuneBpm, canWear, TUNE_CHARS, TUNE_LENS, tuneRead, tuneChoice, tuneOk, tuneHz, SYMBOLSETS, signLit, signSpots, SIGN_LAP,
     upMultStep, upReqGrowth, buildShop, get loadout(){return loadout}, set loadout(v){loadout=v},
   diceScore, diceTotal, diceUpper, dicePayMult, DICE_CATS, bingoCard, BINGO_LINES, bIdx, bingoPayMult,
   bingoBalls, bingoMode, diceRolls, diceMode, diceTable,
   BANK, bankEarn,
-  luckyDay, luckyDrawn, luckyLoad, luckyPlayed, luckyPick, LUCKY_KEY,
-  get lucky(){return lucky}, set lucky(v){lucky=v},
+  todayKey, dayHash,
   get board(){return board}, set board(v){board=v},
   get covers(){return covers}, set covers(v){covers=v},
   get pot(){return pot}, set pot(v){pot=v},
@@ -911,79 +910,16 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   t('losing cards are not seeded with near misses', gap < .035, true);
 }
 
-/* ---------- Lucky Number: the free daily draw ---------- */
+/* ---------- the date, and what is made from it ---------- */
 {
-  const { luckyDay, luckyDrawn, luckyLoad, luckyPlayed, luckyPick, LUCKY_KEY, BANK, CFG } = G;
   const store = {};
   global.localStorage = {
     getItem: k => (k in store ? store[k] : null),
     setItem: (k, v) => { store[k] = String(v); },
     removeItem: k => { delete store[k]; }
   };
-  const day = luckyDay(new Date(2027, 2, 14));
-  t('the day key is the plain date', day, '2027-03-14');
-
-  // The whole social feature rests on this: two people on the same day must
-  // draw the same number, with no server involved.
-  t('the draw is the same every time for a day', luckyDrawn(day), luckyDrawn(day));
-  t('a different day draws independently',
-    luckyDrawn('2027-03-14') !== luckyDrawn('2027-03-15') ||
-    luckyDrawn('2027-03-14') !== luckyDrawn('2027-03-16'), true);
-
-  let lo = 99, hi = 0;
-  for (let i = 0; i < 4000; i++) {
-    const d = new Date(2027, 0, 1 + i), v = luckyDrawn(luckyDay(d));
-    if (v < lo) lo = v; if (v > hi) hi = v;
-  }
-  t('every draw is inside 1..LUCKY_HIGH', lo >= 1 && hi <= CFG.LUCKY_HIGH, true);
-  t('the draw uses the whole range', lo === 1 && hi === CFG.LUCKY_HIGH, true);
-
-  const today = luckyDay(), drawn = luckyDrawn(today);
-  const wallet0 = BANK.wallet;
-
-  luckyLoad();
-  t('nothing is played before the first pick', luckyPlayed(), false);
-  luckyPick(drawn);
-  t('an exact match pays cash  ', BANK.wallet, wallet0 + G.CFG.LUCKY_HIT);
-  t('the day is now played', luckyPlayed(), true);
-
-  // The one that matters: a second go cannot be had by tapping again.
-  luckyPick(drawn);
-  t('a second pick the same day does nothing', BANK.wallet, wallet0 + G.CFG.LUCKY_HIT);
-
-  // Nor by reloading, which is how the pot bug got through the first time.
-  G.lucky = null; luckyLoad();
-  t('the played day survives a reload', luckyPlayed(), true);
-  t('and the pick it restores is the one made', G.lucky.pick, drawn);
-
-  delete store[LUCKY_KEY()];
-  G.lucky = null; luckyLoad();
-  const near = drawn === CFG.LUCKY_HIGH ? drawn - 1 : drawn + 1;
-  const beforeNear = BANK.wallet;
-  luckyPick(near);
-  t('one either side pays the small cash', BANK.wallet, beforeNear + CFG.LUCKY_NEAR);
-  t('...which is less than hitting it   ', CFG.LUCKY_NEAR < G.CFG.LUCKY_HIT, true);
-
-  delete store[LUCKY_KEY()];
-  G.lucky = null; luckyLoad();
-  const far = ((drawn + 5) % CFG.LUCKY_HIGH) + 1;
-  const w = BANK.wallet;
-  luckyPick(far);
-  t('a miss pays nothing at all', BANK.wallet, w);
-
-  // No streak, by construction: the saved record holds one day and nothing
-  // that could accumulate across days. If this ever fails, something has
-  // started counting -- which is the exact thing this cabinet refuses to do.
-  const saved = JSON.parse(store[LUCKY_KEY()]);
-  t('what is saved is one day only', Object.keys(saved).sort().join(),
-    'day,drawn,hit,pick,won');
-  t('yesterday is simply gone', (() => {
-    store[LUCKY_KEY()] = JSON.stringify({ day: '2020-01-01', pick: 3, drawn: 3, won: 0, chip: true });
-    G.lucky = null; luckyLoad(); return luckyPlayed();
-  })(), false);
-
-  t('the draw cannot be bought', /LUCKY_PRICE|lucky.*price/i.test(
-    require('fs').readFileSync('cfg.js', 'utf8')), false);
+  t('a day is written the same way for everybody', G.todayKey(new Date(2027, 2, 14)), '2027-03-14');
+  t('and the words give the same number every time', G.dayHash('a') === G.dayHash('a') && G.dayHash('a') !== G.dayHash('b'), true);
 }
 
 
@@ -1478,10 +1414,10 @@ console.log('\n-- the floor --');
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
   // inside the cabinet, where someone is deciding whether to play it.
-  const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('<div id="shopgrid">'));
+  const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('data-go="looks"'));
   // The one word allowed is FREE, on the cabinets that cost nothing. (After today's board is played its own score goes there.).
-  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<h2 class="fbar"><span>[A-Z ]+<\/span>/g, '').replace(/<span class="free"( id="(lk|day)tag")?>FREE<\/span>/g, '')), false);
-  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'daily,board,pusher,solitaire,lucky/daily,scores,board');
+  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<h2 class="fbar"><span>[A-Z ]+<\/span>/g, '').replace(/<span class="free"( id="daytag")?>FREE<\/span>/g, '')), false);
+  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'daily,board,pusher,solitaire/daily,scores,board');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -1894,8 +1830,8 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const said = w => WORD[(meta.match(new RegExp('(\\w+) ' + w)) || [])[1]];
 
   // count the cabinets on the floor, from the markup rather than a constant
-  const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('<div id="shopgrid">'));
-  const cabs = (grid.match(/data-(go|live)=/g) || []).length - 1;      // the scoreboard is not a game
+  const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('data-go="looks"'));
+  const cabs = (grid.match(/data-(go|live)=|id="bigpush"/g) || []).length - 1;      // the scoreboard is not a game
   t('cabinets on the floor           ', cabs, 15);
   t('...and the description says so  ', said('cabinets'), cabs);
 

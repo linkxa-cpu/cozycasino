@@ -99,7 +99,6 @@ const CFG = {
   SET_PRICE: 2500,           // a symbol set
   // what a chip was worth, kept only to refund anyone who still holds some
   OLD_CHIP_PRICE: 2500,
-  LUCKY_HIT: 2500,           // the daily number, hit exactly — what a chip used to be worth
   // A rescue is paid out of the pot, and the share DOUBLES each time it is used
   // in a run: a quarter, then a half, then three quarters. If the share were
   // flat at a quarter while a dead board keeps a quarter, rescuing would always
@@ -204,11 +203,6 @@ const CFG = {
      Both cards return exactly 94%. The weight sits deliberately in the rare
      prizes, because a cheap impulse card with a flat payout is just a slow way
      to lose a small amount; the top prize is the reason to buy one. */
-  // Lucky Number: free, one a day, 1 in LUCKY_HIGH for a chip and either side
-  // for a little cash. Deliberately small -- against a board run that median
-  // cashes Ƶ138,775 this is not an economy lever, it is a ritual.
-  LUCKY_HIGH: 20,
-  LUCKY_NEAR: 250,
 
   SCRATCH: {
     card: {

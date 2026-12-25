@@ -71,7 +71,7 @@ board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
 audio.js music.js synthesised sound — the page carries no audio files
 tunes.js juke.js  the jukebox: 79 public-domain songs as packed notes, and its list
-slot.js roulette.js dice.js bingo.js scratch.js lucky.js blackjack.js    the cabinets
+slot.js roulette.js dice.js bingo.js scratch.js days.js blackjack.js    the cabinets
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
 holdem.js livepoker.js                  poker: the table's rules and dealer, and how it looks
 poker.js vpoker.js                      hand ranking, and video poker (off the floor)

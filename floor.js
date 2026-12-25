@@ -330,7 +330,7 @@ function buildShop() {
 
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', daily: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
-                  dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
+                  dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen',
                   blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', people: 'pplScreen', looks: 'looksScreen', scores: 'scoresScreen', tables: 'tablesScreen', table: 'tableScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
@@ -345,7 +345,7 @@ function showScreen(n) {
   document.getElementById(SCREENS[n]).scrollTop = 0;
   document.body.classList.toggle('onfloor', n === 'floor');     // the carpet, and your name in the bar
   houseHere(n);
-  if (n === 'floor') { luckyTag(); dayTag(); }
+  if (n === 'floor') { dayTag(); }
   if (n === 'daily') dayOpen();
   if (n === 'board' || n === 'daily') { layout(); bgCache = null; }
   if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl();
@@ -367,7 +367,6 @@ function showScreen(n) {
   if (n === 'floor') netIcon();
   if (typeof hcScreen === 'function') hcScreen();
   netSoon();
-  if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
   // Free, so no house stake. Leaving freezes the deck and saves it.
   if (n === 'pusher') pcabOpen(); else pcabClose();
   if (n === 'scratch'){ houseStake(CFG.SCRATCH[scType].price); scBuildPanel(); scRender();

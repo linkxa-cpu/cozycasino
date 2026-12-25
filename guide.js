@@ -104,7 +104,6 @@ const HELP = {
   dice: ['FIVE DICE', 'Roll, tap the dice you want to keep, and roll again. Then choose a box to score it in. Thirteen boxes make a card.'],
   bingo: ['BINGO', 'Buy one to three cards. Numbers stamp themselves. More lines pay more.'],
   scratch: ['SCRATCH CARDS', 'Match three of the same to win. Pull tabs come from a box of fifty that is refilled every day.'],
-  lucky: ['LUCKY NUMBER', 'Pick a number. One free draw a day, the same for everybody.'],
   blackjack: ['BLACKJACK', 'Get closer to 21 than the dealer without going over. Face cards are 10, an ace is 1 or 11.', 'Blackjack, an ace and a ten on the deal, pays 3 to 2. A tie gives your bet back.', 'Double: twice the bet for exactly one more card. Split: a pair becomes two hands.', 'The dealer stands on 17. Hint marks the best play.', 'With the best play it returns 99.81% over time.'],
   poker: ['POKER', 'Texas Hold’em. You get two cards of your own, and five are shared by everybody. The best five-card hand takes the pot.', 'Each round: check or call to stay in, raise to make it cost more, or fold to give up the hand.', 'Best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.', 'You sit down for one price, and that is all you can lose. Whatever is in front of you when you leave goes back in your wallet. The house takes nothing.', 'On your own, you play the dealer. He cannot see your cards. He leaves when somebody else sits down.', 'If you go away for a minute, you check or fold.'],
   big: ['BIG PUSHER', 'One deck for the whole casino. It is free, and it is always the same one.', 'You take turns, ten coins each. Your first five of the day are silver.', 'Whatever goes over the front goes to whoever dropped last.', 'The deck rests when nobody is dropping. Ten silvers and a gold are added every day.', 'If others are in line and you stop dropping for 30 seconds, the turn moves on.'],
@@ -123,7 +122,13 @@ function helpBuild() {
   }
   const H = HELP[n] || HELP.floor; guideEl('guidehead').textContent = H[0];
   const add = (tag, t) => { const e = document.createElement(tag); e.textContent = t; list.append(e); };
-  H.slice(1).forEach(t => add('p', t));
+  add('p', H[1]);
+  // what it pays: the same table the machine keeps, with its pictures
+  if (!bp) document.querySelectorAll('#' + SCREENS[screenNow] + ' .info table').forEach(t => {
+    if (!t.rows.length || t.closest('.info').style.display === 'none') return; const h = t.closest('.info').querySelector('h3'), c = t.cloneNode(true), to = c.querySelectorAll('canvas'); if (h) add('h3', h.textContent);
+    t.querySelectorAll('canvas').forEach((v, i) => { if (v.width && v.height) to[i].getContext('2d').drawImage(v, 0, 0); }); c.removeAttribute('id'); list.append(c);
+  });
+  H.slice(2).forEach(t => add('p', t));
   if (!bp) document.querySelectorAll('#' + SCREENS[screenNow] + ' .info p').forEach(p => { const t = p.textContent.trim(); if (t && p.style.display !== 'none' && p.closest('.info').style.display !== 'none') add('p', t); });
 }
 let guideFrom = null;

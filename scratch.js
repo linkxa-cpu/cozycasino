@@ -52,7 +52,7 @@ let pullbox = null;            // { day, shape, order, at, opened, spent, won }
 const BOX_KEY = () => SAVE_KEY + '.box';
 
 function boxShapeToday(day) {
-  return luckyHash('cozy-casino/box/' + (day || luckyDay())) % CFG.PULLBOX.shapes.length;
+  return dayHash('cozy-casino/box/' + (day || todayKey())) % CFG.PULLBOX.shapes.length;
 }
 
 // The day's tabs, in the day's order. Seeded off the date, so it is the same
@@ -64,7 +64,7 @@ function boxOrder(day, shape) {
   for (let t = 0; t < counts.length; t++)
     for (let k = 0; k < counts[t]; k++) tabs.push(B.tiers[t]);
   while (tabs.length < B.tabs) tabs.push(0);
-  let h = luckyHash('cozy-casino/box-order/' + day) || 1;
+  let h = dayHash('cozy-casino/box-order/' + day) || 1;
   const next = () => (h = (Math.imul(h, 1664525) + 1013904223) >>> 0) / 4294967296;
   for (let i = tabs.length - 1; i > 0; i--) {
     const j = Math.floor(next() * (i + 1));
@@ -75,7 +75,7 @@ function boxOrder(day, shape) {
 
 // today's box, made if the day has turned
 function boxToday() {
-  const day = luckyDay();
+  const day = todayKey();
   if (!pullbox || pullbox.day !== day) {
     const shape = boxShapeToday(day);
     pullbox = { day: day, shape: shape, order: boxOrder(day, shape),
@@ -109,7 +109,7 @@ function boxLoad() {
     const o = JSON.parse(raw);
     if (!o || !Array.isArray(o.order) || o.order.length !== CFG.PULLBOX.tabs) return;
     if (typeof o.at !== 'number' || o.at < 0 || o.at > o.order.length) return;
-    if (o.day !== luckyDay()) return;            // yesterday's box is gone
+    if (o.day !== todayKey()) return;            // yesterday's box is gone
     pullbox = o;
   } catch (e) { /* ignore */ }
 }

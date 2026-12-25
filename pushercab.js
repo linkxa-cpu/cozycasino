@@ -55,13 +55,13 @@ function pcabLoad() {
   if (!pcab) { pcab = pusherMake(seed); pcabDay = ''; }
 }
 // The posts are moved overnight: one arrangement a day, the same for everyone.
-function pcabPosts() { if (pcab) pcab.posts = luckyHash('cozy-casino/posts/' + luckyDay()) % PUSHERCFG.POSTS.length; }
+function pcabPosts() { if (pcab) pcab.posts = dayHash('cozy-casino/posts/' + todayKey()) % PUSHERCFG.POSTS.length; }
 // Deal the day once. Compared for "different", not "later": a clock that is
 // wrong once must not lock the player out until the calendar catches up.
 function pcabDeal() {
-  const day = luckyDay();
+  const day = todayKey();
   if (!pcab || bp || pcabDay === day) return false;
-  const gold = pusherTopUp(pcab, luckyHash('cozy-casino/pusher/' + day), CFG.PUSHER_TOPUP);
+  const gold = pusherTopUp(pcab, dayHash('cozy-casino/pusher/' + day), CFG.PUSHER_TOPUP);
   pcabPosts();
   pcabDay = day;
   pcabHand = [CFG.PUSHER_HAND, gold];

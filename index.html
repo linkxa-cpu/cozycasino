@@ -7,7 +7,7 @@
      is the one accessibility failure you cannot work around from the outside. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cozy Casino</title>
-<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of fifteen cabinets sharing one wallet, built as a gentle alternative to the social casino apps. A daily board is the same for everyone. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, plinko on ten rows of fair pegs, a six-runner race whose runners come from the symbol set being worn, scratch cards and pull tabs, a free daily lucky number, and a free coin pusher with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
+<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of fifteen cabinets sharing one wallet, built as a gentle alternative to the social casino apps. A daily board is the same for everyone. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, plinko on ten rows of fair pegs, a six-runner race whose runners come from the symbol set being worn, scratch cards and pull tabs, a coin pusher the whole casino shares, and a free coin pusher of your own with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
 <style>
 /* THE PHONE NO LONGER DECIDES THIS. A global
    prefers-reduced-motion rule used to switch every animation in the game
@@ -79,8 +79,9 @@ button:active{transform:translateY(1px)}
 .dock .side:disabled{opacity:.45;cursor:default}
 /* the "?" that long explanations sit behind */
 .info h3+h3{margin-top:4px}
-/* the words are behind the ? in the bar; a panel shows its table, and one with no table is not there at all */
-.info p{display:none}.info:not(:has(table,button)){display:none}
+/* the words and the pay tables are behind the ? in the bar; only a panel with something to press stays on the screen */
+.info p{display:none}.info:not(:has(button)){display:none!important}
+#guidelist table{width:100%;margin:6px 0 14px;border-collapse:collapse;font-size:18px;background:rgba(0,0,0,.25);border-radius:10px}#guidelist td{padding:4px 8px;border-bottom:1px solid rgba(255,255,255,.09);vertical-align:middle}#guidelist td.m{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
 #houseline{display:none;width:100%;max-width:620px;font-size:18px;line-height:1.4;color:var(--ink);
   background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
 #houseline.on{display:block}
@@ -93,7 +94,7 @@ button:active{transform:translateY(1px)}
 #lvtop{position:relative;width:100%;max-width:620px;display:flex;align-items:center;gap:8px}#lvmenub{flex:none;min-height:48px;font-size:18px}
 #lvmenu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:8;width:min(100%,280px);padding:8px;border-radius:14px;background:var(--felt2);border:1.5px solid var(--gold);box-shadow:0 8px 22px rgba(0,0,0,.6)}#lvmenu.on{display:flex;flex-direction:column;gap:8px}#lvmenu button{min-height:52px;font-size:18px}
 #lvres{display:flex;align-items:center;gap:12px;padding:6px 10px!important;min-height:80px}#lvres>div{min-width:0;flex:1}#lvnet{font-size:22px!important}#lvdet{line-height:1.25!important;margin:0!important}#lvball{width:64px!important;height:64px!important;padding:9px!important}
-#tableScreen .bc{min-height:clamp(44px,7.4vh,58px)}#tableScreen .bh{padding:0!important;line-height:1.15}
+#tableScreen .bc{min-height:clamp(44px,7.4vh,58px)}#bingoScreen #bingogrid .bc{height:clamp(36px,calc((100vh - var(--hc,0px) - 446px)/5),58px);height:clamp(36px,calc((100dvh - var(--hc,0px) - 446px)/5),58px);min-height:0}#tableScreen .bh{padding:0!important;line-height:1.15}
 #lvseats{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}#lvseats::-webkit-scrollbar{display:none}
 .lvseat{position:relative;flex:1 0 104px;max-width:136px;min-height:50px;display:flex;align-items:center;gap:5px;padding:3px 5px 3px 3px;border-radius:12px;background:var(--panel)}.lvseat.me{box-shadow:inset 0 0 0 1.5px var(--gold)}.lvseat.away{opacity:.55}
 .lvseat canvas,.lvseat .scface{flex:none;width:40px!important;height:40px!important;box-shadow:none;background:none;border-radius:50%}.lvseat .scface{background:var(--table)}.lvseat .scface.dealer{background:#8e1f33}.lvseat span:not(.scface){min-width:0;display:flex;flex-direction:column}.lvseat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;line-height:1.15;letter-spacing:-.02em}
@@ -241,9 +242,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 /* the two-across rows lay the mark beside the name, so six rows fit one phone */
 @media (max-width:420px){#floorgrid .cab b{letter-spacing:-.025em}}
 /* two lines of name and a badge: on a short phone the clover gives up the room */
-@media (max-width:440px) and (max-height:780px){#floorgrid [data-go=lucky] svg{width:27px;height:27px}#floorgrid [data-go=lucky] b{gap:1px}#floorgrid [data-go=lucky]{padding-top:3px}}
 
-#floorgrid #shopgrid .cab{grid-column:span 6}
+
 #shopgrid .cab{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0)),linear-gradient(var(--felt),var(--felt2)) var(--felt2)}
 .cab .free{font-size:18px;line-height:1.1;color:#17100a;background:var(--gold);border-radius:8px;padding:0 9px 1px;font-weight:800;letter-spacing:.05em;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--table2),0 2px 5px rgba(0,0,0,.5)}
 #floorgrid .cab:has(.free){margin-bottom:10px;padding-bottom:11px}
@@ -729,12 +729,11 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <button class="cab" data-go="pusher"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="7" y="4.5" width="34" height="10.5" rx="3"/><rect x="7" y="4.5" width="34" height="10.5" rx="3"/><path d="M4 28.5h40"/><ellipse class="f" cx="13" cy="23.8" rx="5.4" ry="2.9"/><ellipse class="f" cx="25" cy="23.8" rx="5.4" ry="2.9"/><ellipse cx="36.6" cy="23.8" rx="5" ry="2.6"/><ellipse cx="19" cy="18.9" rx="5" ry="2.4"/><circle class="f" cx="14.5" cy="38" r="4.4"/><circle cx="28" cy="41" r="3.6"/><path d="M36.5 33v4.5M21.5 33v2.2"/></svg>Coin Pusher<span class="free">FREE</span></b></button>
   <button class="cab" data-go="solitaire"><b><svg viewBox="0 0 48 48" aria-hidden="true"><g mask="url(#mk1)"><rect x="5.5" y="10" width="19" height="28" rx="3.6" transform="rotate(-15 15 24)"/><rect x="23.5" y="10" width="19" height="28" rx="3.6" transform="rotate(15 33 24)"/></g><rect class="s" x="13.5" y="6" width="21" height="31" rx="4"/><rect x="13.5" y="6" width="21" height="31" rx="4"/><path class="f" d="M24 13.5c1.6 3.6 6.6 5.4 6.6 9.4 0 3.4-3.9 4.5-5.6 2.3.2 2 .8 3.4 1.9 4.6h-5.8c1.1-1.2 1.7-2.6 1.9-4.6-1.7 2.2-5.6 1.1-5.6-2.3 0-4 5-5.8 6.6-9.4Z"/><path d="M12 43.5h24"/></svg>Solitaire<span class="free">FREE</span></b></button>
   <button class="cab" data-go="slot"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><path d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><rect x="10.5" y="15.5" width="21" height="13" rx="2.4"/><path d="M17.5 15.5v13M24.5 15.5v13M13.5 36h15"/><circle class="f" cx="21" cy="4" r="2.3"/><path d="M36 30h2.4a3.4 3.4 0 0 0 3.4-3.4V13"/><circle class="f" cx="41.8" cy="9" r="4.1"/></svg>Slots</b></button>
-  <button class="cab" data-go="lucky"><b><svg viewBox="0 0 48 48" aria-hidden="true"><g id="cl4"><path class="s" d="M23 21c-4.6-2.6-10-4.8-10-10.4 0-5.4 7-7.2 10-1.8 3-5.4 10-3.6 10 1.8 0 5.6-5.4 7.8-10 10.4Z"/><path d="M23 21c-4.6-2.6-10-4.8-10-10.4 0-5.4 7-7.2 10-1.8 3-5.4 10-3.6 10 1.8 0 5.6-5.4 7.8-10 10.4Z"/></g><use href="#cl4" transform="rotate(90 23 22.4)"/><use href="#cl4" transform="rotate(180 23 22.4)"/><use href="#cl4" transform="rotate(270 23 22.4)"/><path d="M27.5 27.5c1.4 6.6 4.8 12.4 11.5 16.5"/></svg>Lucky Number<span class="free" id="lktag">FREE</span></b></button>
   <button class="cab" data-go="scratch"><b><svg viewBox="0 0 48 48" aria-hidden="true"><g mask="url(#mk4)"><path class="s" d="M4 13.5a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v5a4.6 4.6 0 0 0 0 9.2v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4.6 4.6 0 0 0 0-9.2Z"/><path d="M4 13.5a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v5a4.6 4.6 0 0 0 0 9.2v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4.6 4.6 0 0 0 0-9.2Z"/></g><path stroke-width="3.6" d="m11.5 28.5 4.6-10.4 4 9.4 4.4-9.4 3.6 7.4"/><circle class="s" cx="35" cy="35" r="8"/><circle cx="35" cy="35" r="8"/><path d="M32.2 31.6h5.6l-5.6 6.8h5.6M33 35h4" stroke-width="2"/></svg>Scratchers</b></button>
   <button class="cab" data-go="plinko"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="f" cx="24" cy="5.6" r="3.7"/><path d="M26.4 10.6c3 1.6 1.2 4.4 3.4 6.2"/><circle class="f" cx="24" cy="15.6" r="2.2"/><circle class="f" cx="16.4" cy="22.6" r="2.2"/><circle class="f" cx="31.6" cy="22.6" r="2.2"/><circle class="f" cx="9" cy="29.6" r="2.2"/><circle class="f" cx="24" cy="29.6" r="2.2"/><circle class="f" cx="39" cy="29.6" r="2.2"/><path class="s" d="M4 36h8v8H4ZM36 36h8v8h-8Z"/><path d="M4 36v8h40v-8M12 36.5V44M20 36.5V44M28 36.5V44M36 36.5V44"/></svg>Plinko</b></button>
-  <button class="cab" data-go="dice"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="4" y="18" width="25" height="25" rx="6"/><rect x="4" y="18" width="25" height="25" rx="6"/><circle class="f" cx="10.6" cy="24.6" r="2.4"/><circle class="f" cx="16.5" cy="30.5" r="2.4"/><circle class="f" cx="22.4" cy="36.4" r="2.4"/><circle class="f" cx="22.4" cy="24.6" r="2.4"/><circle class="f" cx="10.6" cy="36.4" r="2.4"/><g mask="url(#mk2)"><rect x="22.5" y="5.5" width="20" height="20" rx="5" transform="rotate(14 32.5 15.5)"/></g><circle class="f" cx="28" cy="10" r="2.1"/><circle class="f" cx="37" cy="21" r="2.1"/><circle class="f" cx="32.5" cy="15.5" r="2.1"/></svg>Five Dice</b></button>
   </div>
   <div id="shopgrid">
+    <button class="cab" data-go="dice"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="4" y="18" width="25" height="25" rx="6"/><rect x="4" y="18" width="25" height="25" rx="6"/><circle class="f" cx="10.6" cy="24.6" r="2.4"/><circle class="f" cx="16.5" cy="30.5" r="2.4"/><circle class="f" cx="22.4" cy="36.4" r="2.4"/><circle class="f" cx="22.4" cy="24.6" r="2.4"/><circle class="f" cx="10.6" cy="36.4" r="2.4"/><g mask="url(#mk2)"><rect x="22.5" y="5.5" width="20" height="20" rx="5" transform="rotate(14 32.5 15.5)"/></g><circle class="f" cx="28" cy="10" r="2.1"/><circle class="f" cx="37" cy="21" r="2.1"/><circle class="f" cx="32.5" cy="15.5" r="2.1"/></svg>Five Dice</b></button>
     <button class="cab shopcab" data-go="looks"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><path d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><circle class="f" cx="12.4" cy="23.6" r="3"/><circle class="f" cx="18.6" cy="14.6" r="3"/><circle class="f" cx="29" cy="14.6" r="3"/><circle class="f" cx="35" cy="23.4" r="3"/><circle cx="30.4" cy="33" r="3.2"/></svg>Looks</b></button>
   </div>
   </div>
@@ -898,17 +897,6 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
     <p class="more">The number with the × is what your bet is multiplied by if that racer wins, and the percentage is its real chance. The same six prices run in every race, shuffled between the lanes, and names are only names. The winner is drawn as the race starts, by those chances and nothing else, and the running never knows which one you picked.</p>
   </div>
   <div class="dock"><button id="rcmain" class="main">PICK A RACER</button></div>
-</div>
-
-<div id="lkScreen" class="screen">
-  <div id="lkres"><div id="lknet">Pick a number.</div><div id="lkdet"></div></div>
-  <div id="lkwhen"></div>
-  <div id="lkgrid"></div>
-  <div class="info">
-    <h3>WHAT THE DRAW PAYS</h3>
-    <p id="lkrtp"></p>
-    <p class="more" id="lkfair"></p>
-  </div>
 </div>
 
 <div id="pusherScreen" class="screen">
@@ -1078,19 +1066,6 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #sctable{width:100%;max-width:620px;border-collapse:collapse;font-size:18px}
 #sctable td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
 #sctable td.m{text-align:right;font-variant-numeric:tabular-nums}
-#lkgrid{width:100%;max-width:460px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:4px 0 8px}
-.lkn{min-height:56px;font-size:21px;font-weight:700;border-radius:12px}
-.lkn:disabled{opacity:.42}
-.lkn.drawn{background:rgba(232,191,90,.30);border-color:var(--gold);color:var(--ink);opacity:1}
-.lkn.mine{outline:2px solid var(--ink);outline-offset:-3px;opacity:1}
-.lkn.mine.paid{outline-color:#8ee6a6}
-#lkres{width:100%;max-width:620px;min-height:74px;flex:none;background:var(--panel);
-  border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;margin-bottom:6px}
-#lknet{font-size:21px;font-weight:800;color:var(--ink)}
-#lknet.up{color:#8ee6a6}
-#lkdet{font-size:18px;color:var(--dim);line-height:1.4}
-#lkwhen{font-size:18px;color:var(--dim);margin-bottom:2px}
-#lkScreen{justify-content:flex-start;gap:6px;overflow-y:auto;padding-bottom:12px}
 #boardrow{flex-wrap:wrap}
 .daily #cashb,.daily #abil{display:none}
 .daily #hintb{flex:1}
@@ -1134,7 +1109,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 .mewin,#bjScreen>#bjseats,#bingocaller{border:0;box-shadow:none;background:none;border-radius:0}
 #rcScreen>#rccrowd{border:0;box-shadow:none}
 .mewin{position:absolute;right:0;bottom:0;pointer-events:none}
-#lvres,#slotres,#roures,#bjres,#vpres,#kenres,#plres,#rcres,#lkres,#scres,#diceres,#bingores{position:relative}
+#lvres,#slotres,#roures,#bjres,#vpres,#kenres,#plres,#rcres,#scres,#diceres,#bingores{position:relative}
 /* your chip, marking a bet or the last cabinet you opened */
 
 .hasme .cab.here::after,.hasme button.mine::after{content:'';position:absolute;background:var(--mychip) center/100% 100% no-repeat;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.6);pointer-events:none;z-index:1}
@@ -1229,7 +1204,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="dice.js"></script>
 <script src="bingo.js"></script>
 <script src="scratch.js"></script>
-<script src="lucky.js"></script>
+<script src="days.js"></script>
 <script src="pusher.js"></script>
 <script src="pcoins.js"></script>
 <script src="bigpusher.js"></script>

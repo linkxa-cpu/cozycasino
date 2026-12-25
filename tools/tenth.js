@@ -30,7 +30,7 @@ const prices = [
   ['slot stakes', C.SLOT_STAKES], ['roulette chips', C.ROU_CHIPS],
   ['dice buy-in', [C.DICE_BUYIN]], ['bingo buy-in', [C.BINGO_BUYIN]],
   ['scratch card', [C.SCRATCH.card.price]], ['pull tab', [C.PULLBOX.price]],
-  ['pull tab prizes', C.PULLBOX.tiers], ['daily number', [C.LUCKY_HIT, C.LUCKY_NEAR]],
+  ['pull tab prizes', C.PULLBOX.tiers],
   ['looks', [C.LOOK_PRICE, C.SET_PRICE]],
   ['upgrades', G.UPGRADES.map(u => u.cost)],
   ['house stake', [C.HOUSE_STAKE || 1000]],

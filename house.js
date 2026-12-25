@@ -135,7 +135,7 @@ function houseWin(net) {
   };
   houseWinRaf = requestAnimationFrame(go);
 }
-const HOUSE_NETS = ['lvnet', 'slotnet', 'rounet', 'bjnet', 'vpnet', 'kennet', 'plnet', 'rcnet', 'lknet', 'scnet', 'dicenet', 'bingonet'];
+const HOUSE_NETS = ['lvnet', 'slotnet', 'rounet', 'bjnet', 'vpnet', 'kennet', 'plnet', 'rcnet', 'scnet', 'dicenet', 'bingonet'];
 if (typeof MutationObserver === 'function') {
   let due = null;
   const see = new MutationObserver(L => {

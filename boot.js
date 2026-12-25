@@ -282,7 +282,7 @@ document.addEventListener('pointerdown', audioWake, true);
 document.addEventListener('pointerup', audioWake, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (actx) try { const p = actx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } return; }
-  audioWake(); luckyTag(); dayTag();                     // a new day may have started
+  audioWake(); dayTag();                     // a new day may have started
   rouFaceKey = rouTextKey = ''; slotStrip = { key: '' }; slotRestC = { key: '' }; pcabStillC = { key: '' }; bgCache = null;
   symStamps.clear(); redrawAll(); pplBar();
 });
