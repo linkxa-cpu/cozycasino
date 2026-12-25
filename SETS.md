@@ -86,6 +86,9 @@ outline (bends rules 3, 12 and 13). It works because inside a set each block has
 color nobody else has and its own pattern. A square is also the truth about a quilt
 block. The checker lists every pair as alike, and that is expected here.
 
+In the first set each background is a very light tint of the block's own color, not a
+shared cream, so at a glance a block reads as "the green one" (J).
+
 1. Ohio Star, Pinwheel, Churn Dash, Flying Geese, Friendship Star, Orange Peel
 2. Schoolhouse, Sunbonnet Sue, Card Trick, Basket, Sailboat, Dresden Plate
 3. Bear's Paw, Honey Bee, Maple Leaf, Wedding Ring, Grandmother's Fan, Carolina Lily

@@ -5251,12 +5251,12 @@ const qSeg = (x, y, r0, r1, a0, a1) => { const p = (r, a) => (x + r * Math.cos(a
 const QFULL = [[-.4, -.4], [.4, .4]];
 /* Quilting Bee: the plain ones, a colour each */
 const QL1P = SYMBOLSETS.quilt.paint;
-QL1P[0] = inCell(g => qBlock(g, CR, '#2456c4', g => { qTurn(g, () => { qP(g, 3, [[1, 0], [1, 1], [1.5, .5]], '#2e6ae6'); qP(g, 3, [[2, 0], [2, 1], [1.5, .5]], '#2e6ae6'); }); qR(g, 3, 1, 1, 2, 2, '#1a48b4'); }));
-QL1P[1] = inCell(g => qBlock(g, CR, '#18803c', g => qTurn(g, k => qP(g, 2, [[1, 1], [1, 0], [0, 0]], k % 2 ? '#7ad83c' : '#1e9e4a'))));
-QL1P[2] = inCell(g => qBlock(g, CR, '#6a34b8', g => { qTurn(g, () => { qP(g, 3, [[0, 1], [1, 0], [1, 1]], '#8a4ae0', W6); qR(g, 3, 1, .5, 2, 1, '#8a4ae0', W6); }); qR(g, 3, 1, 1, 2, 2, '#ffd8f0'); }));
-QL1P[3] = inCell(g => qBlock(g, '#e4fbf8', '#0c7480', g => { for (let i = 0; i < 4; i++) qP(g, 4, [[0, i + 1], [2, i], [4, i + 1]], ['#0c8a96', '#18b4b8', '#0c8a96', '#18b4b8'][i], W6); }));
-QL1P[4] = inCell(g => qBlock(g, CR, '#e0a010', g => { qTurn(g, () => qP(g, 3, [[1, 1], [2, 1], [1, 0]], '#ffc41c')); qR(g, 3, 1, 1, 2, 2, '#ffc41c'); }));
-QL1P[5] = inCell(g => qBlock(g, '#fff3da', '#c81c3c', g => { qTurn(g, () => qCloth(g, new Path2D('M0 0C.03 -.20 .16 -.34 .385 -.385C.34 -.16 .20 -.03 0 0Z'), '#ee3450', W6, [[0, -.385], [.385, 0]])); }));
+QL1P[0] = inCell(g => qBlock(g, '#d6e4ff', '#2456c4', g => { qTurn(g, () => { qP(g, 3, [[1, 0], [1, 1], [1.5, .5]], '#2e6ae6'); qP(g, 3, [[2, 0], [2, 1], [1.5, .5]], '#2e6ae6'); }); qR(g, 3, 1, 1, 2, 2, '#1a48b4'); }));
+QL1P[1] = inCell(g => qBlock(g, '#dcf6d2', '#18803c', g => qTurn(g, k => qP(g, 2, [[1, 1], [1, 0], [0, 0]], k % 2 ? '#7ad83c' : '#1e9e4a'))));
+QL1P[2] = inCell(g => qBlock(g, '#ecdfff', '#6a34b8', g => { qTurn(g, () => { qP(g, 3, [[0, 1], [1, 0], [1, 1]], '#8a4ae0', W6); qR(g, 3, 1, .5, 2, 1, '#8a4ae0', W6); }); qR(g, 3, 1, 1, 2, 2, '#ffd8f0'); }));
+QL1P[3] = inCell(g => qBlock(g, '#d2f5f1', '#0c7480', g => { for (let i = 0; i < 4; i++) qP(g, 4, [[0, i + 1], [2, i], [4, i + 1]], ['#0c8a96', '#18b4b8', '#0c8a96', '#18b4b8'][i], W6); }));
+QL1P[4] = inCell(g => qBlock(g, '#fff2b4', '#e0a010', g => { qTurn(g, () => qP(g, 3, [[1, 1], [2, 1], [1, 0]], '#ffc41c')); qR(g, 3, 1, 1, 2, 2, '#ffc41c'); }));
+QL1P[5] = inCell(g => qBlock(g, '#ffdce0', '#c81c3c', g => { qTurn(g, () => qCloth(g, new Path2D('M0 0C.03 -.20 .16 -.34 .385 -.385C.34 -.16 .20 -.03 0 0Z'), '#ee3450', W6, [[0, -.385], [.385, 0]])); }));
 /* Quilting Bee 2: the picture blocks */
 const QL2P = SYMBOLSETS.quilt2.paint;
 QL2P[0] = inCell(g => qBlock(g, '#fff3da', '#a81c24', g => { const c = '#e8323c'; qR(g, 8, 1.5, .5, 2.3, 2.2, '#7a1c1c'); qR(g, 8, 5.2, .5, 6, 2.2, '#7a1c1c'); qP(g, 8, [[.4, 3.6], [1.9, 1.5], [3.4, 3.6]], c); qP(g, 8, [[1.9, 1.5], [6.4, 1.5], [7.7, 3.6], [3.4, 3.6]], '#5a6a84', 'rgba(255,255,255,.35)');
