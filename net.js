@@ -43,7 +43,9 @@ function netSum(o) {
   try { t = JSON.parse(o['slotmatch.theme']).owned || {}; } catch (e) { /* ignore */ }
   return [Math.round(s.earned), Math.round(s.wallet), s.looks, s.ups, s.icons, (t.palette || []).length, d].join('|');
 }
-function netOut(say) { net = null; netKeep(); netNote = say || ''; if (screenNow === 'scores') scBuild(); }
+function netOut(say) { net = null; netKeep(); netNote = say || ''; pplBar(); netShow(); }
+// whichever of the two screens that show the account is up
+function netShow() { if (screenNow === 'scores') scBuild(); else if (screenNow === 'people' && pplView !== 'make') pplBuild(); }
 function netTrouble(e) {
   if (e.status === 401) netOut('You have been signed out on this device. Your casino is still here.');
   else if (e.status === 403) netOut(e.say);
@@ -148,29 +150,31 @@ function scForm(host, title, text, fields, go, f, foot) {
   box.append(err, b); if (foot) box.append(...foot);
   box.addEventListener('submit', async ev => {
     ev.preventDefault(); initAudio(); if (b.disabled) return; b.disabled = true; b.textContent = 'One moment\u2026'; err.textContent = '';
-    try { await f(id => netEl(id).value); if (!netGone) scBuild(); }
+    try { await f(id => box.querySelector('#' + id).value); if (!netGone) { pplBar(); netShow(); } }
     catch (e) { err.textContent = e && e.say || 'Something went wrong. Try again.'; SFX.refuse(); }
     b.disabled = false; b.textContent = go;
   });
   host.append(box); return box;
 }
 const NAME = ['netname', 'Username', 'text', 'username', 14], PASS = ['netpass', 'Password', 'password', 'current-password'], NEWP = ['netpass', 'Password, 8 or more characters', 'password', 'new-password'];
+// shown once, and only here
+function netCodeBox(host) {
+  const box = scNode('div', 'netbox'); box.append(scNode('h3', '', 'WRITE THIS DOWN'), scNode('p', '', 'This recovery code is the only way back in if you forget your password. It will not be shown again.'));
+  const c = scNode('p', 'netcode', netCode), note = scNode('p', 'neterr');
+  box.append(c, note, scBtn('Copy it', async b => { try { await navigator.clipboard.writeText('Cozy Casino recovery code for ' + (net ? net.name : '') + ': ' + netCode); b.textContent = 'Copied'; } catch (e) { note.textContent = 'This browser would not copy it. Write it down instead.'; } }),
+    scBtn('I have it', () => { netCode = ''; try { sessionStorage.removeItem('cozycode'); } catch (e) { /* ignore */ } netShow(); lvWanted(); }, 'main')); host.append(box);
+}
 function scBuild() {
   const host = netEl('scoresbody'); if (!host) return; host.innerHTML = '';
   if (!NET_ON) { scLocal(host); return; }
-  if (netCode) {                                 // shown once, and only here
-    const box = scNode('div', 'netbox'); box.append(scNode('h3', '', 'WRITE THIS DOWN'), scNode('p', '', 'This recovery code is the only way back in if you forget your password. It will not be shown again.'));
-    const c = scNode('p', 'netcode', netCode), note = scNode('p', 'neterr');
-    box.append(c, note, scBtn('Copy it', async b => { try { await navigator.clipboard.writeText('Cozy Casino recovery code for ' + (net ? net.name : '') + ': ' + netCode); b.textContent = 'Copied'; } catch (e) { note.textContent = 'This browser would not copy it. Write it down instead.'; } }),
-      scBtn('I have it', () => { netCode = ''; try { sessionStorage.removeItem('cozycode'); } catch (e) { /* ignore */ } scBuild(); lvWanted(); }, 'main')); host.append(box); return;
-  }
+  if (netCode) { netCodeBox(host); return; }
   if (!net) { scDoor(host); return; }
   const tabs = scNode('div', 'sctabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Which scoreboard');
   for (const [k, w] of [['day', 'Day'], ['week', 'Week'], ['month', 'Month']]) { const b = scBtn(w, () => { scKind = k; scDay = dayNo(new Date()); SFX.swap(); scBuild(); }, ''); b.setAttribute('aria-pressed', String(scKind === k)); tabs.append(b); }
   const nav = scNode('div', 'scnav'), prev = scBtn('\u2039', () => scGo(-1), 'side'), next = scBtn('\u203a', () => scGo(1), 'side'); prev.setAttribute('aria-label', 'Earlier'); next.setAttribute('aria-label', 'Later'); next.id = 'scnext'; prev.id = 'scprev';
   const h = scNode('b'); h.id = 'sctitle'; nav.append(prev, h, next);
   const list = scNode('div'); list.id = 'sclist'; list.setAttribute('aria-live', 'polite');
-  host.append(tabs, nav, list); scAccount(host); scLoad();
+  host.append(tabs, nav, list); host.append(scBtn('Your account', () => showScreen('people'))); scLoad();
 }
 const scWeek = d => d - (d + 3) % 7;
 function scGo(by) {
@@ -204,17 +208,21 @@ function scFace(x) {
 }
 function scDoor(host) {
   if (netNote) host.append(scNode('p', 'scsay', netNote));
-  if (netView === 'in') scForm(host, 'SIGN IN', '', [NAME, PASS], 'Sign in', v => netEnter('in', v('netname'), v('netpass')), [scBtn('Make an account instead', () => { netView = ''; scBuild(); }), scBtn('I forgot my password', () => { netView = 'recover'; scBuild(); })]);
-  else if (netView === 'recover') scForm(host, 'FORGOT YOUR PASSWORD', 'Use the recovery code you wrote down, and pick a new password.', [NAME, ['netrec', 'Recovery code', 'text', 'off', 30], NEWP], 'Set new password', v => netEnter('recover', v('netname'), v('netpass'), v('netrec')), [scBtn('Back', () => { netView = 'in'; scBuild(); })]);
-  else scForm(host, 'JOIN THE SCOREBOARDS', 'It is free, with no email. Your casino comes with you to every device you sign in on. Everyone can see your username, icon and daily scores.', [NAME, NEWP], 'Make an account', v => netEnter('join', v('netname'), v('netpass')), [scBtn('I have an account', () => { netView = 'in'; scBuild(); })]);
+  if (netView === 'in') scForm(host, 'SIGN IN', '', [NAME, PASS], 'Sign in', v => netEnter('in', v('netname'), v('netpass')), [scBtn('Make an account instead', () => { netView = ''; netShow(); }), scBtn('I forgot my password', () => { netView = 'recover'; netShow(); })]);
+  else if (netView === 'recover') scForm(host, 'FORGOT YOUR PASSWORD', 'Use the recovery code you wrote down, and pick a new password.', [NAME, ['netrec', 'Recovery code', 'text', 'off', 30], NEWP], 'Set new password', v => netEnter('recover', v('netname'), v('netpass'), v('netrec')), [scBtn('Back', () => { netView = 'in'; netShow(); })]);
+  else scForm(host, 'MAKE AN ACCOUNT', 'It is free, with no email. Your casino comes with you to every device you sign in on. Everyone can see your username, icon and daily scores.', [NAME, NEWP], 'Make an account', v => netEnter('join', v('netname'), v('netpass')), [scBtn('I have an account', () => { netView = 'in'; netShow(); })]);
 }
 function scAccount(host) {
   const box = scNode('div', 'netbox netacc');
-  if (netView === 'password') { scForm(host, 'CHANGE PASSWORD', '', [['netold', 'Password now', 'password', 'current-password'], NEWP], 'Change it', async v => { if (v('netpass').length < 8) throw { say: 'Use a password of 8 characters or more.' }; await netCall('POST', 'password', { old: await netScramble(net.name, v('netold')), auth: await netScramble(net.name, v('netpass')) }); netView = ''; }, [scBtn('Back', () => { netView = ''; scBuild(); })]); return; }
-  if (netView === 'delete') { scForm(host, 'DELETE ACCOUNT', 'This removes your username, your scores and the saved copy of your casino, for good. The casino on this device stays.', [PASS], 'Delete it for good', async v => { await netCall('POST', 'delete', { auth: await netScramble(net.name, v('netpass')) }); netView = ''; netOut('Your account is gone. Your casino is still on this device.'); }, [scBtn('Keep my account', () => { netView = ''; scBuild(); })]); return; }
+  if (netView === 'password') { scForm(host, 'CHANGE PASSWORD', '', [['netold', 'Password now', 'password', 'current-password'], NEWP], 'Change it', async v => { if (v('netpass').length < 8) throw { say: 'Use a password of 8 characters or more.' }; await netCall('POST', 'password', { old: await netScramble(net.name, v('netold')), auth: await netScramble(net.name, v('netpass')) }); netView = ''; }, [scBtn('Back', () => { netView = ''; netShow(); })]); return; }
+  if (netView === 'delete') { scForm(host, 'DELETE ACCOUNT', 'This removes your username, your scores and the saved copy of your casino, for good. The casino on this device stays.', [PASS], 'Delete it for good', async v => { await netCall('POST', 'delete', { auth: await netScramble(net.name, v('netpass')) }); netView = ''; netOut('Your account is gone. Your casino is still on this device.'); }, [scBtn('Keep my account', () => { netView = ''; netShow(); })]); return; }
   const err = scNode('p', 'neterr'); err.setAttribute('role', 'alert');
-  box.append(scNode('h3', '', 'SIGNED IN AS ' + net.name.toUpperCase()), scNode('p', '', 'Your casino saves to your account as you play.'), err,
-    scBtn('Sign out', async b => { b.disabled = true; try { await netLeave(); } catch (e) { err.textContent = e.say; b.disabled = false; } }), scBtn('Change password', () => { netView = 'password'; scBuild(); }), scBtn('Delete account', () => { netView = 'delete'; scBuild(); }));
+  if (netView === 'more') box.append(scNode('h3', '', 'YOUR ACCOUNT'), scBtn('Change password', () => { netView = 'password'; netShow(); }), scBtn('Delete account', () => { netView = 'delete'; netShow(); }), scBtn('Back', () => { netView = ''; netShow(); }));
+  else {
+    const row = scNode('div', 'pplrow');
+    row.append(scBtn('Sign out', async b => { b.disabled = true; try { await netLeave(); } catch (e) { err.textContent = e.say; b.disabled = false; } }), scBtn('Account', () => { netView = 'more'; netShow(); }));
+    box.append(scNode('b', 'pplname', net.name), scNode('p', '', 'Signed in. Your casino saves as you play.'), err, row);
+  }
   host.append(box);
 }
 // a copy of the game with no server behind it: your own scores, and where the rest are
@@ -228,6 +236,7 @@ function netStart() {
   if (!NET_ON) return;
   try { const o = JSON.parse(localStorage.getItem(NET_KEY) || 'null'); if (o && typeof o.name === 'string' && o.rev >= 0) net = { name: o.name, rev: o.rev | 0, sum: String(o.sum || ''), icon: String(o.icon || ''), sent: o.sent && typeof o.sent === 'object' ? o.sent : {} }; } catch (e) { /* ignore */ }
   try { netCode = sessionStorage.getItem('cozycode') || ''; } catch (e) { /* ignore */ }
+  pplBar();
   if (netCode && net) showScreen('scores');
   netLook();
   setInterval(() => { if (!document.hidden) netPush(); }, NET_EVERY);

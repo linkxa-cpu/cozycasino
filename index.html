@@ -17,7 +17,8 @@
    instead: Full by default, Calm for anyone who wants less. */
 :root{--felt:#0c2a1e;--felt2:#071b13;--gold:#e8bf5a;--ink:#f2efe6;--dim:#8fa69a;--panel:rgba(0,0,0,.34);--table:#123a2c;--table2:#0a2119}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,var(--felt) 0%,var(--felt2) 100%);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+/* dvh: when a phone folds its toolbars away the page has to grow into the room, or a white strip shows under it */
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,var(--felt) 0%,var(--felt2) 100%) var(--felt2);color:var(--ink);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #app{height:100%;display:flex;flex-direction:column;align-items:center;gap:6px;overflow:hidden;
   padding:calc(8px + env(safe-area-inset-top,0px)) calc(8px + env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) calc(8px + env(safe-area-inset-left,0px))}
 button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid rgba(232,191,90,.35);border-radius:8px;padding:5px 10px;cursor:pointer}
@@ -331,12 +332,14 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .ppltop{width:100%;display:flex;align-items:center;gap:6px;flex:none}
 .ppltop canvas{margin:-6px 0 -4px -6px}
 .pplright{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
-.pplright input{width:100%;box-sizing:border-box;min-height:48px;font:700 20px ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:6px 10px}
-.pplright input::placeholder{color:var(--dim)}
+.pplnm input::placeholder{color:var(--dim)}
 .pplkind{display:flex;gap:6px}.pplkind button{flex:1 1 0;min-width:0;min-height:48px;padding:4px;font-size:18px;font-weight:700}
 .pplkind button[aria-pressed=true]{background:var(--gold);color:#17100a;border-color:var(--gold)}
 #ppldock .wide{max-width:112px;line-height:1.1}
-.ppltabs{width:100%;flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.pplstrip{width:100%;flex:none;display:flex;align-items:center;gap:4px}.pplstep{flex:none;width:44px;height:46px;padding:0 0 5px;font-size:32px;line-height:1;font-weight:700;color:var(--gold)}.pplstep:disabled{opacity:.3}
+.pplnm{width:100%;display:flex;align-items:center;gap:10px;font-size:18px;color:var(--dim)}.pplnm input{flex:1;min-width:0;min-height:48px;font:700 20px ui-sans-serif,system-ui,sans-serif;color:var(--ink);background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:6px 12px}
+#pplbody .netbox{width:100%}#pplbody>h2{width:100%}.pplrow .main{color:#17120a;font-weight:800;background:linear-gradient(180deg,var(--gold),#b8912f)}.netbox .pplrow button{min-height:50px;font-size:18px;padding:4px 6px}
+.ppltabs{position:relative;flex:1 1 0;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
 .ppltabs::-webkit-scrollbar{display:none}
 .ppltabs button{flex:none;min-height:46px;font-size:18px;font-weight:700;padding:5px 14px;border-radius:23px}
 .ppltabs button[aria-selected=true]{background:var(--gold);color:#17100a;border-color:var(--gold)}
@@ -1007,7 +1010,9 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 
 <style>
 #wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
-canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.18);touch-action:none}
+canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.18);touch-action:manipulation}
+/* only the match board keeps a finger to itself: every other picture has to let the page scroll */
+#cv{touch-action:none}
 :is(#over,#dayend){position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,12,9,.84);border-radius:12px;text-align:center;padding:18px}
 :is(#over,#dayend).on{display:flex}
 :is(#over,#dayend) button{min-height:52px;font-size:18px;padding:10px 16px}
@@ -1199,7 +1204,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 </div>
 <div id="topbar">
   <button class="tbtn" id="toFloor" aria-label="Back to the floor">&#8592; Floor</button>
-  <button id="meb" aria-label="Make your icon"><canvas id="mecv" aria-hidden="true"></canvas><span id="mename" aria-hidden="true"></span></button>
+  <button id="meb" aria-label="Your profile"><canvas id="mecv" aria-hidden="true"></canvas><span id="mename" aria-hidden="true"></span></button>
   <span class="pill" id="wpill" role="img" aria-label="Wallet"><span class="lab">WALLET</span><span id="tbWallet" aria-hidden="true">Ƶ0</span></span>
   <button class="tbtn" id="audiot" aria-label="Sound and settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="f" d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5Z"/><path class="on" d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="m16 9.4 5.2 5.2M21.2 9.4 16 14.6"/></svg></button>
 </div>

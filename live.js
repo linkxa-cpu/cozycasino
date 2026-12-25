@@ -43,7 +43,7 @@ function lvLobby() {
   const host = lvEl('tablesbody'); host.innerHTML = '';
   if (!NET_ON || !net) {
     host.append(scNode('p', 'scsay', NET_ON ? 'Play bingo with other people at the same table. You need an account to sit down, and it is free.' : 'Live tables are at casino.linkxa.net.'));
-    if (NET_ON) host.append(scBtn('Sign in or join', () => showScreen('scores'), 'main')); return;
+    if (NET_ON) host.append(scBtn('Sign in or join', () => { showScreen('people'); pplDoor('in'); }, 'main')); return;
   }
   const box = scNode('div', 'netbox'), err = scNode('p', 'neterr'); err.id = 'lverr'; err.setAttribute('role', 'alert');
   const which = scNode('div', 'sctabs'); which.setAttribute('role', 'group'); which.setAttribute('aria-label', 'Which game');
@@ -305,7 +305,7 @@ function lvStart() {
   lvEl('lvinvite').addEventListener('click', () => { menu(false); if (lv) lvInvite(); });
   lvEl('lvother').addEventListener('click', () => { menu(false); showScreen('tables'); });
   document.querySelectorAll('[data-live]').forEach(b => b.addEventListener('click', () => { initAudio(); lvQuick(b.dataset.live, b.dataset.solo); }));
-  for (const id of ['bingojoin', 'bjjoin']) lvEl(id).addEventListener('click', () => showScreen('scores'));
+  for (const id of ['bingojoin', 'bjjoin']) lvEl(id).addEventListener('click', () => { showScreen('people'); pplDoor('in'); });
   if (!NET_ON) return;
   const go = () => { const m = /^#table=([A-Z0-9]{6})$/.exec(location.hash || ''); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } lvWant = m[1]; lvWanted(); };
   window.addEventListener('hashchange', go); go(); setTimeout(lvChase, 1500);

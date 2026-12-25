@@ -1,13 +1,14 @@
 "use strict";
 
 /* ============================ your icons ============================
-   Up to three, and one of them is you. Each is a person or a symbol; switching
-   from one to the other loses neither. Three views in one screen: the icons,
-   the faces to start from, and the maker. Nothing here costs anything, and
-   nothing leaves the phone: names and faces live in this browser's own store. */
+   This is the profile: the account, one name, and up to three icons, one of
+   them being worn. Each is a person or a symbol; switching
+   from one to the other loses neither. Four views in one screen: the profile,
+   the sign-in form, the faces to start from, and the maker. Nothing here costs
+   anything. With an account the name is the username, the same everywhere. */
 const PPL_KEY = () => SAVE_KEY + '.people';
 const PPL_MAX = 3;
-let ppl = { me: 0, list: [] };
+let ppl = { me: 0, list: [], name: '' };
 let pplView = 'home', pplDraft = null, pplAt = -1, pplTab = 'Face', pplSure = -1;   // pplAt: which one is being changed, -1 for a new one
 
 function pplSave() { try { localStorage.setItem(PPL_KEY(), JSON.stringify(ppl)); } catch (e) { /* ignore */ } }
@@ -16,19 +17,23 @@ function pplLoad() {
   try { o = JSON.parse(localStorage.getItem(PPL_KEY()) || 'null'); } catch (e) { return; }
   if (!o || !Array.isArray(o.list)) return;
   ppl.list = o.list.filter(p => p && typeof p === 'object').slice(0, PPL_MAX).map(avClean);
+  ppl.name = pplSay(o.name || (ppl.list[o.me] || {}).name || '');      // each icon used to have its own
   ppl.me = o.me >= 0 && o.me < ppl.list.length && o.me % 1 === 0 ? o.me : 0;
 }
 const pplMe = () => ppl.list[ppl.me] || null;
+const pplSay = s => String(s).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 12).trim();
+const pplIn = () => typeof net !== 'undefined' && net;
+const pplName = () => pplIn() ? net.name : ppl.name || '';
 
-const pplFirst = () => pplDraft.kind === 'symbol' ? 'Symbol' : 'Face';
+const pplFirst = () => pplDraft.kind === 'symbol' ? 'Symbol' : 'Skin';
 function pplStart() { if (ppl.list.length >= PPL_MAX) return; pplAt = -1; pplDraft = null; pplView = 'start'; pplBuild(); }
 function pplEdit(i) { if (!ppl.list[i]) return; pplAt = i; pplDraft = avClean(ppl.list[i]); pplView = 'make'; pplTab = pplFirst(); pplBuild(); }
-function pplBegin(face) { pplDraft = avClean(Object.assign({}, face, { name: pplDraft ? pplDraft.name : '' })); pplView = 'make'; pplTab = pplFirst(); pplBuild(); }
+function pplBegin(face) { pplDraft = avClean(Object.assign({}, face, { name: '' })); pplView = 'make'; pplTab = pplFirst(); pplBuild(); }
 function pplCancel() { pplDraft = null; pplView = 'home'; pplBuild(); }
 function pplKeep() {
   if (!pplDraft) return;
   const p = avClean(pplDraft);
-  if (!p.name) p.name = pplAt >= 0 && ppl.list[pplAt] ? ppl.list[pplAt].name : 'Player ' + (ppl.list.length + 1);
+  p.name = '';
   if (pplAt >= 0 && ppl.list[pplAt]) ppl.list[pplAt] = p;
   else if (ppl.list.length < PPL_MAX) { ppl.list.push(p); if (ppl.list.length === 1) ppl.me = 0; }
   pplDraft = null; pplAt = -1; pplView = 'home'; pplSave(); pplBar(); SFX.made('bar2'); pplBuild();
@@ -65,8 +70,8 @@ function pplBar() {
   houseChip();
   const cv = document.getElementById('mecv'), d = dpr2(), me = pplMe(), g = cv.getContext('2d');
   cv.width = cv.height = 44 * d; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, 44, 44);
-  document.getElementById('mename').textContent = me ? me.name : 'Your icon';
-  document.getElementById('meb').setAttribute('aria-label', me ? me.name + ', your icons' : 'Make your icon');
+  document.getElementById('mename').textContent = pplName() || (typeof NET_ON !== 'undefined' && NET_ON && !pplIn() ? 'Sign in' : 'Profile');
+  document.getElementById('meb').setAttribute('aria-label', (pplName() ? pplName() + ', your' : 'Your') + ' profile');
   // without the hat: it would be cut off at this size
   if (me) { avatarPaint(g, Object.assign({}, me, { hat: 'none' }), 22, 22, 43, true); return; }
   g.lineWidth = 2.4; g.lineCap = 'round'; g.strokeStyle = pal().ink;
@@ -74,27 +79,45 @@ function pplBar() {
 }
 
 /* ---------- the screen ---------- */
-function pplOpen() { if (pplDraft) pplView = 'make'; else if (pplView !== 'start') pplView = 'home'; if (!ppl.list.length && !pplDraft) pplView = 'start'; pplSure = -1; pplBuild(); }
+function pplOpen() { if (pplDraft) pplView = 'make'; else pplView = 'home'; netView = ''; pplSure = -1; pplBuild(); }
+function pplDoor(how) { netView = how; pplView = 'door'; SFX.tick(); pplBuild(); }
 function pplBuild() {
   const host = document.getElementById('pplbody'), dock = document.getElementById('ppldock');
   host.innerHTML = ''; dock.innerHTML = '';
   document.getElementById('pplScreen').classList.toggle('making', pplView === 'make');
+  if (pplView !== 'make' && netCode) { netCodeBox(host); return; }
+  if (pplView === 'door' && pplIn()) pplView = 'home';
+  if (pplView === 'door') { scDoor(host); const row = pplEl('div', 'row'); row.append(pplBtn('Back', 'side', () => { netView = ''; pplView = 'home'; pplBuild(); })); dock.append(row); return; }
+  if (pplView === 'home' && pplIn() && netView) { scAccount(host); return; }
   (pplView === 'make' ? pplMake : pplView === 'start' ? pplFaces : pplHome)(host, dock);
 }
 function pplHome(host, dock) {
-  host.append(pplEl('h1', '', 'YOUR ICONS'));
+  host.append(pplEl('h1', '', 'PROFILE'));
+  if (pplIn()) scAccount(host);
+  else {
+    if (NET_ON) {
+      const box = pplEl('div', 'netbox'), row = pplEl('div', 'pplrow');
+      row.append(pplBtn('Sign in', 'main', () => pplDoor('in')), pplBtn('Make an account', '', () => pplDoor('')));
+      box.append(pplEl('p', '', netNote || 'Free, with no email. Your casino follows you to every device, and you can play with other people.'), row); host.append(box);
+    }
+    const l = pplEl('label', 'pplnm', 'Name'), inp = pplEl('input');
+    inp.id = 'pplname'; inp.maxLength = 12; inp.autocomplete = 'off'; inp.spellcheck = false; inp.value = ppl.name || ''; inp.placeholder = 'Your name';
+    inp.addEventListener('input', () => { ppl.name = pplSay(inp.value); pplSave(); pplBar(); });
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
+    l.append(inp); host.append(l);
+  }
+  host.append(pplEl('h2', '', 'Your icons'));
   for (let i = 0; i < PPL_MAX; i++) {
     const p = ppl.list[i], card = pplEl('div', 'pplcard' + (p && i === ppl.me ? ' me' : ''));
     if (!p) {
       if (i > ppl.list.length) continue;
       const b = pplBtn('', 'ppladd', pplStart); b.append(pplEl('span', 'plus', '+'), pplEl('span', '', i ? 'Add another' : 'Make an icon')); host.append(b); continue;
     }
-    const side = pplEl('div', 'pplside'), nm = pplEl('div', 'pplname', p.name), row = pplEl('div', 'pplrow');
+    const side = pplEl('div', 'pplside'), row = pplEl('div', 'pplrow');
     row.append(pplBtn('Change', '', () => pplEdit(i)), pplBtn(pplSure === i ? 'Sure?' : 'Remove', pplSure === i ? 'sure' : '', () => pplRemove(i)));
-    side.append(nm, i === ppl.me ? pplEl('div', 'pplyou', 'This is you') : pplBtn('Make this me', '', () => pplBe(i)), row);
+    side.append(i === ppl.me ? pplEl('div', 'pplyou', 'This is you') : pplBtn('Make this me', '', () => pplBe(i)), row);
     card.append(pplCanvas(p, 148), side); host.append(card);
   }
-  host.append(pplEl('p', 'sub', 'Up to three, kept on this phone. The one marked as you is in the bar below.'));
 }
 function pplFaces(host, dock) {
   host.append(pplEl('h1', '', 'PICK A START'), pplEl('p', 'sub', 'Tap whoever is closest, or use a symbol instead.'));
@@ -102,7 +125,7 @@ function pplFaces(host, dock) {
   AV_FOLK.forEach((f, i) => { const b = pplBtn('', 'pplopt', () => { SFX.tick(); pplBegin(f); }); b.setAttribute('aria-label', 'Start from face ' + (i + 1)); b.append(pplCanvas(f, 112)); grid.append(b); });
   host.append(grid);
   const row = pplEl('div', 'row');
-  if (ppl.list.length) row.append(pplBtn('Back', 'side', pplCancel));
+  row.append(pplBtn('Back', 'side', pplCancel));
   row.append(pplBtn('Use a symbol', 'side wide', () => { SFX.tick(); pplBegin({ kind: 'symbol' }); }));
   row.append(pplBtn('SURPRISE ME', 'main', () => { SFX.coins(1); pplBegin(avRandom()); }));
   dock.append(row);
@@ -111,16 +134,25 @@ function pplFaces(host, dock) {
 /* ---------- the maker ---------- */
 const PPL_TABS = {
   Symbol: [['sym']],
-  Face:   [['skin'], ['pick', 'face', 'Shape', 1.5], ['yes', 'freckles', 'Freckles']],
+  Skin:   [['skin'], ['yes', 'freckles', 'Freckles']],
+  Face:   [['pick', 'face', 'Shape', 1.5]],
   Hair:   [['swatch', 'hc', 'Color', () => AV_HAIR, 1], ['pick', 'hair', 'Style', 1.2]],
-  Eyes:   [['pick', 'eyes', 'Eyes', 1.95], ['nudge', 'eyeUp', 'Height', 'Lower', 'Higher'], ['nudge', 'eyeSize', 'Size', 'Smaller', 'Bigger'], ['nudge', 'eyeGap', 'Spacing', 'Closer', 'Wider'], ['pick', 'brow', 'Brows', 1.95], ['nudge', 'browUp', 'Brow height', 'Lower', 'Higher']],
-  Mouth:  [['pick', 'mouth', 'Mouth', 1.95], ['nudge', 'mouthUp', 'Height', 'Lower', 'Higher'], ['nudge', 'mouthSize', 'Size', 'Smaller', 'Bigger'], ['pick', 'nose', 'Nose', 1.95], ['nudge', 'noseUp', 'Nose height', 'Lower', 'Higher'], ['nudge', 'noseSize', 'Nose size', 'Smaller', 'Bigger']],
-  Glasses: [['pick', 'glasses', 'Frames', 1.75]],
-  'Frame & lens': [['swatch', 'gc', 'Frame color', () => AV_FRAME, -1], ['pick', 'lens', 'Lens color', 1.95]],
-  Extras: [['pick', 'ear', 'Earrings', 1.6], ['swatch', 'ec', 'Earring color', () => AV_GEM, -1], ['pick', 'beard', 'Beard', 1.75], ['pick', 'neck', 'Neck', 1.2], ['yes', 'aid', 'Hearing aid'], ['yes', 'chair', 'Wheelchair']],
+  Brows:  [['pick', 'brow', 'Brows', 1.95], ['nudge', 'browUp', 'Height', 'Lower', 'Higher']],
+  Eyes:   [['pick', 'eyes', 'Eyes', 1.95], ['nudge', 'eyeUp', 'Height', 'Lower', 'Higher'], ['nudge', 'eyeSize', 'Size', 'Smaller', 'Bigger'], ['nudge', 'eyeGap', 'Spacing', 'Closer', 'Wider']],
+  Nose:   [['pick', 'nose', 'Nose', 1.95], ['nudge', 'noseUp', 'Height', 'Lower', 'Higher'], ['nudge', 'noseSize', 'Size', 'Smaller', 'Bigger']],
+  Mouth:  [['pick', 'mouth', 'Mouth', 1.95], ['nudge', 'mouthUp', 'Height', 'Lower', 'Higher'], ['nudge', 'mouthSize', 'Size', 'Smaller', 'Bigger']],
+  Beard:  [['pick', 'beard', 'Beard', 1.75]],
+  Glasses: [['pick', 'glasses', 'Glasses', 1.75]],
+  'Frame color': [['swatch', 'gc', 'Frame color', () => AV_FRAME, -1]],
+  Lenses: [['pick', 'lens', 'Lens color', 1.95]],
+  Earrings: [['swatch', 'ec', 'Color', () => AV_GEM, -1], ['pick', 'ear', 'Earrings', 1.6]],
+  Neck:   [['pick', 'neck', 'Neck', 1.2]],
   Shirt:  [['swatch', 'color', 'Color', () => AV_TOP, 1], ['pick', 'shirt', 'Shirt'], ['print']],
   Hat:    [['pick', 'hat', 'Hat']],
-  Chip:   [['swatch', 'chip', 'Chip', () => AV_CHIP, 0], ['swatch', 'bg', 'Background', () => AV_BACK, 0]]
+  'Hearing aid': [['yes', 'aid', 'Hearing aid']],
+  Wheelchair: [['yes', 'chair', 'Wheelchair']],
+  Chip:   [['swatch', 'chip', 'Chip', () => AV_CHIP, 0]],
+  Background: [['swatch', 'bg', 'Background', () => AV_BACK, 0]]
 };
 let pplBig = null;
 function pplSet(k, v) {
@@ -131,34 +163,34 @@ function pplSet(k, v) {
 function pplMake(host, dock) {
   const top = pplEl('div', 'ppltop'), right = pplEl('div', 'pplright');
   pplBig = pplCanvas(pplDraft, 168); top.append(pplBig);
-  const inp = pplEl('input'), kinds = pplEl('div', 'pplkind'), sym = pplDraft.kind === 'symbol';
+  const kinds = pplEl('div', 'pplkind'), sym = pplDraft.kind === 'symbol';
   for (const [v, label] of [['person', 'Person'], ['symbol', 'Symbol']]) { const b = pplBtn(label, '', () => { if (pplDraft.kind === v) return; pplDraft.kind = v; SFX.swap(); pplTab = pplFirst(); pplBuild(); }); b.setAttribute('aria-pressed', String(pplDraft.kind === v)); kinds.append(b); }
-  inp.id = 'pplname'; inp.maxLength = 12; inp.autocomplete = 'off'; inp.spellcheck = false; inp.value = pplDraft.name; inp.placeholder = 'Name'; inp.setAttribute('aria-label', 'Name');
-  inp.addEventListener('input', () => { if (pplDraft) pplDraft.name = inp.value; });
-  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); });
-  right.append(inp, kinds);
+  right.append(kinds);
   top.append(right);
   const tabs = pplEl('div', 'ppltabs'); tabs.setAttribute('role', 'tablist');
   for (const t in PPL_TABS) {
-    if (t !== 'Chip' && (t === 'Symbol') !== sym) continue;
+    if (t !== 'Chip' && t !== 'Background' && (t === 'Symbol') !== sym) continue;
     const b = pplBtn(t, '', () => { pplTab = t; SFX.swap(); pplOptions(true); }); b.dataset.tab = t; b.setAttribute('role', 'tab'); tabs.append(b); }
+  const strip = pplEl('div', 'pplstrip'), step = way => { const b = pplBtn(way < 0 ? '\u2039' : '\u203a', 'pplstep', () => tabs.scrollBy({ left: way * tabs.clientWidth * .75, behavior: 'smooth' })); b.setAttribute('aria-label', way < 0 ? 'Earlier' : 'More'); return b; };
+  const back = step(-1), on = step(1), ends = () => { back.disabled = tabs.scrollLeft < 3; on.disabled = tabs.scrollLeft + tabs.clientWidth > tabs.scrollWidth - 3; };
+  tabs.addEventListener('scroll', ends, { passive: true }); strip.append(back, tabs, on);
   const opts = pplEl('div', ''); opts.id = 'pplopts'; opts.setAttribute('role', 'tabpanel');
-  host.append(top, tabs, opts);
+  host.append(top, strip, opts);
   const row = pplEl('div', 'row'); row.append(pplBtn('Cancel', 'side', pplCancel), pplBtn('Surprise', 'side', pplShuffle), pplBtn('SAVE', 'main', pplKeep)); dock.append(row);
-  pplOptions(true);
+  pplOptions(true); ends();
 }
 // a new person, or a new symbol from those to hand; the name and the kind stay
 function pplShuffle() {
   if (!pplDraft) return;
   const a = avRandom();
   if (pplDraft.kind === 'symbol') Object.assign(pplDraft, { sym: [avPick(Object.keys(SYMBOLSETS).filter(k => avMay(k))), rnd(6)], chip: a.chip, bg: a.bg });
-  else pplDraft = Object.assign(a, { name: pplDraft.name, sym: pplDraft.sym });
+  else pplDraft = Object.assign(a, { sym: pplDraft.sym });
   SFX.coins(1); pplPaint(pplBig, pplDraft, 168); pplOptions();
 }
 function pplOptions(fresh) {
   const host = document.getElementById('pplopts'); if (!host || !pplDraft) return;
   const at = fresh ? 0 : host.scrollTop;
-  document.querySelectorAll('.ppltabs button').forEach(b => { const on = b.dataset.tab === pplTab; b.setAttribute('aria-selected', String(on)); if (on && fresh && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  document.querySelectorAll('.ppltabs button').forEach(b => { const on = b.dataset.tab === pplTab; b.setAttribute('aria-selected', String(on)); if (on && fresh) { const s = b.parentNode; if (s) s.scrollLeft = b.offsetLeft - (s.clientWidth - b.offsetWidth) / 2; } });
   host.innerHTML = '';
   for (const [kind, k, title, a, b] of PPL_TABS[pplTab]) {
     if (kind === 'nudge') {
@@ -174,7 +206,8 @@ function pplOptions(fresh) {
     if (kind === 'swatch' || kind === 'skin') {
       const skin = kind === 'skin', key = skin ? 'skin' : k, map = skin ? AV_SKIN : a();
       // an outfit brings its own colors, and glasses that are not worn have none
-      if (key === 'gc' && pplDraft.glasses === 'none' || key === 'ec' && pplDraft.ear === 'none') continue;
+      if (key === 'gc' && pplDraft.glasses === 'none') { host.append(pplEl('p', 'sub', 'Pick some glasses first.')); continue; }
+      if (key === 'ec' && pplDraft.ear === 'none') continue;
       if (key === 'color' && AV_FITS[pplDraft.shirt] && ['cap', 'beret'].indexOf(pplDraft.hat) < 0) continue;
       host.append(pplEl('h2', '', skin ? 'Skin' : title));
       const row = pplEl('div', 'pplswatch');

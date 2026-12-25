@@ -66,6 +66,8 @@ function wireFloor() {
   document.querySelectorAll('[data-go]').forEach(b =>
     b.addEventListener('click', () => { initAudio(); showScreen(b.dataset.go); }));
   document.getElementById('toFloor').addEventListener('click', () => showScreen('floor'));
+  // a phone slides the page up for its keyboard and does not always slide it back
+  document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || a.tagName !== 'INPUT') { scrollTo(0, 0); document.getElementById('app').scrollTop = 0; } }, 80));
   document.getElementById('meb').addEventListener('click', () => showScreen('people'));
   document.getElementById('audiot').addEventListener('click', () =>
     setPanel(!document.getElementById('audio').classList.contains('on')));
