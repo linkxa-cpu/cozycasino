@@ -66,8 +66,7 @@ function guideBuild() {
     guideMake(guideShape(['ooo', 'ooo'], 'a two by three block'), 'bomb', 'A block, two by three.'),
     guideMake(guideShape(['ooo', 'o..', 'o..'], 'an L of five'), 'bar2', 'An L, a T or a plus.'),
     guideMake(guideShape(['oooo', 'o...', 'o...', 'o...'], 'an L of seven'), 'bar3', 'A bigger one: seven tiles or more.'),
-    guideMake(guideShape(['ooooo'], 'five in a line'), 'seven', 'Five in a line.'),
-    guideMake(guideShape(['oooooooo'], 'a whole row'), 'triple7', 'A whole row or column, or two fives that cross.'));
+    guideMake(guideShape(['ooooo'], 'five in a line'), 'seven', 'Five in a line.'));
 
   head('WHAT EACH ONE DOES', 'Swap it with any tile beside it to set it off.');
   const one = (k, title, text, other) => { const D = guideDemo([[3, 4, k]]); host.append(guideRow(guideBoard(D, guideAsk(D, () => specialCells(k, idx(3, 4), other)), title), [k], title, text)); };
@@ -82,7 +81,6 @@ function guideBuild() {
     d.append(guideIcon(a, 50), sign('+'), guideIcon(b, 50), sign('='), guideIcon(c, 50)); host.append(d);
   }
   words(['seven'], 'Lucky 7', 'Spins the board like a slot machine. Tap each reel to stop it. No blast can touch a 7.');
-  words(['triple7'], '777', 'A big payout, and the whole board spins.');
 
   head('SWAP TWO TOGETHER', 'The best moves on the board. Tiles cleared this way count double.');
   const two = (a, b, title, text) => { const D = guideDemo([[3, 3, a], [3, 4, b]]); host.append(guideRow(guideBoard(D, guideAsk(D, () => comboBlast(a, b, idx(3, 4)).cells), title), [a, b], title, text)); };
@@ -92,7 +90,7 @@ function guideBuild() {
   two('bar2', 'bar2', 'Two Doubles', 'A row and a column.');
   two('bar2', 'bomb', 'Double and bomb', 'Three rows.');
   two('bomb', 'bomb', 'Two bombs', 'A square five tiles wide.');
-  words(['triple7'], 'Two Lucky 7s', 'Make a 777. Three 7s in a line is the biggest win on the board.');
+  words(['triple7'], 'Two Lucky 7s', 'The 777 jackpot: a big payout, and the whole board spins. Three 7s in a line pays even more.');
 
   head('COVERS', 'A gray cover hides a tile. Clear the tiles beside it, or match through it, and it wears away.');
 }

@@ -206,9 +206,15 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .ltpic{border-radius:9px;padding:4px 0;overflow:hidden}
 .looktile button{min-height:46px;font-size:18px;font-weight:700;padding:5px 4px;border-radius:10px;font-variant-numeric:tabular-nums}
 .lookmsg.wide{grid-column:1/-1;margin:0;padding:2px 6px;font-size:18px;color:#ffd18a;line-height:1.35}
-/* one button per shelf, always at the top; the shelf below is the one that is lit */
-#lookjump{position:sticky;top:0;z-index:5;width:100%;max-width:460px;display:flex;gap:7px;overflow-x:auto;
-  padding:4px 0 8px;background:linear-gradient(0deg,transparent 0,var(--felt2) 8px);scrollbar-width:none}
+/* one button per shelf, always at the top; the lit one is where you are */
+#lookbar{position:sticky;top:0;z-index:5;width:100%;max-width:460px;background:linear-gradient(0deg,transparent 0,var(--felt2) 8px)}
+#lookjump{position:relative;display:flex;gap:7px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+#lookprev,#looknext{position:absolute;top:4px;z-index:2;width:58px;height:44px;min-height:44px;padding:0;border:0;border-radius:0;font-size:34px;line-height:36px;font-weight:700;color:var(--gold);opacity:0;pointer-events:none;transition:opacity .2s}
+#lookprev{left:0;text-align:left;background:linear-gradient(90deg,var(--felt2) 45%,transparent)}
+#looknext{right:0;text-align:right;background:linear-gradient(270deg,var(--felt2) 45%,transparent)}
+#lookprev.on,#looknext.on{opacity:1;pointer-events:auto}
+.lookshelf{padding-bottom:20px}
+#lookmine{display:block;width:100%;min-height:48px;font-size:18px;font-weight:700;color:var(--gold)}
 #lookjump::-webkit-scrollbar{display:none}
 #lookjump button{flex:none;min-height:44px;font-size:18px;padding:6px 12px;border-radius:22px;white-space:nowrap}
 #lookjump button[aria-current=true]{border-color:var(--gold);background:rgba(232,191,90,.26);font-weight:700}
@@ -659,7 +665,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 <div id="looksScreen" class="screen">
   <h1>LOOKS</h1>
   <p class="sub">Bought with winnings. Only for show.</p>
-  <div id="lookjump" role="navigation" aria-label="Choose a shelf"></div>
+  <div id="lookbar"><button id="lookprev" aria-label="Earlier shelves">&#8249;</button><div id="lookjump" role="navigation" aria-label="Jump to a shelf"></div><button id="looknext" aria-label="More shelves">&#8250;</button></div>
   <div id="lookhost"></div>
 </div>
 

@@ -1695,6 +1695,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // compared against
   t('today, then yours, then the kinds ', /shelves = \[\['Today', gifts\.concat\(fit\)\], \['Yours', mine\]\]\.concat\(LOOK_GROUPS\)/.test(art), true);
   t('no shelf is a long scroll         ', Math.max(...G.LOOK_GROUPS.map(x => x[1].length)) <= 12, true);
+  t('every shelf is on the one page    ', /of shown\) \{/.test(art) && !/lookTab/.test(art), true);
   t('six symbols on every tile, set put back', /function sixPreview[\s\S]{0,900}finally \{ theme\.symbols = was; \}/.test(art), true);
   const shelved = G.LOOK_GROUPS.flatMap(x => x[1]);
   t('every look is on one shelf        ', shelved.slice().sort().join(), Object.keys(G.SYMBOLSETS).sort().join());

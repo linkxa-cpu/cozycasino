@@ -1489,13 +1489,21 @@ function symbolPreview(id) {
 
 // All six, for a tile on a shelf. Painted once and kept: a shelf is rebuilt on
 // every tap, and nothing about the art has changed.
-const sixKept = {};
+const sixKept = {}; let sixSee = null;
 function sixPreview(id) {
   if (sixKept[id]) return sixKept[id];
   const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = 138, H = 92;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:' + W + 'px;height:' + H + 'px;display:block;margin:0 auto'; cv.setAttribute('aria-hidden', 'true');
-  const g = cv.getContext('2d'), was = theme.symbols; g.setTransform(dpr, 0, 0, dpr, 0, 0); theme.symbols = id;
-  try { for (let i = 0; i < 6; i++) drawSymbol(g, i, 23 + (i % 3) * 46, 23 + (i / 3 | 0) * 46, 40); } finally { theme.symbols = was; }
+  // drawn when the tile comes near the screen: the shop is one long page now,
+  // and painting every look on it at once would hold a phone up for seconds
+  const paint = () => {
+    const g = cv.getContext('2d'), was = theme.symbols; g.setTransform(dpr, 0, 0, dpr, 0, 0); theme.symbols = id;
+    try { for (let i = 0; i < 6; i++) drawSymbol(g, i, 23 + (i % 3) * 46, 23 + (i / 3 | 0) * 46, 40); } finally { theme.symbols = was; }
+  };
+  if (typeof IntersectionObserver === 'function') {
+    if (!sixSee) sixSee = new IntersectionObserver(L => { for (const e of L) if (e.isIntersecting) { sixSee.unobserve(e.target); e.target._paint(); } }, { rootMargin: '700px 0px' });
+    cv._paint = paint; sixSee.observe(cv);
+  } else paint();
   return (sixKept[id] = cv);
 }
 
@@ -1540,7 +1548,8 @@ function activeLookCard() {
 // change in one place rather than in a dozen strings.
 const themeCost = n => 'Ƶ' + n.toLocaleString();
 
-let lookTab = 'Today';                 // the shelf that is out
+let lookAllMine = false;               // whether every look you own is laid out, or the first few
+const LOOK_MINE = 4;
 function buildThemePicker() {
   const host = document.getElementById('lookhost');
   if (!host || document.getElementById('themePick')) return;
@@ -1640,9 +1649,8 @@ function buildThemePicker() {
           // buying puts it on straight away: nobody buys a look to not wear it
           if (buyPair(set)) {
             wearLook(set, p); syncBar();
-            // it has just moved up into the list of what is yours: go with it
-            const c = document.querySelector('.lookcard[data-set="' + set + '"]');
-            if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center' });
+            // it leaves today's list, so go up to where it is being worn
+            buildThemePickerRefresh(); document.getElementById('looksScreen').scrollTop = 0;
           }
           else {
             buildThemePickerRefresh();
@@ -1691,7 +1699,7 @@ function buildThemePicker() {
       if (both) { wearLook(set, id); buildThemePickerRefresh(); return; }
       if (buyPair(set)) { wearLook(set, id); syncBar(); buildThemePickerRefresh(); return; }
       buildThemePickerRefresh();
-      const c = document.querySelector('.lookcard[data-set="' + set + '"]'), n = document.createElement('p');
+      const c = document.querySelector('.looktile[data-set="' + set + '"]'), n = document.createElement('p');
       if (!c) return;
       n.className = 'lookmsg wide'; n.setAttribute('role', 'status'); n.textContent = 'Not enough in the wallet yet. The match board and the coin pusher are free, and they pay.';
       // a full row of its own, under the pair of tiles it is about
@@ -1705,42 +1713,100 @@ function buildThemePicker() {
   const gifts = all.filter(k => mine.indexOf(k) < 0 && monthFree(k));
   const fit = all.filter(k => k === tryNow && gifts.indexOf(k) < 0 && pairCost(k) > 0);
   const shelves = [['Today', gifts.concat(fit)], ['Yours', mine]].concat(LOOK_GROUPS);
-  if (!shelves.some(x => x[0] === lookTab && (x[1].length || x[0] === 'Yours'))) lookTab = 'Yours';
-  const [label, list] = shelves.find(x => x[0] === lookTab), tiles = LOOK_GROUPS.some(x => x[0] === label);
-  const head = (text) => { const h = document.createElement('h2'); h.textContent = text; h.style.cssText = 'margin:4px 2px 8px;font-size:19px;color:var(--gold);font-weight:700'; wrap.appendChild(h); };
-  if (tiles) {
-    const got = list.filter(k => mine.indexOf(k) >= 0).length; head(label + ' \u00b7 ' + list.length + (got ? ', ' + got + ' yours' : ''));
-    const grid = document.createElement('div'); grid.className = 'lookgrid'; for (const set of list) grid.appendChild(lookTile(set)); wrap.appendChild(grid);
-  } else {
-    wrap.appendChild(activeLookCard());
-    if (label === 'Today') { if (gifts.length) { head('Free this month'); gifts.forEach(k => wrap.appendChild(lookCard(k))); } if (fit.length) { head('Try it today'); fit.forEach(k => wrap.appendChild(lookCard(k))); } }
-    else { head('Yours \u00b7 ' + list.length + ' of ' + all.length); list.forEach(k => wrap.appendChild(lookCard(k))); }
-    const note = document.createElement('p');
-    note.textContent = label === 'Today' ? 'One look is free every month, and yours for good once you take it. Another is free to try on each day.'
-      : 'Tap either half of a look to wear it with anything else you own. Nothing here changes how a game plays \u2014 only what it looks like, on every cabinet at once.';
-    note.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4'; wrap.appendChild(note);
+  // One long page, every shelf under the last, and the row across the top jumps
+  // to them. It was one shelf at a time, and nothing said there were more.
+  let sec = null;
+  const add = el => (sec || wrap).appendChild(el);
+  const head = (text) => { const h = document.createElement('h2'); h.textContent = text; h.style.cssText = 'margin:4px 2px 8px;font-size:19px;color:var(--gold);font-weight:700'; add(h); };
+  const note = (text) => { const n = document.createElement('p'); n.textContent = text; n.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4'; add(n); };
+  const shown = shelves.filter(x => x[1].length);
+  for (const [label, list] of shown) {
+    sec = document.createElement('section'); sec.className = 'lookshelf'; sec.dataset.shelf = label; wrap.appendChild(sec);
+    if (label === shown[0][0]) add(activeLookCard());
+    if (label === 'Today') {
+      if (gifts.length) { head('Free this month'); gifts.forEach(k => add(lookCard(k))); }
+      if (fit.length) { head('Try it today'); fit.forEach(k => add(lookCard(k))); }
+      note('One look is free every month, and yours for good once you take it. Another is free to try on each day.');
+    } else if (label === 'Yours') {
+      head('Yours \u00b7 ' + list.length + ' of ' + all.length);
+      note('Tap either half of a look to wear it with anything else you own. Nothing here changes how a game plays \u2014 only what it looks like, on every cabinet at once.');
+      sec.lastChild.style.margin = '-2px 2px 10px';
+      // what you have on first, then the rest; a long list folds, or it would
+      // stand between you and the shop
+      const on = k => (k === theme.symbols || pairedPalette(k) === theme.palette ? 0 : 1), order = list.slice().sort((x, y) => on(x) - on(y));
+      (lookAllMine ? order : order.slice(0, LOOK_MINE)).forEach(k => add(lookCard(k)));
+      if (order.length > LOOK_MINE) {
+        const b = document.createElement('button'); b.id = 'lookmine'; b.setAttribute('aria-expanded', String(lookAllMine));
+        b.textContent = lookAllMine ? 'Show fewer' : 'Show all ' + order.length + ' of yours';
+        b.onclick = () => { lookAllMine = !lookAllMine; buildThemePickerRefresh(); if (!lookAllMine) lookJump('Yours', true); };
+        add(b);
+      }
+    } else {
+      const got = list.filter(k => mine.indexOf(k) >= 0).length; head(label + ' \u00b7 ' + list.length + (got ? ', ' + got + ' yours' : ''));
+      const grid = document.createElement('div'); grid.className = 'lookgrid'; for (const set of list) grid.appendChild(lookTile(set)); add(grid);
+    }
   }
   host.appendChild(wrap);
-  buildLookTabs(shelves.filter(x => x[1].length));
+  buildLookTabs(shown);
 }
-// One shelf at a time. The row stays at the top, and the lit one stays in sight.
+/* The row across the top: tap one to jump there, and the lit one follows as the
+   page scrolls, sliding the row along with it. An arrow at either end says when
+   there is more of the row that way. */
+let lookHold = 0;                      // while a jump is under way the light stays where it was sent
 function buildLookTabs(shelves) {
-  const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen'), at = bar.scrollLeft;
-  bar.innerHTML = ''; let lit = null;
-  for (const [label] of shelves) {
-    const b = document.createElement('button'); b.textContent = label; b.dataset.shelf = label;
-    if (label === lookTab) { b.setAttribute('aria-current', 'true'); lit = b; }
-    b.addEventListener('click', () => {
-      if (lookTab === label) return;
-      lookTab = label; SFX.swap(); buildThemePickerRefresh();
-      // to the top of the new shelf, with the title still scrolled away if it was
-      scr.scrollTop = Math.min(scr.scrollTop, bar.previousElementSibling.offsetTop + bar.previousElementSibling.offsetHeight - scr.offsetTop + 10);
-    });
-    bar.appendChild(b);
+  const bar = document.getElementById('lookjump');
+  if ([...bar.children].map(b => b.dataset.shelf).join() !== shelves.map(x => x[0]).join()) {
+    bar.innerHTML = '';
+    for (const [label] of shelves) {
+      const b = document.createElement('button'); b.textContent = label; b.dataset.shelf = label;
+      b.addEventListener('click', () => { SFX.swap(); lookJump(label); });
+      bar.appendChild(b);
+    }
   }
-  bar.scrollLeft = at;
-  if (lit && (lit.offsetLeft - bar.offsetLeft < bar.scrollLeft + 30 || lit.offsetLeft - bar.offsetLeft + lit.offsetWidth > bar.scrollLeft + bar.clientWidth - 30)) bar.scrollTo({ left: lit.offsetLeft - bar.offsetLeft - 60, behavior: 'smooth' });
+  lookSpy();
 }
+const lookShelfEl = label => document.querySelector('.lookshelf[data-shelf="' + label + '"]');
+function lookJump(label, quiet) {
+  const scr = document.getElementById('looksScreen'), el = lookShelfEl(label), bar = document.getElementById('lookbar');
+  if (!el) return;
+  const to = Math.max(0, scr.scrollTop + el.getBoundingClientRect().top - scr.getBoundingClientRect().top - bar.offsetHeight - 2);
+  lookHold = performance.now() + 700; lookLight(label);
+  // a short hop glides; a long one would be a blur, so it just arrives
+  scr.scrollTo({ top: to, behavior: quiet || Math.abs(to - scr.scrollTop) > 2400 ? 'auto' : 'smooth' });
+}
+function lookLight(label) {
+  const bar = document.getElementById('lookjump');
+  for (const b of bar.children) {
+    const on = b.dataset.shelf === label;
+    if (on === (b.getAttribute('aria-current') === 'true')) continue;
+    if (!on) { b.removeAttribute('aria-current'); continue; }
+    b.setAttribute('aria-current', 'true');
+    bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+  }
+}
+function lookSpy() {
+  const scr = document.getElementById('looksScreen'), bar = document.getElementById('lookbar');
+  if (!scr.clientHeight || performance.now() < lookHold) return;
+  const line = bar.getBoundingClientRect().bottom + 60; let now = null;
+  for (const s of document.querySelectorAll('.lookshelf')) if (!now || s.getBoundingClientRect().top <= line) now = s;
+  // the last shelf may be too short to ever reach the line
+  if (scr.scrollTop + scr.clientHeight >= scr.scrollHeight - 4) now = [...document.querySelectorAll('.lookshelf')].pop();
+  if (now) lookLight(now.dataset.shelf);
+  lookEnds();
+}
+function lookEnds() {
+  const bar = document.getElementById('lookjump');
+  document.getElementById('lookprev').classList.toggle('on', bar.scrollLeft > 8);
+  document.getElementById('looknext').classList.toggle('on', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 8);
+}
+function lookWire() {
+  const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen');
+  let due = false; const soon = f => () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; f(); }); };
+  scr.addEventListener('scroll', soon(lookSpy), { passive: true });
+  bar.addEventListener('scroll', lookEnds, { passive: true });
+  for (const [id, way] of [['lookprev', -1], ['looknext', 1]]) document.getElementById(id).addEventListener('click', () => bar.scrollBy({ left: way * bar.clientWidth * .7, behavior: 'smooth' }));
+}
+lookWire();
 // Turning the switch off can leave the player WEARING something they do not
 // own. Rather than refuse, it falls back to the default, which they always
 // have -- silently dropping them to a look they did not choose would be
@@ -1776,9 +1842,17 @@ function unlockAllSet(on) {
 }
 
 function buildThemePickerRefresh() {
-  const old = document.getElementById('themePick');
+  const old = document.getElementById('themePick'), scr = document.getElementById('looksScreen'), at = scr.scrollTop;
+  // hold on to the tile nearest the top: a look just bought makes the list of
+  // yours longer, and that must not push the page along under a thumb
+  const line = scr.getBoundingClientRect().top + 60, mark = scr.clientHeight ? [...document.querySelectorAll('.looktile')].find(t => t.getBoundingClientRect().bottom > line) : null;
+  const near = mark && mark.getBoundingClientRect().top < line + scr.clientHeight - 60 ? { set: mark.dataset.set, y: mark.getBoundingClientRect().top } : null;
   if (old) old.remove();
   buildThemePicker();
+  scr.scrollTop = at;
+  const back = near && document.querySelector('.looktile[data-set="' + near.set + '"]');
+  if (back) scr.scrollTop += back.getBoundingClientRect().top - near.y;
+  lookSpy();
 }
 
 loadTheme();
