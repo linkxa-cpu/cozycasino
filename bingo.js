@@ -77,8 +77,8 @@ function bingoNew() {
   if (bingo && !bingo.over && !bingoArmed) {
     bingoArmed = 1;
     bingoRender();
-    bingoSay('Abandon this card? The Ƶ' + CFG.BINGO_BUYIN.toLocaleString() + ' is already spent and does not come back.',
-             'Tap again to abandon it, or tap anything else to keep playing.');
+    bingoSay('Abandon this card?',
+             'Tap again to confirm. No refund.');
     setTimeout(bingoDisarm, 5000);
     return;
   }
@@ -87,8 +87,7 @@ function bingoNew() {
   houseStake(cost);
   if (!bingoCanAfford(nc)) {
     bingoSay('Wallet is short.',
-             (nc === 1 ? 'A card is Ƶ' : nc + ' cards are Ƶ') + cost.toLocaleString() +
-             '. The match board is free.');
+             (nc === 1 ? 'A card is Ƶ' : nc + ' cards are Ƶ') + cost.toLocaleString() + '.');
     return;
   }
   if (!bingoSpendOk(nc)) return;
@@ -108,7 +107,7 @@ function bingoNew() {
             ball: null, ballT: 0 };
   SFX.swap();
   bingoSay((nc === 1 ? 'Card bought. ' : nc + ' cards. ') + bingoBalls() + ' balls.',
-           'Numbers daub themselves — nothing to keep up with.');
+           'Numbers stamp themselves.');
   bingoRender();
 }
 function bingoSpendOk(n) { return bankSpend(CFG.BINGO_BUYIN * (n || 1)); }
@@ -132,7 +131,7 @@ function bingoStep(dt) {
     const on = bingo.cards.map((c, k) => bingoLinesDone(c) > had[k] ? k + 1 : 0).filter(Boolean), game = bingo;
     setTimeout(() => { if (bingo === game && !game.over && screenNow === 'bingo') SFX.line(all); }, 520);
     bingoSay(bingo.cards.length > 1 ? 'A line on card ' + on.join(' and ') + '!' : made - all > 1 ? made - all + ' lines at once!' : 'A line!',
-             made + (made === 1 ? ' line' : ' lines') + ' so far. Every card is paid when the draw ends.');
+             made + (made === 1 ? ' line' : ' lines') + ' so far.');
   }
   bingoRender();
 }
@@ -177,14 +176,7 @@ function bingoFinish() {
   if (won > 0) { bankEarn(won); SFX.coins(2); } else SFX.wear();
   const n = bingo.cards.length, stake = bingo.stake || CFG.BINGO_BUYIN * n;
   const net = won - stake;
-  const per = n > 1 ? ' across ' + n + ' cards' : '';
-  bingoSay(total ? total + (total === 1 ? ' line' : ' lines') + per +
-             ' \u2014 Ƶ' + won.toLocaleString()
-           : 'No line this time.',
-           won ? (net > 0 ? 'Up Ƶ' + net.toLocaleString() + ' on the buy-in.'
-                          : 'Back Ƶ' + won.toLocaleString() + ' of a Ƶ' + stake.toLocaleString() + ' buy-in.')
-               : 'Anything you were called stayed daubable to the end, so nothing was missed.',
-           net > 0);
+  bingoSay(netSay(net), total ? total + (total === 1 ? ' line' : ' lines') + (won ? ', Ƶ' + won.toLocaleString() + ' back.' : '.') : 'No line.', net > 0 ? true : net < 0 ? false : undefined);
   bingoRender();
 }
 
@@ -324,8 +316,7 @@ function bingoSetCards(n) {
   if (!bingo || bingo.over)
     bingoSay(n === 1 ? 'One card.' : n + ' cards, one draw.',
              n === 1 ? 'A card is Ƶ' + CFG.BINGO_BUYIN.toLocaleString() + '.'
-                     : 'Each is a separate Ƶ' + CFG.BINGO_BUYIN.toLocaleString() +
-                       ' buy-in, paid on its own.');
+                     : 'Ƶ' + CFG.BINGO_BUYIN.toLocaleString() + ' each.');
 }
 
 /* ---------- the stamp ----------

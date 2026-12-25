@@ -96,8 +96,7 @@ function rouPlace(bet) {
   houseStake(CFG.ROU_CHIPS[0]);
   const amt = BANK.rchip;
   if (!bankSpend(amt)) {
-    rouSay('Ƶ' + amt.toLocaleString() + ' is more than the wallet holds.',
-      'Pick a smaller chip, or earn some more on the board — it is always free.', null);
+    rouSay('Wallet is short.', 'Pick a smaller chip.', null);
     return;
   }
   const same = rouSlip.find(s => s.key === bet.type + ':' + bet.nums.join(','));
@@ -105,7 +104,7 @@ function rouPlace(bet) {
   else rouSlip.push({ key: bet.type + ':' + bet.nums.join(','), bet: bet, amount: amt });
   SFX.chip(); rouMark(null);
   document.getElementById('betpanel').classList.remove('on');
-  rouSay('Ƶ' + amt.toLocaleString() + ' on ' + rouLabel(bet) + '.', 'Undo takes the last bet back. The full list is under the numbers.', null);
+  rouSay('Ƶ' + amt.toLocaleString() + ' on ' + rouLabel(bet) + '.', '', null);
   cabSave(); rouSyncCtl();
 }
 function rouClear(i) {
@@ -224,19 +223,19 @@ function rouSettle() {
   let head, detail, cls;
   if (ret === 0) {
     head = where + ' · −' + money(staked); cls = 'down';
-    detail = 'Nothing covered that pocket.';
+    detail = 'No bet on it.';
     SFX.wear();
   } else if (ret < staked) {
     head = where + ' · −' + money(-net); cls = 'down';
-    detail = money(ret) + ' back on ' + money(staked) + '   ' + won.join('   ');
+    detail = money(ret) + ' back.';
     SFX.coins(0);
   } else if (ret === staked) {
     head = where + ' · Even'; cls = '';
-    detail = money(ret) + ' back on ' + money(staked) + '   ' + won.join('   ');
+    detail = money(ret) + ' back.';
     SFX.made('bar1');
   } else {
     head = where + ' · +' + money(net); cls = 'up';
-    detail = money(ret) + ' on ' + money(staked) + ' · ' + netMult.toFixed(2) + '×   ' + won.join('   ');
+    detail = money(ret) + ' back.';
     box.classList.add('win');
     if (netMult >= 10) SFX.jackpot();
     else if (netMult >= 3) SFX.seven();

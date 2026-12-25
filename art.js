@@ -1693,7 +1693,7 @@ function buildThemePicker() {
       b.onclick = () => { if (wearing) wearLook(theme.home.symbols, theme.home.palette); else wearLook(set, p); buildThemePickerRefresh(); };
       card.appendChild(b);
       const q = document.createElement('p');
-      q.textContent = 'Wear it today on every cabinet. Tomorrow you\u2019re back in your own look, with a different one here to try.';
+      q.textContent = 'Yours for today.';
       q.style.cssText = 'margin:8px 4px 2px;font-size:18px;color:var(--dim);line-height:1.35';
       card.appendChild(q);
     }
@@ -1744,11 +1744,8 @@ function buildThemePicker() {
     if (label === 'Today') {
       if (gifts.length) { head('Free this month'); gifts.forEach(k => add(lookCard(k))); }
       if (fit.length) { head('Try it today'); fit.forEach(k => add(lookCard(k))); }
-      note('One look is free every month, and yours for good once you take it. Another is free to try on each day.');
     } else if (label === 'Yours') {
       head('Yours \u00b7 ' + list.length + ' of ' + all.length);
-      note('Tap either half of a look to wear it with anything else you own. Nothing here changes how a game plays \u2014 only what it looks like, on every cabinet at once.');
-      sec.lastChild.style.margin = '-2px 2px 10px';
       // what you have on first, then the rest; a long list folds, or it would
       // stand between you and the shop
       const on = k => (k === theme.symbols || pairedPalette(k) === theme.palette ? 0 : 1), order = list.slice().sort((x, y) => on(x) - on(y));

@@ -1,13 +1,14 @@
 "use strict";
 
 /* ============================ plinko ============================
-   Four pegs across the top make three gaps to drop through, then ten rows of
-   pegs and eleven slots. Every peg is a fair coin flip and nothing else (at a
+   Drop from anywhere along the top: eleven gaps, then ten rows of pegs and
+   eleven slots. Every peg is a fair coin flip and nothing else (at a
    wall there is only one way to go): the ten flips are made when the coin is
    dropped, and the coin then bounces the way they fell.
 
-   One prize row serves all three gaps and never changes, so any number of coins
-   can be falling from any of them. cfg.js says how it is kept fair. The three bets are the pusher's three coins, in
+   The prizes move with your aim, so that every place is worth the same; cfg.js
+   says how. They never move while a coin is falling: a drop that would change
+   them waits for the board to clear. The three bets are the pusher's three coins, in
    whatever set is being worn.
 
    A coin in the air is a bet already paid for, so it is written down as it
@@ -15,15 +16,17 @@
 const PL_KEY = () => SAVE_KEY + '.plinko';
 const PL_ROWS = 10;
 let plBalls = [];         // { at: [half-slots from center, row by row], slot, lane, tier, bet, t, row }
-let plAim = 0;                                // the gap the next coin goes through
+let plAim = 0, plX = 0;                       // the gap the next coin goes through, and just where over it
+let plNext = null;                            // a drop waiting for the board to clear: where it was tapped
 let plRun3 = { n: 0, cost: 0, won: 0 };       // the coins since the board was last empty
 let plRaf = 0, plLast = 0, plDropped = -1e9;
 let plPeg = {}, plLit = new Array(PL_ROWS + 1).fill(0), plFloat = [], plSprite = { key: '' };
 
-const plMult = slot => CFG.PLINKO_PAYS[Math.min(slot, PL_ROWS - slot)];
+const plKind = lane => { const a = Math.abs(lane); return (a < 2 ? 0 : a < 4 ? 1 : a - 2) * (lane < 0 && a > 1 ? -1 : 1); };
+const plMult = (slot, lane) => { const k = plKind(lane || 0); return CFG.PLINKO_ROWS[Math.abs(k)][k < 0 ? PL_ROWS - slot : slot]; };
 function plSave() {
   try {
-    if (plBalls.length) localStorage.setItem(PL_KEY(), JSON.stringify(plBalls.map(b => [b.slot, b.bet])));
+    if (plBalls.length) localStorage.setItem(PL_KEY(), JSON.stringify(plBalls.map(b => [b.slot, b.bet, b.lane])));
     else localStorage.removeItem(PL_KEY());
   } catch (e) { /* ignore */ }
 }
@@ -33,14 +36,19 @@ function plLoad() {
   if (!Array.isArray(o)) return;
   let won = 0;
   for (const b of o.slice(0, CFG.PLINKO_MAX))
-    if (Array.isArray(b) && b[0] >= 0 && b[0] <= PL_ROWS && b[0] % 1 === 0 && CFG.PLINKO_BETS.indexOf(b[1]) >= 0) won += plMult(b[0]) * b[1];
+    if (Array.isArray(b) && b[0] >= 0 && b[0] <= PL_ROWS && b[0] % 1 === 0 && CFG.PLINKO_BETS.indexOf(b[1]) >= 0) won += plMult(b[0], Math.abs(b[2]) <= 5 ? b[2] : 0) * b[1];
   if (won) bankEarn(won);
 }
-function plAimAt(lane) { plAim = Math.max(-1, Math.min(1, lane)); plSync(); plRender(); }
-// one coin through the gap aimed at, or one through each
+function plAimAt(x) {
+  x = Math.max(-5, Math.min(5, x)); const lane = Math.round(x);
+  if (plBalls.length && plKind(lane) !== plKind(plAim)) return false;
+  plAim = lane; plX = x; plSync(); plRender(); return true;
+}
+function plTap(x) { if (plAimAt(x)) { plNext = null; plDrop(); } else { plNext = Math.max(-5, Math.min(5, x)); SFX.tick(); plRender(); } }
+// one coin where you are aiming, or three, one after another
 function plDrop(all) {
   initAudio();
-  const lanes = all === true ? [-1, 0, 1] : [plAim];
+  const lanes = all === true ? [0, 1, 2] : [0];
   const now = performance.now(), bet = BANK.plbet;
   if (now - plDropped >= 0 && now - plDropped < 110) return;      // one finger, one coin
   if (plBalls.length + lanes.length > CFG.PLINKO_MAX) return;
@@ -49,15 +57,15 @@ function plDrop(all) {
   plDropped = now;
   if (!plBalls.length) plRun3 = { n: 0, cost: 0, won: 0 };
   for (const lane of lanes) {
-  const at = [lane * 2];
+  const at = [plAim * 2];
   for (let i = 0; i < PL_ROWS; i++) { const h = at[i]; at.push(h + (h >= PL_ROWS ? -1 : h <= -PL_ROWS ? 1 : rnd(2) ? 1 : -1)); }
-  plBalls.push({ at, slot: (at[PL_ROWS] + PL_ROWS) / 2, tier: CFG.PLINKO_BETS.indexOf(bet), bet, t: 0, row: -1 });
+  plBalls.push({ at, slot: (at[PL_ROWS] + PL_ROWS) / 2, tier: CFG.PLINKO_BETS.indexOf(bet), bet, lane: plAim, x: plX * 2, t: lane * -.17, row: -1 });
   }
   plSave(); SFX.swap(); plRun();
 }
 function plLand(b) {
   plBalls.splice(plBalls.indexOf(b), 1);
-  const m = plMult(b.slot), won = m * b.bet, net = won - b.bet, $ = n => 'Ƶ' + Math.abs(n).toLocaleString();
+  const m = plMult(b.slot, b.lane), won = m * b.bet, net = won - b.bet, $ = n => 'Ƶ' + Math.abs(n).toLocaleString();
   plSave();                               // off the board first, then paid
   bankEarn(won);
   plLit[b.slot] = 1;
@@ -66,8 +74,9 @@ function plLand(b) {
   // several together are counted together, so one good one cannot hide the rest
   const r = plRun3; r.n++; r.cost += b.bet; r.won += won;
   const sum = r.won - r.cost;
-  if (r.n > 1) plSay((sum > 0 ? '+' : sum < 0 ? '\u2212' : '') + $(sum) + ' on ' + r.n + ' coins', $(r.won) + ' back on ' + $(r.cost) + '.', sum > 0 ? 'up' : 'down');
-  else plSay(m + '\u00d7 \u00b7 ' + (net > 0 ? '+' : '\u2212') + $(net), $(won) + ' back on a ' + $(b.bet) + ' coin.', net > 0 ? 'up' : 'down');
+  if (r.n > 1) plSay(netSay(sum) + ' on ' + r.n + ' coins', $(r.won) + ' back.', sum > 0 ? 'up' : 'down');
+  else plSay(m + '\u00d7 \u00b7 ' + (net > 0 ? '+' : '\u2212') + $(net), $(won) + ' back.', net > 0 ? 'up' : 'down');
+  if (!plBalls.length && plNext !== null) { const x = plNext; setTimeout(() => { if (plNext === x && screenNow === 'plinko' && !plBalls.length) { plNext = null; plAimAt(x); plDrop(); } }, 420); }
   if (m >= 10) SFX.jackpot(); else if (net > 0) SFX.coins(1); else SFX.wear();
 }
 function plSay(head, detail, cls) {
@@ -106,7 +115,7 @@ function plRun() {
   plRaf = requestAnimationFrame(go);
 }
 // Leaving lands everything at once: a coin does not hang in the air unseen.
-function plClose() { for (const b of plBalls.slice()) plLand(b); plFloat = []; plPeg = {}; }
+function plClose() { plNext = null; for (const b of plBalls.slice()) plLand(b); plFloat = []; plPeg = {}; }
 
 /* ---------- drawing ---------- */
 function plRender() {
@@ -120,20 +129,13 @@ function plRender() {
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const s = W / (PL_ROWS + 1), top = 66, foot = 44, dy = (H - top - foot - 14) / PL_ROWS, R = Math.min(s * .34, dy * .42);
   const X = h => W / 2 + h * s / 2, Y = row => top + row * dy;
-  // the three gaps: the one in use is lit, the others say they are there
-  const gate = top - dy * .62;
-  for (let l = -1; l <= 1; l++) {
-    const x = X(l * 2), on = l === plAim;
-    g.fillStyle = on ? 'rgba(255,226,150,.20)' : 'rgba(0,0,0,.20)';
-    roundRect(g, x - s / 2 + 2, -8, s - 4, gate + 4, 8); g.fill();
-    g.strokeStyle = P.gold; g.globalAlpha = on ? 1 : .5; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round';
-    if (!on || plBalls.length >= CFG.PLINKO_MAX) { g.beginPath(); g.moveTo(x - 7, 16); g.lineTo(x, 23); g.lineTo(x + 7, 16); g.stroke(); }
-    g.globalAlpha = 1;
-  }
-  for (const h of [-3, -1, 1, 3]) {
-    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(X(h), gate + 2, 5.4, 0, 7); g.fill();
-    g.fillStyle = P.gold; g.beginPath(); g.arc(X(h), gate, 5.2, 0, 7); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.arc(X(h) - 2, gate - 2, 2, 0, 7); g.fill();
+  // where the next coin will fall, and one that is waiting its turn
+  const gate = top - dy * .62, full = plBalls.length >= CFG.PLINKO_MAX;
+  g.fillStyle = 'rgba(0,0,0,.20)'; g.fillRect(0, 0, W, gate);
+  g.fillStyle = 'rgba(255,226,150,.20)'; roundRect(g, X(plAim * 2) - s / 2 + 2, -8, s - 4, gate + 6, 8); g.fill();
+  for (let h = -PL_ROWS + 1; h < PL_ROWS; h += 2) {
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(X(h), gate + 2, 4.2, 0, 7); g.fill();
+    g.fillStyle = P.gold; g.beginPath(); g.arc(X(h), gate, 4, 0, 7); g.fill();
   }
   // the pegs, wall to wall
   for (let r = 0; r < PL_ROWS; r++) for (let k = -PL_ROWS - (r & 1); k <= PL_ROWS + 1; k += 2) {
@@ -146,13 +148,13 @@ function plRender() {
   // the slots: the ones that beat the bet are gold, the ones that do not are not
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let i = 0; i <= PL_ROWS; i++) {
-    const m = plMult(i), x = i * s, y = H - foot, win = m > 1, lit = plLit[i];
-    g.fillStyle = win ? P.gold : '#10181a'; g.globalAlpha = win ? .78 + lit * .22 : 1;
+    const m = plMult(i, plAim), x = i * s, y = H - foot, win = m > 1, lit = plLit[i];
+    g.fillStyle = win ? P.gold : '#10181a'; g.globalAlpha = win ? (Math.abs(i - 5 - plAim) > 5 ? .25 : .78 + lit * .22) : 1;
     roundRect(g, x + 1.5, y + 2 - lit * 3, s - 3, foot - 5, 6); g.fill(); g.globalAlpha = 1;
     if (lit) { g.strokeStyle = win ? '#fff' : '#9fb0b4'; g.lineWidth = 1 + lit * 2; roundRect(g, x + 1.5, y + 2 - lit * 3, s - 3, foot - 5, 6); g.stroke(); }
     g.fillStyle = win ? '#17120a' : '#dfe6e4';
     g.font = '800 18px ui-sans-serif,system-ui,sans-serif';
-    if (m) g.fillText(String(m).replace(/^0/, ''), x + s / 2, y + foot / 2 - lit * 3, s - 5);
+    if (m) { g.globalAlpha = Math.abs(i - 5 - plAim) > 5 ? .4 : 1; g.fillText(String(m).replace(/^0/, ''), x + s / 2, y + foot / 2 - lit * 3, s - 5); g.globalAlpha = 1; }
   }
   // the coins
   const key = [theme.symbols, R.toFixed(1), d].join();
@@ -161,11 +163,12 @@ function plRender() {
     const h = c.getContext('2d'); h.setTransform(d, 0, 0, d, q * d, q * d); pcoinPaint(h, t, R); return c;
   }) };
   const wait = Math.max(0, BANK.plbet ? CFG.PLINKO_BETS.indexOf(BANK.plbet) : 0), hang = plSprite.cv[wait];
-  g.drawImage(hang, X(plAim * 2) - hang.width / d / 2, 20 - hang.height / d / 2, hang.width / d, hang.height / d);   // the next one, over its gap
+  g.drawImage(hang, X(plX * 2) - hang.width / d / 2, 20 - hang.height / d / 2, hang.width / d, hang.height / d);
+  if (plNext !== null) { g.globalAlpha = .5; g.drawImage(hang, X(plNext * 2) - hang.width / d / 2, 20 - hang.height / d / 2, hang.width / d, hang.height / d); g.globalAlpha = 1; }
   for (const b of plBalls) {
     const f = Math.min(PL_ROWS, b.t / PL_HOP - 1), row = Math.floor(f), u = f - row;
     let x, y;
-    if (f < 0) { const q = f + 1; x = X(b.at[0]); y = 20 + (top - R - 3 - 20) * q * q; }
+    if (f < 0) { const q = Math.max(0, f + 1); if (f < -1) continue; x = X(b.x + (b.at[0] - b.x) * q); y = 20 + (top - R - 3 - 20) * q * q; }
     else {
       const a = b.at[row], z = b.at[Math.min(PL_ROWS, row + 1)], last = row + 1 >= PL_ROWS;
       const y0 = Y(row) - R - 3, y1 = last ? H - foot + 8 : Y(row + 1) - R - 3;
@@ -194,13 +197,16 @@ function plOdds(lane) {
   return Array.from({ length: PL_ROWS + 1 }, (_, i) => p[i * 2 - PL_ROWS] || 0);
 }
 function plSync() {
+  const t = document.getElementById('pltable'), key = String(plAim);
+  if (t.dataset.key !== key) { t.dataset.key = key; const O = plOdds(plAim), by = {}; O.forEach((o, i) => { const m = plMult(i, plAim); if (o) by[m] = (by[m] || 0) + o; });
+    t.innerHTML = '<tr><td><b>From here</b></td><td class="m">Chance</td></tr>' + Object.keys(by).sort((a, b) => b - a).map(m => '<tr><td>' + m + '\u00d7</td><td class="m">' + (by[m] < .01 ? (by[m] * 100).toFixed(1) : Math.round(by[m] * 100)) + '%</td></tr>').join(''); }
   document.querySelectorAll('#plbets button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === BANK.plbet)));
   const three = document.getElementById('pl3');
-  three.textContent = 'All 3 \u00b7 Ƶ' + (BANK.plbet * 3).toLocaleString();
-  three.setAttribute('aria-label', 'Drop one coin through each of the three gaps, Ƶ' + (BANK.plbet * 3).toLocaleString());
+  three.textContent = '3 coins \u00b7 Ƶ' + (BANK.plbet * 3).toLocaleString();
+  three.setAttribute('aria-label', 'Drop three coins, Ƶ' + (BANK.plbet * 3).toLocaleString());
   const main = document.getElementById('plmain');
   main.textContent = 'DROP \u00b7 Ƶ' + BANK.plbet.toLocaleString();
-  main.setAttribute('aria-label', main.textContent + ', ' + ['left', 'middle', 'right'][plAim + 1] + ' gap. Left and right arrows choose a gap.');
+  main.setAttribute('aria-label', main.textContent + ', gap ' + (plAim + 6) + ' of 11. Left and right arrows choose a gap.');
 }
 function plOpen() {
   const row = document.getElementById('plbets'), $ = n => 'Ƶ' + n.toLocaleString();
@@ -209,22 +215,13 @@ function plOpen() {
     row.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { BANK.plbet = +b.dataset.v; bankSave(); SFX.swap(); plSync(); }));
     document.getElementById('plmain').addEventListener('click', () => plDrop());
     document.getElementById('pl3').addEventListener('click', () => plDrop(true));
-    // a tap on the board drops through the nearest gap
-    document.getElementById('plcv').addEventListener('click', e => {
-      const r = e.currentTarget.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - .5) * (PL_ROWS + 1);
-      plAimAt(x < -.75 ? -1 : x > .75 ? 1 : 0); plDrop();
-    });
+    // a tap on the board drops from there
+    document.getElementById('plcv').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); initAudio(); plTap(((e.clientX - r.left) / r.width - .5) * (PL_ROWS + 1)); });
     window.addEventListener('keydown', e => {
       if (screenNow !== 'plinko' || e.ctrlKey || e.metaKey || e.altKey || (e.target && e.target.tagName === 'INPUT')) return;
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); plAimAt(plAim + (e.key === 'ArrowLeft' ? -1 : 1)); }
     });
-    const R = CFG.PLINKO_RETURN;
-    document.getElementById('plrtp').textContent = 'Returns ' + R.rtp + '% over time, whichever coin you drop and whichever gap you pick. ' +
-      R.ahead + '% of drops through the middle come out ahead, and ' + R.side + '% at the sides. The dark slots hand back less than the coin cost, so they count as losses here.';
-    const pc = n => n < .3 ? n.toFixed(1) : n.toFixed(0), M = plOdds(0), S = plOdds(1);
-    document.getElementById('pltable').innerHTML = '<tr><td><b>Slot</b></td><td class="m">Pays</td><td class="m">Middle</td><td class="m">Side</td></tr>' +
-      CFG.PLINKO_PAYS.map((m, i) => { const j = PL_ROWS - i, both = o => pc((i === 5 ? o[5] : o[i] + o[j]) * 100) + '%';
-        return '<tr><td>' + (i === 5 ? 'Center' : i ? i + ' in' : 'Edges') + '</td><td class="m">' + m + '\u00d7</td><td class="m">' + both(M) + '</td><td class="m">' + both(S) + '</td></tr>'; }).join('');
+    document.getElementById('plrtp').textContent = 'Returns ' + CFG.PLINKO_RETURN + '% over time, wherever you drop.';
   }
   row.querySelectorAll('canvas').forEach((c, t) => {
     const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 88, 88); g.setTransform(2, 0, 0, 2, 44, 44); pcoinPaint(g, t, 15);

@@ -15,7 +15,10 @@
 import { DurableObject } from 'cloudflare:workers';
 import { bingo } from './bingo.js';
 import { blackjack } from './blackjack.js';
-const GAMES = { bingo, blackjack }, WAIT = 45000, HOUR = 36e5, DAY = 24 * HOUR, KEEP = 60 * DAY;
+import * as P from './holdem.js';
+// poker keeps its own time and its own seats; the table looks after who is here, and the money
+const poker = { seats: P.HD_SEATS, steps: 0, own: true, count: () => 0 };
+const GAMES = { bingo, blackjack, poker }, WAIT = 45000, HOUR = 36e5, DAY = 24 * HOUR, KEEP = 60 * DAY;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
 
 export class Table extends DurableObject {
@@ -29,14 +32,14 @@ export class Table extends DurableObject {
     if (path === '/ws') return this.sit(req, { u: Number(h.get('x-uid')), name: decodeURIComponent(h.get('x-name')), icon: JSON.parse(decodeURIComponent(h.get('x-icon') || 'null')) });
     const b = await req.json();
     if (path === '/init') {
-      if (!this.s) { this.s = { code: b.code, game: b.game, open: !!b.open, phase: 'open', round: 0, seats: {}, order: [], at: 0, chat: [], since: 0, owed: {} }; await this.keep(); await this.sleepy(); }
+      if (!this.s) { this.s = { code: b.code, game: b.game, open: !!b.open, phase: 'open', round: 0, seats: {}, order: [], at: 0, chat: [], since: 0, owed: {}, ...(b.game === 'poker' ? { pk: P.hdNew() } : {}) }; await this.keep(); await this.sleepy(); }
       return json({ code: this.s.code });
     }
     if (path === '/settle') return json(await this.settle(b));
     if (path === '/kick') { for (const w of this.ctx.getWebSockets(String(b.u))) try { w.close(4003, 'blocked'); } catch (e) { /* gone */ } return json({}); }
     // the lobby's own three
     if (path === '/note') { if (b.n > 0) this.list[b.code] = { ...b, t: Date.now() }; else delete this.list[b.code]; await this.ctx.storage.put('list', this.list); return json({}); }
-    if (path === '/list') { const now = Date.now(); return json(Object.values(this.list).filter(x => x.open && now - x.t < 12 * HOUR).sort((a, c) => c.n - a.n || c.t - a.t).slice(0, 30).map(({ code, game, n, names, playing, max }) => ({ code, game, n, names, playing, max }))); }
+    if (path === '/list') { const now = Date.now(); return json(Object.values(this.list).filter(x => x.open && now - x.t < 12 * HOUR).sort((a, c) => c.n - a.n || c.t - a.t).slice(0, 30).map(({ code, game, n, names, playing, max, buy }) => ({ code, game, n, names, playing, max, buy }))); }
     if (path === '/kickall') { await Promise.allSettled(Object.keys(this.list).map(c => this.other(c, '/kick', b))); return json({}); }
     return json({}, 404);
   }
@@ -60,7 +63,8 @@ export class Table extends DurableObject {
     this.ctx.acceptWebSocket(theirs, [String(who.u)]); theirs.serializeAttachment({ u: who.u });
     const seat = S.seats[who.u] || (S.seats[who.u] = { cards: null, rid: '', watch: false });
     seat.name = who.name; seat.icon = who.icon;
-    await this.keep(); this.send(theirs, this.whole(who.u)); this.seats(); await this.note();
+    if (S.pk) P.hdAway(S.pk, String(who.u), false, Date.now());
+    await this.keep(); this.send(theirs, this.whole(who.u)); this.seats(); await this.note(); if (S.pk) await this.pkRun();
     return new Response(null, { status: 101, webSocket: mine });
   }
   seen(u) { const s = this.s.seats[u], g = GAMES[this.s.game]; return { u: +u, name: s.name, icon: s.icon, here: this.here(u), in: s.cards ? s.cards.length : 0, watch: s.watch, ...(g.hands && s.cards ? { hands: s.cards } : {}), lines: s.cards && this.s.phase !== 'open' ? g.count(s.cards, this.s.order.slice(0, this.s.at)) : 0, won: s.won || 0 }; }
@@ -71,13 +75,13 @@ export class Table extends DurableObject {
   whole(u) {
     const S = this.s, me = S.seats[u], owed = {};
     for (const r in S.owed) if (S.owed[r].u === u) owed[r] = S.owed[r].win;
-    return { t: 'state', you: u, code: S.code, game: S.game, open: S.open, phase: S.phase, round: S.round, steps: GAMES[S.game].steps, called: S.phase === 'open' ? [] : S.order.slice(0, S.at), seats: this.seatList(), mine: me.cards ? { rid: me.rid, more: me.more || [], cards: me.cards } : null, owed, dealer: this.dealt(), chat: S.chat, wait: this.waited() };
+    return { t: 'state', you: u, code: S.code, game: S.game, open: S.open, phase: S.phase, round: S.round, steps: GAMES[S.game].steps, called: S.phase === 'open' ? [] : S.order.slice(0, S.at), seats: this.seatList(), mine: S.pk ? (me.rid ? { rid: me.rid, more: [], cards: [] } : null) : me.cards ? { rid: me.rid, more: me.more || [], cards: me.cards } : null, owed, dealer: this.dealt(), chat: S.chat, wait: this.waited() };
   }
   // how long until the ones who are in may start without the rest, or -1 if nobody is waiting
   waited() { return this.s.since && (this.s.phase === 'open' || this.s.phase === 'play') ? Math.max(0, this.s.since + WAIT - Date.now()) : -1; }
   async note() {
     const S = this.s; if (!S) return; const here = this.seatList().filter(x => x.here);
-    try { await this.other('~lobby', '/note', { code: S.code, game: S.game, open: S.open, n: here.length, names: here.slice(0, 6).map(x => x.name), playing: S.phase !== 'open', max: GAMES[S.game].seats }); } catch (e) { /* the list can be behind; the table cannot */ }
+    try { await this.other('~lobby', '/note', { code: S.code, game: S.game, open: S.open, n: here.length, names: here.slice(0, 6).map(x => x.name), playing: S.pk ? P.hdLive(S.pk) : S.phase !== 'open', max: GAMES[S.game].seats, buy: S.pk && S.pk.who.length ? S.pk.buy : 0 }); } catch (e) { /* the list can be behind; the table cannot */ }
   }
 
   /* ---------- what a player can do ---------- */
@@ -91,6 +95,8 @@ export class Table extends DurableObject {
       mine.push(now); this.said.set(u, mine);
       const c = { u, name: me.name, m: say }; S.chat.push(c); S.chat = S.chat.slice(-30); this.all({ t: 'say', ...c }); await this.keep(); return;
     }
+    if (m.t === 'got') { await this.settle({ u, ids: [], got: m.ids }); return; }
+    if (S.pk) { await this.pkSay(w, u, me, m); return; }
     if (m.t === 'in') {
       const n = m.n | 0, rid = String(m.rid || '');
       if (!/^[0-9a-f]{16,40}$/.test(rid) || S.phase !== 'open' || me.cards || S.owed[rid] || !g.buy(n)) { if (me.rid !== rid) this.send(w, { t: 'no', rid }); return; }
@@ -116,12 +122,12 @@ export class Table extends DurableObject {
       if (paid) me.more.push(rid); if (!S.since && me.cards.every(h => h.done)) S.since = Date.now();
       await this.played(); return;
     }
-    if (m.t === 'got') { await this.settle({ u, ids: [], got: m.ids }); }
   }
   async webSocketClose(w, code) { try { w.close(code === 1005 || code === 1006 ? 1000 : code); } catch (e) { /* gone */ } await this.left(w); }
   async webSocketError(w) { await this.left(w); }
   async left(w) {
     const S = this.s, a = w.deserializeAttachment(); if (!S || !a || this.socks(a.u).some(x => x !== w)) return;
+    if (S.pk) { const id = String(a.u), sat = !!S.pk.seats[id]; if (sat) P.hdAway(S.pk, id, true, Date.now()); else delete S.seats[a.u]; if (!this.socks().some(x => x !== w)) S.chat = []; this.seats(); await this.pkRun(); await this.note(); return; }
     const s = S.seats[a.u]; if (s && !s.cards) delete S.seats[a.u];              // a stake keeps its seat
     if (!this.socks().some(x => x !== w)) { S.chat = []; if (S.phase === 'open') await this.sleepy(); }
     // walked away from a hand: a minute to come back, then it stands
@@ -153,6 +159,7 @@ export class Table extends DurableObject {
   }
   async alarm() {
     const S = this.s, now = Date.now(); if (!S) { await this.tidy(); return; }
+    if (S.pk && (this.socks().length || S.pk.who.length)) { await this.pkRun(); return; }
     if (S.phase === 'pay') { await this.end(); return; }
     if (S.phase === 'play' && GAMES[S.game].hands) {
       let n = 0; for (const u in S.seats) { const s = S.seats[u]; if (s.cards && !this.here(u) && !s.cards.every(h => h.done)) { GAMES[S.game].stand(s); n++; } }
@@ -182,6 +189,32 @@ export class Table extends DurableObject {
     this.all({ t: 'end', res: res.map(({ u, name, lines, win, cost }) => ({ u, name, lines, win, cost })) });
     for (const r of res) this.tell(r.u, { t: 'won', rid: r.rid, more: r.more, win: r.win });
     this.seats(); await this.note(); if (!this.socks().length) await this.sleepy();
+  }
+  /* ---------- poker ---------- */
+  async pkSay(w, u, me, m) {
+    const S = this.s, T = S.pk, id = String(u), now = Date.now();
+    if (m.t === 'in') {
+      const rid = String(m.rid || ''); if (me.rid === rid) return;
+      if (!/^[0-9a-f]{16,40}$/.test(rid) || me.rid || S.owed[rid] || !P.hdSit(T, id, m.n | 0, now)) { this.send(w, { t: 'no', rid }); return; }
+      me.rid = rid; await this.keep(); this.tell(u, { t: 'mine', rid, more: [], cards: [] }); await this.pkRun(); await this.note(); return;
+    }
+    if (m.t === 'out') { if (!P.hdLeave(T, id, now)) return; }
+    else if (m.t === 'act') { if (!P.hdAct(T, id, m.a, Number(m.n) || 0, now)) { this.send(w, { t: 'pk', v: P.hdView(T, id, now) }); return; } }
+    else if (m.t === 'deal') { if (!P.hdDeal(T, id)) return; }
+    else if (m.t === 'rest') { if (!P.hdOut(T, id, !!m.on, now)) return; }
+    else if (m.t === 'go') { if (!P.hdSkip(T, id, now)) return; }
+    else return;
+    await this.pkRun(); if (m.t === 'out') await this.note();
+  }
+  // bring it up to date, write down what is owed, then show everybody their own view of it
+  async pkRun() {
+    const S = this.s, T = S.pk, now = Date.now(), home = []; P.hdTick(T, now);
+    for (const p of T.paid) { const s = S.seats[p.u]; if (!s || !s.rid) continue; S.owed[s.rid] = { u: +p.u, win: p.chips, at: now }; home.push({ u: +p.u, rid: s.rid, win: p.chips }); s.rid = ''; if (!this.here(p.u)) delete S.seats[p.u]; }
+    T.paid = []; for (const r in S.owed) if (now - S.owed[r].at > KEEP) delete S.owed[r];
+    await this.keep(); for (const h of home) this.tell(h.u, { t: 'won', rid: h.rid, more: [], win: h.win });
+    for (const w of this.socks()) this.send(w, { t: 'pk', v: P.hdView(T, String(w.deserializeAttachment().u), now) });
+    if (home.length) this.seats(); const next = P.hdNext(T);
+    if (next) await this.ctx.storage.setAlarm(Math.max(now + 20, next)); else if (!this.socks().length && !T.who.length) await this.sleepy(); else await this.ctx.storage.deleteAlarm();
   }
   sleepy() { return this.ctx.storage.setAlarm(Date.now() + DAY); }
   async tidy() { const owed = await this.ctx.storage.get('owed'); if (owed) await this.ctx.storage.deleteAll(); }

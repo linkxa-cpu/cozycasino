@@ -128,7 +128,7 @@ function slotSpinStart() {
   houseStake(CFG.SLOT_STAKES[0]);
   const stake = BANK.stake;
   if (!bankSpend(stake)) {
-    slotSay('Bet too large.', slotMoney(stake) + ' is more than the wallet holds. The board is always free.', null);
+    slotSay('Wallet is short.', 'Pick a smaller bet.', null);
     return;
   }
   const seed = Math.floor(Math.random() * 4294967296);
@@ -184,7 +184,7 @@ function slotStep(dt) {
     slot.reels.forEach((rc, r) => {
       if (rc.done || slot.t < rc.T) return;
       rc.done = true; SFX.reelStop(r);
-      if (slot.wait === r + 1) { SFX.lastReel(); slotSayDetail('Two bombs. A third starts ' + (free ? CFG.SLOT_FREE_MORE + ' more' : CFG.SLOT_FREE) + ' free spins.'); }
+      if (slot.wait === r + 1) { SFX.lastReel(); slotSayDetail('Two bombs! One more\u2026'); }
     });
     if (slot.reels.every(rc => rc.done)) slotNext();
   } else if (slot.phase === 'win' && slot.t >= (free ? CFG.SLOT_WIN_FREE_MS : CFG.SLOT_WIN_MS)) {
@@ -207,7 +207,7 @@ function slotNext() {
     slotPhase('win'); slotLadder();
   } else if (turn.bombs >= 3) {
     slotFlash(slot.n ? '+' + CFG.SLOT_FREE_MORE + ' free spins' : CFG.SLOT_FREE + ' free spins', 'neutral');
-    slotSayDetail(slot.n ? 'Three more bombs.' : 'They start at \u00d7' + CFG.SLOT_FREE_FROM + ', and it never drops back.');
+    slotSayDetail(slot.n ? 'Three more bombs.' : 'Starting at \u00d7' + CFG.SLOT_FREE_FROM + '.');
     SFX.seven(); slotPhase('bombs'); slotLadder();
   } else if (slot.play.free || slot.n) slotPhase('rest');
   else slotSettle();
@@ -228,13 +228,13 @@ function slotSettle() {
   box.classList.remove('win', 'loss');
   if (!win) {
     head = '\u2212' + slotMoney(stake); cls = 'down'; box.classList.add('loss');
-    slotSayDetail('No match on three reels from the left.'); SFX.tick(); slotFlash(head, 'red', { head, cls });
+    slotSayDetail('No match.'); SFX.tick(); slotFlash(head, 'red', { head, cls });
   } else if (!net) {
     head = 'Even'; cls = '';
-    slotSayDetail(slotMoney(win) + ' back on a ' + slotMoney(stake) + ' bet.'); slotFlash(head, 'neutral', { head, cls });
+    slotSayDetail(slotMoney(win) + ' back.'); slotFlash(head, 'neutral', { head, cls });
   } else {
     head = '+' + slotMoney(net); cls = 'up'; box.classList.add('win');
-    slotSayDetail(slotMoney(win) + ' back on ' + slotMoney(stake) + ' \u00b7 ' + (win / stake) + '\u00d7' + free);
+    slotSayDetail((win / stake) + '\u00d7' + free);
     if (win >= stake * 20) SFX.jackpot(); else if (win >= stake * 4) SFX.seven(); else SFX.made('bar2');
     slotFlash(head, 'green', { head, cls });
   }

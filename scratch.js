@@ -222,13 +222,13 @@ function scLayout(kind, mult, sym) {
 function scOpenTab() {
   const B = CFG.PULLBOX;
   if (boxRemain() <= 0) {
-    scSay('Today\u2019s box is empty.', 'A fresh box of ' + B.tabs + ' tomorrow. The match board is free in the meantime.');
+    scSay('Today\u2019s box is empty.', 'A new one tomorrow.');
     return;
   }
   houseStake(B.price);
   const won = boxDraw();
   if (won === -2) {
-    scSay('Wallet is short.', 'A tab is Ƶ' + B.price.toLocaleString() + '. The match board is free.');
+    scSay('Wallet is short.', 'A tab is Ƶ' + B.price.toLocaleString() + '.');
     return;
   }
   if (won < 0) return;
@@ -243,7 +243,7 @@ function scOpenTab() {
   SFX.chip && SFX.chip();
   scBuildFoil(); scRender(); boxRender();
   scSay('Tab ' + pullbox.opened + ' of ' + B.tabs + '.',
-        'Drag each strip right, or use Uncover it all. Fixed when the day began.');
+        'Pull each strip.');
   cabSave();
 }
 
@@ -281,10 +281,8 @@ function scBuy() {
   SFX.chip && SFX.chip();
   scBuildFoil();
   scRender();
-  scSay(scType === 'tab' ? 'Card bought. Pull the tabs.' : 'Card bought. Scratch it.',
-        (scType === 'tab' ? 'Drag each strip right, or use Uncover it all. '
-                          : 'Drag the panels, or use Uncover it all. ') +
-        'What it says was fixed when you bought it.');
+  scSay(scType === 'tab' ? 'Pull the tabs' : 'Scratch away',
+        'Match three to win.');
   cabSave();
 }
 
@@ -528,22 +526,18 @@ function scSettle() {
   // A tab out of a box cost nothing to open -- the box was the purchase -- so
   // its net is simply what it paid. Charging it again would be charging twice.
   const net = scratch.won - (scratch.fromBox ? (scratch.cost || CFG.PULLBOX.price) : spec.price);
+  scratch.net = net;
   if (scratch.fromBox) { if (pullbox) { pullbox.won += scratch.won; boxSave(); } boxRender(); }
   if (scratch.won === 0) {
     SFX.thud && SFX.thud();
-    scSay('No match on this one.', scratch.fromBox
-      ? 'A blank tab. Everything listed below is still in the box.'
-      : 'Only three of a kind pays. Nine squares and six symbols cannot avoid pairs.');
+    scSay('\u2212Ƶ' + (-net).toLocaleString(), 'No match.');
   } else if (net > 0) {
     SFX.jackpot && SFX.jackpot();
-    scSay('Ƶ' + scratch.won.toLocaleString() + ' \u2014 three of a kind.',
-          'That is Ƶ' + net.toLocaleString() + ' more than the tab cost.');
+    scSay('+Ƶ' + net.toLocaleString(), 'Three of a kind.');
   } else {
     SFX.coins && SFX.coins(0);
-    scSay('Ƶ' + scratch.won.toLocaleString() + ' back — three of a kind.',
-          'Exactly what the card cost — a wash, not a win, and paid in grey for that reason.');
+    scSay('Even', 'Three of a kind, Ƶ' + scratch.won.toLocaleString() + ' back.');
   }
-  scratch.net = net;
   scRender(); syncBar(); cabSave();
 }
 
@@ -616,7 +610,7 @@ function scSay(head, detail) {
   if (h) h.textContent = head;
   if (d) d.textContent = detail || '';
   if (h) h.className = !scratch || !scratch.done ? ''
-    : scratch.net > 0 ? 'up' : '';     // a wash is grey, like a break-even spin
+    : scratch.net > 0 ? 'up' : scratch.net < 0 ? 'down' : '';     // a wash is grey, like a break-even spin
 }
 
 /* ---- the panel: the whole table, and the odds, before you buy ---- */
@@ -677,11 +671,10 @@ function scSetKind(k) {
     boxToday();
     scSay('Ready when you are.',
           boxRemain() > 0
-            ? boxRemain() + ' of today\u2019s ' + CFG.PULLBOX.tabs + ' tabs left, Ƶ' +
-              CFG.PULLBOX.price.toLocaleString() + ' each. What is in the box is listed below.'
+            ? boxRemain() + ' of ' + CFG.PULLBOX.tabs + ' tabs left today.'
             : 'Today\u2019s box is empty. A new one tomorrow.');
   } else {
-    scSay('Ready when you are.', CFG.SCRATCH[k].name + ', Ƶ' + CFG.SCRATCH[k].price.toLocaleString() + ' a card.');
+    scSay('Ready when you are.', 'Match three to win.');
   }
   cabSave();
 }

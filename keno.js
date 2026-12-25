@@ -108,8 +108,8 @@ function kenSync() {
   if (live) kenSay(hits + ' of ' + n + ' so far', kenAt === 9 ? 'Gold ball next. Yours doubles a win.' : gold ? 'The gold ball is one of yours!' : kenAt ? 'Ball ' + kenAt + ' of 10' : $(ken.bet) + ' on ' + n + ' numbers.');
   else if (done) {
     const r = kenResult(ken.picks, ken.draw), won = r.mult * ken.bet, net = won - ken.bet, tail = r.gold && won ? ', doubled by the gold ball' : '';
-    if (!won) kenSay(r.hits + ' of ' + n + ' \u00b7 \u2212' + $(ken.bet), 'It takes ' + Object.keys(pays)[0] + ' to pay on a card of ' + n + '.', 'down');
-    else if (!net) kenSay(r.hits + ' of ' + n + ' \u00b7 Even', $(won) + ' back on a ' + $(ken.bet) + ' bet.');
+    if (!won) kenSay(r.hits + ' of ' + n + ' \u00b7 \u2212' + $(ken.bet), Object.keys(pays)[0] + ' or more pays.', 'down');
+    else if (!net) kenSay(r.hits + ' of ' + n + ' \u00b7 Even', $(won) + ' back.');
     else kenSay(r.hits + ' of ' + n + ' \u00b7 +' + $(net), $(won) + ' back' + tail + '.', 'up');
   } else kenSay(n ? n + (n === 1 ? ' number' : ' numbers') + ' picked' : 'Pick 3 to 6 numbers', n < 3 ? (n ? 3 - n + ' more to play.' : 'Or let Quick Pick choose.') : n < 6 ? 'Ready. You can add ' + (6 - n) + ' more.' : 'Ready.');
 

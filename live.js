@@ -142,7 +142,7 @@ function lvBall(m, here) {
   const cards = lv.mine ? lv.mine.cards : [], had = lvLines(cards, lv.called); lv.called.push(m.n); const now = lvLines(cards, lv.called);
   if (here) { SFX.ball(); const hits = cards.filter(c => c.indexOf(m.n) >= 0).length; if (hits) SFX.stamp(hits); if (now > had) setTimeout(() => { if (lv && screenNow === 'table') SFX.line(had); }, 520); }
   for (const x of m.made) { const s = lv.seats.find(y => y.u === x.u); if (s) s.lines = x.lines; }
-  if (now > had) lvSay(now - had > 1 ? now - had + ' lines at once!' : 'A line!', lvAdd(now, 'line', 'lines') + ' so far. Every card is paid when the draw ends.');
+  if (now > had) lvSay(now - had > 1 ? now - had + ' lines at once!' : 'A line!', lvAdd(now, 'line', 'lines') + ' so far.');
   else if (lv.called.length > 1 && !m.made.length) lvSay(lv.mine ? (now ? lvAdd(now, 'line', 'lines') + ' so far' : 'Eyes down') : 'Watching', 'Ball ' + lv.called.length + ' of ' + (lv.st ? lv.st.steps : 40) + '.');
   else if (m.made.length) lvSay(m.made.map(x => lvName(x.u)).join(' and ') + (m.made.length > 1 ? ' have lines!' : ' has ' + (m.made[0].lines === 1 ? 'a line!' : m.made[0].lines + ' lines!')), lv.mine ? (now ? lvAdd(now, 'line', 'lines') + ' of your own so far.' : 'Yours could be next.') : '');
 }
@@ -151,9 +151,9 @@ const lvLines = (cards, called) => cards.reduce((n, c) => n + bingoLinesDone({ d
 function lvBest(res) { const w = res.filter(r => r.win > 0).sort((a, b) => b.win - a.win); const v = r => r.name + (r.win === r.cost ? ' got theirs back' : ' won Ƶ' + r.win.toLocaleString()); return w.length ? w.slice(0, 3).map(v).join(', ') + '.' : lvBj() ? 'The dealer took that one.' : 'Nobody had a line this time.'; }
 function lvWon(win, cost, here) {
   const net = win - cost; if (here) { if (win > 0) SFX.coins(2); else SFX.wear(); }
-  if (lvBj()) { lvSay(net > 0 ? 'Up Ƶ' + net.toLocaleString() : net === 0 ? 'Push' : 'Not this time', lvHow(), net > 0); return; }
-  const others = (lv.res || []).filter(r => r.u !== lv.you), t = win ? (net > 0 ? 'Up Ƶ' + net.toLocaleString() + '.' : 'Back Ƶ' + win.toLocaleString() + ' of your Ƶ' + cost.toLocaleString() + '.') : 'No line this time.';
-  lvSay(win ? 'You won Ƶ' + win.toLocaleString() : 'That\u2019s the last ball', t + (others.length ? ' ' + (others.some(r => r.win > 0) ? lvBest(others) : 'Nobody else had one either.'.replace(' either', win ? '' : ' either')) : ''), net > 0);
+  if (lvBj()) { lvSay(netSay(net), lvHow(), net > 0); return; }
+  const others = (lv.res || []).filter(r => r.u !== lv.you && r.win > 0), n = ((lv.res || []).find(r => r.u === lv.you) || {}).lines || 0;
+  lvSay(netSay(net), (n ? lvAdd(n, 'line', 'lines') : 'No line') + '.' + (others.length ? ' ' + lvBest(others) : ''), net > 0);
 }
 
 /* ---------- the screen ---------- */

@@ -288,12 +288,14 @@ const CFG = {
   // the chances are 2, 20, 90, 240, 420 and 252 in 1,024 and the return is
   // 995.4 / 1,024. The bets are the pusher's three coins.
   PLINKO_BETS: [10, 50, 250],
-  // Edge to center, the same both ways, and the same row for all three gaps. A
-  // side gap lands further out than the middle does, so a row that only climbs
-  // toward the edge would make it the better buy. This one pays in the center
-  // too, and was searched for until every gap handed back the same.
-  PLINKO_PAYS: [10, .6, .4, .3, 1.2, 1.4],
-  PLINKO_RETURN: { rtp: 97.3, ahead: 66, side: 58 },
+  // You may drop anywhere, so the prizes move with your aim: a prize that stood
+  // still could simply be stood over. Slots left to right, for a drop in the
+  // middle, 2 or 3 to the right, 4, and against the wall; mirrored on the left.
+  // 0 is a slot a coin cannot reach from there. Each is worked out exactly, over
+  // every path, to hand back the same (test.js counts them).
+  PLINKO_ROWS: [[10, .6, .4, .3, 1.2, 1.4, 1.2, .3, .4, .6, 10], [0, 0, 10, 5, 4, .3, .2, 1.1, 1.1, .6, 2],
+                [0, 0, 0, 0, 20, 10, 3, .2, .2, 1.1, 1.2], [0, 0, 0, 0, 0, 25, 6, 1.5, 1.2, .3, 1.1]],
+  PLINKO_RETURN: 97.3,
   PLINKO_MAX: 12,      // coins in the air at once
 
   // ---- solitaire ---- free, and a finished deal is about a third of a good
@@ -365,6 +367,7 @@ const newSpec = k => ({ kind: k, sym: -1, id: pid++, dy: 0, sc: 0 });
    than by mutating CFG, so a loadout can change between runs without anything
    having to be put back. `loadout` is fixed at newRun and does not move while a
    run is in flight. */
+const UPGRADES_ON = { v: false };         // off the floor for now (J, 24 December 2026): what was bought is paid back once
 const UPGRADES = [
   { id: 'light',     name: 'Light start',  cost: 5000,
     blurb: 'The board opens with one cover instead of three.' },

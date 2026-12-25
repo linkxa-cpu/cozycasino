@@ -370,16 +370,15 @@ function diceNew() {
   if (dice && !dice.over && !diceArmed) {
     diceArmed = 1;
     diceRender();
-    diceSay('Abandon this card? The Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ' is already spent and does not come back.',
-            'Tap again to abandon it, or tap anything else to keep playing.');
+    diceSay('Abandon this card?',
+            'Tap again to confirm. No refund.');
     setTimeout(diceDisarm, 5000);
     return;
   }
   diceArmed = 0;
   houseStake(CFG.DICE_BUYIN);
   if (!diceCanAfford()) {
-    diceSay('A card costs Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ', which is more than the wallet holds.',
-            'The match board is always free, and it pays.');
+    diceSay('Wallet is short.', 'A card is Ƶ' + CFG.DICE_BUYIN.toLocaleString() + '.');
     return;
   }
   if (!bankSpend(CFG.DICE_BUYIN)) return;
@@ -408,7 +407,7 @@ function diceRoll() {
   SFX.tick();
   const left = dice.rolls;
   diceSay(left ? left + (left === 1 ? ' roll left.' : ' rolls left.') : 'No rolls left — pick a box.',
-          left ? 'Hold what you want to keep, or score it now.' : 'Every box is open to you, even for nothing.');
+          left ? 'Hold the ones to keep.' : '');
   diceRender();
   diceFaceRoll(rolled);
 }
@@ -461,8 +460,7 @@ function diceScoreIn(cat) {
   dice.vals = [0,0,0,0,0];
   const up = diceUpper(dice.card), need = CFG.DICE_BONUS_AT - up;
   diceSay('Round ' + dice.round + ' of 13.',
-          need > 0 ? 'Upper section ' + up + ' — ' + need + ' more for the Ƶ' + CFG.DICE_BONUS + ' bonus.'
-                   : 'Upper bonus secured.');
+          need > 0 ? need + ' more up top for the bonus.' : 'Bonus earned!');
   diceRender();
 }
 
@@ -476,12 +474,7 @@ function diceFinish() {
   dice.total = total; dice.won = won;
   if (won > 0) { bankEarn(won); SFX.coins(2); } else SFX.wear();
   const net = won - CFG.DICE_BUYIN;
-  diceSay(total + ' points — ' + (won ? 'Ƶ' + won.toLocaleString() + ' at ' + mult + '×'
-                        : 'under ' + diceTable()[diceTable().length - 1][0] + ', no return'),
-          won ? (net > 0 ? 'Up Ƶ' + net.toLocaleString() + ' on the card.'
-                         : 'Back Ƶ' + won.toLocaleString() + ' of a Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ' card.')
-              : 'The card paid nothing. Another is Ƶ' + CFG.DICE_BUYIN.toLocaleString() + '.',
-          net > 0);
+  diceSay(netSay(net), total + ' points' + (won ? ', Ƶ' + won.toLocaleString() + ' back.' : '.'), net > 0 ? true : net < 0 ? false : undefined);
   diceRender();
 }
 

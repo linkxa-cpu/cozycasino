@@ -75,7 +75,6 @@ function wireFloor() {
   document.addEventListener('pointerdown', e => {
     if (e.target.closest && !e.target.closest('#audio,#audiot')) setPanel(false);
   });
-  document.querySelectorAll('.info').forEach(infoTidy);
   document.getElementById('sfxVol').addEventListener('input', e => {
     BANK.sfx = +e.target.value; BANK.muted = false; audioSync(); SFX.tick();
   });
@@ -217,8 +216,8 @@ function cabRestore() {
       rouSlip = [];
       if (ret > 0) bankEarn(ret);
       rouSay('The wheel stopped on ' + o.rou.pocket + '.', ret > 0
-        ? 'Ƶ' + Math.round(ret).toLocaleString() + ' came back while you were away.'
-        : 'Nothing covered that pocket.', null);
+        ? 'Ƶ' + Math.round(ret).toLocaleString() + ' back.'
+        : 'No bet on it.', null);
     }
   }
   // an interrupted spin: pay what it had already come to

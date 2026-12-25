@@ -137,6 +137,7 @@ function bankLoad() {
     BANK.owned   = Array.isArray(o.owned) ? o.owned.filter(x => ids.indexOf(x) >= 0) : [];
     BANK.loadout = Array.isArray(o.loadout)
       ? o.loadout.filter(x => BANK.owned.indexOf(x) >= 0).slice(0, CFG.LOADOUT_MAX) : [];
+    if (!UPGRADES_ON.v && BANK.owned.length) { for (const id of BANK.owned) BANK.wallet += upgradeById(id).cost; BANK.owned = []; BANK.loadout = []; setTimeout(bankSave, 0); }
     // Build your own strip went with the three-reel machine. It is no longer in
     // the list, so it has just been dropped from what is owned: pay it back, once.
     if (Array.isArray(o.owned) && o.owned.indexOf('builder') >= 0) { stripRefund = 15000; BANK.wallet += stripRefund; bankSave(); }
@@ -213,20 +214,8 @@ function walletShow(n) {
   });
 }
 
-/* Long explanations sit behind a "?" in the panel's own heading. What a
-   cabinet pays is never behind it: the tables and the return stay in view. */
-function infoTidy(box) {
-  const h = box.querySelector('h3');
-  if (!h || !box.querySelector('p.more') || h.querySelector('.qm')) return;
-  box.classList.add('tidy');
-  const b = document.createElement('button'), open = box.classList.contains('open');
-  b.className = 'qm'; b.textContent = '?';
-  b.setAttribute('aria-label', 'Explain this');
-  b.setAttribute('aria-expanded', String(open));
-  b.addEventListener('click', () =>
-    b.setAttribute('aria-expanded', String(box.classList.toggle('open'))));
-  h.appendChild(b);
-}
+// what a game came to: up, down or even, in one word
+const netSay = n => n ? (n > 0 ? '+' : '\u2212') + 'Ƶ' + Math.abs(n).toLocaleString() : 'Even';
 
 /* A main button that has just turned from "play" into "buy" ignores the tap
    that was already on its way. One finger, two taps, one of them paid for. */
@@ -269,8 +258,7 @@ function buildShop() {
   if (!list) return;
   const carried = BANK.loadout.length;
   const note = document.getElementById('shopnote');
-  if (note) note.textContent = 'Bought with the Ƶash you win. Board upgrades: carry ' + CFG.LOADOUT_MAX +
-    ' into your next run (' + carried + ' picked). Cabinet upgrades are always on.';
+  if (note) note.textContent = 'Carry ' + CFG.LOADOUT_MAX + ' into your next run. ' + carried + ' picked.';
   list.innerHTML = '';
   // Grouped by what they affect. Ungrouped, eight board upgrades ran straight
   // into three cabinet ones and nothing said which was which -- you could buy

@@ -186,7 +186,7 @@ const ASK = {
   },
   /* ---------- live tables: a door to live/table.js, which does the work ---------- */
   async 'POST live/new'({ db, env, me, body }) {
-    need(me); await slow(db, 'table/' + me.id, 30, 36e5); if (!['bingo', 'blackjack'].includes(body.game)) throw new No(400, 'There is no table for that yet.');
+    need(me); await slow(db, 'table/' + me.id, 30, 36e5); if (!['bingo', 'blackjack', 'poker'].includes(body.game)) throw new No(400, 'There is no table for that yet.');
     const code = [...crypto.getRandomValues(new Uint8Array(6))].map(x => CODE[x % CODE.length]).join('');
     await table(env, code, '/init', { code, game: body.game, open: !!body.open }); return { code };
   },

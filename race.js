@@ -119,7 +119,7 @@ function rcSync() {
   else if (rc.phase === 'run') rcSay('And they\u2019re off!', $(rc.bet) + ' on number ' + (rc.pick + 1) + ', ' + rc.names[rc.pick] + '.');
   else {
     const w = rc.order[0], hit = w === rc.pick;
-    if (hit) rcSay(rc.names[w] + ' wins! \u00b7 +' + $((rc.pays[w] - 1) * rc.bet), $(rc.pays[w] * rc.bet) + ' back on a ' + $(rc.bet) + ' bet.', 'up');
+    if (hit) rcSay(rc.names[w] + ' wins! \u00b7 +' + $((rc.pays[w] - 1) * rc.bet), $(rc.pays[w] * rc.bet) + ' back.', 'up');
     else rcSay(rc.names[w] + ' wins \u00b7 \u2212' + $(rc.bet), rc.names[rc.pick] + ' came ' + RC_PLACE[rc.order.indexOf(rc.pick)] + '.', 'down');
   }
   [...document.getElementById('rcpicks').children].forEach((b, i) => {

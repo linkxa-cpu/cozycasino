@@ -41,19 +41,19 @@ button:active{transform:translateY(1px)}
 #tbWallet{display:inline-flex;font-size:26px;font-weight:700;color:var(--gold);line-height:1.2;
   font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #tbWallet.long{font-size:21px}#tbWallet.longer{font-size:18px}
-@media (max-width:379px){#tbWallet.mid{font-size:22px}#tbWallet.long{font-size:20px}#tbWallet.longer{letter-spacing:-.045em}#topbar #toFloor{min-width:80px;padding-left:4px;padding-right:4px}#mename{max-width:52px}}
+@media (max-width:379px){#topbar{gap:5px;padding:5px 4px}#topbar #toFloor{min-width:58px;padding:8px 2px}#tbWallet.mid,#tbWallet.long{font-size:20px!important}#tbWallet.long{font-size:20px}#tbWallet.longer{letter-spacing:-.045em}#mename{max-width:52px}}
 #tbWallet .dg{display:inline-block;height:1.2em;overflow:hidden}
 #tbWallet .dg i{display:block;font-style:normal;transition:transform .7s cubic-bezier(.2,.8,.25,1)}
 #tbWallet .dg i b{display:block;height:1.2em;font-weight:inherit}
 .tbtn{min-height:44px;min-width:44px;font-size:18px;padding:8px 11px}
-#toFloor,#audiot{flex:none;min-width:92px;border-radius:10px}
+#toFloor,#audiot,#helpb{flex:none;border-radius:10px}#toFloor{min-width:70px;padding:8px 6px}#helpb{min-width:44px;padding:0;font-size:22px;font-weight:800;color:var(--gold)}
 #meb{flex:none;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(0,0,0,.3)}
 #mecv{width:44px;height:44px;display:block;flex:none}
 #mename{display:none}
 .onfloor #toFloor{display:none}
 .onfloor #meb{width:auto;max-width:138px;border-radius:24px;padding:0 12px 0 1px;gap:7px;justify-content:flex-start}
 .onfloor #mename{display:block;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#audiot{min-width:56px;display:flex;align-items:center;justify-content:center}
+#audiot{min-width:46px;padding:6px;display:flex;align-items:center;justify-content:center}
 /* There was no disabled style for these at all, so every disabled .tbtn in
    the game has looked pressable. */
 .tbtn:disabled{opacity:.45;cursor:default}
@@ -72,10 +72,9 @@ button:active{transform:translateY(1px)}
 .dock .side{flex:none;min-height:58px;min-width:72px;font-size:18px;border-radius:12px}
 .dock .side:disabled{opacity:.45;cursor:default}
 /* the "?" that long explanations sit behind */
-.info h3{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 .info h3+h3{margin-top:4px}
-.qm{flex:none;width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;font-weight:700;color:var(--gold)}
-.info.tidy:not(.open) p.more{display:none}
+/* the words are behind the ? in the bar; a panel shows its table, and one with no table is not there at all */
+.info p{display:none}.info:not(:has(table,button)){display:none}
 #houseline{display:none;width:100%;max-width:620px;font-size:18px;line-height:1.4;color:var(--ink);
   background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
 #houseline.on{display:block}
@@ -140,11 +139,11 @@ button:active{transform:translateY(1px)}
 #movein button{width:100%;min-height:54px;font-size:19px;margin-top:8px}
 
 /* ---------- the match board's guide ---------- */
-#guide{display:none;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(var(--felt),var(--felt2));padding:0 max(12px,calc(50% - 280px)) calc(24px + env(safe-area-inset-bottom))}
+#guide{display:none;position:fixed;inset:0;z-index:95;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(var(--felt),var(--felt2));padding:0 max(12px,calc(50% - 280px)) calc(24px + env(safe-area-inset-bottom))}
 #guide.on{display:block}
 #guidetop{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -12px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--felt2);border-bottom:1px solid var(--gold);color:var(--gold);font-size:19px;letter-spacing:.05em}
 #guidelist h3{margin:22px 0 2px;font-size:20px;letter-spacing:.06em;color:var(--gold)}
-#guidelist p{margin:0;font-size:18px;line-height:1.35;color:var(--ink)}
+#guidelist p{margin:0;font-size:18px;line-height:1.35;color:var(--ink)}#guidelist>p{margin:12px 0;line-height:1.45}
 #guide canvas{display:block;flex:none;border:0;background:none;box-shadow:none;border-radius:0}
 .grow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.13)}
 .grow>div:last-child{min-width:0;flex:1}
@@ -238,6 +237,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 /* two lines of name and a badge: on a short phone the clover gives up the room */
 @media (max-width:440px) and (max-height:780px){#floorgrid [data-go=lucky] svg{width:27px;height:27px}#floorgrid [data-go=lucky] b{gap:1px}#floorgrid [data-go=lucky]{padding-top:3px}}
 
+#floorgrid #shopgrid .cab{grid-column:span 6}
 #shopgrid .cab{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0)),linear-gradient(var(--felt),var(--felt2)) var(--felt2)}
 .cab .free{font-size:18px;line-height:1.1;color:#17100a;background:var(--gold);border-radius:8px;padding:0 9px 1px;font-weight:800;letter-spacing:.05em;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--table2),0 2px 5px rgba(0,0,0,.5)}
 #floorgrid .cab:has(.free){margin-bottom:10px;padding-bottom:11px}
@@ -365,7 +365,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.2)}
 /* Fixed, for the same reason as #bjres: a box that grows with its copy
    shifts every control below it between one tap and the next. */
-#slotres{width:100%;max-width:620px;height:108px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
+#slotres{width:100%;max-width:620px;height:72px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
   background:var(--panel);border:1px solid rgba(255,255,255,.1)}
 #slotres.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
 #slotres.loss{background:rgba(0,0,0,.34);border-color:rgba(255,255,255,.12)}
@@ -413,7 +413,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 #roubox canvas,#rouball{position:absolute;left:0;top:0;box-shadow:none;border-radius:0}
 #rouface,#rouball{will-change:transform}
 #rouball{border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#f0ead8 45%,#a89c80);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 3px 5px rgba(0,0,0,.6);box-sizing:border-box}
-#roures{width:100%;max-width:620px;height:104px;overflow-y:auto;flex:none;border-radius:10px;padding:9px 12px;
+#roures{width:100%;max-width:620px;height:72px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
   background:var(--panel);border:1px solid rgba(255,255,255,.1)}
 #roures.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
 #rounet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -564,7 +564,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .vpc.flip canvas{animation:vpflip .3s ease-in-out}
 /* ---- Bingo ---- */
 /* fixed, like the others: a growing box pushes the card down the screen */
-#bingores{height:132px}
+#bingores{height:88px}
 :is(#bingores,#lvres){width:100%;max-width:620px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
   background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12)}
 :is(#bingonet,#lvnet){font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -727,7 +727,6 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   </div>
   <div id="shopgrid">
     <button class="cab shopcab" data-go="looks"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><path d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><circle class="f" cx="12.4" cy="23.6" r="3"/><circle class="f" cx="18.6" cy="14.6" r="3"/><circle class="f" cx="29" cy="14.6" r="3"/><circle class="f" cx="35" cy="23.4" r="3"/><circle cx="30.4" cy="33" r="3.2"/></svg>Looks</b></button>
-    <button class="cab shopcab" data-go="upgrades"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="m24 4.5 5.9 12.3 13.4 1.9-9.7 9.5 2.3 13.4L24 35.2l-11.9 6.4 2.3-13.4-9.7-9.5 13.4-1.9Z"/><path d="m24 4.5 5.9 12.3 13.4 1.9-9.7 9.5 2.3 13.4L24 35.2l-11.9 6.4 2.3-13.4-9.7-9.5 13.4-1.9Z"/><path stroke-width="3" d="M24 30.5V18.5M18.8 23.4l5.2-5.2 5.2 5.2"/></svg>Upgrades</b></button>
   </div>
   </div>
   <p class="sub" id="floorNote"></p>
@@ -778,7 +777,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 <div id="slotScreen" class="screen">
   <div id="slotladder"></div>
   <canvas id="slotcv" role="img" aria-label="Five reels of three"></canvas>
-  <div id="slotres"><div id="slotnet">Pick a bet.</div><div id="slotdet">Match a symbol on three or more reels in a row, from the left.</div></div>
+  <div id="slotres"><div id="slotnet">Pick a bet.</div><div id="slotdet">Match three from the left.</div></div>
   <div class="ctl betrow" id="slotstakes">
     </div>
   <div class="info">
@@ -794,7 +793,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 </div>
 
 <div id="rouScreen" class="screen">
-  <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Pick a chip, then tap a bet. Single numbers are further down.</div></div>
+  <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Pick a chip, then tap a bet.</div></div>
   <div id="rouwheel"><div id="roubox"><canvas id="roubowl" aria-hidden="true"></canvas><canvas id="rouface" aria-hidden="true"></canvas><i id="rouball"></i><canvas id="roucv"></canvas></div></div>
   <div class="ctl" id="roubets"></div>
   <div id="outside"></div>
@@ -873,14 +872,14 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 </div>
 
 <div id="plScreen" class="screen">
-  <div id="plres"><div id="plnet">Pick a coin and drop it.</div><div id="pldet">Tap a gap to drop through it.</div></div>
+  <div id="plres"><div id="plnet">Pick a coin and drop it.</div><div id="pldet">Tap where you want to drop it.</div></div>
   <canvas id="plcv" role="img" aria-label="The plinko board: three gaps between four pegs, then ten rows of pegs over eleven slots"></canvas>
   <div class="ctl" id="plbets"></div>
   <div class="info">
     <h3>WHAT THE SLOTS PAY</h3>
     <table id="pltable"></table>
     <p id="plrtp"></p>
-    <p class="more">Each of the ten pegs sends the coin left or right with an even chance, settled when you drop it. Three gaps, three kinds of ride: the middle lands by the center more often, and a side gap reaches its own edge more often. The prizes are set so that all three hand back the same, so no gap is the smart one. Drop as many as you like: up to twelve coins can be falling at once.</p>
+    <p class="more">Each of the ten pegs sends the coin left or right with an even chance, settled when you drop it. The prizes move with your aim, so that no place is the smart one: the far ones pay the most because they are the hardest to reach. Up to twelve coins can be falling at once. If you tap somewhere that would change the prizes, that coin waits for the others to land.</p>
   </div>
   <div class="dock"><div class="row"><button id="plmain" class="main">DROP</button><button id="pl3" class="side">All 3</button></div></div>
 </div>
@@ -943,7 +942,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 </div>
 
 <div id="diceScreen" class="screen">
-  <div id="diceres"><div id="dicenet">Five dice, thirteen rounds.</div><div id="dicedet">Buy a card to start.</div></div>
+  <div id="diceres"><div id="dicenet">Thirteen rounds.</div><div id="dicedet">Buy a card to start.</div></div>
   <div id="dicerow"></div>
   <div id="dicesheet"><table id="dicecard"></table></div>
   <div class="ctl" id="dicemore"></div>
@@ -956,7 +955,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
     <h3>WHAT THIS CARD PAYS</h3>
     <table id="dicepay"></table>
     <p id="dicertp"></p>
-    <p class="more">Roll, hold any dice you want to keep, roll again &mdash; three rolls a round, or four once you have bought the fourth. Then spend the result on one of the thirteen boxes, and that box is closed for the rest of the card. Nothing forces you to score well: a bad roll has to go somewhere, and choosing where is most of the game.</p>
+    <p class="more">Roll, hold any dice you want to keep, roll again &mdash; three rolls a round. Then spend the result on one of the thirteen boxes, and that box is closed for the rest of the card. Nothing forces you to score well: a bad roll has to go somewhere, and choosing where is most of the game.</p>
   </div>
   <div class="dock"><div class="row" id="dicedock"><button id="diceroll" class="main" disabled>ROLL</button><button class="main" id="dicenew">New card</button></div></div>
 </div>
@@ -1068,7 +1067,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #scbtns .main{font-size:19px;letter-spacing:0;padding:5px 6px;line-height:1.2}
 /* fixed, like the other two: a box that grows with its copy shifts every
    control below it between one tap and the next */
-#scres{width:100%;max-width:620px;height:122px;overflow:hidden;flex:none;background:var(--panel);
+#scres{width:100%;max-width:620px;height:76px;overflow:hidden;flex:none;background:var(--panel);
   border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;margin-bottom:6px}
 #scnet{font-size:21px;font-weight:800;color:var(--ink)}
 #scnet.up{color:#8ee6a6}
@@ -1095,7 +1094,6 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 .daily #hintb{flex:1}
 #daytab{margin:0 auto 14px;border-collapse:collapse;font-size:18px;font-variant-numeric:tabular-nums}
 #daytab td{padding:4px 9px;text-align:left}#daytab td:nth-child(2){color:var(--dim)}#daytab td:last-child{text-align:right;font-weight:700;color:var(--gold)}
-#boardrow #guideb{min-width:52px;width:52px;padding:0;font-size:24px;font-weight:800;color:var(--gold)}
 #abil{display:contents}
 #abil button{font-size:18px;min-height:58px;padding:8px 10px;border-radius:12px;flex:0 1 auto}
 #abil button.armed{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
@@ -1105,7 +1103,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
    box that grows pushes the whole control stack down the screen -- the buttons
    move out from under your thumb between one tap and the next. Sized to the
    longest message at 374px and checked there. */
-#bjres{width:100%;max-width:620px;height:98px;overflow:hidden;flex:none;background:var(--panel);
+#bjres{width:100%;max-width:620px;height:76px;overflow:hidden;flex:none;background:var(--panel);
   border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;margin-bottom:4px}
 #bjnet{font-size:21px;font-weight:800;color:var(--ink)}
 #bjnet.up{color:#8ee6a6} #bjnet.dn{color:#f08c8c}
@@ -1158,7 +1156,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <div class="dock">
   <!-- Cash out carries the live figure and stays the widest, brightest thing in
        the row, or a line of its own once two abilities are carried. -->
-  <div class="row" id="boardrow"><button id="guideb" class="side" aria-label="What the special pieces do">?</button><button id="hintb" class="side">Hint</button><span id="abil"></span><button id="cashb">Ƶash Out</button><button id="dbgt" class="side" hidden>Debug</button></div>
+  <div class="row" id="boardrow"><button id="hintb" class="side">Hint</button><span id="abil"></span><button id="cashb">Ƶash Out</button><button id="dbgt" class="side" hidden>Debug</button></div>
 </div>
 <div id="dbg">
   <div id="counts"></div>
@@ -1178,8 +1176,8 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 
 </div><!-- /boardScreen -->
 
-<div id="guide" role="dialog" aria-modal="true" aria-label="The special pieces">
-  <div id="guidetop"><b>THE SPECIAL PIECES</b><button class="tbtn" id="guidex">Close</button></div>
+<div id="guide" role="dialog" aria-modal="true" aria-label="Help">
+  <div id="guidetop"><b id="guidehead"></b><button class="tbtn" id="guidex">Close</button></div>
   <div id="guidelist"></div>
 </div>
 
@@ -1203,9 +1201,10 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
   </div>
 </div>
 <div id="topbar">
-  <button class="tbtn" id="toFloor" aria-label="Back to the floor">&#8592; Floor</button>
+  <button class="tbtn" id="toFloor" aria-label="Back to the floor">Floor</button>
   <button id="meb" aria-label="Your profile"><canvas id="mecv" aria-hidden="true"></canvas><span id="mename" aria-hidden="true"></span></button>
   <span class="pill" id="wpill" role="img" aria-label="Wallet"><span class="lab">WALLET</span><span id="tbWallet" aria-hidden="true">Ƶ0</span></span>
+  <button class="tbtn" id="helpb" aria-label="Help for this page">?</button>
   <button class="tbtn" id="audiot" aria-label="Sound and settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="f" d="M3.5 9.2h3.6L12 5v14l-4.9-4.2H3.5Z"/><path class="on" d="M15.4 9a4.3 4.3 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/><path class="off" d="m16 9.4 5.2 5.2M21.2 9.4 16 14.6"/></svg></button>
 </div>
 </div>

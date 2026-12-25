@@ -99,22 +99,18 @@ function luckyRender() {
   const h = document.getElementById('lknet'), d = document.getElementById('lkdet');
   if (!played) {
     h.textContent = 'Pick a number.'; h.className = '';
-    d.textContent = 'One draw a day, free, and the same number for everyone — whoever you know ' +
-      'playing today is looking at the same draw you are.';
+    d.textContent = 'Free, once a day.';
   } else if (lucky.hit) {
-    h.textContent = 'You got it. Today was ' + drawn + '.'; h.className = 'up';
-    d.textContent = 'Ƶ' + lucky.won.toLocaleString() + ', straight to the wallet.';
+    h.textContent = '+Ƶ' + lucky.won.toLocaleString(); h.className = 'up';
+    d.textContent = 'You got it! Today was ' + drawn + '.';
   } else if (lucky.won) {
-    h.textContent = 'One away. Today was ' + drawn + '.'; h.className = '';
-    d.textContent = 'Ƶ' + lucky.won.toLocaleString() + ' for landing next to it.';
+    h.textContent = '+Ƶ' + lucky.won.toLocaleString(); h.className = 'up';
+    d.textContent = 'One away. Today was ' + drawn + '.';
   } else {
     h.textContent = 'Today was ' + drawn + '.'; h.className = '';
-    d.textContent = 'Not this time. Nothing is lost by missing a day and nothing builds up by ' +
-      'playing every one — come back tomorrow or next week, it is the same draw either way.';
+    d.textContent = 'Not this time. Next draw tomorrow.';
   }
-  document.getElementById('lkwhen').textContent = played
-    ? 'That is today’s draw. The next one is tomorrow.'
-    : 'Today is ' + luckyDay() + '.';
+  document.getElementById('lkwhen').textContent = '';
 }
 
 function luckyBuildPanel() {
