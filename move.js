@@ -9,7 +9,7 @@
    Loaded before every other module, because a casino that has been accepted has
    to be in place before anything reads it. */
 const MOVE_HOME = 'https://casino.linkxa.net/', MOVE_OLD = /(^|\.)(github\.io|pages\.dev)$/;
-const MOVE_KEY = /^slotmatch\.[\w.]{1,40}$/, MOVE_IN = 'cozymove.in', MOVE_DONE = 'cozymove.done', MOVE_MAX = 400000;
+const MOVE_KEY = /^slotmatch\.[\w.]{1,40}$/, MOVE_IN = 'cozymove.in', MOVE_OUT = 'cozymove.out', MOVE_DONE = 'cozymove.done', MOVE_MAX = 400000;
 
 // everything the casino keeps, by name
 function moveAll() {
@@ -31,6 +31,8 @@ function moveClean(o) {
    and never a mixture. */
 (function moveSettle() {
   try {
+    // signed out: this device starts clean, and the casino is in the account
+    if (localStorage.getItem(MOVE_OUT)) { for (const k of Object.keys(moveAll())) localStorage.removeItem(k); localStorage.removeItem(MOVE_OUT); }
     const raw = localStorage.getItem(MOVE_IN); if (!raw) return;
     const o = moveClean(JSON.parse(raw));
     if (o) { for (const k of Object.keys(moveAll())) if (!(k in o)) localStorage.removeItem(k); for (const k in o) localStorage.setItem(k, o[k]); }
@@ -69,9 +71,12 @@ const moveEmpty = s => !s.earned && !s.looks && !s.ups && !s.icons;
 const moveEl = id => document.getElementById(id);
 
 /* ---------- leaving: only at the old addresses ---------- */
-async function moveLink() {
-  bankSave(); saveTheme(); runSnap(); pplSave();                  // whatever is still in hand goes too
+function moveSave() {                            // whatever is still in hand goes too
+  bankSave(); saveTheme(); runSnap(); pplSave();
   if (typeof pcabSave === 'function' && pcab) pcabSave();
+}
+async function moveLink() {
+  moveSave();
   const all = moveAll();
   return moveEmpty(moveSay(all)) ? MOVE_HOME : MOVE_HOME + '#move=' + await movePack(all);
 }
@@ -103,20 +108,25 @@ async function moveArrive() {
   // out of the address bar at once, so it is not shared or bookmarked by accident
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
   moveHeld = await moveUnpack(m[1]);
-  const yes = moveEl('moveyes'), no = moveEl('moveno'), txt = moveEl('movewhy'), tab = moveEl('movetab');
   if (!moveHeld) {
-    moveEl('movehead').textContent = 'That did not arrive whole'; txt.textContent = 'Nothing here was changed, and your casino is still at the old address. Go back there and try again.';
-    tab.innerHTML = ''; yes.hidden = true; no.textContent = 'Close';
-  } else {
-    const a = moveSay(moveHeld), h = moveSay(moveAll()), empty = moveEmpty(h), n = x => Math.round(x).toLocaleString();
-    moveEl('movehead').textContent = 'Your casino is here';
-    txt.textContent = empty ? 'Is this the one you are bringing?'
-      : 'There is already a casino at this address. You can keep one of them.' + (h.earned > a.earned ? ' The one here has been played more.' : '');
-    const row = (name, k, z) => '<tr><td>' + name + '</td><td>' + z + n(a[k]) + '</td>' + (empty ? '' : '<td>' + z + n(h[k]) + '</td>') + '</tr>';
-    tab.innerHTML = (empty ? '' : '<tr><th></th><th>Arriving</th><th>Here now</th></tr>') + row('Wallet', 'wallet', 'Ƶ') + row('Looks', 'looks', '') + row('Upgrades', 'ups', '') + row('Icons', 'icons', '');
-    moveEl('movein').classList.toggle('keep', h.earned > a.earned);      // the gold button is the one that loses least
-    yes.hidden = false; yes.textContent = empty ? 'Bring it in' : 'Use the one arriving'; no.textContent = empty ? 'Not now' : 'Keep the one here';
+    moveAsk({ head: 'That did not arrive whole', why: 'Nothing here was changed, and your casino is still at the old address. Go back there and try again.', no: 'Close' }); return;
   }
+  const a = moveSay(moveHeld), h = moveSay(moveAll()), empty = moveEmpty(h);
+  moveAsk({ head: 'Your casino is here', a, h: empty ? null : h, cols: ['Arriving', 'Here now'], onYes: moveAccept,
+    why: empty ? 'Is this the one you are bringing?' : 'There is already a casino at this address. You can keep one of them.' + (h.earned > a.earned ? ' The one here has been played more.' : ''),
+    yes: empty ? 'Bring it in' : 'Use the one arriving', no: empty ? 'Not now' : 'Keep the one here' });
+}
+/* One casino or the other, side by side. The gold button is the one that has
+   been played more, so the easy tap is the one that loses least. */
+let moveDo = {};
+const moveShut = () => { moveDo = {}; moveEl('movein').classList.remove('on'); };
+function moveAsk(q) {
+  const n = x => Math.round(x).toLocaleString(), yes = moveEl('moveyes');
+  moveDo = q; moveEl('movehead').textContent = q.head; moveEl('movewhy').textContent = q.why;
+  const row = (name, k, z) => '<tr><td>' + name + '</td><td>' + z + n(q.a[k]) + '</td>' + (q.h ? '<td>' + z + n(q.h[k]) + '</td>' : '') + '</tr>';
+  moveEl('movetab').innerHTML = !q.a ? '' : (q.h ? '<tr><th></th><th>' + q.cols[0] + '</th><th>' + q.cols[1] + '</th></tr>' : '') + row('Wallet', 'wallet', 'Ƶ') + row('Looks', 'looks', '') + row('Upgrades', 'ups', '') + row('Icons', 'icons', '');
+  yes.hidden = !q.yes; yes.textContent = q.yes || ''; moveEl('moveno').textContent = q.no;
+  moveEl('movein').classList.toggle('keep', !!q.h && q.h.earned > q.a.earned);
   moveEl('movein').classList.add('on');
 }
 function moveAccept() {
@@ -128,7 +138,7 @@ function moveStart() {
   moveEl('movego').addEventListener('click', () => moveGo(moveEl('movego').textContent === 'Go there'));
   moveEl('moveagain').addEventListener('click', () => moveGo(false));
   moveEl('movecopy').addEventListener('click', moveCopy);
-  moveEl('moveyes').addEventListener('click', moveAccept);
-  moveEl('moveno').addEventListener('click', () => { moveHeld = null; moveEl('movein').classList.remove('on'); });
+  moveEl('moveyes').addEventListener('click', () => moveDo.onYes && moveDo.onYes());
+  moveEl('moveno').addEventListener('click', () => { moveHeld = null; if (moveDo.onNo) moveDo.onNo(); else moveShut(); });
   moveBar(); moveArrive();
 }

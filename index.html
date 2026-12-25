@@ -79,6 +79,29 @@ button:active{transform:translateY(1px)}
   background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
 #houseline.on{display:block}
 /* the old address, pointing at the new one */
+#scoresScreen{justify-content:flex-start;gap:10px;padding:0 0 14px;overflow-y:auto}
+#scoresbody{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
+.netbox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--panel);border:1px solid rgba(232,191,90,.3)}
+.netbox h3{margin:0;font-size:18px;letter-spacing:.06em;color:var(--gold)}.netbox p{margin:0;font-size:18px;line-height:1.45;color:var(--ink)}
+.netbox label{position:relative;display:flex;flex-direction:column;gap:4px;font-size:18px;color:var(--dim)}
+.netbox input{font:inherit;font-size:20px;min-height:52px;padding:8px 12px;border-radius:10px;border:1.5px solid rgba(232,191,90,.45);background:rgba(0,0,0,.35);color:var(--ink);width:100%}
+.netbox input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.netbox input[type=password],.netbox label:has(.netshow) input{padding-right:84px}
+.netshow{position:absolute;right:4px;bottom:4px;min-width:72px;min-height:44px;font-size:18px;border:0;background:none;color:var(--gold)}
+.netbox>.tbtn{width:100%;min-height:50px;font-size:18px}
+.netbox>.main,#sclist>.main{width:100%;min-height:56px;font-size:20px;font-weight:800;border-radius:14px;color:#17120a;background:linear-gradient(180deg,var(--gold),#b8912f)}
+.netbox>.main:disabled{opacity:.7}
+.netbox .neterr{color:#ffc2a8}.neterr:empty{display:none}
+.netcode{text-align:center;white-space:nowrap;font-size:clamp(20px,6vw,26px)!important;font-weight:800;letter-spacing:.06em;color:var(--gold)!important;user-select:all;-webkit-user-select:all}
+.sctabs{display:flex;gap:8px}.sctabs button{flex:1;min-height:48px;font-size:18px;font-weight:700;border-radius:12px}.sctabs [aria-pressed=true]{background:rgba(232,191,90,.24);border-color:var(--gold)}
+.scnav{display:flex;align-items:center;justify-content:space-between}.scnav .side{min-width:52px;min-height:46px;font-size:26px;line-height:1;color:var(--gold)}.scnav .side:disabled{opacity:.3}#sctitle{font-size:20px}
+#sclist{display:flex;flex-direction:column;gap:6px;min-height:120px}
+.scrow{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 12px;border-radius:12px;background:var(--panel);font-size:18px}
+.scrow.me{box-shadow:inset 0 0 0 1.5px var(--gold);background:rgba(232,191,90,.14)}
+.scrow canvas{flex:none;box-shadow:none;background:none;border-radius:50%}.scface{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--table);border:1.5px solid var(--gold);font-weight:800;font-size:21px;color:var(--gold)}
+.scplace{flex:none;min-width:24px;text-align:center;font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums}.scwho{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.scwho b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scwho i{font-style:normal;color:var(--dim)}
+.scpts{flex:none;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.scsay{margin:6px 0;font-size:18px;line-height:1.45;text-align:center}
 #movebar{display:none;flex:none;width:100%;max-width:520px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--gold);background:var(--table2);text-align:center}
 #movebar.on{display:block}#movebar p{margin:0 0 8px;font-size:18px;line-height:1.35;color:var(--ink)}
 #movebar div{display:flex;flex-wrap:wrap;gap:8px}#movebar button{flex:1 1 130px;min-height:46px;font-size:18px}
@@ -170,12 +193,12 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 /* The floor is a picker, not a brochure. The per-cabinet blurbs moved into
    the cabinets themselves, where the return each one pays is published
    anyway, so the floor can be scanned in one look instead of read. */
-/* three across: fifteen cabinets, with the two shops on a row of their own */
+/* three across: fifteen cabinets, with the scoreboard and the two shops on a row of their own */
 #floorScreen>#floorgrid{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
   flex:1 0 auto;grid-auto-rows:minmax(54px,auto);max-height:1060px}
 #cabgrid,#shopgrid{display:contents}
 #floorgrid .cab{grid-column:span 2}
-#shopgrid .cab{grid-column:span 3}
+#shopgrid .cab{grid-column:span 2}
 /* each tile a lit panel: the table's color, a hairline set inside the edge, and
    the mark in one color with a quarter-strength fill behind its lines */
 #floorgrid .cab{position:relative;min-width:0;min-height:72px;padding:6px 1px 5px;align-items:center;justify-content:center;gap:0;text-align:center;border-radius:14px;border:1.5px solid var(--gold);
@@ -187,8 +210,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 @media (max-width:420px){#floorgrid .cab b{letter-spacing:-.025em}}
 /* two lines of name and a badge: on a short phone the clover gives up the room */
 @media (max-width:440px) and (max-height:780px){#floorgrid [data-go=lucky] svg{width:27px;height:27px}#floorgrid [data-go=lucky] b{gap:1px}#floorgrid [data-go=lucky]{padding-top:3px}}
-#shopgrid .cab{min-height:54px;padding:4px}
-#shopgrid .cab b{flex-direction:row;gap:12px;font-size:19px}
+#shopgrid .cab{min-height:62px;padding:4px 1px}
+#floorgrid #shopgrid .cab b{gap:1px}#floorgrid #shopgrid .cab svg{width:27px;height:27px}
 #shopgrid .cab{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0)),linear-gradient(var(--felt),var(--felt2)) var(--felt2)}
 .cab .free{font-size:18px;line-height:1.1;color:#17100a;background:var(--gold);border-radius:8px;padding:0 9px 1px;font-weight:800;letter-spacing:.05em;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--table2),0 2px 5px rgba(0,0,0,.5)}
 #floorgrid .cab:has(.free){margin-bottom:10px;padding-bottom:11px}
@@ -669,11 +692,17 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <button class="cab" data-go="bingo"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5.5" y="4.5" width="37" height="39" rx="6"/><rect x="5.5" y="4.5" width="37" height="39" rx="6"/><path d="M5.5 14h37"/><path d="M13 9.3h2M20.3 9.3h2M27.6 9.3h2M34.5 9.3h1.6" stroke-width="3"/><circle class="f" cx="14.4" cy="20.6" r="3.1"/><circle cx="24" cy="20.6" r="2.4"/><circle cx="33.6" cy="20.6" r="2.4"/><circle cx="14.4" cy="29" r="2.4"/><path class="f" d="m24 23.8 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/><circle cx="33.6" cy="29" r="2.4"/><circle cx="14.4" cy="37.4" r="2.4"/><circle cx="24" cy="37.4" r="2.4"/><circle class="f" cx="33.6" cy="37.4" r="3.1"/></svg>Bingo</b></button>
   </div>
   <div id="shopgrid">
+    <button class="cab shopcab" data-go="scores"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0Z"/><path d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0ZM13.500 10H6.500c0 7 2.500 11 8.500 12M34.500 10h7c0 7-2.500 11-8.500 12M24 29.500V37M15.500 42.500h17c0-3.500-2.500-5.500-5.500-5.500h-6c-3 0-5.500 2-5.500 5.500Z"/><path class="f" d="m24 10.500 1.800 3.700 4 .600-2.900 2.800.700 4L24 19.700l-3.600 1.900.700-4-2.900-2.800 4-.600Z"/></svg>Scores</b></button>
     <button class="cab shopcab" data-go="looks"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><path d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><circle class="f" cx="12.4" cy="23.6" r="3"/><circle class="f" cx="18.6" cy="14.6" r="3"/><circle class="f" cx="29" cy="14.6" r="3"/><circle class="f" cx="35" cy="23.4" r="3"/><circle cx="30.4" cy="33" r="3.2"/></svg>Looks</b></button>
     <button class="cab shopcab" data-go="upgrades"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="m24 4.5 5.9 12.3 13.4 1.9-9.7 9.5 2.3 13.4L24 35.2l-11.9 6.4 2.3-13.4-9.7-9.5 13.4-1.9Z"/><path d="m24 4.5 5.9 12.3 13.4 1.9-9.7 9.5 2.3 13.4L24 35.2l-11.9 6.4 2.3-13.4-9.7-9.5 13.4-1.9Z"/><path stroke-width="3" d="M24 30.5V18.5M18.8 23.4l5.2-5.2 5.2 5.2"/></svg>Upgrades</b></button>
   </div>
   </div>
   <p class="sub" id="floorNote"></p>
+</div>
+
+<div id="scoresScreen" class="screen">
+  <h1>SCOREBOARD</h1>
+  <div id="scoresbody"></div>
 </div>
 
 <div id="looksScreen" class="screen">
@@ -965,7 +994,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
     <p id="dayp"></p>
     <table id="daytab"></table>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button id="dayfun">Play it again</button><button id="dayfloor">Back to the floor</button>
+      <button id="dayboard">Scoreboard</button><button id="dayfun">Play it again</button><button id="dayfloor">Back to the floor</button>
     </div>
   </div></div>
 </div>
@@ -1160,6 +1189,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="guide.js"></script>
 <script src="daily.js"></script>
 <script src="people.js"></script>
+<script src="net.js"></script>
 <script src="house.js"></script>
 <script src="boot.js"></script>
 </body>

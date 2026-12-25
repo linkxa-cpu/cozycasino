@@ -135,6 +135,7 @@ function dayDone() {
   if (dayGame.fun) dayFun = null;
   else { dayBank(dayGame.no, score, dayGame.m); dayS.now = null; daySave(); }
   dayPay(score);
+  if (typeof netScores === 'function') { netScores(); netPush(); }
   SFX.level(); dayCard();
 }
 
@@ -228,4 +229,5 @@ function dayTag() {
   t.textContent = mine ? mine[0].toLocaleString() : 'FREE'; t.classList.toggle('done', !!mine);
 }
 dayEl('dayfun').addEventListener('click', () => { initAudio(); if (dayGame) dayAgain(); });
+dayEl('dayboard').addEventListener('click', () => { initAudio(); showScreen('scores'); });
 dayEl('dayfloor').addEventListener('click', () => { initAudio(); showScreen('floor'); });

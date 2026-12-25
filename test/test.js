@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['move.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
                'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','house.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -1455,7 +1455,7 @@ console.log('\n-- the floor --');
 {
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const cabs = (html.match(/class="cab" data-go="/g) || []).length;
-  t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 4);  // your people, the floor + the two shops
+  t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 5);  // your people, the floor, the scoreboard + the two shops
   {
     const n = G.signSpots(270, 48, 15.5, 0, 0).length; let low = 9, high = 0, jump = 0, turns = 0;
     for (let s = 0; s < G.SIGN_LAP; s += .02) {

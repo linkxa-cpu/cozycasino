@@ -13,7 +13,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 - **Every cabinet publishes the return it actually pays** — measured, not estimated. The numbers below are computed from the shipped code by the scripts in `test/`, and the test suite fails if the code and the published figure drift apart.
 - **No losses disguised as wins.** A spin that pays back less than it took does not flash green, play a win sound, or light up its paylines. On the slot nothing pays less than the bet at all, and its panel states that 27% of spins pay something and 20% come out ahead.
 - **Stopping is always one tap away**, and the bank is never put at risk by a bad run.
-- **No accounts, no tracking, no data leaves your device.** Progress is kept in your browser's local storage.
+- **An account is optional, and holds very little.** Everything is kept in your browser first. Sign in, and a copy of your casino, a username, an icon and your daily scores are kept on the server too: no email, no real name, no tracking. The password is scrambled before it leaves your device, and an account can be deleted from the scoreboard screen.
 
 ## What each cabinet returns
 
@@ -79,6 +79,8 @@ plinko.js                               three gaps, ten rows of fair pegs
 racers.js race.js                       who runs for each set, and the race
 keno.js                                 forty numbers, ten balls
 avatar.js people.js                     your icon: a person or a symbol, and the maker
+net.js                                  accounts, one casino on every device, and the scoreboards
+server/ functions/ host.html            the server (Cloudflare Pages and D1), and the host's page
 house.js                                where your icon turns up around the casino
 guide.js                                the match board's "?"
 daily.js                                one board a day, the same for everyone
@@ -92,7 +94,7 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 ## Status
 
 Playable and in active development. Fifteen cabinets and 66 looks
-work. Still to come: accounts, scoreboards and live tables, all optional.
+work, with optional accounts and daily, weekly and monthly scoreboards. Still to come: live tables.
 
 ## Music
 

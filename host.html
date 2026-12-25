@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Cozy Casino host</title>
+<style>
+body{margin:0;padding:16px;background:#0a2119;color:#f2efe6;font:18px/1.45 system-ui,sans-serif}main{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:24px;color:#e8bf5a}input,button{font:inherit;min-height:48px;border-radius:10px;border:1.5px solid rgba(232,191,90,.5);background:rgba(0,0,0,.3);color:inherit;padding:8px 14px}
+form{display:flex;gap:8px;flex-wrap:wrap}form input{flex:1 1 200px;min-width:0}button{cursor:pointer}.gold{background:#e8bf5a;color:#17120a;font-weight:800}
+.p{padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.3)}.p.off{outline:2px solid #ff9a78}.p div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.p small{font-size:18px;color:#a8bdb2;display:block}
+#say{min-height:27px;color:#ffd98a;user-select:text}[hidden]{display:none!important}
+</style></head><body><main>
+<h1>COZY CASINO HOST</h1>
+<form id="door"><input id="key" type="password" autocomplete="current-password" placeholder="Host password" aria-label="Host password"><button class="gold">Open</button></form>
+<p id="say" role="status"></p>
+<div id="in" hidden><form id="find"><input id="q" placeholder="Find a username" aria-label="Find a username"><button>Find</button><button type="button" id="copy">Download a copy</button></form></div>
+<div id="list"></div>
+</main><script>
+"use strict";
+const $ = id => document.getElementById(id); let key = '';
+async function ask(o) { const r = await fetch('/api/host', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ key, find: $('q').value }, o)) }); let b = {}; try { b = await r.json(); } catch (e) { b = { say: 'The server had a problem.' }; } if (!r.ok) throw new Error(b.say); return b; }
+const when = t => t ? new Date(t).toLocaleString() : 'never';
+async function run(f) { try { await f(); } catch (e) { $('say').textContent = e.message || 'No connection.'; } }
+function show(r) {
+  $('list').replaceChildren(...r.list.map(u => {
+    const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small'), row = document.createElement('div'); d.className = 'p' + (u.blocked ? ' off' : ''); d.style.marginBottom = '10px';
+    b.textContent = u.name + (u.blocked ? ' (blocked)' : ''); s.textContent = 'Joined ' + when(u.made) + '. Last saved ' + when(u.at) + '. Daily boards: ' + u.days;
+    const add = (t, f, sure) => { const x = document.createElement('button'); let armed = false; x.textContent = t; x.onclick = () => { if (sure && !armed) { armed = true; x.textContent = sure; setTimeout(() => { armed = false; x.textContent = t; }, 4000); return; } run(f); }; row.append(x); };
+    add(u.blocked ? 'Unblock' : 'Block', async () => { show(await ask({ act: u.blocked ? 'unblock' : 'block', id: u.id })); $('say').textContent = u.name + (u.blocked ? ' can sign in again.' : ' is blocked.'); });
+    add('Reset password', async () => { const r = await ask({ act: 'reset', id: u.id }); $('say').textContent = 'New recovery code for ' + u.name + ': ' + r.code + '. They choose "I forgot my password" and type it in.'; }, 'Sure? Tap again');
+    add('Rename', async () => { const n = prompt('New username for ' + u.name, u.name); if (!n || n === u.name) return; const r = await ask({ act: 'rename', id: u.id, name: n }); show(await ask({})); $('say').textContent = r.code ? 'Renamed. Their old password no longer works with the new name. Give them this recovery code: ' + r.code : 'Renamed.'; });
+    add('Remove', async () => { show(await ask({ act: 'remove', id: u.id })); $('say').textContent = u.name + ' and everything saved for them is gone.'; }, 'Remove for good? Tap again');
+    d.append(b, s, row); return d;
+  }));
+}
+const open = async () => { const r = await ask({}); $('door').hidden = true; $('in').hidden = false; $('say').textContent = r.players + (r.players === 1 ? ' player' : ' players') + '. The latest 100 are listed.'; show(r); };
+$('door').onsubmit = e => { e.preventDefault(); key = $('key').value; run(open); };
+$('find').onsubmit = e => { e.preventDefault(); run(open); };
+$('copy').onclick = () => run(async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await ask({ act: 'copy' }))], { type: 'application/json' })); a.download = 'cozycasino-copy.json'; a.click(); $('say').textContent = 'Saved a copy. It holds scrambled passwords, so keep it private.'; });
+</script></body></html>
