@@ -80,7 +80,9 @@ racers.js race.js                       who runs for each set, and the race
 keno.js                                 forty numbers, ten balls
 avatar.js people.js                     your icon: a person or a symbol, and the maker
 net.js                                  accounts, one casino on every device, and the scoreboards
+live.js                                 the live tables: seats, chat, and shared bingo
 server/ functions/ host.html            the server (Cloudflare Pages and D1), and the host's page
+live/                                   the table server, a Cloudflare Worker of its own
 house.js                                where your icon turns up around the casino
 guide.js                                the match board's "?"
 daily.js                                one board a day, the same for everyone
@@ -94,7 +96,7 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 ## Status
 
 Playable and in active development. Fifteen cabinets and 66 looks
-work, with optional accounts and daily, weekly and monthly scoreboards. Still to come: live tables.
+work, with optional accounts daily, weekly and monthly scoreboards, and live bingo with other people. Still to come: live blackjack and poker.
 
 ## Music
 

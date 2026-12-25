@@ -44,11 +44,11 @@ function houseChip() {
   try { document.documentElement.style.setProperty('--mychip', 'url("' + c.toDataURL('image/png') + '")'); } catch (e) { /* ignore */ }
 }
 function houseHere(n) {
-  try { if (document.querySelector('#cabgrid [data-go="' + n + '"]')) localStorage.setItem(HOUSE_LAST(), n); } catch (e) { /* ignore */ }
+  try { if (document.querySelector('#floorgrid .cab:not(.shopcab):is([data-go="' + n + '"],[data-solo="' + n + '"])')) localStorage.setItem(HOUSE_LAST(), n); } catch (e) { /* ignore */ }
   if (n !== 'floor') return;
   signRun();
   let last = null; try { last = localStorage.getItem(HOUSE_LAST()); } catch (e) { /* ignore */ }
-  document.querySelectorAll('#cabgrid .cab').forEach(b => b.classList.toggle('here', b.dataset.go === last));
+  document.querySelectorAll('#floorgrid .cab:not(.shopcab)').forEach(b => b.classList.toggle('here', (b.dataset.go || b.dataset.solo) === last));
 }
 // an outside bet marks its own button; a bet on numbers marks the numbers
 function houseBets() {
@@ -144,7 +144,7 @@ function houseWin(net) {
   };
   houseWinRaf = requestAnimationFrame(go);
 }
-const HOUSE_NETS = ['slotnet', 'rounet', 'bjnet', 'vpnet', 'kennet', 'plnet', 'rcnet', 'lknet', 'scnet', 'dicenet', 'bingonet'];
+const HOUSE_NETS = ['lvnet', 'slotnet', 'rounet', 'bjnet', 'vpnet', 'kennet', 'plnet', 'rcnet', 'lknet', 'scnet', 'dicenet', 'bingonet'];
 if (typeof MutationObserver === 'function') {
   let due = null;
   const see = new MutationObserver(L => {

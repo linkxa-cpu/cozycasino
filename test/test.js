@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['move.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
                'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','house.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','live.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -1454,8 +1454,8 @@ console.log('\n-- the pull tab, the bet rows, and the daub switch that went --')
 console.log('\n-- the floor --');
 {
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
-  const cabs = (html.match(/class="cab" data-go="/g) || []).length;
-  t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 5);  // your people, the floor, the scoreboard + the two shops
+  const cabs = (html.match(/class="cab" data-(go|live)="/g) || []).length;
+  t('every cabinet has a tile', cabs, Object.keys(G.SCREENS).length - 6);  // your people, the floor, the two shops, and a live table and the list of them
   {
     const n = G.signSpots(270, 48, 15.5, 0, 0).length; let low = 9, high = 0, jump = 0, turns = 0;
     for (let s = 0; s < G.SIGN_LAP; s += .02) {
@@ -1477,10 +1477,10 @@ console.log('\n-- the floor --');
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
   // inside the cabinet, where someone is deciding whether to play it.
-  const grid = html.slice(html.indexOf('<div id="cabgrid">'), html.indexOf('<div id="shopgrid">'));
+  const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('<div id="shopgrid">'));
   // The one word allowed is FREE, on the cabinets that cost nothing. (After today's board is played its own score goes there.).
-  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free"( id="(lk|day)tag")?>FREE<\/span>/g, '')), false);
-  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,daily,pusher,solitaire,lucky/board,daily,pusher');
+  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<h2 class="fbar"><span>[A-Z ]+<\/span>/g, '').replace(/<span class="free"( id="(lk|day)tag")?>FREE<\/span>/g, '')), false);
+  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'daily,board,pusher,solitaire,lucky/daily,scores,board');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -1639,7 +1639,7 @@ console.log('\n-- cards, the carried spin, and the animations --');
 
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   t('dice tumble when they roll         ', /\.die\.tumble\{animation:dtumble/.test(html), true);
-  t('the ball drops when it is called   ', /#bingoball\.drop\{animation:bdrop/.test(html), true);
+  t('the ball drops when it is called   ', /#bingoball,#lvball\)\.drop\{animation:bdrop/.test(html), true);
   // The phone does not get a vote. A global prefers-reduced-motion rule
   // used to switch every animation off, so Reduce Motion in iOS silently
   // froze a game about spinning things with nothing on screen to say so.
@@ -1868,6 +1868,8 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 {
   const { execSync } = require('child_process'); let ok = true; try { execSync('python3 tools/rules.py check', { stdio: 'ignore' }); } catch (e) { ok = false; }
   t('the server plays by the same rules', ok, true);
+  const B = fs.readFileSync('live/bingo.js', 'utf8'), m = /PAYS = (\{[^}]*\}), PRICE = (\d+), MOST = (\d+), BALLS = (\d+)/.exec(B), pays = eval('(' + m[1] + ')');
+  t('live bingo pays what the cabinet pays', JSON.stringify([pays, +m[2], +m[3], +m[4]]), JSON.stringify([G.CFG.BINGO_MODES[G.CFG.BINGO_BALLS].pays, G.CFG.BINGO_BUYIN, G.CFG.BINGO_CARDS_MAX, G.CFG.BINGO_BALLS]));
 }
 {
   console.log('\n-- moving a casino to the new address --');
@@ -1891,8 +1893,8 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const said = w => WORD[(meta.match(new RegExp('(\\w+) ' + w)) || [])[1]];
 
   // count the cabinets on the floor, from the markup rather than a constant
-  const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
-  const cabs = (grid.match(/data-go=/g) || []).length;
+  const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('<div id="shopgrid">'));
+  const cabs = (grid.match(/data-(go|live)=/g) || []).length - 1;      // the scoreboard is not a game
   t('cabinets on the floor           ', cabs, 15);
   t('...and the description says so  ', said('cabinets'), cabs);
 

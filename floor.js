@@ -343,7 +343,7 @@ function buildShop() {
 /* ---------- screens ---------- */
 const SCREENS = { floor: 'floorScreen', board: 'boardScreen', daily: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
-                  blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', people: 'pplScreen', looks: 'looksScreen', scores: 'scoresScreen', upgrades: 'upgradesScreen',
+                  blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', people: 'pplScreen', looks: 'looksScreen', scores: 'scoresScreen', tables: 'tablesScreen', table: 'tableScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
@@ -374,6 +374,8 @@ function showScreen(n) {
   if (n === 'keno') { houseStake(CFG.SLOT_STAKES[0]); kenOpen(); } else kenClose();
   if (n === 'people') pplOpen();
   if (n === 'scores') scOpen();
+  if (n === 'tables') lvLobby();
+  if (n === 'table') lvTableOpen(); else lvLeave();
   if (n === 'floor') netIcon();
   netSoon();
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }

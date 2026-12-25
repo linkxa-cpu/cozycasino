@@ -123,6 +123,7 @@ async function netEnter(kind, name, pass, code) {
   }
   netKeep(); if (netGone) return;
   await netPush(); netScores(); netIcon();
+  if (lvWant && !netCode) setTimeout(lvWanted, 0);
 }
 async function netLeave() {
   await netPush(); if (!net) return;
@@ -161,7 +162,7 @@ function scBuild() {
     const box = scNode('div', 'netbox'); box.append(scNode('h3', '', 'WRITE THIS DOWN'), scNode('p', '', 'This recovery code is the only way back in if you forget your password. It will not be shown again.'));
     const c = scNode('p', 'netcode', netCode), note = scNode('p', 'neterr');
     box.append(c, note, scBtn('Copy it', async b => { try { await navigator.clipboard.writeText('Cozy Casino recovery code for ' + (net ? net.name : '') + ': ' + netCode); b.textContent = 'Copied'; } catch (e) { note.textContent = 'This browser would not copy it. Write it down instead.'; } }),
-      scBtn('I have it', () => { netCode = ''; try { sessionStorage.removeItem('cozycode'); } catch (e) { /* ignore */ } scBuild(); }, 'main')); host.append(box); return;
+      scBtn('I have it', () => { netCode = ''; try { sessionStorage.removeItem('cozycode'); } catch (e) { /* ignore */ } scBuild(); lvWanted(); }, 'main')); host.append(box); return;
   }
   if (!net) { scDoor(host); return; }
   const tabs = scNode('div', 'sctabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Which scoreboard');

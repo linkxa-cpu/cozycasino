@@ -79,6 +79,26 @@ button:active{transform:translateY(1px)}
   background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
 #houseline.on{display:block}
 /* the old address, pointing at the new one */
+#tablesScreen,#tableScreen{justify-content:flex-start;gap:8px;overflow-y:auto}#tablesScreen{padding:0 0 14px}
+#tableScreen>*{flex:0 0 auto}
+#tablesbody{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px}#tablesbody>.main{min-height:56px;font-size:20px;font-weight:800;border-radius:14px;color:#17120a;background:linear-gradient(180deg,var(--gold),#b8912f)}
+.lvh{margin:0;font-size:18px;letter-spacing:.06em;color:var(--gold)}#lvlist{display:flex;flex-direction:column;gap:8px}
+.lvtable{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;padding:8px 14px;border-radius:14px;font-size:18px;text-align:left}.lvtable i{overflow-wrap:anywhere}.lvsit{flex:none;font-weight:800;color:var(--gold)}
+#lvtop{position:relative;width:100%;max-width:620px;display:flex;align-items:center;gap:8px}#lvmenub{flex:none;min-height:48px;font-size:18px}
+#lvmenu{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:8;width:min(100%,280px);padding:8px;border-radius:14px;background:var(--felt2);border:1.5px solid var(--gold);box-shadow:0 8px 22px rgba(0,0,0,.6)}#lvmenu.on{display:flex;flex-direction:column;gap:8px}#lvmenu button{min-height:52px;font-size:18px}
+#lvres{display:flex;align-items:center;gap:12px;padding:6px 10px!important;min-height:80px}#lvres>div{min-width:0;flex:1}#lvnet{font-size:22px!important}#lvdet{line-height:1.25!important;margin:0!important}#lvball{width:64px!important;height:64px!important;padding:9px!important}
+#tableScreen .bc{min-height:clamp(44px,7.4vh,58px)}#tableScreen .bh{padding:0!important;line-height:1.15}
+#lvseats{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:2px 0;scrollbar-width:none}#lvseats::-webkit-scrollbar{display:none}
+.lvseat{position:relative;flex:none;width:80px;display:flex;flex-direction:column;align-items:center;padding:4px 2px;border-radius:12px;background:var(--panel)}.lvseat.me{box-shadow:inset 0 0 0 1.5px var(--gold)}.lvseat.away{opacity:.55}
+.lvseat canvas{box-shadow:none;background:none;border-radius:50%}.lvseat b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px;line-height:1.2}
+.lvseat i{font-style:normal;font-size:18px;line-height:1.15;letter-spacing:-.03em;color:var(--dim)}.lvseat i.ln{color:#ffe27a;font-weight:700}.lvseat i.ok{position:absolute;right:4px;top:2px;width:24px;height:24px;border-radius:50%;background:#2f9e4c;color:#fff;font-weight:800;text-align:center;line-height:24px}
+.lvc{display:flex;align-items:center;justify-content:center;border:1px solid rgba(232,191,90,.35);background:var(--panel)}
+#tableScreen .dock{display:flex;flex-direction:column;gap:6px;background:linear-gradient(transparent,var(--felt2) 12px);padding-top:12px}
+#lvtalk{max-height:52px;overflow:hidden;font-size:18px;line-height:1.35}#lvtalk p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lvtalk b{color:var(--gold)}#lvtalk b.me{color:#8ee6a6}#lvtalk .lvhush{color:var(--dim)}
+#lvtalk.open{max-height:38vh;overflow-y:auto;padding:10px 12px;border-radius:12px;background:var(--felt2);border:1px solid var(--gold)}#lvtalk.open p{white-space:normal;overflow-wrap:anywhere;margin-bottom:5px}
+#lvrow:empty{display:none}.lvpick{display:flex;gap:4px;flex:none}.lvpick button{min-width:44px;min-height:58px;font-size:20px;font-weight:700;border-radius:12px}.lvpick [aria-pressed=true]{background:rgba(232,191,90,.26);border-color:var(--gold)}
+#lvrow .main{font-size:20px;letter-spacing:0;padding:4px}#lvrow .side{min-width:64px;padding:4px 8px}
+#lvtype{flex:1;min-width:0;font:inherit;font-size:18px;min-height:50px;padding:6px 12px;border-radius:12px;border:1.5px solid rgba(232,191,90,.45);background:rgba(0,0,0,.35);color:var(--ink)}#lvform .side{min-height:50px;min-width:64px;padding:4px 8px}
 #scoresScreen{justify-content:flex-start;gap:10px;padding:0 0 14px;overflow-y:auto}
 #scoresbody{width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
 .netbox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--panel);border:1px solid rgba(232,191,90,.3)}
@@ -193,12 +213,14 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 /* The floor is a picker, not a brochure. The per-cabinet blurbs moved into
    the cabinets themselves, where the return each one pays is published
    anyway, so the floor can be scanned in one look instead of read. */
-/* three across: fifteen cabinets, with the scoreboard and the two shops on a row of their own */
+/* three across, in two halves: what you play with other people, and what you play alone */
 #floorScreen>#floorgrid{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
   flex:1 0 auto;grid-auto-rows:minmax(54px,auto);max-height:1060px}
-#cabgrid,#shopgrid{display:contents}
+#livegrid,#cabgrid,#shopgrid{display:contents}
+#floorScreen>#floorgrid{grid-template-rows:22px minmax(72px,auto) 22px}
+.fbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:0;font-size:18px;line-height:1.1;letter-spacing:.12em;color:var(--gold)}.fbar::before,.fbar::after{content:'';flex:1;height:2px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--gold))}.fbar::after{transform:scaleX(-1)}
 #floorgrid .cab{grid-column:span 2}
-#shopgrid .cab{grid-column:span 2}
+
 /* each tile a lit panel: the table's color, a hairline set inside the edge, and
    the mark in one color with a quarter-strength fill behind its lines */
 #floorgrid .cab{position:relative;min-width:0;min-height:72px;padding:6px 1px 5px;align-items:center;justify-content:center;gap:0;text-align:center;border-radius:14px;border:1.5px solid var(--gold);
@@ -210,12 +232,11 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 @media (max-width:420px){#floorgrid .cab b{letter-spacing:-.025em}}
 /* two lines of name and a badge: on a short phone the clover gives up the room */
 @media (max-width:440px) and (max-height:780px){#floorgrid [data-go=lucky] svg{width:27px;height:27px}#floorgrid [data-go=lucky] b{gap:1px}#floorgrid [data-go=lucky]{padding-top:3px}}
-#shopgrid .cab{min-height:62px;padding:4px 1px}
-#floorgrid #shopgrid .cab b{gap:1px}#floorgrid #shopgrid .cab svg{width:27px;height:27px}
+
 #shopgrid .cab{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0)),linear-gradient(var(--felt),var(--felt2)) var(--felt2)}
 .cab .free{font-size:18px;line-height:1.1;color:#17100a;background:var(--gold);border-radius:8px;padding:0 9px 1px;font-weight:800;letter-spacing:.05em;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--table2),0 2px 5px rgba(0,0,0,.5)}
 #floorgrid .cab:has(.free){margin-bottom:10px;padding-bottom:11px}
-#floorgrid :is([data-go=slot],[data-go=blackjack],[data-go=vpoker],[data-go=scratch]){margin-bottom:10px}   /* level with the marked one beside them */
+#floorgrid :is([data-live=bingo],[data-go=scores],[data-go=scratch],[data-go=plinko]){margin-bottom:10px}   /* level with the marked one beside them */
 .cab .free.done{background:var(--table2);color:var(--ink);box-shadow:0 0 0 1.5px var(--gold),0 2px 5px rgba(0,0,0,.5)}
 /* Equal tiles, two to a row, the two free cabinets first. The match board used to span the row
    and carry a line of text under its name; with the text gone a wide tile is
@@ -536,36 +557,37 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .vpc.flip canvas{animation:vpflip .3s ease-in-out}
 /* ---- Bingo ---- */
 /* fixed, like the others: a growing box pushes the card down the screen */
-#bingores{width:100%;max-width:620px;height:132px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
+#bingores{height:132px}
+:is(#bingores,#lvres){width:100%;max-width:620px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
   background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12)}
-#bingonet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
-#bingonet.up{color:#8ee6a6}#bingonet.down{color:#e8d7a8}
-#bingodet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
-#bingohead{width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:3px}
+:is(#bingonet,#lvnet){font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+:is(#bingonet,#lvnet).up{color:#8ee6a6}:is(#bingonet,#lvnet).down{color:#e8d7a8}
+:is(#bingodet,#lvdet){font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
+:is(#bingohead,#lvhead){width:100%;max-width:620px;display:flex;align-items:center;justify-content:space-between;gap:3px}
 /* a real ball: its column's colour, with the call on a white face */
-#bingoball,#bingorail i{flex:none;display:block;border-radius:50%;background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95),rgba(255,255,255,0) 34%),radial-gradient(circle at 50% 50%,var(--ink-b,#7a8494) 58%,rgba(0,0,0,.55) 130%) var(--ink-b,#7a8494);box-shadow:0 3px 7px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
-#bingoball{width:70px;height:70px;padding:10px;box-sizing:border-box}
-#bingoball span,#bingorail span{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#fffdf6;color:#1a1712;font-weight:800;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
-#bingoball span{font-size:26px;line-height:.92}#bingoball small{font-size:18px;line-height:.86}
-#bingorail{flex:1 1 0;display:flex;flex-wrap:wrap;gap:4px;height:40px;min-width:0;overflow:hidden;padding:2px;box-sizing:border-box;font-style:normal}
-#bingorail i{font-style:normal;width:36px;height:36px;padding:4px;box-sizing:border-box;animation:brail .42s cubic-bezier(.3,1.2,.5,1) backwards}
-#bingorail span{font-size:18px;line-height:1;letter-spacing:-.04em}
-#bingorail i:nth-child(3){opacity:.75}
+:is(#bingoball,#lvball),:is(#bingorail,#lvrail) i{flex:none;display:block;border-radius:50%;background:radial-gradient(circle at 34% 26%,rgba(255,255,255,.95),rgba(255,255,255,0) 34%),radial-gradient(circle at 50% 50%,var(--ink-b,#7a8494) 58%,rgba(0,0,0,.55) 130%) var(--ink-b,#7a8494);box-shadow:0 3px 7px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
+:is(#bingoball,#lvball){width:70px;height:70px;padding:10px;box-sizing:border-box}
+:is(#bingoball,#lvball) span,:is(#bingorail,#lvrail) span{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#fffdf6;color:#1a1712;font-weight:800;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+:is(#bingoball,#lvball) span{font-size:26px;line-height:.92}:is(#bingoball,#lvball) small{font-size:18px;line-height:.86}
+:is(#bingorail,#lvrail){flex:1 1 0;display:flex;flex-wrap:wrap;gap:4px;height:40px;min-width:0;overflow:hidden;padding:2px;box-sizing:border-box;font-style:normal}
+:is(#bingorail,#lvrail) i{font-style:normal;width:36px;height:36px;padding:4px;box-sizing:border-box;animation:brail .42s cubic-bezier(.3,1.2,.5,1) backwards}
+:is(#bingorail,#lvrail) span{font-size:18px;line-height:1;letter-spacing:-.04em}
+:is(#bingorail,#lvrail) i:nth-child(3){opacity:.75}
 @keyframes brail{from{transform:translateX(-40px) rotate(-200deg)}}
 /* the cards at a glance, kept in sight while the page scrolls under them */
-#bingominis{position:sticky;top:0;z-index:3;width:100%;max-width:620px;display:flex;gap:6px;padding:4px 0 6px;background:linear-gradient(var(--felt2) 86%,transparent)}
-#bingominis button{flex:1 1 0;min-width:0;min-height:54px;padding:4px;display:flex;align-items:center;justify-content:center;gap:5px;border:2px solid var(--cc);background:rgba(0,0,0,.34);border-radius:11px}
-#bingominis .dots{flex:none;display:grid;grid-template-columns:repeat(5,7px);gap:1.5px}
-#bingominis i{width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.2)}
-#bingominis i.on{background:var(--cc)}#bingominis i.ln{background:#ffe27a;box-shadow:0 0 4px #ffe27a}
-#bingominis .mt{font-size:18px;line-height:1.12;text-align:left;white-space:nowrap;letter-spacing:-.03em}
-@media (max-width:370px){#bingominis .dots{grid-template-columns:repeat(5,6px)}#bingominis i{width:6px;height:6px}}
-#bingocount{font-size:18px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+:is(#bingominis,#lvminis){position:sticky;top:0;z-index:3;width:100%;max-width:620px;display:flex;gap:6px;padding:4px 0 6px;background:linear-gradient(var(--felt2) 86%,transparent)}
+:is(#bingominis,#lvminis) button{flex:1 1 0;min-width:0;min-height:54px;padding:4px;display:flex;align-items:center;justify-content:center;gap:5px;border:2px solid var(--cc);background:rgba(0,0,0,.34);border-radius:11px}
+:is(#bingominis,#lvminis) .dots{flex:none;display:grid;grid-template-columns:repeat(5,7px);gap:1.5px}
+:is(#bingominis,#lvminis) i{width:7px;height:7px;border-radius:2px;background:rgba(255,255,255,.2)}
+:is(#bingominis,#lvminis) i.on{background:var(--cc)}:is(#bingominis,#lvminis) i.ln{background:#ffe27a;box-shadow:0 0 4px #ffe27a}
+:is(#bingominis,#lvminis) .mt{font-size:18px;line-height:1.12;text-align:left;white-space:nowrap;letter-spacing:-.03em}
+@media (max-width:370px){:is(#bingominis,#lvminis) .dots{grid-template-columns:repeat(5,6px)}:is(#bingominis,#lvminis) i{width:6px;height:6px}}
+:is(#bingocount,#lvcount){font-size:18px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
 /* One grid per card, stacked. Side by side on a phone would put the cells
    under the 18px floor this game keeps, and auto-daub means a card off the
    bottom of the screen misses nothing -- the point of a second card is more
    chances at the same draw, not watching both at once. */
-#bingogrid{width:100%;max-width:620px;display:flex;flex-direction:column;gap:14px}
+:is(#bingogrid,#lvgrid){width:100%;max-width:620px;display:flex;flex-direction:column;gap:14px}
 .bgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .bcap{grid-column:1 / -1;font-size:20px;font-weight:800;color:#17100a;background:var(--cc);border-radius:9px;padding:3px 12px}
 .bgrid.many{padding:7px;border:2px solid var(--cc);border-radius:14px;background:rgba(0,0,0,.18)}
@@ -585,8 +607,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 /* the ball drops in rather than appearing */
 @keyframes bdrop{0%{transform:translateY(-120px) rotate(-300deg)}46%{transform:translateY(0) rotate(-40deg);animation-timing-function:ease-out}
   66%{transform:translateY(-15px) rotate(-10deg);animation-timing-function:ease-in}84%{transform:translateY(0) rotate(6deg)}100%{transform:none}}
-#bingoball.drop{animation:bdrop .5s cubic-bezier(.5,0,.9,.6)}
-#bingogrid .bh{text-align:center;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:.08em;padding:2px 0}
+:is(#bingoball,#lvball).drop{animation:bdrop .5s cubic-bezier(.5,0,.9,.6)}
+:is(#bingogrid,#lvgrid) .bh{text-align:center;font-size:22px;font-weight:700;color:var(--gold);letter-spacing:.08em;padding:2px 0}
 .bc{min-height:58px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;
   border-radius:9px;padding:2px}
 .bc.ready{border-color:var(--gold);background:rgba(232,191,90,.20);animation:bready 1.1s ease-in-out infinite}
@@ -674,9 +696,15 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <h1><span>COZY CASINO</span><canvas id="signcv" aria-hidden="true"></canvas></h1>
   <div id="movebar"><p id="movetxt" aria-live="polite"></p><div><button id="movego">Move my casino</button><button id="moveagain" hidden>Move it again</button><button id="movecopy">Copy as a link</button></div></div>
   <div id="floorgrid">
+  <h2 class="fbar"><span>PLAY TOGETHER</span></h2>
+  <div id="livegrid">
+  <button class="cab" data-live="bingo" data-solo="bingo"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5.5" y="4.5" width="37" height="39" rx="6"/><rect x="5.5" y="4.5" width="37" height="39" rx="6"/><path d="M5.5 14h37"/><path d="M13 9.3h2M20.3 9.3h2M27.6 9.3h2M34.5 9.3h1.6" stroke-width="3"/><circle class="f" cx="14.4" cy="20.6" r="3.1"/><circle cx="24" cy="20.6" r="2.4"/><circle cx="33.6" cy="20.6" r="2.4"/><circle cx="14.4" cy="29" r="2.4"/><path class="f" d="m24 23.8 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/><circle cx="33.6" cy="29" r="2.4"/><circle cx="14.4" cy="37.4" r="2.4"/><circle cx="24" cy="37.4" r="2.4"/><circle class="f" cx="33.6" cy="37.4" r="3.1"/></svg>Bingo</b></button>
+  <button class="cab" data-go="daily"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="8.500" width="38" height="35" rx="7"/><rect x="5" y="8.500" width="38" height="35" rx="7"/><path d="M5 19h38M15 4.500v8M33 4.500v8"/><path class="f" d="m24 22.500 2.700 5.500 6 .900-4.300 4.200 1 6-5.400-2.800-5.400 2.800 1-6-4.300-4.200 6-.900Z"/></svg>Daily Board<span class="free" id="daytag">FREE</span></b></button>
+  <button class="cab" data-go="scores"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0Z"/><path d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0ZM13.500 10H6.500c0 7 2.500 11 8.500 12M34.500 10h7c0 7-2.500 11-8.500 12M24 29.500V37M15.500 42.500h17c0-3.500-2.500-5.500-5.500-5.500h-6c-3 0-5.500 2-5.500 5.500Z"/><path class="f" d="m24 10.500 1.800 3.700 4 .600-2.900 2.800.700 4L24 19.700l-3.600 1.900.700-4-2.900-2.800 4-.600Z"/></svg>Scores</b></button>
+  </div>
+  <h2 class="fbar"><span>ON YOUR OWN</span></h2>
   <div id="cabgrid">
   <button class="cab" data-go="board"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="5" width="38" height="38" rx="8"/><rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="13.6" cy="13.2" r="2.7"/><circle cx="24" cy="13.2" r="2.7"/><circle cx="34.4" cy="13.2" r="2.7"/><circle cx="13.6" cy="34.8" r="2.7"/><circle cx="24" cy="34.8" r="2.7"/><circle cx="34.4" cy="34.8" r="2.7"/><path class="f" d="m13.6 18.6 4.6 5.4-4.6 5.4L9 24ZM24 18.6l4.6 5.4-4.6 5.4-4.6-5.4ZM34.4 18.6 39 24l-4.6 5.4-4.6-5.4Z"/></svg>Match Board<span class="free">FREE</span></b></button>
-  <button class="cab" data-go="daily"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="8.500" width="38" height="35" rx="7"/><rect x="5" y="8.500" width="38" height="35" rx="7"/><path d="M5 19h38M15 4.500v8M33 4.500v8"/><path class="f" d="m24 22.500 2.700 5.500 6 .900-4.300 4.200 1 6-5.400-2.800-5.400 2.800 1-6-4.300-4.200 6-.900Z"/></svg>Daily Board<span class="free" id="daytag">FREE</span></b></button>
   <button class="cab" data-go="pusher"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="7" y="4.5" width="34" height="10.5" rx="3"/><rect x="7" y="4.5" width="34" height="10.5" rx="3"/><path d="M4 28.5h40"/><ellipse class="f" cx="13" cy="23.8" rx="5.4" ry="2.9"/><ellipse class="f" cx="25" cy="23.8" rx="5.4" ry="2.9"/><ellipse cx="36.6" cy="23.8" rx="5" ry="2.6"/><ellipse cx="19" cy="18.9" rx="5" ry="2.4"/><circle class="f" cx="14.5" cy="38" r="4.4"/><circle cx="28" cy="41" r="3.6"/><path d="M36.5 33v4.5M21.5 33v2.2"/></svg>Coin Pusher<span class="free">FREE</span></b></button>
   <button class="cab" data-go="solitaire"><b><svg viewBox="0 0 48 48" aria-hidden="true"><g mask="url(#mk1)"><rect x="5.5" y="10" width="19" height="28" rx="3.6" transform="rotate(-15 15 24)"/><rect x="23.5" y="10" width="19" height="28" rx="3.6" transform="rotate(15 33 24)"/></g><rect class="s" x="13.5" y="6" width="21" height="31" rx="4"/><rect x="13.5" y="6" width="21" height="31" rx="4"/><path class="f" d="M24 13.5c1.6 3.6 6.6 5.4 6.6 9.4 0 3.4-3.9 4.5-5.6 2.3.2 2 .8 3.4 1.9 4.6h-5.8c1.1-1.2 1.7-2.6 1.9-4.6-1.7 2.2-5.6 1.1-5.6-2.3 0-4 5-5.8 6.6-9.4Z"/><path d="M12 43.5h24"/></svg>Solitaire<span class="free">FREE</span></b></button>
   <button class="cab" data-go="slot"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><path d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><rect x="10.5" y="15.5" width="21" height="13" rx="2.4"/><path d="M17.5 15.5v13M24.5 15.5v13M13.5 36h15"/><circle class="f" cx="21" cy="4" r="2.3"/><path d="M36 30h2.4a3.4 3.4 0 0 0 3.4-3.4V13"/><circle class="f" cx="41.8" cy="9" r="4.1"/></svg>Slots</b></button>
@@ -689,10 +717,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <button class="cab" data-go="dice"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="4" y="18" width="25" height="25" rx="6"/><rect x="4" y="18" width="25" height="25" rx="6"/><circle class="f" cx="10.6" cy="24.6" r="2.4"/><circle class="f" cx="16.5" cy="30.5" r="2.4"/><circle class="f" cx="22.4" cy="36.4" r="2.4"/><circle class="f" cx="22.4" cy="24.6" r="2.4"/><circle class="f" cx="10.6" cy="36.4" r="2.4"/><g mask="url(#mk2)"><rect x="22.5" y="5.5" width="20" height="20" rx="5" transform="rotate(14 32.5 15.5)"/></g><circle class="f" cx="28" cy="10" r="2.1"/><circle class="f" cx="37" cy="21" r="2.1"/><circle class="f" cx="32.5" cy="15.5" r="2.1"/></svg>Five Dice</b></button>
   <button class="cab" data-go="race"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8.5 44V4.5"/><g clip-path="url(#cf1)"><path class="f" d="M8.5 3h7.8v8H8.5ZM24.1 3h7.8v8h-7.8ZM16.3 11h7.8v7.6h-7.8ZM31.9 11h8.6v7.6h-8.6ZM8.5 18.6h7.8V32H8.5ZM24.1 18.6h7.8V32h-7.8Z"/></g><path d="M8.5 7c6.4-4.2 11.6 3.4 18.4.8 5-1.9 8.6-2.4 12.6-1.6v20.6c-4-.8-7.6-.3-12.6 1.6-6.8 2.6-12-5-18.4-.8"/></svg>The Races</b></button>
   <button class="cab" data-go="keno"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="s" cx="17" cy="18" r="12.6"/><circle cx="17" cy="18" r="12.6"/><path d="M12.6 12.8h8.8l-5.4 10.6"/><circle class="s" cx="34.6" cy="34" r="9.6"/><circle cx="34.6" cy="34" r="9.6"/><path d="M31.6 30h6l-3.4 3.5c4.6-.2 4.8 5.2.6 5.2-1.6 0-2.8-.6-3.5-1.6"/><circle class="f" cx="38" cy="11.6" r="5"/><circle class="f" cx="13" cy="39.4" r="4"/></svg>Keno</b></button>
-  <button class="cab" data-go="bingo"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5.5" y="4.5" width="37" height="39" rx="6"/><rect x="5.5" y="4.5" width="37" height="39" rx="6"/><path d="M5.5 14h37"/><path d="M13 9.3h2M20.3 9.3h2M27.6 9.3h2M34.5 9.3h1.6" stroke-width="3"/><circle class="f" cx="14.4" cy="20.6" r="3.1"/><circle cx="24" cy="20.6" r="2.4"/><circle cx="33.6" cy="20.6" r="2.4"/><circle cx="14.4" cy="29" r="2.4"/><path class="f" d="m24 23.8 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5Z"/><circle cx="33.6" cy="29" r="2.4"/><circle cx="14.4" cy="37.4" r="2.4"/><circle cx="24" cy="37.4" r="2.4"/><circle class="f" cx="33.6" cy="37.4" r="3.1"/></svg>Bingo</b></button>
   </div>
   <div id="shopgrid">
-    <button class="cab shopcab" data-go="scores"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0Z"/><path d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0ZM13.500 10H6.500c0 7 2.500 11 8.500 12M34.500 10h7c0 7-2.500 11-8.500 12M24 29.500V37M15.500 42.500h17c0-3.500-2.500-5.500-5.500-5.500h-6c-3 0-5.500 2-5.500 5.500Z"/><path class="f" d="m24 10.500 1.800 3.700 4 .600-2.900 2.800.700 4L24 19.700l-3.600 1.900.700-4-2.900-2.800 4-.600Z"/></svg>Scores</b></button>
     <button class="cab shopcab" data-go="looks"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><path d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><circle class="f" cx="12.4" cy="23.6" r="3"/><circle class="f" cx="18.6" cy="14.6" r="3"/><circle class="f" cx="29" cy="14.6" r="3"/><circle class="f" cx="35" cy="23.4" r="3"/><circle cx="30.4" cy="33" r="3.2"/></svg>Looks</b></button>
     <button class="cab shopcab" data-go="upgrades"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="m24 4.5 5.9 12.3 13.4 1.9-9.7 9.5 2.3 13.4L24 35.2l-11.9 6.4 2.3-13.4-9.7-9.5 13.4-1.9Z"/><path d="m24 4.5 5.9 12.3 13.4 1.9-9.7 9.5 2.3 13.4L24 35.2l-11.9 6.4 2.3-13.4-9.7-9.5 13.4-1.9Z"/><path stroke-width="3" d="M24 30.5V18.5M18.8 23.4l5.2-5.2 5.2 5.2"/></svg>Upgrades</b></button>
   </div>
@@ -703,6 +729,24 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 <div id="scoresScreen" class="screen">
   <h1>SCOREBOARD</h1>
   <div id="scoresbody"></div>
+</div>
+
+<div id="tablesScreen" class="screen">
+  <h1>LIVE TABLES</h1>
+  <div id="tablesbody"></div>
+</div>
+
+<div id="tableScreen" class="screen">
+  <div id="lvtop"><div id="lvseats"></div><button id="lvmenub" class="tbtn" aria-expanded="false" aria-controls="lvmenu">Table</button>
+    <div id="lvmenu"><button id="lvinvite">Invite somebody</button><button id="lvother">See the other tables</button></div></div>
+  <div id="lvres"><span id="lvball" role="img"></span><div><div id="lvnet"></div><div id="lvdet"></div></div></div>
+  <div id="lvminis" style="display:none"></div>
+  <div id="lvgrid"></div>
+  <div class="dock">
+    <div id="lvtalk" role="log" aria-label="Table chat"></div>
+    <div class="row" id="lvrow"></div>
+    <form class="row" id="lvform"><button type="button" class="side" id="lvmore" aria-expanded="false" aria-controls="lvtalk">Chat</button><input id="lvtype" maxlength="200" placeholder="Say something" aria-label="Say something to the table" autocomplete="off" enterkeyhint="send"><button class="side" id="lvsend">Send</button></form>
+  </div>
 </div>
 
 <div id="looksScreen" class="screen">
@@ -916,6 +960,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <div id="bingominis" style="display:none"></div>
   <div id="bingogrid"></div>
   <div class="ctl" id="bingomore"></div>
+  <button class="tbtn" id="bingojoin" hidden>Sign in to play with other people</button>
   <div id="bingocalled"></div>
   <div class="info" id="drawbox" style="display:none">
     <h3>THE DRAW</h3>
@@ -1078,7 +1123,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 .mewin,#bjScreen>#bjseats,#bingocaller{border:0;box-shadow:none;background:none;border-radius:0}
 #rcScreen>#rccrowd{border:0;box-shadow:none}
 .mewin{position:absolute;right:0;bottom:0;pointer-events:none}
-#slotres,#roures,#bjres,#vpres,#kenres,#plres,#rcres,#lkres,#scres,#diceres,#bingores{position:relative}
+#lvres,#slotres,#roures,#bjres,#vpres,#kenres,#plres,#rcres,#lkres,#scres,#diceres,#bingores{position:relative}
 /* your chip, marking a bet or the last cabinet you opened */
 #outside button,#numgrid button{position:relative}
 .hasme .cab.here::after,.hasme button.mine::after{content:'';position:absolute;background:var(--mychip) center/100% 100% no-repeat;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.6);pointer-events:none;z-index:1}
@@ -1190,6 +1235,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="daily.js"></script>
 <script src="people.js"></script>
 <script src="net.js"></script>
+<script src="live.js"></script>
 <script src="house.js"></script>
 <script src="boot.js"></script>
 </body>
