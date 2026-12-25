@@ -71,8 +71,10 @@ board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
 audio.js music.js synthesised sound — the page carries no audio files
 tunes.js juke.js  the jukebox: 79 public-domain songs as packed notes, and its list
-slot.js roulette.js dice.js bingo.js scratch.js days.js blackjack.js    the cabinets
+slot.js roulette.js dice.js bingo.js scratch.js blackjack.js    the cabinets
+days.js           the date, and what is the same for everybody on one day
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
+bigpusher.js                            the shared pusher: one deck for the whole casino
 holdem.js livepoker.js                  poker: the table's rules and dealer, and how it looks
 poker.js vpoker.js                      hand ranking, and video poker (off the floor)
 klondike.js solitaire.js                the rules, and the table
@@ -81,7 +83,9 @@ racers.js race.js                       who runs for each set, and the race
 keno.js                                 forty numbers, ten balls
 avatar.js people.js                     your profile: the account, and your icons with their maker
 net.js                                  accounts, one casino on every device, and the scoreboards
-live.js                                 the live tables: seats, chat, and shared bingo
+live.js                                 the live tables: seats, bingo and blackjack
+livecab.js                              roulette, races and keno with other people
+chat.js                                 the one chat the whole casino shares
 server/ functions/ host.html            the server (Cloudflare Pages and D1), and the host's page
 live/                                   the table server, a Cloudflare Worker of its own
 house.js                                where your icon turns up around the casino
@@ -97,7 +101,8 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 ## Status
 
 Playable and in active development. Fifteen cabinets and 66 looks
-work, with optional accounts daily, weekly and monthly scoreboards, and live bingo with other people. Still to come: live blackjack and poker.
+work, with optional accounts, daily, weekly and monthly scoreboards, one chat, and
+blackjack, poker, roulette, bingo, races, keno and a coin pusher with other people.
 
 ## Music
 
