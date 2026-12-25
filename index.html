@@ -514,7 +514,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 :is(#rcbets,#kenbets) button{min-height:44px;padding:2px;font-size:0}
 #rcScreen:has(#lcbar) #rccv{height:clamp(168px,calc((100vh - var(--hc,0px) - 439px)),400px);height:clamp(168px,calc((100dvh - var(--hc,0px) - 439px)),400px)}
 @media (max-height:679px){:is(#rcScreen,#kenScreen):has(#lcbar) :is(#rcres,#kenres){height:38px;display:flex;align-items:center;gap:10px}#kenpays{min-height:42px!important}}
-#lcfaces:empty{min-height:1px}#rouside:has(#roumore:not([hidden])) #lcbar{display:none}#rouside:has(#lcbar) #hist{display:none}#rouside #lcbar{height:52px}
+#lcfaces:empty{min-height:1px}#rouside:has(#lcbar):has(#roumore:not([hidden])) #roures{display:none}#rouside:has(#lcbar) #roumore{height:66px;width:100%}#rouside:has(#lcbar) #hist{display:none}#rouside #lcbar{height:52px}
 
 #plScreen{justify-content:flex-start;gap:6px;overflow-y:auto}
 #plScreen>*{flex:0 0 auto}
