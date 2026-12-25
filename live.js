@@ -15,7 +15,7 @@ let lv = null, lvOwing = [], lvWant = '', lvListT = 0, lvPick = 1, lvGame = 'bla
 const lvEl = id => document.getElementById(id);
 function lvKeep() { try { if (lvOwing.length) localStorage.setItem(LV_KEY(), JSON.stringify(lvOwing)); else localStorage.removeItem(LV_KEY()); } catch (e) { /* ignore */ } }
 function lvLoad() {
-  try { const a = JSON.parse(localStorage.getItem(LV_KEY()) || '[]'); lvOwing = Array.isArray(a) ? a.filter(r => r && /^[A-Z0-9]{6}$/.test(r.code) && /^[0-9a-f]{16,40}$/.test(r.rid) && r.cost > 0 && r.cost < 1e6) : []; } catch (e) { lvOwing = []; }
+  try { const a = JSON.parse(localStorage.getItem(LV_KEY()) || '[]'); lvOwing = Array.isArray(a) ? a.filter(r => r && /^[A-Z0-9]{6}$/.test(r.code) && /^[0-9a-f]{16,40}$/.test(r.rid) && r.cost > 0 && r.cost < 1e9) : []; } catch (e) { lvOwing = []; }
 }
 // one receipt, settled: `win` is what it won, or null when the table never had it
 function lvSettle(rid, win) {
@@ -25,8 +25,11 @@ function lvSettle(rid, win) {
   lvKeep(); return true;
 }
 // receipts for tables we are not sitting at: ask, and put things right
+// and while any are still out, ask again now and then, so a win finds its own way home
+let lvChaseT = 0;
 async function lvChase() {
-  if (!net || !lvOwing.length) return 0; let back = 0;
+  clearTimeout(lvChaseT); if (!net || !lvOwing.length) return 0; let back = 0;
+  if (lvOwing.some(r => r.code !== LV_SOLO)) lvChaseT = setTimeout(lvChase, 30000);
   for (const code of new Set(lvOwing.map(r => r.code))) {
     if (code === LV_SOLO) continue;                 // that table is on this phone
     if (lv && lv.code === code) continue; const mine = lvOwing.filter(r => r.code === code);
@@ -106,7 +109,7 @@ function lvJoin() {
   me.beat = setInterval(() => { if (performance.now() - me.heard > 50000) { try { ws.close(); } catch (e) { /* ignore */ } return; } if (ws.readyState === 1) ws.send('ping'); lvDock(); }, 20000);
 }
 function lvLeave() {
-  if (!lv) return; const me = lv; if (lvPk()) pkLeaving(); lv = null; if (me.cab) lcLeave(me); clearTimeout(me.solo); clearTimeout(me.again); clearInterval(me.beat); clearInterval(me.tick); try { me.ws.close(1000); } catch (e) { /* ignore */ } }
+  if (!lv) return; const me = lv; if (lvPk()) pkLeaving(); lv = null; if (me.cab) lcLeave(me); if (lvOwing.some(r => r.code === me.code && r.code !== LV_SOLO) && me.game !== 'poker') setTimeout(lvChase, 2000); clearTimeout(me.solo); clearTimeout(me.again); clearInterval(me.beat); clearInterval(me.tick); try { me.ws.close(1000); } catch (e) { /* ignore */ } }
 function lvSend(o) { if (lv && lv.local) { lvSoloSay(o); return true; } if (lv && lv.ws && lv.ws.readyState === 1) { lv.ws.send(JSON.stringify(o)); return true; } return false; }
 const lvMe = () => lv.seats.find(s => s.u === lv.you) || {};
 const lvName = u => { const s = lv.seats.find(x => x.u === u); return u === lv.you ? 'You' : s ? s.name : 'Somebody'; };
@@ -123,7 +126,8 @@ function lvHear(m) {
     for (const r of lvOwing.filter(x => x.code === lv.code)) { if (m.mine && (m.mine.rid === r.rid || (m.mine.more || []).indexOf(r.rid) >= 0)) continue; const w = r.rid in m.owed ? m.owed[r.rid] : null; lvSettle(r.rid, w); if (w === null) back += r.cost; else { got.push(r.rid); back += w; } }
     if (lvPk()) back = 0;                          // it is said in the poker's own words
     if (got.length) lvSend({ t: 'got', ids: got });
-    if (LC_SCREEN[m.game]) { if (lv.cab) { lv.held = !!m.mine; if (!m.mine && lv.cab === 'rou' && !rou) rouSlip = rouSlip.filter(() => false); lcFresh(); lcSync(); lcDraw(); if (back) lcSay('Ƶ' + back.toLocaleString() + ' came back to you', ''); } else lcEnter(m.game); return; }
+    if (LC_SCREEN[m.game]) { if (lv.cab) { const sent = lv.held; lv.held = !!m.mine; if (sent && !m.mine && lv.cab === 'rou' && !rou) rouSlip = [];      // chips not sent yet are still yours
+      lcFresh(); lcSync(); lcDraw(); if (back) lcSay('Ƶ' + back.toLocaleString() + ' came back to you', ''); } else lcEnter(m.game); return; }
     if (back) lvSay('Ƶ' + back.toLocaleString() + ' came back to you', 'It was waiting from the last round.'); else lvStatus();
   } else if (m.t === 'seats') {
     const was = lvBj() ? lvHands().length + lvHands().reduce((n, h) => n + h.cards.length, 0) : 0;

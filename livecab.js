@@ -20,8 +20,8 @@ function lcEnter(game) {                         // the state has come: on to th
   lcSync(); lcDraw(); if (lv.phase !== 'open') lcSay('A round is on', 'You\u2019re in the next one.');
 }
 function lcLeave(me) {                           // and off again: the cabinet goes back to how you left it
-  document.getElementById('lcbar').remove(); document.getElementById('lcpanel').classList.remove('on');
-  if (me.cab === 'rou') { if (me.held || rou) { rouSlip = []; rou = null; rollStop(); rouGrow(false); rouMark(null); } }
+  { const b = document.getElementById('lcbar'); if (b) b.remove(); } document.getElementById('lcpanel').classList.remove('on');
+  if (me.cab === 'rou') { if (me.held || rou) { rouSlip = []; rou = null; rollStop(); rouGrow(false); rouMark(null); } if (me.aside) { rouSlip = me.aside; me.aside = null; cabSave(); } }
   else if (me.cab === 'race') { rcRun = null; rc = me.rcKeep; }
   else { clearTimeout(kenTimer); if (ken.phase !== 'card') { ken.phase = 'card'; ken.draw = null; kenAt = 0; } }
 }
@@ -74,7 +74,7 @@ function lcWord() {
 }
 function lcStart(out) {
   if (!out) return; const inn = lcIn();
-  if (lv.cab === 'rou') { if (!inn) { lv.aside = rouSlip; rouSlip = []; } rouSpinGo(out.pocket); }
+  if (lv.cab === 'rou') { if (!inn) { lv.aside = (lv.aside || []).concat(rouSlip); rouSlip = []; } rouSpinGo(out.pocket); }
   else if (lv.cab === 'race') {
     if (!inn) { rc.pick = -1; rc.bet = 0; } else rc.bet = (lvOwing.find(r => r.code === lv.code) || {}).cost || 0;
     rc.pays = out.pays; rc.order = out.order; rc.phase = 'run'; rcRun = { t: 0, end: out.end, w: out.w }; SFX.level(); rcSync(); rcGo();

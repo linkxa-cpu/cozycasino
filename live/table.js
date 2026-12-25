@@ -138,7 +138,10 @@ export class Table extends DurableObject {
     if (S.game === 'house' || S.game === 'push') { delete S.seats[a.u]; await this.keep(); this.seats(); await this.note(); return; }
     if (S.pk) { const id = String(a.u), sat = !!S.pk.seats[id]; if (sat) P.hdAway(S.pk, id, true, Date.now()); else delete S.seats[a.u]; if (!this.socks().some(x => x !== w)) S.chat = []; this.seats(); await this.pkRun(); await this.note(); return; }
     const s = S.seats[a.u]; if (s && !s.cards) delete S.seats[a.u];              // a stake keeps its seat
-    if (!this.socks().some(x => x !== w)) { S.chat = []; if (S.phase === 'open') await this.sleepy(); }
+    if (!this.socks().some(x => x !== w)) {
+      S.chat = [];                                 // the last one out: bets on a round that never began go back
+      if (S.phase === 'open') { for (const u in S.seats) if (S.seats[u].cards) delete S.seats[u]; S.since = 0; await this.sleepy(); }
+    }
     // walked away from a hand: a minute to come back, then it stands
     if (S.phase === 'play' && GAMES[S.game].hands && s && s.cards && !s.cards.every(h => h.done)) await this.ctx.storage.setAlarm(Date.now() + 60000);
     await this.keep(); this.seats(); await this.note(); if (S.phase === 'open') await this.ready();

@@ -171,7 +171,8 @@ const CAB_KEY = SAVE_KEY + '.cab';
 
 function cabSave() {
   try {
-    const felt = rouSlip.length && !(lv && lv.cab === 'rou' && (lv.held || rou));      // at a live table the receipt stands for the chips
+    // at a live table the receipt stands for the chips that were sent; the ones set aside for the next round were not
+    const away = lv && lv.cab === 'rou' && (lv.held || rou), chips = away ? lv.aside || [] : rouSlip, felt = chips.length > 0;
     const live = !!(dice || bingo || slot || scratch || felt);
     if (!live) { localStorage.removeItem(CAB_KEY); return; }
     localStorage.setItem(CAB_KEY, JSON.stringify({
@@ -180,7 +181,7 @@ function cabSave() {
       slot: slot ? { stake: slot.stake, seed: slot.seed } : null,
       scratch: scratch, scType: scType,
       // chips leave the wallet when they go down, so they are saved like a card
-      rou: felt ? { slip: rouSlip, pocket: rou ? rou.pocket : null } : null
+      rou: felt ? { slip: chips, pocket: rou && !away ? rou.pocket : null } : null
     }));
   } catch (e) { /* ignore */ }
 }

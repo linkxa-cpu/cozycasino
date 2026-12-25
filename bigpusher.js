@@ -38,7 +38,7 @@ function bpHear(m) {
   }
   else if (m.t === 'drop') { bp.still = false; if (m.u === bp.you && bp.sent.length) bp.sent.shift(); else if (pcab) { pusherDrop(pcab, m.x, m.tier); SFX.tick(); } }
   else if (m.t === 'paid') bpPaid(m.rid, m.win);
-  else if (m.t === 'full') { SFX.refuse(); pcabSay('The deck is full. Give the pushers a moment.'); }
+  else if (m.t === 'full') { const s = bp.sent.pop(); if (s && pcab) pcab.coins = pcab.coins.filter(c => c !== s.coin); SFX.refuse(); pcabSay('The deck is full. Give the pushers a moment.'); }
   if (m.t === 'deck' || m.t === 'turn') { const was = bpMine(); bp.turn = m.turn; bp.line = m.line; bp.gift = m.gift; if (bpMine()) { bp.turn.left = Math.max(0, bp.turn.left - bp.sent.length); bp.gift = Math.max(0, bp.gift - bp.sent.length); } if (!was && bpMine()) { SFX.level(); pcabSay('Your turn!'); } }
   bpSync();
 }
