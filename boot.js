@@ -246,6 +246,8 @@ boxLoad();
 // so the hand has to outlive the tab.
 bjLoad();
 vpLoad();
+// video poker has left the floor: a hand it was in the middle of gives its bet back
+if (vp) { if (vp.phase === 'hold') { BANK.wallet += vp.stake; bankSave(); } vp = null; vpSave(); }
 solLoad();
 plLoad();
 rcLoad();

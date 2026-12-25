@@ -26,13 +26,13 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
 | Roulette | 97.297% | all 154 bets, single zero |
 | The races | 96% on every runner | exactly, from the six prices |
-| Plinko | 97.3% | exactly, all 1,024 paths |
+| Plinko | 97.3% from anywhere | exactly, every path from all eleven gaps |
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
 | Blackjack | 99.808% following the hint, 94.314% going by feel | exactly, against the published strategy table |
-| Video poker | 99.54% following the hint, 97.13% by simple rules | exactly, every hand, hold and draw (`tools/vpoker/rtp.c`) |
+| Poker | no rake: every Ƶ in a pot is paid out | the dealer never sees your cards |
 | Five Dice | ~90% played plainly, ~117% played well | 150,000 games per standard |
 
-Five Dice, blackjack and video poker are the games where judgment moves the money,
+Five Dice, blackjack and poker are the games where judgment moves the money,
 so they have no single honest return and each cabinet publishes both ends.
 
 ## Running it
@@ -73,9 +73,10 @@ audio.js music.js synthesised sound — the page carries no audio files
 tunes.js juke.js  the jukebox: 79 public-domain songs as packed notes, and its list
 slot.js roulette.js dice.js bingo.js scratch.js lucky.js blackjack.js    the cabinets
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
-poker.js vpoker.js                      hand ranking, and video poker
+holdem.js livepoker.js                  poker: the table's rules and dealer, and how it looks
+poker.js vpoker.js                      hand ranking, and video poker (off the floor)
 klondike.js solitaire.js                the rules, and the table
-plinko.js                               three gaps, ten rows of fair pegs
+plinko.js                               drop anywhere, ten rows of fair pegs
 racers.js race.js                       who runs for each set, and the race
 keno.js                                 forty numbers, ten balls
 avatar.js people.js                     your profile: the account, and your icons with their maker

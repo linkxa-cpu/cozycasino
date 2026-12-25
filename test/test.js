@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['move.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
                'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','live.js','house.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','holdem.js','live.js','livepoker.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -2075,6 +2075,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('one item to a tab, nothing lost  ', (() => { const T = G.PPL_TABS, k = Object.values(T).flat().filter(x => x[0] !== 'nudge' && x[1]).map(x => x[1]); return [new Set(k).size === k.length, ['face','freckles','hc','hair','eyes','brow','mouth','nose','glasses','gc','lens','ear','ec','beard','neck','aid','chair','color','shirt','hat','chip','bg'].filter(x => k.indexOf(x) < 0).join(), Object.values(T).every(t => t.filter(x => x[0] === 'pick').length < 2)].join(); })(), 'true,,true');
   t('upgrades off: what was bought is paid back, once', (() => { const keep = localStorage.getItem(G.SAVE_KEY || 'slotmatch.save.v4'), k = 'slotmatch.save.v4'; G.UPGRADES_ON.v = false; localStorage.setItem(k, JSON.stringify({ earned: 9e4, wallet: 100, owned: ['light', 'third'], loadout: ['light'] })); G.bankLoad(); const a = [G.BANK.wallet, G.BANK.owned.length, G.BANK.loadout.length].join(); G.bankSave(); G.bankLoad(); const b = G.BANK.wallet; G.UPGRADES_ON.v = true; if (keep) { localStorage.setItem(k, keep); G.bankLoad(); } return a + '/' + b; })(), '15100,0,0/15100');
   t('and there is no door to them      ', /data-go="upgrades"/.test(fs.readFileSync(__dirname + '/../index.html', 'utf8')), false);
+  t('the server deals poker by the same rules', (() => { try { require('child_process').execSync('python3 tools/holdem.py check', { cwd: __dirname + '/..' }); return true; } catch (e) { return false; } })(), true);
   t('no gradient line reaches an iPhone', /if \(!\(ink instanceof CanvasGradient\)\) return/.test(fs.readFileSync(__dirname + '/../art.js', 'utf8')), true);
   t('pictures let the page scroll     ', /\ncanvas\{[^}]*touch-action:manipulation/.test(fs.readFileSync(__dirname + '/../index.html', 'utf8')), true);
   G.pplBe(2); G.pplEdit(1); G.pplSet('hair', 'afro'); for (let i = 0; i < 9; i++) G.pplSet('eyeUp', i); G.pplCancel(); t('Cancel changes nothing            ', G.ppl.list[1].hair, G.AV_FOLK[1].hair);

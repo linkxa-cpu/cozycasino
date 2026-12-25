@@ -8,8 +8,8 @@
    The stake leaves the wallet here and a receipt is kept with the casino. The
    receipt goes when the table says what it won, or that it never had it. So a
    lost signal can put a win off, and can never lose it or pay it twice. */
-const LV_KEY = () => SAVE_KEY + '.live', LV_GAMES = { blackjack: 'Blackjack', bingo: 'Bingo' }, LV_SEATS = { blackjack: 6, bingo: 10 };
-const lvBj = () => lv && lv.game === 'blackjack';
+const LV_KEY = () => SAVE_KEY + '.live', LV_GAMES = { blackjack: 'Blackjack', poker: 'Poker', bingo: 'Bingo' };
+const lvBj = () => lv && lv.game === 'blackjack', lvPk = () => lv && lv.game === 'poker';
 let lv = null, lvOwing = [], lvWant = '', lvListT = 0, lvPick = 1, lvGame = 'blackjack', lvTalkOpen = false, lvUnread = 0;
 
 const lvEl = id => document.getElementById(id);
@@ -28,6 +28,7 @@ function lvSettle(rid, win) {
 async function lvChase() {
   if (!net || !lvOwing.length) return 0; let back = 0;
   for (const code of new Set(lvOwing.map(r => r.code))) {
+    if (code === LV_SOLO) continue;                 // that table is on this phone
     if (lv && lv.code === code) continue; const mine = lvOwing.filter(r => r.code === code);
     try {
       const { ids } = await netCall('POST', 'live/settle', { code, ids: mine.map(r => r.rid) }), got = [];
@@ -58,7 +59,7 @@ async function lvLook() {
   try {
     const { tables } = await netCall('GET', 'live/list'), list = lvEl('lvlist'); if (!list || screenNow !== 'tables') return;
     list.replaceChildren(...(tables.length ? tables.map(t => {
-      const b = scNode('button', 'lvtable'), w = scNode('span', 'scwho'); w.append(scNode('b', '', (LV_GAMES[t.game] || 'Table') + (t.playing ? ', playing now' : '')), scNode('i', '', t.names.join(', ') + (t.n > t.names.length ? ' and ' + (t.n - t.names.length) + ' more' : '')));
+      const b = scNode('button', 'lvtable'), w = scNode('span', 'scwho'); w.append(scNode('b', '', (LV_GAMES[t.game] || 'Table') + (t.buy ? ' \u00b7 Ƶ' + t.buy.toLocaleString() : '') + (t.playing ? ', playing now' : '')), scNode('i', '', t.names.join(', ') + (t.n > t.names.length ? ' and ' + (t.n - t.names.length) + ' more' : '')));
       b.append(w, scNode('span', 'lvsit', t.n >= t.max ? 'Full' : 'Sit down')); b.disabled = t.n >= t.max; b.addEventListener('click', () => { initAudio(); lvSit(t.code); }); return b;
     }) : [scNode('p', 'scsay', 'Nobody is at a table just now. Open one and send somebody the link.')]));
   } catch (e) { netTrouble(e); const l = lvEl('lvlist'); if (l) l.replaceChildren(scNode('p', 'scsay', e.say)); }
@@ -72,12 +73,13 @@ async function lvOpen(open, b) {
    needs neither. */
 let lvGoing = false;
 async function lvQuick(game, solo) {
+  if (game === 'poker' && (!NET_ON || !net || pkSoloLive())) { lvSoloSit(); return; }
   if (!NET_ON || !net) { lvEl('bingojoin').hidden = lvEl('bjjoin').hidden = !NET_ON; showScreen(solo); return; }
   if (lvGoing) return; lvGoing = true;
   try {
     const { tables } = await netCall('GET', 'live/list'), t = tables.find(x => x.game === game && x.n < x.max);
     lvSit(t ? t.code : (await netCall('POST', 'live/new', { game, open: true })).code);
-  } catch (e) { netTrouble(e); lvEl('bingojoin').hidden = lvEl('bjjoin').hidden = true; showScreen(solo); }
+  } catch (e) { netTrouble(e); if (game === 'poker') lvSoloSit(); else { lvEl('bingojoin').hidden = lvEl('bjjoin').hidden = true; showScreen(solo); } }
   lvGoing = false; lvChase();
 }
 const lvUrl = () => location.origin + '/#table=' + lv.code;
@@ -103,18 +105,22 @@ function lvJoin() {
   };
   me.beat = setInterval(() => { if (performance.now() - me.heard > 50000) { try { ws.close(); } catch (e) { /* ignore */ } return; } if (ws.readyState === 1) ws.send('ping'); lvDock(); }, 20000);
 }
-function lvLeave() { if (!lv) return; const me = lv; lv = null; clearTimeout(me.again); clearInterval(me.beat); clearInterval(me.tick); try { me.ws.close(1000); } catch (e) { /* ignore */ } }
-function lvSend(o) { if (lv && lv.ws && lv.ws.readyState === 1) { lv.ws.send(JSON.stringify(o)); return true; } return false; }
+function lvLeave() {
+  if (!lv) return; const me = lv; if (lvPk()) pkLeaving(); lv = null; clearTimeout(me.solo); clearTimeout(me.again); clearInterval(me.beat); clearInterval(me.tick); try { me.ws.close(1000); } catch (e) { /* ignore */ } }
+function lvSend(o) { if (lv && lv.local) { lvSoloSay(o); return true; } if (lv && lv.ws && lv.ws.readyState === 1) { lv.ws.send(JSON.stringify(o)); return true; } return false; }
 const lvMe = () => lv.seats.find(s => s.u === lv.you) || {};
 const lvName = u => { const s = lv.seats.find(x => x.u === u); return u === lv.you ? 'You' : s ? s.name : 'Somebody'; };
 
 function lvHear(m) {
   const here = screenNow === 'table';
+  if (m.t === 'pk') { pkHear(m.v, here); return; }
+  if (lvPk() && m.t === 'won') { pkHome(m); return; }
   if (m.t === 'state') {
     lv.you = m.you; lv.st = m; lv.game = m.game; lvDealt(m.dealer || [], true); lv.phase = m.phase; lv.called = m.called; lv.seats = m.seats; lv.chat = m.chat; lv.mine = m.mine; lvWaits(m.wait); lv.over = false;
     // anything left over from this table: won, refused, or still going
     const got = []; let back = 0;
     for (const r of lvOwing.filter(x => x.code === lv.code)) { if (m.mine && (m.mine.rid === r.rid || (m.mine.more || []).indexOf(r.rid) >= 0)) continue; const w = r.rid in m.owed ? m.owed[r.rid] : null; lvSettle(r.rid, w); if (w === null) back += r.cost; else { got.push(r.rid); back += w; } }
+    if (lvPk()) back = 0;                          // it is said in the poker's own words
     if (got.length) lvSend({ t: 'got', ids: got });
     if (back) lvSay('Ƶ' + back.toLocaleString() + ' came back to you', 'It was waiting from the last round.'); else lvStatus();
   } else if (m.t === 'seats') {
@@ -159,7 +165,7 @@ function lvWon(win, cost, here) {
 /* ---------- the screen ---------- */
 function lvSay(a, b, up) { const n = lvEl('lvnet'); n.textContent = a; n.className = up ? 'up' : ''; lvEl('lvdet').textContent = b || ''; }
 function lvStatus() {
-  if (!lv || !lv.st || lv.over) return; const me = lvMe(), here = lv.seats.filter(s => s.here), on = here.filter(s => !s.in && !s.watch && s.u !== lv.you);
+  if (!lv || !lv.st || lv.over) return; if (lvPk()) { pkStatus(); return; } const me = lvMe(), here = lv.seats.filter(s => s.here), on = here.filter(s => !s.in && !s.watch && s.u !== lv.you);
   if (lvBj() && lv.phase !== 'open') {
     if (!me.in) { lvSay('A hand is being played', 'Watch this one, and join the next.'); return; }
     if (lv.phase === 'pay') { lvSay('Dealer\u2019s turn', ''); return; }
@@ -175,6 +181,7 @@ function lvStatus() {
 const ball0 = () => { lvEl('lvball').style.display = 'none'; lvEl('lvminis').style.display = 'none'; const g = lvEl('lvgrid'); if (g.dataset.key) { g.dataset.key = ''; g.innerHTML = ''; } };
 function lvDraw() {
   if (!lv || screenNow !== 'table') return;
+  if (lvPk()) { pkDraw(); return; }
   const strip = lvEl('lvseats');
   strip.replaceChildren(...lv.seats.map(s => {
     const d = scNode('div', 'lvseat' + (s.here ? '' : ' away') + (s.u === lv.you ? ' me' : '')), f = scFace(s), tag = lvBj() && (s.hands || s.shown) ? (s.hands || s.shown).map(lvTotal).join(' + ') : lv.phase === 'open' ? (s.in ? '\u2713' : s.watch ? 'watching' : '') : s.in ? (s.lines ? lvAdd(s.lines, 'line', 'lines') : '') : 'watching';
@@ -214,9 +221,10 @@ function lvCards() {
 }
 // the row of buttons: choose cards, change your mind, or start without the ones who are away
 function lvDock() {
-  if (!lv || screenNow !== 'table') return; const row = lvEl('lvrow'), me = lvMe(), open = lv.phase === 'open' && !lv.over && lv.st;
+  if (!lv || screenNow !== 'table') return; if (lvPk() && !lv.over) { pkDock(); return; } const row = lvEl('lvrow'), me = lvMe(), open = lv.phase === 'open' && !lv.over && lv.st;
   const key = [lv.over, open, me.in, me.watch, lvPick, open && me.in && me.in && lvWaited(), BANK.wallet >= CFG.BINGO_BUYIN * lvPick, lvBj() && [lv.phase, lvHint, BANK.wallet, JSON.stringify(me.hands || 0)].join()].join(); if (row.dataset.key === key) return; row.dataset.key = key; row.innerHTML = '';
   if (lv.over) { row.append(scBtn('See the tables', () => showScreen('tables'), 'main')); return; }
+  if (lvPk()) return;
   if (lvBj() && lvBjDock(row, me)) return;
   if (!open) return;
   if (me.in) { row.append(scBtn('Take it back', () => lvSend({ t: 'watch' }), 'side')); if (lvWaited()) row.append(scBtn('Start without them', () => lvSend({ t: 'go' }), 'main')); return; }
@@ -288,7 +296,7 @@ function lvAct(a, bet) {
 }
 
 function lvTalk() {
-  if (!lv || screenNow !== 'table') return; const box = lvEl('lvtalk'), show = lvTalkOpen ? lv.chat : lv.chat.slice(lv.phase === 'open' ? -2 : -1);
+  if (!lv || screenNow !== 'table') return; lvEl('lvform').style.display = lvEl('lvtalk').style.display = lvEl('lvmenub').style.display = lv.local ? 'none' : ''; const box = lvEl('lvtalk'), show = lvTalkOpen ? lv.chat : lv.chat.slice(lv.phase === 'open' ? -2 : -1);
   box.classList.toggle('open', lvTalkOpen); box.replaceChildren(...show.map(c => { const p = scNode('p'); p.append(scNode('b', c.u === lv.you ? 'me' : '', c.name), document.createTextNode(' ' + c.m)); return p; }));
   if (!lv.chat.length) box.append(scNode('p', 'lvhush', 'Only people at this table see the chat.'));
   const b = lvEl('lvmore'); b.textContent = lvTalkOpen ? 'Close' : 'Chat' + (lvUnread ? ' ' + Math.min(99, lvUnread) : ''); b.setAttribute('aria-expanded', String(lvTalkOpen)); box.scrollTop = box.scrollHeight;
@@ -296,7 +304,7 @@ function lvTalk() {
 function lvTableOpen() { if (!lv) { showScreen('tables'); return; } lv.shown = 0; lv.dealer = lv.dealer || []; lvEl('lvrow').dataset.key = ''; lvEl('lvgrid').dataset.key = '-'; lvStatus(); lvDraw(); }
 
 function lvStart() {
-  lvLoad(); window.addEventListener('resize', () => { if (screenNow === 'table' && lvBj()) lvFelt(); });
+  lvLoad(); lvSoloHome(); window.addEventListener('resize', () => { if (screenNow === 'table' && lvBj()) lvFelt(); else if (screenNow === 'table' && lvPk()) pkFelt(); });
   lvEl('lvform').addEventListener('submit', e => { e.preventDefault(); initAudio(); const i = lvEl('lvtype'), m = i.value.trim(); if (m && lvSend({ t: 'say', m })) i.value = ''; });
   lvEl('lvmore').addEventListener('click', () => { lvTalkOpen = !lvTalkOpen; lvUnread = 0; lvTalk(); });
   const menu = on => { lvEl('lvmenu').classList.toggle('on', on); lvEl('lvmenub').setAttribute('aria-expanded', String(on)); };
