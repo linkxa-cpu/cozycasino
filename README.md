@@ -78,6 +78,7 @@ racers.js race.js                       who runs for each set, and the race
 keno.js                                 forty numbers, ten balls
 avatar.js people.js                     your icon: a person or a symbol, and the maker
 house.js                                where your icon turns up around the casino
+guide.js                                the match board's "?"
 floor.js          the floor, the wallet and the shop
 SETS.md           the rules every symbol set follows
 loop.js input.js boot.js                frame loop, input, startup and saves

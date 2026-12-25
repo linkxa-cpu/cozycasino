@@ -79,6 +79,21 @@ button:active{transform:translateY(1px)}
   background:rgba(159,216,255,.12);border:1px solid rgba(159,216,255,.4);border-radius:10px;padding:9px 11px}
 #houseline.on{display:block}
 
+/* ---------- the match board's guide ---------- */
+#guide{display:none;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(var(--felt),var(--felt2));padding:0 max(12px,calc(50% - 280px)) calc(24px + env(safe-area-inset-bottom))}
+#guide.on{display:block}
+#guidetop{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 -12px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--felt2);border-bottom:1px solid var(--gold);color:var(--gold);font-size:19px;letter-spacing:.05em}
+#guidelist h3{margin:22px 0 2px;font-size:20px;letter-spacing:.06em;color:var(--gold)}
+#guidelist p{margin:0;font-size:18px;line-height:1.35;color:var(--ink)}
+#guide canvas{display:block;flex:none;border:0;background:none;box-shadow:none;border-radius:0}
+.grow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.13)}
+.grow>div:last-child{min-width:0;flex:1}
+.grow b{display:block;font-size:20px;line-height:1.25;color:var(--ink)}
+.gic{display:flex;gap:2px;margin-bottom:3px}.gic:empty{display:none}
+.gshape{flex:none;width:136px;display:flex;align-items:center;justify-content:center}
+.gword .gpic{margin:0 32px}
+.gone .gic{float:left;margin:-5px 8px 0 0}.gone p{clear:left}
+.gsum{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.13);font-size:26px;font-weight:700;color:var(--gold)}
 /* ---------- audio panel ---------- */
 /* opens upward out of the bar, over the game rather than shoving it about */
 #audio{display:none;position:absolute;left:0;right:0;bottom:calc(100% + 6px);max-height:70vh;overflow-y:auto;
@@ -963,6 +978,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #lkwhen{font-size:18px;color:var(--dim);margin-bottom:2px}
 #lkScreen{justify-content:flex-start;gap:6px;overflow-y:auto;padding-bottom:12px}
 #boardrow{flex-wrap:wrap}
+#boardrow #guideb{min-width:52px;width:52px;padding:0;font-size:24px;font-weight:800;color:var(--gold)}
 #abil{display:contents}
 #abil button{font-size:18px;min-height:58px;padding:8px 10px;border-radius:12px;flex:0 1 auto}
 #abil button.armed{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
@@ -1025,7 +1041,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <div class="dock">
   <!-- Cash out carries the live figure and stays the widest, brightest thing in
        the row, or a line of its own once two abilities are carried. -->
-  <div class="row" id="boardrow"><button id="hintb" class="side">Hint</button><span id="abil"></span><button id="cashb">Ƶash Out</button><button id="dbgt" class="side" hidden>Debug</button></div>
+  <div class="row" id="boardrow"><button id="guideb" class="side" aria-label="What the special pieces do">?</button><button id="hintb" class="side">Hint</button><span id="abil"></span><button id="cashb">Ƶash Out</button><button id="dbgt" class="side" hidden>Debug</button></div>
 </div>
 <div id="dbg">
   <div id="counts"></div>
@@ -1044,6 +1060,11 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 
 
 </div><!-- /boardScreen -->
+
+<div id="guide" role="dialog" aria-modal="true" aria-label="The special pieces">
+  <div id="guidetop"><b>THE SPECIAL PIECES</b><button class="tbtn" id="guidex">Close</button></div>
+  <div id="guidelist"></div>
+</div>
 
 <div id="foot">
 <div id="audio">
@@ -1098,6 +1119,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="racers.js"></script>
 <script src="race.js"></script>
 <script src="keno.js"></script>
+<script src="guide.js"></script>
 <script src="people.js"></script>
 <script src="house.js"></script>
 <script src="boot.js"></script>
