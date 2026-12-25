@@ -98,6 +98,7 @@ function wireFloor() {
     BANK.rchip = +b.dataset.rbet; bankSave(); rouSyncCtl(); SFX.swap();
   }));
   document.getElementById('rouspin').addEventListener('click', rouSpinStart);
+  document.getElementById('roumore').addEventListener('click', () => { if (rouAt !== null) rouOpenPanel(rouAt); });
   document.getElementById('rouundo').addEventListener('click', () => rouClear(rouSlip.length - 1));
   document.getElementById('roucv').addEventListener('click', () => { if (!rou) rouGrow(false); });
 
@@ -112,8 +113,8 @@ function wireFloor() {
   if (slotRow) slotRow.innerHTML = CFG.SLOT_STAKES.map(n =>
     '<button data-stake="' + n + '">BET<b>' + money(n) + '</b></button>').join('');
   const rouRow = document.getElementById('roubets');
-  if (rouRow) rouRow.innerHTML = '<span class="lab">CHIP</span>' + CFG.ROU_CHIPS.map(n =>
-    '<button data-rbet="' + n + '">' + money(n) + '</button>').join('');
+  if (rouRow) rouRow.innerHTML = CFG.ROU_CHIPS.map(n =>
+    '<button class="rchip" style="--c:' + ROU_CHIP_INK(n) + '" data-rbet="' + n + '" aria-label="' + money(n) + ' chip">' + n + '</button>').join('');
 
   document.querySelectorAll('#bingocards button').forEach(x =>
     x.addEventListener('click', () => bingoSetCards(+x.dataset.bcards)));

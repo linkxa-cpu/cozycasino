@@ -402,23 +402,23 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .info canvas{display:block}
 
 /* ---------- roulette ---------- */
-#rouScreen{justify-content:flex-start;gap:8px;overflow-y:auto}
+#rouScreen{justify-content:flex-start;gap:6px;overflow-y:auto}
 /* The wheel is small while you bet and grows over the table for the spin. It
    is laid over, not resized, so nothing under a thumb ever moves. */
-#rouwheel{position:relative;width:100%;height:150px;z-index:4;pointer-events:none}
-#roubox{position:absolute;top:0;left:50%;width:300px;height:300px;transform:translateX(-50%) scale(var(--small,.5));
-  transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.2,.5,1);border-radius:50%;
+#rouwheel{flex:none;width:124px;height:124px;z-index:4;pointer-events:none}
+#roubox{position:absolute;top:0;left:62px;width:300px;height:300px;transform:translateX(-50%) scale(var(--small,.5));
+  transform-origin:50% 0;transition:transform .45s cubic-bezier(.3,1.2,.5,1),left .45s cubic-bezier(.3,1.2,.5,1);border-radius:50%;
   box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #rouwheel.big #roubox{box-shadow:0 0 0 14px rgba(0,0,0,.34),0 14px 44px 12px rgba(0,0,0,.7)}
-#rouwheel.big #roubox{transform:translateX(-50%) scale(1);pointer-events:auto}
+#rouwheel.big #roubox{left:50%;transform:translateX(-50%) scale(1);pointer-events:auto}
 /* the wheel and the ball are layers the phone turns by itself */
 #roubox canvas,#rouball{position:absolute;left:0;top:0;box-shadow:none;border-radius:0}
 #rouface,#rouball{will-change:transform}
 #rouball{border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff,#f0ead8 45%,#a89c80);box-shadow:0 0 0 1px rgba(0,0,0,.55),0 3px 5px rgba(0,0,0,.6);box-sizing:border-box}
-#roures{width:100%;max-width:620px;height:72px;overflow:hidden;flex:none;border-radius:10px;padding:9px 12px;
+#roures{width:100%;height:66px;overflow:hidden;flex:none;border-radius:10px;padding:6px 10px;
   background:var(--panel);border:1px solid rgba(255,255,255,.1)}
 #roures.win{background:rgba(142,230,166,.14);border-color:rgba(142,230,166,.5)}
-#rounet{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+#rounet{font-size:22px;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 #rounet.up{color:#8ee6a6}#rounet.down{color:#e8d7a8}
 #roudet{font-size:18px;color:var(--dim);line-height:1.4;margin-top:3px}
 /* ---- Five Dice ---- */
@@ -645,28 +645,29 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .bc:disabled{opacity:1}
 #bingocalled{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.7;
   font-variant-numeric:tabular-nums;word-spacing:.2em}
-#numgrid{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(13,1fr);gap:3px}
-#numgrid button{min-height:46px;padding:2px;font-size:18px;font-weight:700;border-radius:7px}
-#numgrid button.red{background:#8e2437;border-color:rgba(255,255,255,.3)}
-#numgrid button.blk{background:#1a1f22;border-color:rgba(255,255,255,.3)}
-#numgrid button.grn{background:#176b3a;border-color:rgba(255,255,255,.3);grid-row:span 3}
-@keyframes rhit{0%,100%{box-shadow:0 0 0 2px #ffe27a}50%{box-shadow:0 0 0 4px #ffe27a,0 0 18px 3px rgba(255,226,122,.75)}}
-#numgrid button.hit,#outside button.hit{border-color:#ffe27a;animation:rhit .9s ease-in-out 3 both}
-/* Thirteen columns is the roulette table's own shape, and it holds on a wide
-   screen. On a phone it made every number 30px across -- measured, not guessed
-   -- which is under the 44px a finger wants. The grid is only a number PICKER
-   (the bet itself is chosen in the panel that opens), so its shape carries no
-   meaning and can reflow. */
-@media (max-width:560px){
-  #numgrid{grid-template-columns:repeat(4,1fr)}
-  #numgrid button{min-height:52px;font-size:20px}
-  #numgrid button.grn{grid-row:auto;grid-column:span 4}
-}
+/* The felt. Two halves side by side, so every number is wide enough for a thumb
+   and the whole table is on the screen at once. */
+#routop{position:relative;width:100%;max-width:620px;display:flex;gap:10px;align-items:stretch;flex:none;z-index:4;height:124px}
+#rouside{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+#roumore{min-height:44px;padding:4px 8px;font-size:18px}
+#roufelt{position:relative;flex:none;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;padding:5px;border-radius:14px;background:linear-gradient(160deg,var(--table),var(--felt2));border:2px solid var(--gold);box-shadow:inset 0 0 0 4px rgba(0,0,0,.28),0 8px 22px rgba(0,0,0,.4)}
+#numgrid,#outside{display:contents}
+#roufelt button{position:relative;min-width:0;min-height:44px;padding:0 1px;border-radius:5px;border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.045);color:#fff;font-size:18px;font-weight:700;letter-spacing:-.03em;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+#numgrid button{font-size:20px!important;font-variant-numeric:tabular-nums}
+#roufelt .red{background:radial-gradient(circle at 50% 30%,#d8324a,#97182f)}#roufelt .blk{background:radial-gradient(circle at 50% 30%,#363f45,#111517)}#roufelt .grn{background:radial-gradient(circle at 50% 30%,#2aa85c,#0f6a33)}
+#roufelt .h2{border-left:3px solid var(--gold)}
+#roufelt button.hit{outline:3px solid #ffe27a;outline-offset:-2px;z-index:2;animation:rhit .9s ease-in-out 3 both}
+#rouchips{position:absolute;inset:0;pointer-events:none;z-index:3}
+.rchip{--c:#c8344a;font-style:normal;display:flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:800;font-size:18px;letter-spacing:-.05em;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.7);background:radial-gradient(circle,var(--c) 0 57%,rgba(255,255,255,.85) 58% 62%,transparent 63%),repeating-conic-gradient(from -12deg,#fff 0 24deg,var(--c) 24deg 60deg);box-shadow:0 2px 0 rgba(0,0,0,.45),0 4px 8px rgba(0,0,0,.5)}
+#rouchips .rchip{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;animation:chipin .22s cubic-bezier(.3,1.5,.6,1)}
+@keyframes chipin{0%{transform:translateY(-16px) scale(1.25);opacity:.2}}
+#roubets{display:flex;gap:6px;flex:none}#roubets button{width:50px;height:50px;min-width:0;min-height:0;padding:0;border:0;align-self:center}#roubets [aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}#roubets [aria-pressed=false]{opacity:.72}
+#rouScreen .dock .main{letter-spacing:.02em;padding:4px}#rouundo{min-width:58px!important;padding:4px 6px}
 #betpanel{display:none;width:100%;max-height:46vh;overflow-y:auto;background:var(--felt2);
   border:1px solid rgba(232,191,90,.4);border-radius:10px;padding:10px 12px;font-size:18px}
 #betpanel.on{display:block}
 #betpanel h3{margin:0 0 6px;font-size:19px;color:var(--gold)}
-#betpanel button{display:block;width:100%;text-align:left;min-height:50px;margin:5px 0;font-size:18px;line-height:1.3}
+#betpanel button{display:flex;justify-content:space-between;width:100%;text-align:left;align-items:center;min-height:50px;margin:5px 0;font-size:18px;line-height:1.3}
 #betpanel .odds{color:var(--dim);font-size:18px}
 /* ---- the shop ---- */
 #shoplist{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -679,24 +680,12 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .up .ub{font-size:18px;color:var(--dim);line-height:1.35;margin-top:1px}
 .up button{min-height:46px;min-width:104px;font-size:18px;font-weight:700;white-space:nowrap}
 .up button[aria-pressed=true]{background:rgba(232,191,90,.26);border-color:var(--gold)}
-#outside{width:100%;max-width:620px;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-#outside button{min-height:62px;font-size:18px;font-weight:700;line-height:1.25;padding:6px 2px}
-#outside button small{display:block;font-weight:400;font-size:18px;color:var(--dim);letter-spacing:-.01em}
-#slip{width:100%;max-width:620px;font-size:18px;background:var(--panel);border-radius:10px;padding:9px 11px}
-#slip .b{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;
-  border-bottom:1px solid rgba(255,255,255,.07)}
-#slip .b button{min-height:46px;min-width:46px;font-size:18px}
-#slip .tot{font-size:22px;font-weight:700;padding-top:6px}
 #audiot svg{width:30px;height:30px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #audiot svg .f{fill:currentColor}
 #audiot .off,#audiot.muted .on{display:none}
 #audiot.muted .off{display:inline}
 @media (max-width:430px){#topbar .lab{display:none}}
-#hist{width:100%;max-width:620px;font-size:18px;color:var(--dim);line-height:1.5}
-#hist b{color:var(--ink);font-variant-numeric:tabular-nums}
-#hist .lastn{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:6px}
-#hist .lastn b{min-width:34px;box-sizing:border-box;padding:3px 5px;border-radius:8px;text-align:center;color:#fff;background:#1a1f22;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
-#hist .lastn b.red{background:#8e2437}#hist .lastn b.grn{background:#176b3a}
+#hist[hidden]{display:none}#hist{display:flex;gap:4px;overflow:hidden;height:32px}#hist b{flex:none;min-width:32px;padding:4px 3px;border-radius:7px;text-align:center;font-size:18px;color:#fff;background:#1a1f22;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}#hist b.red{background:#a81f38}#hist b.grn{background:#176b3a}
 </style>
 
 <div id="houseline"></div>
@@ -795,13 +784,9 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 </div>
 
 <div id="rouScreen" class="screen">
-  <div id="roures"><div id="rounet">Place a bet and spin.</div><div id="roudet">Pick a chip, then tap a bet.</div></div>
-  <div id="rouwheel"><div id="roubox"><canvas id="roubowl" aria-hidden="true"></canvas><canvas id="rouface" aria-hidden="true"></canvas><i id="rouball"></i><canvas id="roucv"></canvas></div></div>
-  <div class="ctl" id="roubets"></div>
-  <div id="outside"></div>
-  <div id="numgrid"></div>
-  <div id="slip"></div>
-  <div id="hist"></div>
+  <div id="routop"><div id="rouwheel"><div id="roubox"><canvas id="roubowl" aria-hidden="true"></canvas><canvas id="rouface" aria-hidden="true"></canvas><i id="rouball"></i><canvas id="roucv"></canvas></div></div>
+    <div id="rouside"><div id="roures"><div id="rounet">Place your bets</div><div id="roudet">Tap the table.</div></div><div id="hist" aria-label="Last spins"></div><button id="roumore" class="tbtn" hidden></button></div></div>
+  <div id="roufelt"><div id="outside"></div><div id="numgrid"></div><div id="rouchips" aria-hidden="true"></div></div>
   <div class="info">
     <h3>WHAT THE WHEEL PAYS</h3>
     <table id="routable"></table>
@@ -811,7 +796,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   </div>
   <div class="dock">
     <div id="betpanel"></div>
-    <div class="row"><button id="rouundo" class="side" aria-label="Take back the last bet">Undo</button><button id="rouspin" class="main">SPIN</button></div>
+    <div class="row"><button id="rouundo" class="side" aria-label="Take back the last bet">Undo</button><span id="roubets" role="group" aria-label="Chip"></span><button id="rouspin" class="main">SPIN</button></div>
   </div>
 </div>
 
@@ -1136,11 +1121,9 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 .mewin{position:absolute;right:0;bottom:0;pointer-events:none}
 #lvres,#slotres,#roures,#bjres,#vpres,#kenres,#plres,#rcres,#lkres,#scres,#diceres,#bingores{position:relative}
 /* your chip, marking a bet or the last cabinet you opened */
-#outside button,#numgrid button{position:relative}
+
 .hasme .cab.here::after,.hasme button.mine::after{content:'';position:absolute;background:var(--mychip) center/100% 100% no-repeat;border-radius:50%;box-shadow:0 2px 5px rgba(0,0,0,.6);pointer-events:none;z-index:1}
 .hasme .cab.here::after{width:36px;height:36px;top:-7px;right:-5px}
-.hasme #outside button.mine::after{width:32px;height:32px;top:-9px;right:-4px}
-.hasme #numgrid button.mine::after{width:22px;height:22px;top:-6px;right:-4px}
 #meb.cheer{animation:cheer .5s ease-out 2}
 @keyframes cheer{0%,100%{transform:none}35%{transform:translateY(-7px) rotate(-7deg)}70%{transform:translateY(0) rotate(5deg)}}
 #bjScreen{justify-content:flex-start;gap:5px;overflow-y:auto}

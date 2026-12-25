@@ -50,15 +50,6 @@ function houseHere(n) {
   let last = null; try { last = localStorage.getItem(HOUSE_LAST()); } catch (e) { /* ignore */ }
   document.querySelectorAll('#floorgrid .cab:not(.shopcab)').forEach(b => b.classList.toggle('here', (b.dataset.go || b.dataset.solo) === last));
 }
-// an outside bet marks its own button; a bet on numbers marks the numbers
-function houseBets() {
-  const keys = new Set(rouSlip.map(s => s.key)), nums = new Set();
-  const out = new Set();
-  document.querySelectorAll('#outside button').forEach(b => { const on = keys.has(b.dataset.key); b.classList.toggle('mine', on); if (on) out.add(b.dataset.key); });
-  for (const s of rouSlip) if (!out.has(s.key)) s.bet.nums.forEach(n => nums.add(n));
-  document.querySelectorAll('#numgrid button').forEach(b => b.classList.toggle('mine', nums.has(+b.textContent)));
-}
-
 /* ---------- blackjack: three seats ---------- */
 function houseSeats() {
   const v = houseCv('bjseats'); if (!v) return;

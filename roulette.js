@@ -19,7 +19,7 @@ const dozNums = d => seqNums(n => Math.floor((n - 1) / 12) === d);
 function rouLabel(b) {
   if (b.label) return b.label;
   switch (b.type) {
-    case 'straight': return 'Straight up on ' + b.nums[0];
+    case 'straight': return 'Number ' + b.nums[0];
     case 'split':    return 'Split ' + b.nums.join(' / ');
     case 'street':   return 'Street ' + b.nums[0] + ' to ' + b.nums[2];
     case 'corner':   return 'Corner ' + b.nums.join(', ');
@@ -104,7 +104,7 @@ function rouPlace(bet) {
   else rouSlip.push({ key: bet.type + ':' + bet.nums.join(','), bet: bet, amount: amt });
   SFX.chip(); rouMark(null);
   document.getElementById('betpanel').classList.remove('on');
-  rouSay('Ƶ' + amt.toLocaleString() + ' on ' + rouLabel(bet) + '.', '', null);
+  rouSay(rouLabel(bet), 'Pays ' + bet.pays + ' to 1.', null);
   cabSave(); rouSyncCtl();
 }
 function rouClear(i) {
@@ -144,8 +144,7 @@ function rouSpinStart() {
   document.getElementById('betpanel').classList.remove('on');
   document.getElementById('rouScreen').scrollTop = 0;
   rouGrow(true); cabSave(); rouSyncCtl();
-  rouSay('Spinning…', 'Staked Ƶ' + rouStaked().toLocaleString() + ' on ' + rouSlip.length +
-    (rouSlip.length === 1 ? ' bet.' : ' bets.'), null);
+  rouAt = null; rouSay('Spinning…', '', null);
 }
 /* The ball's whole trip, k from 0 to 1. It runs the rim against the wheel,
    losing pace; falls; clips a fret and hops; and drops into its pocket while the
@@ -269,7 +268,7 @@ function rouLayout() {
   document.getElementById('roubox').style.width = document.getElementById('roubox').style.height = rouPx + 'px';
   rouTextKey = '';                       // sizing a canvas wipes it
   redrawAll();
-  document.getElementById('rouwheel').style.setProperty('--small', (150 / rouPx).toFixed(3));
+  document.getElementById('rouwheel').style.setProperty('--small', (124 / rouPx).toFixed(3));
 }
 // Thirty-seven pockets and their numbers, painted once onto a layer of their
 // own. Turning that layer is the phone's job, not the canvas's: repainting the
@@ -342,24 +341,23 @@ function rouRender() {
   g.restore();
 }
 
+// Where each spot is on the felt: 1 to 18 in one half, 19 to 36 in the other,
+// zero between their heads, and the bets on many numbers underneath.
+let rouAt = null;                          // the number tapped last, for the bets on the lines round it
 function rouBuildGrid() {
-  const grid = document.getElementById('numgrid');
-  let html = '<button class="grn" data-num="0">0</button>';
-  for (let r = 2; r >= 0; r--) for (let c = 0; c < 12; c++) {
-    const n = c * 3 + r + 1;
-    html += '<button class="' + rouClass(n) + '" data-num="' + n + '">' + n + '</button>';
-  }
-  grid.innerHTML = html;
-  grid.querySelectorAll('[data-num]').forEach(b =>
-    b.addEventListener('click', () => rouOpenPanel(+b.dataset.num)));
-
-  const out = document.getElementById('outside');
+  const grid = document.getElementById('numgrid'), put = (el, row, col, wide) => { el.style.gridRow = row; el.style.gridColumn = col + (wide ? ' / span ' + wide : ''); };
+  grid.innerHTML = '<button class="grn" data-num="0">0</button>' + Array.from({ length: 36 }, (_, i) => '<button class="' + rouClass(i + 1) + '" data-num="' + (i + 1) + '">' + (i + 1) + '</button>').join('');
+  grid.querySelectorAll('[data-num]').forEach(b => {
+    const n = +b.dataset.num, k = (n - 1) % 18; if (n) { put(b, 2 + (k / 3 | 0), 1 + k % 3 + (n > 18 ? 3 : 0)); if (n > 18 && k % 3 === 0) b.classList.add('h2'); } else put(b, 1, 3, 2);
+    b.addEventListener('click', () => { rouAt = n; rouPlace(rouBetsFor(n)[0]); });
+  });
+  const out = document.getElementById('outside'), spot = { '1 to 18': [1, 1, 2], '19 to 36': [1, 5, 2], '1 to 12': [8, 1], '13 to 24': [8, 2], '25 to 36': [8, 3], 'Column 1': [8, 4], 'Column 2': [8, 5], 'Column 3': [8, 6], Red: [9, 1, 2], Black: [9, 3, 2], Odd: [9, 5], Even: [9, 6] };
   out.innerHTML = '';
   ROU_OUTSIDE().forEach(b => {
     const el = document.createElement('button');
-    el.dataset.key = b.type + ':' + b.nums.join(',');
-    el.innerHTML = b.label + '<small>' + b.pays + ':1 \u00b7 ' + (b.nums.length / 37 * 100).toFixed(1) + '%</small>';
-    el.addEventListener('click', () => rouPlace(b));
+    el.dataset.key = b.type + ':' + b.nums.join(','); el.className = b.label === 'Red' ? 'red' : b.label === 'Black' ? 'blk' : ''; put(el, ...spot[b.label]);
+    el.textContent = b.type === 'column' ? 'Col ' + b.label.slice(-1) : b.label.replace(' to ', '\u2013'); el.setAttribute('aria-label', b.label + ', pays ' + b.pays + ' to 1');
+    el.addEventListener('click', () => { rouAt = null; rouPlace(b); });
     out.appendChild(el);
   });
 
@@ -386,14 +384,13 @@ function rouBuildGrid() {
     rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="m">' + r[2] +
       ':1</td><td class="m">' + rouChance(r[1]) + '</td></tr>').join('');
 }
+// the bets on the lines round a number: two, three, four or six at a time
 function rouOpenPanel(n) {
   const p = document.getElementById('betpanel');
-  const bets = rouBetsFor(n);
-  p.innerHTML = '<h3>Bets covering ' + n + '</h3>';
-  bets.forEach(b => {
+  p.innerHTML = '<h3>With ' + n + '</h3>';
+  rouBetsFor(n).filter(b => b.nums.length > 1 && b.nums.length < 7).forEach(b => {
     const el = document.createElement('button');
-    el.innerHTML = rouLabel(b) + '<span class="odds"><br>covers ' + b.nums.length +
-      ' · pays ' + b.pays + ':1 · true chance ' + rouChance(b.nums.length) + '</span>';
+    el.innerHTML = '<b>' + rouLabel(b) + '</b><span class="odds">' + b.pays + ':1</span>';
     el.addEventListener('click', () => rouPlace(b));
     p.appendChild(el);
   });
@@ -403,29 +400,34 @@ function rouOpenPanel(n) {
   p.appendChild(close);
   p.classList.add('on');
 }
+const ROU_CHIP_INK = v => v < 50 ? '#2f6fc4' : v < 250 ? '#c8344a' : v < 1000 ? '#2b8f4f' : '#7a3fc0';
+const rouShort = v => v < 1000 ? String(v) : (v / 1000).toFixed(v % 1000 && v < 1e4 ? 1 : 0).replace('.0', '') + 'k';
+// a chip on every bet: on its own spot, or on the line between the numbers it covers
+function rouChips() {
+  const host = document.getElementById('rouchips'), box = document.getElementById('roufelt'); if (!host || !box.clientWidth) return;
+  const had = {}; [...host.children].forEach(c => { had[c.dataset.key] = c.textContent; });
+  const mid = el => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2, el.offsetWidth, el.offsetHeight], num = n => mid(document.querySelector('#numgrid [data-num="' + n + '"]'));
+  host.replaceChildren(...rouSlip.map(s => {
+    const out = [...document.querySelectorAll('#outside button')].find(b => b.dataset.key === s.key), N = s.bet.nums, c = document.createElement('i'); let x, y;
+    if (out) { [x, y] = mid(out); x += out.offsetWidth / 2 - 15; y -= 9; }
+    else {
+      const P = N.map(num), a = P[0], xs = P.map(p => p[0]), ys = P.map(p => p[1]), far = Math.max(...xs) - Math.min(...xs) > a[2] * 2.4 || Math.max(...ys) - Math.min(...ys) > a[3] * 1.6;
+      if (N.length === 1) [x, y] = [a[0] + a[2] / 2 - 13, a[1] - 8]; else if (far) [x, y] = [a[0], a[1] + a[3] / 2];
+      else if (N.length === 3 || N.length === 6) [x, y] = [a[0] - a[2] / 2 + 6, (Math.min(...ys) + Math.max(...ys)) / 2]; else [x, y] = [xs.reduce((q, v) => q + v, 0) / N.length, ys.reduce((q, v) => q + v, 0) / N.length];
+    }
+    c.className = 'rchip'; c.dataset.key = s.key; c.textContent = rouShort(s.amount); c.style.setProperty('--c', ROU_CHIP_INK(s.amount)); c.style.left = Math.max(19, Math.min(box.clientWidth - 19, x)) + 'px'; c.style.top = y + 'px';
+    if (had[s.key] === c.textContent) c.style.animation = 'none'; return c;
+  }));
+}
 function rouSyncCtl() {
-  houseBets();
   document.querySelectorAll('[data-rbet]').forEach(b =>
     b.setAttribute('aria-pressed', String(+b.dataset.rbet === BANK.rchip)));
-  const slip = document.getElementById('slip');
-  if (!rouSlip.length) {
-    slip.innerHTML = '<div class="tot">No bets on the table.</div>';
-  } else {
-    slip.innerHTML = rouSlip.map((s, i) =>
-      '<div class="b"><span>' + rouLabel(s.bet) + ' &middot; Ƶ' + s.amount.toLocaleString() +
-      '<br><span style="font-size:18px;color:var(--dim)">pays ' + s.bet.pays + ':1 &middot; ' +
-      rouChance(s.bet.nums.length) + '</span></span><button data-rm="' + i + '">Take back</button></div>').join('') +
-      '<div class="tot">Staked: Ƶ' + rouStaked().toLocaleString() + '</div>';
-    slip.querySelectorAll('[data-rm]').forEach(b =>
-      b.addEventListener('click', () => rouClear(+b.dataset.rm)));
-  }
+  rouChips();
+  const more = document.getElementById('roumore'); more.hidden = rouAt === null || !!rou || !rouSlip.length; if (rouAt !== null) more.textContent = 'More bets on ' + rouAt;
   const sb = document.getElementById('rouspin');
   sb.disabled = !!rou || !rouSlip.length;
   sb.textContent = rou ? 'SPINNING' : rouSlip.length ? 'SPIN \u00b7 Ƶ' + rouStaked().toLocaleString() : 'SPIN';
   document.getElementById('rouundo').disabled = !!rou || !rouSlip.length;
-  const h = document.getElementById('hist');
-  h.innerHTML = rouHist.length
-    ? '<span class="lastn">Last spins ' + rouHist.map(n => '<b class="' + rouClass(n) + '">' + n + '</b>').join('') + '</span>' +
-      'Each spin is independent. These numbers say nothing about the next one, and no number is ever hot or cold.'
-    : 'No spins yet. Every pocket is equally likely on every spin, always.';
+  const h = document.getElementById('hist'); h.hidden = !more.hidden;
+  h.innerHTML = rouHist.slice(0, 6).map(n => '<b class="' + rouClass(n) + '">' + n + '</b>').join('');
 }
