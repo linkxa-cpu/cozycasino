@@ -724,6 +724,22 @@ function pYoyo(g, r, tier) {
   for (let i = 0; i < 12; i++) { const a = i * PTAU / 12; g.beginPath(); g.moveTo(Math.cos(a) * .3 * r, Math.sin(a) * .3 * r); g.lineTo(Math.cos(a) * .72 * r, Math.sin(a) * .72 * r); g.stroke(); }
   g.beginPath(); g.arc(0, 0, .24 * r, 0, PTAU); g.fillStyle = ['#5d6c78', '#ee3444', '#fff6c0'][tier]; g.fill(); g.strokeStyle = PDARK; g.lineWidth = r * .07; g.stroke();
 }
+/* ---------- Quilting Bee 3: a button, tied through to hold the layers ---------- */
+function pBtn(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,96');
+  g.beginPath(); g.arc(0, 0, .96 * r, 0, PTAU); g.fillStyle = [PGLASS, pFill(g, r, '#ff8a7a', '#c01c2c'), pFill(g, r, '#fff6b8', '#ffa814')][tier]; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .1);
+  g.beginPath(); g.arc(0, 0, .64 * r, 0, PTAU); g.strokeStyle = ['rgba(228,239,246,.5)', 'rgba(90,4,16,.55)', 'rgba(150,84,0,.7)'][tier]; g.lineWidth = r * .1; g.stroke();
+  for (const k of [-1, 1]) { g.beginPath(); g.arc(k * .24 * r, 0, .12 * r, 0, PTAU); g.fillStyle = PDARK; g.fill(); }
+  if (tier) { g.beginPath(); g.moveTo(-.24 * r, 0); g.lineTo(.24 * r, 0); g.strokeStyle = tier === 2 ? '#a8281c' : '#fff2d0'; g.lineWidth = r * .13; g.lineCap = 'round'; g.stroke(); }
+}
+/* ---------- Quilting Bee 4: a four-patch, the first block anybody learns ---------- */
+function pFour(g, r, tier) {
+  if (tier === 2) pGlow(g, r, '255,206,96');
+  const a = .84 * r, c = [['rgba(228,239,246,.22)', PGLASS], ['#5a6cf0', '#eef0ff'], ['#ffb414', '#fff4b8']][tier];
+  g.beginPath(); g.rect(-a, -a, 2 * a, 2 * a); g.fillStyle = c[1]; g.fill(); g.fillStyle = c[0]; g.fillRect(-a, -a, a, a); g.fillRect(0, 0, a, a);
+  g.beginPath(); g.moveTo(0, -a); g.lineTo(0, a); g.moveTo(-a, 0); g.lineTo(a, 0); g.strokeStyle = PDARK; g.lineWidth = r * .07; g.stroke();
+  g.beginPath(); g.rect(-a, -a, 2 * a, 2 * a); g.lineJoin = 'round'; pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .1);
+}
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
   dreamy:   { n: ['crescent moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
@@ -788,6 +804,8 @@ const PCOINS = {
   lab:      { n: ['empty vial', 'green vial', 'golden vial'],         paint: pThree(pVial) },
   quilt:    { n: ['paper hexagon', 'calico hexagon', 'golden hexagon'], paint: pThree(pHexie) },
   quilt2:   { n: ['muslin yo-yo', 'gingham yo-yo', 'golden yo-yo'],  paint: pThree(pYoyo) },
+  quilt3:   { n: ['shell button', 'red button', 'golden button'],     paint: pThree(pBtn) },
+  quilt4:   { n: ['muslin patch', 'indigo patch', 'golden patch'],    paint: pThree(pFour) },
   horror:   { n: ['empty coffin', 'red coffin', 'golden coffin'],     paint: pThree(pCoffin) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;

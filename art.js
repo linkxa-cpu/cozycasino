@@ -86,7 +86,7 @@ function stampInk(p) {
 const STAMP_OF = { classic: 2, dreamy: 3, desert: 3, casino: 3, tarot: 0, rainbow: 3, element: 5, german: 1, hanafuda: 4, goth: 4, veg: 1, xmas: 5, sewing: 0, dressup: 4,
   office: 5, bakery: 0, love: 2, easter: 1, pets: 0, july: 1, thanks: 0, yard: 4, hween: 0, sea: 0, music: 2, retro: 0, bfast: 4, racing: 0, farm: 1, newyear: 3, studio: 0,
   stpat: 4, camping: 0, bday: 0, flower: 1, beach: 5, fair: 1, school: 0, woods: 0, dino: 4, space: 1, pirate: 4, castle: 0, winter: 0, garage: 5, train: 0, upnorth: 0, candy: 2, safari: 1, nook: 5,
-  diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, quilt: 4, quilt2: 0, horror: 2 };
+  diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, quilt: 4, quilt2: 0, quilt3: 2, quilt4: 0, horror: 2 };
 const stampMasks = {};
 function stampMask(set, i, seed) {
   const key = set + i + '/' + seed; if (stampMasks[key]) return stampMasks[key];
@@ -291,6 +291,10 @@ const PALETTES = {
   parlour:  { name: 'Quilting Bee',     felt: '#2c6470', felt2: '#123440', table: '#3a1e14', table2: '#1b100c', gold: '#ffd27a', ink: '#fffaf0', dim: '#c0dedb' },
   // The same quilters, out on the porch: barn red and a dark green floor.
   porch:    { name: 'Quilting Bee 2',   felt: '#7c3440', felt2: '#40161e', table: '#1e3420', table2: '#0e1c10', gold: '#ffdc8c', ink: '#fffaf4', dim: '#f0cfc4' },
+  // The same quilters again, with the windows open in October.
+  orchard:  { name: 'Quilting Bee 3',   felt: '#6a5a1e', felt2: '#342c0c', table: '#2c1430', table2: '#160818', gold: '#ffd86a', ink: '#fffcee', dim: '#ece0b0' },
+  // And by lamplight, with the big one on the frame.
+  lamplit:  { name: 'Quilting Bee 4',   felt: '#38387c', felt2: '#1a1a42', table: '#241c20', table2: '#100c0e', gold: '#ffdc8c', ink: '#fbfaff', dim: '#ccccf4' },
   // Deep in the woods, just as it gets dark.
   // Teal-and-brass, for the tarot set. Teal rather than the charcoal an occult
   // palette wants, for the reason Card Room is wine and not black: a near-black
@@ -559,10 +563,16 @@ const SYMBOLSETS = {
              names: ['Flask', 'Brain in a jar', 'Tesla coil', 'Goggles', 'Microscope', 'The switch'] },
   quilt:   { name: 'Quilting Bee',     paint: {},
              dice: { mat: 'points', shape: 'whirl', rx: 6, face: '#fff6e4', side: '#cdb894', pip: '#b01c4c', edge: '#8a5a3c', held: '#0c5c66', heldSide: '#052e34', heldPip: '#ffe08a' },
-             names: ['Ohio Star', 'Pinwheel', 'Churn Dash', 'Flying Geese', 'Maple Leaf', 'Orange Peel'] },
+             names: ['Ohio Star', 'Pinwheel', 'Churn Dash', 'Flying Geese', 'Friendship Star', 'Orange Peel'] },
   quilt2:  { name: 'Quilting Bee 2',   paint: {},
+             dice: { mat: 'gingham', shape: 'house', rx: 8, face: '#fff8ee', side: '#dcb8b0', pip: '#b41c2c', edge: '#a83440', held: '#24502c', heldSide: '#102a16', heldPip: '#ffe08a' },
+             names: ['Schoolhouse', 'Sunbonnet Sue', 'Card Trick', 'Basket', 'Sailboat', 'Dresden Plate'] },
+  quilt3:  { name: 'Quilting Bee 3',   paint: {},
+             dice: { mat: 'scallop', shape: 'tulip', rx: 12, face: '#fff4d2', side: '#d8b46a', pip: '#a8281c', edge: '#b0741c', held: '#5a2050', heldSide: '#2c0c28', heldPip: '#ffd86a' },
+             names: ['Bear\'s Paw', 'Honey Bee', 'Maple Leaf', 'Wedding Ring', 'Grandmother\'s Fan', 'Carolina Lily'] },
+  quilt4:  { name: 'Quilting Bee 4',   paint: {},
              dice: { mat: 'logs', shape: 'star8', rx: 8, face: '#e4f0ff', side: '#a4b8d8', pip: '#23306c', edge: '#4a5cc0', held: '#8a2430', heldSide: '#48101a', heldPip: '#ffe08a' },
-             names: ['Schoolhouse', 'Log Cabin', 'Flower Garden', 'Basket', 'Lone Star', 'Honey Bee'] },
+             names: ['Lone Star', 'Irish Chain', 'Flower Garden', 'Tumbling Blocks', 'Log Cabin', 'Jacob\'s Ladder'] },
   horror:  { name: 'Classic Monsters', paint: {},
              dice: { mat: 'scratch', shape: 'bat', rx: 12, face: '#eef2e4', side: '#a8b09a', pip: '#6a1040', edge: '#5a6450', held: '#3a1434', heldSide: '#1c0818', heldPip: '#ffbe6a' },
              names: ['The Count', 'The Creature', 'Mummy', 'Werewolf', 'Invisible Man', 'The Phantom'] }
@@ -576,7 +586,8 @@ const LOOK_GROUPS = [
   ['Outdoors',         ['camping', 'upnorth', 'beach', 'winter', 'desert']],
   ['Once upon a time', ['horror', 'castle', 'pirate', 'egypt']],
   ['Food and garden',  ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower']],
-  ['Around the house', ['nook', 'sewing', 'quilt', 'quilt2', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school']],
+  ['Quilts and sewing', ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing']],
+  ['Around the house', ['nook', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school']],
   ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build']],
   ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir']]
 ];
@@ -1259,7 +1270,7 @@ const THEME_PRICE = {
              bench: CFG.LOOK_PRICE, depot: CFG.LOOK_PRICE, lake: CFG.LOOK_PRICE, gum: CFG.LOOK_PRICE, savanna: CFG.LOOK_PRICE, library: CFG.LOOK_PRICE,
              chrome: CFG.LOOK_PRICE, cinema: CFG.LOOK_PRICE, canopy: CFG.LOOK_PRICE, nile: CFG.LOOK_PRICE, hazard: CFG.LOOK_PRICE, undrbed: CFG.LOOK_PRICE,
              lanes: CFG.LOOK_PRICE, circuit: CFG.LOOK_PRICE, bubbles: CFG.LOOK_PRICE, noir: CFG.LOOK_PRICE, beaker: CFG.LOOK_PRICE,
-             crypt: CFG.LOOK_PRICE, parlour: CFG.LOOK_PRICE, porch: CFG.LOOK_PRICE },
+             crypt: CFG.LOOK_PRICE, parlour: CFG.LOOK_PRICE, porch: CFG.LOOK_PRICE, orchard: CFG.LOOK_PRICE, lamplit: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
@@ -1273,7 +1284,7 @@ const THEME_PRICE = {
              space: CFG.SET_PRICE, pirate: CFG.SET_PRICE, castle: CFG.SET_PRICE, winter: CFG.SET_PRICE,
              garage: CFG.SET_PRICE, train: CFG.SET_PRICE, upnorth: CFG.SET_PRICE, candy: CFG.SET_PRICE, safari: CFG.SET_PRICE, nook: CFG.SET_PRICE,
              diner: CFG.SET_PRICE, movie: CFG.SET_PRICE, jungle: CFG.SET_PRICE, egypt: CFG.SET_PRICE, build: CFG.SET_PRICE, monster: CFG.SET_PRICE,
-             bowl: CFG.SET_PRICE, robot: CFG.SET_PRICE, bath: CFG.SET_PRICE, noir: CFG.SET_PRICE, lab: CFG.SET_PRICE, quilt: CFG.SET_PRICE, quilt2: CFG.SET_PRICE,
+             bowl: CFG.SET_PRICE, robot: CFG.SET_PRICE, bath: CFG.SET_PRICE, noir: CFG.SET_PRICE, lab: CFG.SET_PRICE, quilt: CFG.SET_PRICE, quilt2: CFG.SET_PRICE, quilt3: CFG.SET_PRICE, quilt4: CFG.SET_PRICE,
              horror: CFG.SET_PRICE }
 };
 const theme = {
@@ -5206,7 +5217,8 @@ LABP[5] = inCell(g => {                   // THE switch, wide where the jar is t
 }, 0, .02);
 
 /* ---------- Quilting Bee ----------
-   Six real blocks, and the one set where every outline is the same square. Colour
+   Twenty-four real blocks in four sets, sorted by J, and the only sets where every
+   outline is the same square. Colour
    and pattern do the telling apart, each block has its own of both, and that is
    the point of a quilt. The patches are given in the block's own units, 0..n
    across, the way a pattern is written. */
@@ -5234,29 +5246,51 @@ function qCloth(g, P, c, dots, q) {
 const qR = (g, n, x, y, X, Y, c, d) => qP(g, n, [[x, y], [X, y], [X, Y], [x, Y]], c, d);
 const qTurn = (g, f) => { for (let k = 0; k < 4; k++) { g.save(); g.rotate(k * Math.PI / 2); f(k); g.restore(); } };
 const W6 = 'rgba(255,255,255,.75)', CR = '#fff3da';
-const QLTP = SYMBOLSETS.quilt.paint;
-QLTP[0] = inCell(g => qBlock(g, CR, '#2456c4', g => { qTurn(g, () => { qP(g, 3, [[1, 0], [1, 1], [1.5, .5]], '#2e6ae6'); qP(g, 3, [[2, 0], [2, 1], [1.5, .5]], '#2e6ae6'); }); qR(g, 3, 1, 1, 2, 2, '#ffc62e'); }));
-QLTP[1] = inCell(g => qBlock(g, CR, '#18803c', g => qTurn(g, k => qP(g, 2, [[1, 1], [1, 0], [0, 0]], k % 2 ? '#7ad83c' : '#1e9e4a'))));
-QLTP[2] = inCell(g => qBlock(g, CR, '#6a34b8', g => { qTurn(g, () => { qP(g, 3, [[0, 1], [1, 0], [1, 1]], '#8a4ae0', W6); qR(g, 3, 1, .5, 2, 1, '#8a4ae0', W6); }); qR(g, 3, 1, 1, 2, 2, '#ffd8f0'); }));
-QLTP[3] = inCell(g => qBlock(g, '#e4fbf8', '#0c7480', g => { for (let i = 0; i < 4; i++) qP(g, 4, [[0, i + 1], [2, i], [4, i + 1]], ['#0c8a96', '#18b4b8', '#0c8a96', '#18b4b8'][i], W6); }));
-QLTP[4] = inCell(g => qBlock(g, CR, '#c8501c', g => { const c = '#ff7a1c'; for (const [x, y] of [[1, 1], [0, 1], [1, 2]]) qR(g, 3, x, y, x + 1, y + 1, c); for (const t of [[[0,1],[1,1],[1,0]],[[1,1],[2,1],[2,0]],[[2,1],[2,2],[3,1]],[[2,2],[2,3],[3,2]]]) qP(g, 3, t, c); qP(g, 3, [[0, 2.82], [.82, 2], [1, 2], [1, 2.18], [.18, 3], [0, 3]], '#b8481c'); }));
-QLTP[5] = inCell(g => qBlock(g, '#fff3da', '#c81c3c', g => { qTurn(g, () => qCloth(g, new Path2D('M0 0C.03 -.20 .16 -.34 .385 -.385C.34 -.16 .20 -.03 0 0Z'), '#ee3450', W6, [[0, -.385], [.385, 0]])); }));
-
-/* ---------- Quilting Bee 2 ----------
-   The picture blocks: six more real ones, on the same terms as the first six. */
+// A wedge of a ring, for fans and wedding rings; and the whole face, for a patch lit as one.
+const qSeg = (x, y, r0, r1, a0, a1) => { const p = (r, a) => (x + r * Math.cos(a)).toFixed(4) + ' ' + (y + r * Math.sin(a)).toFixed(4); return `M${p(r0, a0)}L${p(r1, a0)}A${r1} ${r1} 0 0 1 ${p(r1, a1)}L${p(r0, a1)}A${r0} ${r0} 0 0 0 ${p(r0, a0)}Z`; };
+const QFULL = [[-.4, -.4], [.4, .4]];
+/* Quilting Bee: the plain ones, a colour each */
+const QL1P = SYMBOLSETS.quilt.paint;
+QL1P[0] = inCell(g => qBlock(g, CR, '#2456c4', g => { qTurn(g, () => { qP(g, 3, [[1, 0], [1, 1], [1.5, .5]], '#2e6ae6'); qP(g, 3, [[2, 0], [2, 1], [1.5, .5]], '#2e6ae6'); }); qR(g, 3, 1, 1, 2, 2, '#1a48b4'); }));
+QL1P[1] = inCell(g => qBlock(g, CR, '#18803c', g => qTurn(g, k => qP(g, 2, [[1, 1], [1, 0], [0, 0]], k % 2 ? '#7ad83c' : '#1e9e4a'))));
+QL1P[2] = inCell(g => qBlock(g, CR, '#6a34b8', g => { qTurn(g, () => { qP(g, 3, [[0, 1], [1, 0], [1, 1]], '#8a4ae0', W6); qR(g, 3, 1, .5, 2, 1, '#8a4ae0', W6); }); qR(g, 3, 1, 1, 2, 2, '#ffd8f0'); }));
+QL1P[3] = inCell(g => qBlock(g, '#e4fbf8', '#0c7480', g => { for (let i = 0; i < 4; i++) qP(g, 4, [[0, i + 1], [2, i], [4, i + 1]], ['#0c8a96', '#18b4b8', '#0c8a96', '#18b4b8'][i], W6); }));
+QL1P[4] = inCell(g => qBlock(g, CR, '#e0a010', g => { qTurn(g, () => qP(g, 3, [[1, 1], [2, 1], [1, 0]], '#ffc41c')); qR(g, 3, 1, 1, 2, 2, '#ffc41c'); }));
+QL1P[5] = inCell(g => qBlock(g, '#fff3da', '#c81c3c', g => { qTurn(g, () => qCloth(g, new Path2D('M0 0C.03 -.20 .16 -.34 .385 -.385C.34 -.16 .20 -.03 0 0Z'), '#ee3450', W6, [[0, -.385], [.385, 0]])); }));
+/* Quilting Bee 2: the picture blocks */
 const QL2P = SYMBOLSETS.quilt2.paint;
 QL2P[0] = inCell(g => qBlock(g, '#fff3da', '#a81c24', g => { const c = '#e8323c'; qR(g, 8, 1.5, .5, 2.3, 2.2, '#7a1c1c'); qR(g, 8, 5.2, .5, 6, 2.2, '#7a1c1c'); qP(g, 8, [[.4, 3.6], [1.9, 1.5], [3.4, 3.6]], c); qP(g, 8, [[1.9, 1.5], [6.4, 1.5], [7.7, 3.6], [3.4, 3.6]], '#5a6a84', 'rgba(255,255,255,.35)');
     qR(g, 8, .6, 3.6, 3.2, 7.5, c); qR(g, 8, 3.4, 3.6, 7.5, 7.5, c); qR(g, 8, 1.4, 4.7, 2.4, 7.5, '#ffd0a0'); qR(g, 8, 4.1, 4.6, 5.1, 6.4, '#ffe26a'); qR(g, 8, 5.8, 4.6, 6.8, 6.4, '#ffe26a'); }));
-QL2P[1] = inCell(g => qBlock(g, '#ffe0a0', '#a8602c', g => {
-    [[1,0,6,1,'#ffe08a'],[6,0,7,6,'#ffe6b0'],[1,6,7,7,'#8a3a1c'],[0,0,1,7,'#5c2410'],[2,1,5,2,'#fff0cc'],[5,1,6,5,'#ffd65a'],[2,5,6,6,'#a84c20'],[1,1,2,6,'#7a3216'],[3,2,4,3,'#ffd88a'],[4,2,5,4,'#fff0cc'],[3,4,5,5,'#c4602c'],[2,2,3,5,'#94421c'],[3,3,4,4,'#ee2f3c']].forEach(a => qR(g, 7, ...a)); }));
-QL2P[2] = inCell(g => qBlock(g, '#c8f0c0', '#d83c8c', g => { const h = .098, X = Math.sqrt(3) * h, hex = (x, y, c, d) => { let s = ''; const q = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; q.push([x + h * Math.cos(a), y + h * Math.sin(a)]); s += (i ? 'L' : 'M') + q[i][0].toFixed(4) + ' ' + q[i][1].toFixed(4); } qCloth(g, new Path2D(s + 'Z'), c, d, q); };
+QL2P[1] = inCell(g => qBlock(g, '#e4f6d8', '#7a4ad0', g => { qCloth(g, new Path2D('M.00 .30H.13V.36H-.02Z'), '#5a3a22', null, [[-.02, .3], [.13, .36]]); qCloth(g, new Path2D('M-.05 .30H-.15V.36H.0V.33Z'), '#5a3a22', null, [[-.15, .3], [0, .36]]);
+    qCloth(g, new Path2D('M-.05 -.10H.10L.26 .31H-.26Z'), '#9a5cf0', W6, [[-.26, -.1], [.26, .31]]); qCloth(g, new Path2D('M.03 -.02C.12 .0 .16 .08 .15 .17L.06 .17C.06 .10 .04 .06 -.02 .06Z'), '#c49cff', null, [[-.02, -.02], [.15, .17]]); cDot(g, .105, .185, .036, '#f4b48c', 'rgba(28,20,32,.7)', .014);
+    qCloth(g, new Path2D('M.02 -.05C-.10 -.04 -.20 -.10 -.20 -.20C-.20 -.30 -.11 -.36 -.02 -.35L.06 -.20Z'), '#ffc62e', null, [[-.2, -.36], [.06, -.04]]); qCloth(g, new Path2D('M-.06 -.36C.08 -.39 .22 -.30 .235 -.17C.24 -.09 .19 -.03 .12 -.02C.05 -.01 .0 -.05 -.01 -.11C.02 -.20 .0 -.29 -.06 -.36Z'), '#ffe07a', null, [[-.06, -.39], [.24, -.01]]); cPath(g, 'M-.055 -.35C.0 -.28 .02 -.20 -.01 -.11', null, '#e0407c', .034); }));
+QL2P[2] = inCell(g => qBlock(g, CR, '#3c3450', g => { const C = ['#ee3450', '#2e7ae6', '#ffc22e', '#2aa84c']; qTurn(g, k => { const c = C[k], d = C[(k + 1) % 4]; qP(g, 3, [[1, 0], [0, 1], [1, 1]], c); qP(g, 3, [[2, 0], [2, 1], [1.5, .5]], d); qP(g, 3, [[1, 0], [1, 1], [2, 1]], c); qP(g, 3, [[1, 1], [2, 1], [1.5, 1.5]], c); }); }));
+QL2P[3] = inCell(g => qBlock(g, '#fff3da', '#1c9450', g => { for (const [w, c] of [[.082, 'rgba(28,20,32,.75)'], [.054, '#1c9450']]) cPath(g, 'M-.25 -.02C-.25 -.42 .25 -.42 .25 -.02', null, c, w);
+    const y = [4, 5.35, 6.7]; for (let r = 0; r < 2; r++) for (let i = 0; i < 4 - r; i++) { const x = .9 + r * .78 + i * 1.55; qP(g, 8, [[x, y[r]], [x + 1.55, y[r]], [x + .78, y[r + 1]]], '#2cb464', W6); if (i < 3 - r) qP(g, 8, [[x + 1.55, y[r]], [x + .78, y[r + 1]], [x + 2.33, y[r + 1]]], '#d4f8cc'); } qP(g, 8, [[2.3, 6.7], [5.7, 6.7], [6.2, 7.6], [1.8, 7.6]], '#12703a'); }));
+QL2P[4] = inCell(g => qBlock(g, '#d4f0ff', '#1c5ac0', g => { qR(g, 8, 0, 6.6, 8, 8, '#2e8ae6', W6); qP(g, 8, [[.7, 5.2], [7.3, 5.2], [5.9, 6.9], [2.1, 6.9]], '#e8323c'); qP(g, 8, [[3.8, .7], [3.8, 4.9], [1, 4.9]], '#ffffff'); qP(g, 8, [[4.2, .7], [4.2, 4.9], [7, 4.9]], '#ffc62e'); }));
+QL2P[5] = inCell(g => qBlock(g, '#fff6e4', '#e0508c', g => { const C = ['#ff6a9c', '#ffc62e', '#4cb8f0', '#6cc83c', '#a86cf0', '#ff8a3c'];
+    for (let i = 0; i < 12; i++) { g.save(); g.rotate(i * Math.PI / 6); const w = .096; qCloth(g, new Path2D(`M-.035 -.11L${-w} -.285L0 -.372L${w} -.285L.035 -.11Z`), C[i % 6], i % 2 ? W6 : null, [[-w, -.37], [w, -.1]]); g.restore(); } cDot(g, 0, 0, .118, '#ffe26a', 'rgba(28,20,32,.7)', .018); }));
+/* Quilting Bee 3: out of doors, and the ones kept in the family */
+const QL3P = SYMBOLSETS.quilt3.paint;
+QL3P[0] = inCell(g => qBlock(g, '#ffeccc', '#5c3416', g => { qTurn(g, () => { qR(g, 7, 1, 1, 3, 3, '#8a5024'); for (const t of [[[1,1],[2,1],[1,0]],[[2,1],[3,1],[2,0]],[[1,1],[1,2],[0,1]],[[1,2],[1,3],[0,2]]]) qP(g, 7, t, '#c47a34'); }); qR(g, 7, 3, 3, 4, 4, '#ee3444'); }));
+QL3P[1] = inCell(g => qBlock(g, '#fff6dc', '#e0a010', g => { for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) qR(g, 12, 4.05 + x * 1.3, 4.05 + y * 1.3, 5.35 + x * 1.3, 5.35 + y * 1.3, (x + y) % 2 ? '#3a3040' : '#ffb81c');
+    qTurn(g, () => { for (const [a, c, k] of [[-.95, '#ffc832', .92], [.95, '#ffc832', .92], [0, '#3a3040', 1.12]]) { g.save(); g.translate(-.125, -.125); g.rotate(-Math.PI / 4 + a); g.scale(k, k); qCloth(g, new Path2D('M0 0C-.10 -.08 -.095 -.21 0 -.275C.095 -.21 .10 -.08 0 0Z'), c, null, [[-.09, -.275], [.09, 0]]); g.restore(); } }); }));
+QL3P[2] = inCell(g => qBlock(g, CR, '#d8401c', g => { const c = cGrad(g, -.36, .36, .34, -.36, '#ffb01e', '#ff5a18', '#d0201c'); for (const [x, y] of [[1, 1], [0, 1], [1, 2]]) qR(g, 3, x, y, x + 1, y + 1, c); for (const t of [[[0,1],[1,1],[1,0]],[[1,1],[2,1],[2,0]],[[2,1],[2,2],[3,1]],[[2,2],[2,3],[3,2]]]) qP(g, 3, t, c); qP(g, 3, [[0, 2.82], [.82, 2], [1, 2], [1, 2.18], [.18, 3], [0, 3]], '#8a2c10'); }));
+QL3P[3] = inCell(g => qBlock(g, '#17366a', '#3c68c0', g => { const C = ['#fff2b8', '#ffd23c', '#eba21a', '#ffe27a', '#c47c12', '#ffc02a']; for (const [x, y, a] of [[-.45, -.45, 0], [.45, -.45, 1], [.45, .45, 2], [-.45, .45, 3]]) for (let i = 0; i < 6; i++) qCloth(g, new Path2D(qSeg(x, y, .36, .545, a * Math.PI / 2 + i * Math.PI / 12, a * Math.PI / 2 + (i + 1) * Math.PI / 12)), C[(i + a * 2) % 6], null, QFULL); }));
+QL3P[4] = inCell(g => qBlock(g, CR, '#b03cc0', g => { const C = ['#ff6a9c', '#ffb02e', '#8ad04a', '#3ab8e8', '#8a6cf0', '#e84cb0']; for (let i = 0; i < 6; i++) qCloth(g, new Path2D(qSeg(-.39, .39, .2, .66, -Math.PI / 2 + i * Math.PI / 12, -Math.PI / 2 + (i + 1) * Math.PI / 12)), C[i], null, QFULL); qCloth(g, new Path2D('M-.39 .39V.19A.2 .2 0 0 1 -.19 .39Z'), '#b03cc0', null, [[-.39, .19], [-.19, .39]]); }));
+QL3P[5] = inCell(g => qBlock(g, CR, '#d8344c', g => { cPath(g, 'M0 .36V-.02', null, 'rgba(28,20,32,.8)', .062); cPath(g, 'M0 .36V-.02', null, '#2a9a48', .036); for (const k of [-1, 1]) qCloth(g, new Path2D(`M0 .30C${k * .08} .14 ${k * .22} .10 ${k * .33} .10C${k * .30} .22 ${k * .18} .32 0 .30Z`), '#3cb45a', null, [[-.33, .1], [.33, .3]]);
+    const D = a => { g.save(); g.translate(0, .06); g.rotate(a); qCloth(g, new Path2D('M0 0L-.10 -.20L0 -.40L.10 -.20Z'), '#ee3450', W6, [[-.1, -.4], [.1, 0]]); g.restore(); }; D(-1.02); D(1.02); D(-.34); D(.34); qP(g, 8, [[4, 5.1], [2.8, 4.1], [5.2, 4.1]], '#2a9a48'); }));
+/* Quilting Bee 4: the ones that fill a whole bed */
+const QL4P = SYMBOLSETS.quilt4.paint;
+QL4P[0] = inCell(g => qBlock(g, '#23306c', '#4a5cc0', g => { const L = .1115, C = ['#ffe26a', '#ff9a2c', '#ee3444']; for (let k = 0; k < 8; k++) { const A = [Math.cos(k * Math.PI / 4 + .3927 * 1), Math.sin(k * Math.PI / 4 + .3927)], B = [Math.cos((k + 1) * Math.PI / 4 + .3927), Math.sin((k + 1) * Math.PI / 4 + .3927)]; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(p => [L * (p[0] * A[0] + p[1] * B[0]), L * (p[0] * A[1] + p[1] * B[1])]); qCloth(g, new Path2D('M' + q.map(p => p.join(' ')).join('L') + 'Z'), C[i + j], null, q); } } }));
+QL4P[1] = inCell(g => qBlock(g, CR, '#1c7c3c', g => { for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) { const d = Math.abs(Math.abs(x - 2) - Math.abs(y - 2)); if (d === 0) qR(g, 5, x, y, x + 1, y + 1, '#1e9e4a'); else if (d === 1) qR(g, 5, x, y, x + 1, y + 1, '#a4e070'); } }));
+QL4P[2] = inCell(g => qBlock(g, '#c8f0c0', '#d83c8c', g => { const h = .098, X = Math.sqrt(3) * h, hex = (x, y, c, d) => { let s = ''; const q = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; q.push([x + h * Math.cos(a), y + h * Math.sin(a)]); s += (i ? 'L' : 'M') + q[i][0].toFixed(4) + ' ' + q[i][1].toFixed(4); } qCloth(g, new Path2D(s + 'Z'), c, d, q); };
     for (let r = -3; r <= 3; r++) for (let q = -4; q <= 4; q++) { const D = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)); if (D === 2) hex(X * (q + r / 2), h * 1.5 * r, '#ffffff'); else if (D > 2) hex(X * (q + r / 2), h * 1.5 * r, '#5cc058'); }
     for (const [q, r] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]]) hex(X * (q + r / 2), h * 1.5 * r, '#ff5ca4', W6); hex(0, 0, '#ffd23a'); }));
-QL2P[3] = inCell(g => qBlock(g, '#fff3da', '#2a8ae0', g => { for (const [w, c] of [[.082, 'rgba(28,20,32,.75)'], [.054, '#2a8ae0']]) cPath(g, 'M-.25 -.02C-.25 -.42 .25 -.42 .25 -.02', null, c, w);
-    const y = [4, 5.35, 6.7]; for (let r = 0; r < 2; r++) for (let i = 0; i < 4 - r; i++) { const x = .9 + r * .78 + i * 1.55; qP(g, 8, [[x, y[r]], [x + 1.55, y[r]], [x + .78, y[r + 1]]], '#3aa0f4', W6); if (i < 3 - r) qP(g, 8, [[x + 1.55, y[r]], [x + .78, y[r + 1]], [x + 2.33, y[r + 1]]], '#d8f0ff'); } qP(g, 8, [[2.3, 6.7], [5.7, 6.7], [6.2, 7.6], [1.8, 7.6]], '#1c64b8'); }));
-QL2P[4] = inCell(g => qBlock(g, '#23306c', '#4a5cc0', g => { const L = .1115, C = ['#ffe26a', '#ff9a2c', '#ee3444']; for (let k = 0; k < 8; k++) { const A = [Math.cos(k * Math.PI / 4 + .3927 * 1), Math.sin(k * Math.PI / 4 + .3927)], B = [Math.cos((k + 1) * Math.PI / 4 + .3927), Math.sin((k + 1) * Math.PI / 4 + .3927)]; for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(p => [L * (p[0] * A[0] + p[1] * B[0]), L * (p[0] * A[1] + p[1] * B[1])]); qCloth(g, new Path2D('M' + q.map(p => p.join(' ')).join('L') + 'Z'), C[i + j], null, q); } } }));
-QL2P[5] = inCell(g => qBlock(g, '#fff6dc', '#e0a010', g => { for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) qR(g, 12, 4.05 + x * 1.3, 4.05 + y * 1.3, 5.35 + x * 1.3, 5.35 + y * 1.3, (x + y) % 2 ? '#3a3040' : '#ffb81c');
-    qTurn(g, () => { for (const [a, c, k] of [[-.95, '#ffc832', .92], [.95, '#ffc832', .92], [0, '#3a3040', 1.12]]) { g.save(); g.translate(-.125, -.125); g.rotate(-Math.PI / 4 + a); g.scale(k, k); qCloth(g, new Path2D('M0 0C-.10 -.08 -.095 -.21 0 -.275C.095 -.21 .10 -.08 0 0Z'), c, null, [[-.09, -.275], [.09, 0]]); g.restore(); } }); }));
+QL4P[3] = inCell(g => qBlock(g, '#fff', '#4a5a6c', g => { const s = .15, w = s * Math.sqrt(3) / 2; for (let r = -3; r <= 3; r++) for (let q = -3; q <= 3; q++) { const x = (q + (r & 1) / 2) * 2 * w, y = r * 1.5 * s; const P = (a, c) => qCloth(g, new Path2D('M' + a.map(p => (x + p[0]).toFixed(4) + ' ' + (y + p[1]).toFixed(4)).join('L') + 'Z'), c, null, a.map(p => [x + p[0], y + p[1]])); P([[0, -s], [w, -s / 2], [0, 0], [-w, -s / 2]], '#eef4fa'); P([[-w, -s / 2], [0, 0], [0, s], [-w, s / 2]], '#8aa0b8'); P([[w, -s / 2], [0, 0], [0, s], [w, s / 2]], '#3c4e64'); } }));
+QL4P[4] = inCell(g => qBlock(g, '#ffe0a0', '#a8602c', g => {
+    [[1,0,6,1,'#ffe08a'],[6,0,7,6,'#ffe6b0'],[1,6,7,7,'#8a3a1c'],[0,0,1,7,'#5c2410'],[2,1,5,2,'#fff0cc'],[5,1,6,5,'#ffd65a'],[2,5,6,6,'#a84c20'],[1,1,2,6,'#7a3216'],[3,2,4,3,'#ffd88a'],[4,2,5,4,'#fff0cc'],[3,4,5,5,'#c4602c'],[2,2,3,5,'#94421c'],[3,3,4,4,'#ee2f3c']].forEach(a => qR(g, 7, ...a)); }));
+QL4P[5] = inCell(g => qBlock(g, CR, '#7434c0', g => { const c = '#a868f0', d = '#5c22a4'; for (const [x, y] of [[0, 0], [1, 1], [2, 2], [2, 0], [0, 2]]) { qR(g, 6, x * 2, y * 2 + 1, x * 2 + 1, y * 2 + 2, c); qR(g, 6, x * 2 + 1, y * 2, x * 2 + 2, y * 2 + 1, c); } for (const [x, y, f] of [[1, 0, 0], [0, 1, 1], [2, 1, 0], [1, 2, 1]]) qP(g, 3, f ? [[x, y], [x + 1, y + 1], [x, y + 1]] : [[x, y], [x + 1, y], [x + 1, y + 1]], d); }));
 
 /* ---------- Classic Monsters: from the books, not the films ---------- */
 const HRRP = SYMBOLSETS.horror.paint;
@@ -5879,6 +5913,16 @@ const SPECIALMAT = {
              plate: '#8a2430', plateRim: 'rgba(255,220,140,.95)', stripe: '#fff8ea', stripeInk: '#6a1822',
              disc: ['#f4f9ff', '#a8ccf4'], discRim: 'rgba(255,255,255,.85)', numeral: '#23306c',
              bomb: ['#5a5c6a', '#282a34', '#0e0f14'], collar: '#3e404c', fuse: '#ffdc8c' },
+  // honey and cider
+  quilt3: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#5a2050', plateRim: 'rgba(255,216,106,.95)', stripe: '#fff6d8', stripeInk: '#48163e',
+             disc: ['#fffae0', '#ffc848'], discRim: 'rgba(255,255,255,.85)', numeral: '#a8281c',
+             bomb: ['#66584e', '#2e241e', '#120c0a'], collar: '#44382e', fuse: '#ffd86a' },
+  // silver thread
+  quilt4: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#38349c', plateRim: 'rgba(255,220,140,.95)', stripe: '#f8f8ff', stripeInk: '#26227a',
+             disc: ['#ffffff', '#c4c8f0'], discRim: 'rgba(255,255,255,.9)', numeral: '#5c22a4',
+             bomb: ['#5c5a70', '#292838', '#0e0e16'], collar: '#403e52', fuse: '#ffdc8c' },
   // lettering off a penny dreadful
   horror: { font: 'ui-serif,Georgia,"Times New Roman",serif',
              plate: '#6a1040', plateRim: 'rgba(255,190,106,.92)', stripe: '#fff4e0', stripeInk: '#4c0a2c',

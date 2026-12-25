@@ -181,6 +181,10 @@ const DMAT = {
   points:  s => '<path d="' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'M' + (12 + i * 9.5) + ' 9.5h9.5l-4.75 5.6ZM' + (12 + i * 9.5) + ' 86h9.5l-4.75 -5.6Z').join('') + '" fill="' + s + '" opacity=".8"/>',
   // log cabin strips, laid round the edge outside the pips
   logs:    s => DLINE('M8.5 14H86M91.5 9V81M91 86H14M8.5 85V19', s, 3.4, .5),
+  // gingham, faint enough that the pips stay the thing you read
+  gingham: s => [18, 40, 62, 84].map(v => '<path d="M' + (v - 5.5) + ' 7V88M7 ' + (v - 6) + 'H93" stroke="' + s + '" stroke-width="9" opacity=".16"/>').join(''),
+  // a scalloped hem, top and bottom
+  scallop: s => '<path d="' + [0, 1, 2, 3, 4, 5].map(i => 'M' + (11 + i * 13) + ' 8.5a6.5 5.4 0 0 0 13 0ZM' + (11 + i * 13) + ' 87a6.5 5.4 0 0 1 13 0Z').join('') + '" fill="' + s + '" opacity=".75"/>',
   cloud:   s => '<path d="M10 88Q8 80 16 80Q20 73 28 78Q36 72 43 79Q51 73 58 79Q66 72 72 78Q81 73 85 80Q93 81 90 88Z" fill="' + s + '" opacity=".35"/>',
   // a chrome band along the foot of the counter
   counter: s => DLINE('M9 81H91M9 85H91', s, 2, .6) + DLINE('M9 10.5H91', s, 2, .35),
@@ -215,6 +219,9 @@ const DPIP = (() => {
     round: (x, y, r, c) => dot(x, y, r, c),
     ring:  (x, y, r, c) => dot(x, y, r * 1.12, c) + dot(x - r * .2, y - r * .22, r * .3, '#fff', .55),
     star:  shape(poly(5, 1.32, .62, -Math.PI / 2)),
+    // a schoolhouse with its door open; the door is the die showing through
+    house: (x, y, r, c) => { const f = (a, b) => (x + a * r).toFixed(1) + ' ' + (y + b * r).toFixed(1); return '<path fill-rule="evenodd" d="M' + f(0, -1.35) + 'L' + f(1.25, -.2) + 'H' + (x + .95 * r).toFixed(1) + 'V' + (y + 1.1 * r).toFixed(1) + 'H' + (x - .95 * r).toFixed(1) + 'V' + (y - .2 * r).toFixed(1) + 'H' + (x - 1.25 * r).toFixed(1) + 'ZM' + f(-.3, 1.1) + 'V' + (y + .2 * r).toFixed(1) + 'H' + (x + .3 * r).toFixed(1) + 'V' + (y + 1.1 * r).toFixed(1) + 'Z" fill="' + c + '"/>'; },
+    tulip: (x, y, r, c) => { const f = (a, b) => (x + a * r).toFixed(1) + ' ' + (y + b * r).toFixed(1); return '<path d="M' + f(-1.05, -1.1) + 'L' + f(-.5, -.45) + 'L' + f(0, -1.35) + 'L' + f(.5, -.45) + 'L' + f(1.05, -1.1) + 'C' + f(1.15, .1) + ' ' + f(.7, .55) + ' ' + f(.18, .6) + 'V' + (y + 1.3 * r).toFixed(1) + 'H' + (x - .18 * r).toFixed(1) + 'V' + (y + .6 * r).toFixed(1) + 'C' + f(-.7, .55) + ' ' + f(-1.15, .1) + ' ' + f(-1.05, -1.1) + 'Z" fill="' + c + '"/>'; },
     star8: shape(poly(8, 1.36, .84, -Math.PI / 2)),
     spark: shape(poly(4, 1.36, .58, -Math.PI / 2)),
     gem:   shape(poly(2, 1.28, 1.0, -Math.PI / 2)),

@@ -79,10 +79,14 @@ not something to fix. On the art as it stood before J's notes it
 caught six of the sets she marked for looking alike, and missed more than that. It
 is a first pass and does not replace looking.
 
-## Example of a bent rule: Quilting Bee
+## Example of a bent rule: the Quilting Bees
 
-All six are real quilt blocks, so all six have the same square outline (bends rules 3,
-12 and 13). It works because each block has one color nobody else has (blue, green,
-purple, teal, orange, red) and its own pattern: star, spinner, ring, stripes, leaf,
-petals. A square is also the truth about a quilt block. The checker lists every pair as
-alike, and that is expected here.
+Twenty-four real quilt blocks in four sets, sorted by J. Every one has the same square
+outline (bends rules 3, 12 and 13). It works because inside a set each block has one
+color nobody else has and its own pattern. A square is also the truth about a quilt
+block. The checker lists every pair as alike, and that is expected here.
+
+1. Ohio Star, Pinwheel, Churn Dash, Flying Geese, Friendship Star, Orange Peel
+2. Schoolhouse, Sunbonnet Sue, Card Trick, Basket, Sailboat, Dresden Plate
+3. Bear's Paw, Honey Bee, Maple Leaf, Wedding Ring, Grandmother's Fan, Carolina Lily
+4. Lone Star, Irish Chain, Flower Garden, Tumbling Blocks, Log Cabin, Jacob's Ladder
