@@ -334,7 +334,17 @@ const SCREENS = { floor: 'floorScreen', board: 'boardScreen', daily: 'boardScree
                   blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', people: 'pplScreen', looks: 'looksScreen', scores: 'scoresScreen', tables: 'tablesScreen', table: 'tableScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
+// You and your looks are one place, reached from any game by the icon in the bar,
+// and the way out of it is back to that game: your own, your table, or the shared deck
+let backTo = null;
+const atHome = n => n === 'people' || n === 'looks';
+function goBack() {
+  const b = backTo; if (!b || !atHome(screenNow)) { showScreen('floor'); return; }
+  if (b.big) bpGo(); else if (b.solo) lvSoloSit(); else if (b.code) lvSit(b.code); else showScreen(b.n);
+}
 function showScreen(n) {
+  if (!atHome(n)) backTo = null;
+  else if (!atHome(screenNow)) backTo = screenNow === 'floor' ? null : { n: screenNow, big: !!bp, solo: !!(lv && lv.local), code: lv && !lv.local ? lv.code : '' };
   if (n !== 'daily') dayLeave();               // the ordinary run comes back out
   screenNow = n;
   if ((n === 'floor' || n === 'looks') && tryOnBack()) pplBar();   // yesterday's try-on goes back here
@@ -345,6 +355,7 @@ function showScreen(n) {
   document.getElementById(SCREENS[n]).scrollTop = 0;
   document.body.classList.toggle('onfloor', n === 'floor');     // the carpet, and your name in the bar
   houseHere(n);
+  { const f = document.getElementById('toFloor'); f.textContent = backTo ? 'Back' : 'Floor'; f.setAttribute('aria-label', backTo ? 'Back to your game' : 'Back to the floor'); }
   if (n === 'floor') { dayTag(); }
   if (n === 'daily') dayOpen();
   if (n === 'board' || n === 'daily') { layout(); bgCache = null; }

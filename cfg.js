@@ -55,9 +55,9 @@ const CFG = {
   COVER_MAX: 4,
   COVER_ALPHA: [0, .55, .74, .88, .97],   // indexed by layers remaining
 
-  SPIN_AUTOSTOP_MS: 30000, NUDGE_MS: 260,
-  SPIN_SPEED_MIN: 520,
-  SPIN_SPEED_MAX: 820,
+  NUDGE_MS: 260,
+  SPIN_SPEED_MIN: 6,          // squares a second, so a phone's small squares go by no faster than a desk's big ones
+  SPIN_SPEED_MAX: 9,          // and a reel turns until it is tapped: nothing here is on a clock
   CUTSCENE_STAGGER: 140,
   SNAP_MS: 150,
 

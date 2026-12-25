@@ -91,8 +91,13 @@ function pplBuild() {
   if (pplView === 'home' && pplIn() && netView) { scAccount(host); return; }
   (pplView === 'make' ? pplMake : pplView === 'start' ? pplFaces : pplHome)(host, dock);
 }
+function homeTabs(at) {
+  const t = pplEl('div', 'sctabs hometabs'); t.setAttribute('role', 'group'); t.setAttribute('aria-label', 'Profile and looks');
+  for (const [k, w] of [['people', 'Profile'], ['looks', 'Looks']]) { const b = pplBtn(w, '', () => { if (screenNow !== k) { SFX.swap(); showScreen(k); } }); b.setAttribute('aria-pressed', String(k === at)); t.append(b); }
+  return t;
+}
 function pplHome(host, dock) {
-  host.append(pplEl('h1', '', 'PROFILE'));
+  host.append(homeTabs('people'));
   if (pplIn()) scAccount(host);
   else {
     if (NET_ON) {

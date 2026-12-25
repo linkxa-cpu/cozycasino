@@ -106,14 +106,12 @@ function frame(now) {
     }
   } else if (phase === 'spin') {
     let anySpin = false, anySnap = false;
-    const elapsed = performance.now() - spin.started;
     for (let c = 0; c < COLS; c++) {
       const rc = spin.cols[c];
       if (rc.spinning) {
-        const due = rc.autoAt === null ? elapsed >= CFG.SPIN_AUTOSTOP_MS :
-          performance.now() >= rc.autoAt && (rc.fix < 0 || Math.ceil(rc.off) % ROWS === rc.fix);   // it runs on to its own place
+        const due = rc.autoAt !== null && performance.now() >= rc.autoAt && (rc.fix < 0 || Math.ceil(rc.off) % ROWS === rc.fix);   // it runs on to its own place
         if (due) stopReel(c);
-        else { rc.off += rc.speed * (spin.slowLast && spin.lastOne === c ? .45 : 1) / CELL * dt / 1000; anySpin = true; }
+        else { rc.off += rc.speed * (spin.slowLast && spin.lastOne === c ? .45 : 1) * dt / 1000; anySpin = true; }
       }
       if (rc.snapping) {
         rc.snapT += dt;
@@ -129,7 +127,7 @@ function frame(now) {
     for (let c = 0; c < COLS; c++) if (spin.cols[c].spinning) still.push(c);
     if (still.length === 1 && !spin.slowLast) { spin.slowLast = true; spin.lastOne = still[0]; SFX.lastReel(); }
     spin.tickT = (spin.tickT || 0) + dt;
-    if (anySpin && spin.tickT > 85) { spin.tickT = 0; SFX.tick(); }
+    if (anySpin && spin.tickT > 85 && performance.now() - spin.started < 20000) { spin.tickT = 0; SFX.tick(); }
     if (!anySpin && !anySnap) spinDone();
   }
 

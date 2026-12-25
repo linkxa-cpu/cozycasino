@@ -6385,12 +6385,11 @@ function render() {
   }
 
   if (phase === 'spin' && spin && !spin.cosmetic) {
-    const left = Math.max(0, CFG.SPIN_AUTOSTOP_MS - (performance.now() - spin.started));
     ctx.fillStyle = 'rgba(0,0,0,.45)';
-    ctx.fillRect(0, boardPx - PAD - 22, boardPx, 22 + PAD);
+    ctx.fillRect(0, boardPx - PAD - 26, boardPx, 26 + PAD);
     ctx.fillStyle = '#e8bf5a';
-    ctx.font = '600 13px ui-sans-serif,system-ui,sans-serif';
+    ctx.font = '700 18px ui-sans-serif,system-ui,sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('TAP EACH REEL TO STOP  ·  ' + (left / 1000).toFixed(1) + 's', boardPx / 2, boardPx - PAD - 11);
+    ctx.fillText('Tap each reel to stop it', boardPx / 2, boardPx - PAD - 11);
   }
 }
