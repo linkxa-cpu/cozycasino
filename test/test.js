@@ -1836,7 +1836,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('one day is one board', a === a2 && a !== b, true);
   t('no covers, no upgrades, no pot', G.board.length === 64 && G.runPack().includes('"load":[]') && G.pot === 0, true);
   play(99); const pts = G.score, m = G.dayGame.m, end = snap();
-  t('it stops at thirty swaps', [G.dayGame.n, m.length, G.phase].join(), '30,60,over');
+  t('it stops at fifty swaps', [G.dayGame.n, m.length, G.phase].join(), '50,100,over');
   t('playing the swaps back gives the score', G.dayReplay(no, m) === pts && snap() === end, true);
   t('on another day they do not', G.dayReplay(no + 1, m) === pts, false);
   t('a swap nobody could make is refused', [G.dayReplay(no, 'zz'), G.dayReplay(no, '03'), G.dayReplay(no, m + '00'), G.dayReplay(no, 'fd')].join(), ',,,');
@@ -1855,7 +1855,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   { const w = G.BANK.wallet; G.dayDeal(today, true); play(99); t('playing again pays, and does not change it', [G.dayS.past[today][0], G.BANK.wallet - w].join(), [first, G.score].join()); }
   G.showScreen('floor');
   // left on an earlier day: it counts for that day as far as it got
-  G.dayDeal(today - 1); play(5); const early = [G.score, G.dayGame.m]; G.dayLeave(); G.dayS = { now: { no: today - 1, v: 1, m: early[1] }, past: {}, best: 0 };
+  G.dayDeal(today - 1); play(5); const early = [G.score, G.dayGame.m]; G.dayLeave(); G.dayS = { now: { no: today - 1, v: 2, m: early[1] }, past: {}, best: 0 };
   const wy = G.BANK.wallet; G.showScreen('daily'); t('and is paid', G.BANK.wallet - wy, early[0]); t('yesterday\u2019s counts as far as it got', G.dayS.past[today - 1][0] === early[0] && G.dayGame.n === 0 && G.dayS.now === null, true); G.showScreen('floor');
   const mon = no - (no + 3) % 7; t('weeks start on Monday', new Date(mon * 864e5).getUTCDay(), 1);
   G.dayS = { now: null, past: { [mon - 1]: [1000, '', 1], [mon]: [10, '', 1], [mon + 2]: [5, '', 1] }, best: 0 };
@@ -1865,6 +1865,10 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   G.dayS = { now: null, past: {}, best: 0 }; for (const k in store) delete store[k]; Object.assign(store, store0);
 }
 
+{
+  const { execSync } = require('child_process'); let ok = true; try { execSync('python3 tools/rules.py check', { stdio: 'ignore' }); } catch (e) { ok = false; }
+  t('the server plays by the same rules', ok, true);
+}
 {
   console.log('\n-- moving a casino to the new address --');
   const good = { 'slotmatch.save.v4': '{"wallet":5,"earned":9,"owned":["light"]}', 'slotmatch.theme': '{"owned":{"symbols":["casino","veg"]}}' };

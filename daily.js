@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================ the daily board ============================
-   One match board a day, the same for everybody: thirty swaps, one try that
+   One match board a day, the same for everybody: fifty swaps, one try that
    counts, and then as many more as you like. No upgrades, no covers, no levels
    and nothing at risk. Every game pays its points, like the ordinary board, so
    nobody's evening is wasted on a high score. A place on a board pays nothing.
@@ -17,7 +17,7 @@
 
    What it deliberately is not: there is no streak, no reminder, no countdown
    to the next one, and nothing anywhere says that you missed a day. */
-const DAY_SWAPS = 30, DAY_RULES = 1, DAY_REQ = 100, DAY_KEPT = 70;
+const DAY_SWAPS = 50, DAY_RULES = 2, DAY_REQ = 100, DAY_KEPT = 70;
 const DAY_KEY = () => SAVE_KEY + '.daily';
 
 let dayGame = null;                              // the daily board on the table, or null
@@ -52,6 +52,8 @@ function dayPair(s) {
   const n = parseInt(s, 16), a = n >> 2, d = DAY_DIR[n & 3], c = colOf(a) + (d ? d[0] : 9), r = rowOf(a) + (d ? d[1] : 9);
   return n >= 0 && a < NCELL && c >= 0 && c < COLS && r >= 0 && r < ROWS ? [a, idx(c, r)] : null;
 }
+// today's score, or none; one played by older rules is a different game and does not count as today's
+const dayMine = no => { const p = dayS.past[no]; return p && p[2] === DAY_RULES ? p : null; };
 const dayLeft = () => DAY_SWAPS - dayGame.n;
 
 /* ---------- the board, one step at a time and without waiting ----------
@@ -178,9 +180,9 @@ function dayOpen() {
     dayS.now = null; daySave();
     if (ok) dayPay(pts);
   }
-  const done = dayS.past[no];
+  const done = dayMine(no);
   if (done && dayFun && dayFun.no === no) { if (dayReplay(no, dayFun.m, true) === null) dayDeal(no, true); }
-  else if (done) { if (done[2] !== DAY_RULES || dayReplay(no, done[1]) === null) dayDeal(no); score = done[0]; dayGame.n = DAY_SWAPS; setPhase('over'); }
+  else if (done) { if (dayReplay(no, done[1]) === null) dayDeal(no); score = done[0]; dayGame.n = DAY_SWAPS; setPhase('over'); }
   else if (!dayS.now || dayReplay(no, dayS.now.m) === null) { dayS.now = null; dayDeal(no); }
   // closed on the very last swap: it finished while you were away
   if (phase === 'over' && !done) dayDone();
@@ -203,7 +205,7 @@ function dayAgain() { dayFun = null; dayDeal(dayGame.no, true); dayLook(true); s
 const dayEl = id => document.getElementById(id);
 function dayLook(on) { dayEl('boardScreen').classList.toggle('daily', on); dayEl('dayend').classList.remove('on'); }
 function dayHud() {
-  const left = dayLeft(), mine = dayS.past[dayGame.no];
+  const left = dayLeft(), mine = dayMine(dayGame.no);
   dayEl('lvl').textContent = daySay(dayGame.no, { month: 'short', day: 'numeric' }).toUpperCase();
   dayEl('score').textContent = 'Ƶ' + score.toLocaleString();
   dayEl('mk').innerHTML = '<b>' + left + '</b> ' + (left === 1 ? 'swap' : 'swaps');
@@ -212,7 +214,7 @@ function dayHud() {
   dayEl('cov').textContent = mine ? 'Today: ' + mine[0].toLocaleString() : dayS.best ? 'Your best: ' + dayS.best.toLocaleString() : 'Pays what you win';
 }
 function dayCard() {
-  const no = dayGame.no, mine = dayS.past[no], T = dayTotals(no), n = x => x.toLocaleString();
+  const no = dayGame.no, mine = dayMine(no), T = dayTotals(no), n = x => x.toLocaleString();
   dayEl('dayt').textContent = n(score) + ' POINTS';
   dayEl('dayp').textContent = dayGame.fun
     ? 'Ƶ' + n(score) + ' is in your wallet. Your score for today is still ' + n(mine[0]) + '.'
@@ -222,7 +224,7 @@ function dayCard() {
   dayEl('dayend').classList.add('on');
 }
 function dayTag() {
-  const t = dayEl('daytag'), mine = dayS.past[dayNo(new Date())];
+  const t = dayEl('daytag'), mine = dayMine(dayNo(new Date()));
   t.textContent = mine ? mine[0].toLocaleString() : 'FREE'; t.classList.toggle('done', !!mine);
 }
 dayEl('dayfun').addEventListener('click', () => { initAudio(); if (dayGame) dayAgain(); });

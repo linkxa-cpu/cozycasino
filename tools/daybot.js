@@ -28,7 +28,7 @@ for (const who in PLAY) {
     while (G.phase !== 'over') { const m = PLAY[who](G.findMoves(true, true)); if (Math.random() < .5) m.reverse(); G.tryMove(m[0], m[1]); settle(dt); }
     const live = G.score, codes = G.dayGame.m, B = JSON.stringify(G.board.map(p => p.kind + p.sym)), t0 = process.hrtime.bigint();
     const again = G.dayReplay(20000 + d, codes), t = Number(process.hrtime.bigint() - t0) / 1e6; ms += t; worst = Math.max(worst, t);
-    if (again !== live || JSON.stringify(G.board.map(p => p.kind + p.sym)) !== B || codes.length !== 60) differ++;
+    if (again !== live || JSON.stringify(G.board.map(p => p.kind + p.sym)) !== B || codes.length !== 100) differ++;
     S.push(live);
   }
   S.sort((a, b) => a - b);
