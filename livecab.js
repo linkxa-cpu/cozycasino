@@ -63,8 +63,6 @@ function lcHear(m) {
   else if (m.t === 'start') { lv.phase = 'play'; lv.res = null; lvWaits(-1); lcStart(m.out); }
   else if (m.t === 'won') { if (lvSettle(m.rid, m.win)) lvSend({ t: 'got', ids: [m.rid] }); lv.held = false; lv.mine = null; cabSave(); }
   else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.held = false; }
-  else if (m.t === 'say') { lv.chat.push(m); lv.chat = lv.chat.slice(-30); if (!lcOpen) lvUnread++; if (here && m.u !== lv.you) SFX.tick(); lcTalk(); }
-  else if (m.t === 'slow') { const i = document.getElementById('lctype'); i.placeholder = 'Slow down a little'; setTimeout(() => { i.placeholder = 'Say something'; }, 4000); return; }
   lcDraw();
 }
 // a new card for the next race, unless the last one is still being looked at
@@ -88,7 +86,7 @@ function lcLanded() { if (lv && lv.aside) { rouSlip = lv.aside; lv.aside = null;
 /* ---------- the strip of faces ---------- */
 function lcDraw() {
   if (!lv || !lv.cab || screenNow !== lv.cab) return; const scr = document.getElementById(SCREENS[lv.cab]); let bar = document.getElementById('lcbar');
-  if (!bar) { bar = scNode('div'); bar.id = 'lcbar'; const f = scNode('div'); f.id = 'lcfaces'; const c = scBtn('Chat', () => { lcOpen = !lcOpen; lcTalk(); }, 'tbtn'); c.id = 'lcchat'; bar.append(f, c); }
+  if (!bar) { bar = scNode('div'); bar.id = 'lcbar'; const f = scNode('div'); f.id = 'lcfaces'; const c = scBtn('Table', () => { lcOpen = !lcOpen; lcTalk(); }, 'tbtn'); c.id = 'lcchat'; bar.append(f, c); }
   if (bar.parentNode !== scr) scr.prepend(bar);
   const quiet = lv.phase === 'open' && !(lv.cab === 'rou' ? rou : lv.cab === 'race' ? rc.phase === 'run' : ken.phase === 'draw');
   document.getElementById('lcfaces').replaceChildren(...lv.seats.map(s => {
@@ -99,15 +97,12 @@ function lcDraw() {
   lcTalk(); lcDock(); if (lv.cab === 'rou') rouChips();
 }
 function lcTalk() {
-  const p = document.getElementById('lcpanel'), b = document.getElementById('lcchat'); if (!p || !b || !lv) return; if (lcOpen) lvUnread = 0;
-  p.classList.toggle('on', lcOpen); b.textContent = lcOpen ? 'Close' : 'Chat' + (lvUnread ? ' ' + Math.min(99, lvUnread) : ''); b.setAttribute('aria-expanded', String(lcOpen));
-  const t = document.getElementById('lctalk'); t.replaceChildren(...lv.chat.map(c => { const q = scNode('p'); q.append(scNode('b', c.u === lv.you ? 'me' : '', c.name), document.createTextNode(' ' + c.m)); return q; })); if (!lv.chat.length) t.append(scNode('p', 'lvhush', 'Nobody has said anything yet.')); t.scrollTop = 1e6;
+  const p = document.getElementById('lcpanel'), b = document.getElementById('lcchat'); if (!p || !b || !lv) return;
+  p.classList.toggle('on', lcOpen); b.textContent = lcOpen ? 'Close' : 'Table'; b.setAttribute('aria-expanded', String(lcOpen));
   document.getElementById('lcout').hidden = lcIn() || lv.phase !== 'open' || !!lvMe().watch || lv.seats.filter(s => s.here).length < 2;
 }
 function lcStartUp() {
   const E = id => document.getElementById(id);
-  E('lcform').addEventListener('submit', e => { e.preventDefault(); initAudio(); const i = E('lctype'), m = i.value.trim(); if (m && lv && lvSend({ t: 'say', m })) i.value = ''; });
-  E('lctype').addEventListener('keydown', e => e.stopPropagation());
   E('lcinvite').addEventListener('click', () => { if (lv) lvInvite(); }); E('lcother').addEventListener('click', () => showScreen('tables'));
   E('lcout').addEventListener('click', () => { lvSend({ t: 'watch' }); lcOpen = false; lcTalk(); });
 }

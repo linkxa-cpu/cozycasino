@@ -267,7 +267,7 @@ unlockAllSet(theme.unlockAll);   // paints the button to match what was saved
 showScreen('floor');
 moveStart();
 netStart();
-lvStart();
+lvStart(); hcStart();
 if (stripRefund) {
   const h = document.getElementById('houseline');
   h.textContent = 'The slot machine has five reels now, so Build your own strip is gone. Its Ƶ' + stripRefund.toLocaleString() + ' is back in your wallet.';

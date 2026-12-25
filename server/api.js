@@ -193,7 +193,8 @@ const ASK = {
   async 'GET live/list'({ env, me }) { need(me); return { tables: await table(env, '~lobby', '/list', {}) }; },
   async 'GET live/ws'({ req, env, me, url }) {
     need(me); const from = req.headers.get('origin'); if (!from || new URL(from).host !== url.host) throw new No(403, 'Not from here.');
-    return tables(env, codeOf(url.searchParams.get('code'))).fetch(new Request('https://table/ws', { headers: { upgrade: 'websocket', 'x-uid': String(me.id), 'x-name': encodeURIComponent(me.name), 'x-icon': encodeURIComponent(me.icon || 'null') } }));
+    const q = url.searchParams.get('code'), code = q === 'house' ? '~house' : codeOf(q); if (q === 'house') await table(env, code, '/init', { code, game: 'house', open: false });
+    return tables(env, code).fetch(new Request('https://table/ws', { headers: { upgrade: 'websocket', 'x-uid': String(me.id), 'x-name': encodeURIComponent(me.name), 'x-icon': encodeURIComponent(me.icon || 'null') } }));
   },
   async 'POST live/settle'({ env, me, body }) { need(me); return { ids: await table(env, codeOf(body.code), '/settle', { u: me.id, ids: body.ids, got: body.got }) }; },
   /* ---------- the host ---------- */

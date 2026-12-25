@@ -16,7 +16,7 @@ let scKind = 'day', scDay = 0, scAsk = 0;
 
 const SC_FIRST = 20811;                         // 24 December 2026, the first daily board there was
 const netEl = id => document.getElementById(id);
-const netKeep = () => { try { if (net) localStorage.setItem(NET_KEY, JSON.stringify(net)); else localStorage.removeItem(NET_KEY); } catch (e) { /* ignore */ } };
+const netKeep = () => { if (typeof hcSync === 'function' && !!hc !== !!net) setTimeout(hcSync, 0); try { if (net) localStorage.setItem(NET_KEY, JSON.stringify(net)); else localStorage.removeItem(NET_KEY); } catch (e) { /* ignore */ } };
 async function netCall(method, path, body, last) {
   let r, o = null;
   try {

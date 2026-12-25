@@ -365,6 +365,7 @@ function showScreen(n) {
   if (n === 'tables') lvLobby();
   if (n === 'table') lvTableOpen(); else if (!(lv && lv.cab === n)) lvLeave();
   if (n === 'floor') netIcon();
+  if (typeof hcScreen === 'function') hcScreen();
   netSoon();
   if (n === 'lucky')  { luckyLoad(); luckyBuildPanel(); luckyRender(); }
   // Free, so no house stake. Leaving freezes the deck and saves it.

@@ -10,7 +10,7 @@
    lost signal can put a win off, and can never lose it or pay it twice. */
 const LV_KEY = () => SAVE_KEY + '.live', LV_GAMES = { blackjack: 'Blackjack', poker: 'Poker', bingo: 'Bingo', roulette: 'Roulette', race: 'Races', keno: 'Keno' };
 const lvBj = () => lv && lv.game === 'blackjack', lvPk = () => lv && lv.game === 'poker';
-let lv = null, lvOwing = [], lvWant = '', lvListT = 0, lvPick = 1, lvGame = 'blackjack', lvTalkOpen = false, lvUnread = 0;
+let lv = null, lvOwing = [], lvWant = '', lvListT = 0, lvPick = 1, lvGame = 'blackjack';
 
 const lvEl = id => document.getElementById(id);
 function lvKeep() { try { if (lvOwing.length) localStorage.setItem(LV_KEY(), JSON.stringify(lvOwing)); else localStorage.removeItem(LV_KEY()); } catch (e) { /* ignore */ } }
@@ -90,7 +90,7 @@ async function lvInvite() {
 }
 
 /* ---------- sitting down, and staying sat down ---------- */
-function lvSit(code) { lvLeave(); lv = { code, tries: 0, st: null, mine: null, called: [], seats: [], chat: [], wait: -1, waitAt: 0, res: null, dealer: [], up: 0 }; lvTalkOpen = false; lvUnread = 0; showScreen('table'); lvJoin(); }
+function lvSit(code) { lvLeave(); lv = { code, tries: 0, st: null, mine: null, called: [], seats: [], chat: [], wait: -1, waitAt: 0, res: null, dealer: [], up: 0 }; showScreen('table'); lvJoin(); }
 function lvJoin() {
   const me = lv; if (!me) return; clearTimeout(me.again); clearInterval(me.beat);
   const ws = me.ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/live/ws?code=' + me.code); me.heard = performance.now();
@@ -139,8 +139,7 @@ function lvHear(m) {
   else if (m.t === 'ball') { lvBall(m, here); }
   else if (m.t === 'won') { const r = lvOwing.find(x => x.rid === m.rid); const all = [m.rid].concat(m.more || []), cost = lvOwing.filter(x => all.indexOf(x.rid) >= 0).reduce((n, x) => n + x.cost, 0); if (lvSettle(m.rid, m.win)) { (m.more || []).forEach(x => lvSettle(x, 0)); lvSend({ t: 'got', ids: all }); } lvWon(m.win, r ? cost : 0, here); }
   else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.last = lv.mine; if (!lv.mine) lvSay(lvBj() ? 'The round is over' : 'That\u2019s the last ball', lvBest(m.res)); lv.mine = null; }
-  else if (m.t === 'say') { lv.chat.push(m); lv.chat = lv.chat.slice(-30); if (!lvTalkOpen) lvUnread++; if (here && m.u !== lv.you) SFX.tick(); lvTalk(); if (lv.game === 'bingo') lvFit(); return; }
-  else if (m.t === 'slow') { lvEl('lvtype').placeholder = 'Slow down a little'; setTimeout(() => { lvEl('lvtype').placeholder = 'Say something'; }, 4000); return; }
+  else if (m.t === 'say' || m.t === 'slow') return;
   lvDraw();
 }
 function lvWaits(ms) { lv.wait = ms; lv.waitAt = performance.now(); clearInterval(lv.tick); if (ms >= 0) { const me = lv; me.tick = setInterval(() => { if (lv === me) lvDock(); }, 1000); } }
@@ -304,20 +303,13 @@ function lvAct(a, bet) {
   if (!bankSpend(bet)) { SFX.refuse(); return; } const rid = lvRid(); lvOwing.push({ code: lv.code, rid, cost: bet }); lvKeep(); lvSend({ t: 'act', a, rid });
 }
 
-function lvTalk() {
-  if (!lv || screenNow !== 'table') return; lvEl('lvform').style.display = lvEl('lvtalk').style.display = lvEl('lvmenub').style.display = lv.local ? 'none' : ''; const box = lvEl('lvtalk'), show = lvTalkOpen ? lv.chat : lv.chat.slice(innerHeight <= 660 || (lv.game === 'bingo' && lv.mine) ? -2 : -4);
-  box.classList.toggle('open', lvTalkOpen); box.replaceChildren(...show.map(c => { const p = scNode('p'); p.append(scNode('b', c.u === lv.you ? 'me' : '', c.name), document.createTextNode(' ' + c.m)); return p; }));
-  if (!lv.chat.length && !lv.mine) box.append(scNode('p', 'lvhush', 'Only people at this table see the chat.'));
-  const b = lvEl('lvmore'); b.textContent = lvTalkOpen ? 'Close' : 'Chat' + (lvUnread ? ' ' + Math.min(99, lvUnread) : ''); b.setAttribute('aria-expanded', String(lvTalkOpen)); box.scrollTop = box.scrollHeight;
-}
+function lvTalk() { lvEl('lvmenub').style.display = lv && lv.local ? 'none' : ''; }
 function lvTableOpen() { if (!lv) { showScreen('tables'); return; } lv.shown = 0; lv.dealer = lv.dealer || []; lvEl('lvrow').dataset.key = ''; lvEl('lvgrid').dataset.key = '-'; lvStatus(); lvDraw(); }
 
 function lvStart() {
   lcStartUp(); lvLoad(); lvSoloHome(); const again = () => { if (screenNow === 'table' && lvBj()) lvFelt(); else if (screenNow === 'table' && lvPk()) pkFelt(); };
   // the table is drawn to the room it has, and the room changes when somebody says something
   if (typeof ResizeObserver === 'function') new ResizeObserver(again).observe(lvEl('lvfelt')); else window.addEventListener('resize', again);
-  lvEl('lvform').addEventListener('submit', e => { e.preventDefault(); initAudio(); const i = lvEl('lvtype'), m = i.value.trim(); if (m && lvSend({ t: 'say', m })) i.value = ''; });
-  lvEl('lvmore').addEventListener('click', () => { lvTalkOpen = !lvTalkOpen; lvUnread = 0; lvTalk(); });
   const menu = on => { lvEl('lvmenu').classList.toggle('on', on); lvEl('lvmenub').setAttribute('aria-expanded', String(on)); };
   lvEl('lvmenub').addEventListener('click', () => { initAudio(); menu(!lvEl('lvmenu').classList.contains('on')); });
   document.addEventListener('pointerdown', e => { if (e.target.closest && !e.target.closest('#lvmenu,#lvmenub')) menu(false); });

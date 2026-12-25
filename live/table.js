@@ -19,7 +19,9 @@ import * as P from './holdem.js';
 import { roulette, race, keno } from './luck.js';
 // poker keeps its own time and its own seats; the table looks after who is here, and the money
 const poker = { seats: P.HD_SEATS, steps: 0, own: true, count: () => 0 };
-const GAMES = { bingo, blackjack, poker, roulette, race, keno }, WAIT = 45000, HOUR = 36e5, DAY = 24 * HOUR, KEEP = 60 * DAY;
+// not a table: the one chat the whole casino shares
+const house = { seats: 500, steps: 0, count: () => 0 };
+const GAMES = { house, bingo, blackjack, poker, roulette, race, keno }, WAIT = 45000, HOUR = 36e5, DAY = 24 * HOUR, KEEP = 60 * DAY;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json' } });
 
 export class Table extends DurableObject {
@@ -37,7 +39,7 @@ export class Table extends DurableObject {
       return json({ code: this.s.code });
     }
     if (path === '/settle') return json(await this.settle(b));
-    if (path === '/kick') { for (const w of this.ctx.getWebSockets(String(b.u))) try { w.close(4003, 'blocked'); } catch (e) { /* gone */ } return json({}); }
+    if (path === '/kick') { for (const w of this.ctx.getWebSockets(String(b.u))) try { w.close(4003, 'blocked'); } catch (e) { /* gone */ } if (this.s && this.s.chat.some(c => c.u === b.u)) { this.s.chat = this.s.chat.filter(c => c.u !== b.u); await this.keep(); this.all({ t: 'gone', u: b.u }); } return json({}); }
     // the lobby's own three
     if (path === '/note') { if (b.n > 0) this.list[b.code] = { ...b, t: Date.now() }; else delete this.list[b.code]; await this.ctx.storage.put('list', this.list); return json({}); }
     if (path === '/list') { const now = Date.now(); return json(Object.values(this.list).filter(x => x.open && now - x.t < 12 * HOUR).sort((a, c) => c.n - a.n || c.t - a.t).slice(0, 30).map(({ code, game, n, names, playing, max, buy }) => ({ code, game, n, names, playing, max, buy }))); }
@@ -94,9 +96,10 @@ export class Table extends DurableObject {
       const say = String(m.m || '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, 200), now = Date.now(); if (!say) return;
       const mine = (this.said.get(u) || []).filter(t => now - t < 8000); if (mine.length >= 5) { this.send(w, { t: 'slow' }); return; }
       mine.push(now); this.said.set(u, mine);
-      const c = { u, name: me.name, m: say }; S.chat.push(c); S.chat = S.chat.slice(-30); this.all({ t: 'say', ...c }); await this.keep(); return;
+      const c = { u, name: me.name, m: say }; S.chat.push(c); S.chat = S.chat.slice(-50); this.all({ t: 'say', ...c }); await this.keep(); return;
     }
     if (m.t === 'got') { await this.settle({ u, ids: [], got: m.ids }); return; }
+    if (S.game === 'house') return;
     if (S.pk) { await this.pkSay(w, u, me, m); return; }
     if (m.t === 'in') {
       const n = m.n | 0, rid = String(m.rid || '');
@@ -128,6 +131,7 @@ export class Table extends DurableObject {
   async webSocketError(w) { await this.left(w); }
   async left(w) {
     const S = this.s, a = w.deserializeAttachment(); if (!S || !a || this.socks(a.u).some(x => x !== w)) return;
+    if (S.game === 'house') { delete S.seats[a.u]; await this.keep(); this.seats(); await this.note(); return; }
     if (S.pk) { const id = String(a.u), sat = !!S.pk.seats[id]; if (sat) P.hdAway(S.pk, id, true, Date.now()); else delete S.seats[a.u]; if (!this.socks().some(x => x !== w)) S.chat = []; this.seats(); await this.pkRun(); await this.note(); return; }
     const s = S.seats[a.u]; if (s && !s.cards) delete S.seats[a.u];              // a stake keeps its seat
     if (!this.socks().some(x => x !== w)) { S.chat = []; if (S.phase === 'open') await this.sleepy(); }
@@ -159,7 +163,7 @@ export class Table extends DurableObject {
     await this.keep(); this.seats();
   }
   async alarm() {
-    const S = this.s, now = Date.now(); if (!S) { await this.tidy(); return; }
+    const S = this.s, now = Date.now(); if (!S) { await this.tidy(); return; } if (S.game === 'house') return;
     if (S.pk && (this.socks().length || S.pk.who.length)) { await this.pkRun(); return; }
     if (S.phase === 'pay') { await this.end(); return; }
     if (S.phase === 'play' && GAMES[S.game].hands) {
