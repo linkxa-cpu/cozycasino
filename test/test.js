@@ -56,7 +56,7 @@ eval(src + `
   get pcabDay(){return pcabDay}, set pcabDay(v){pcabDay=v}, get pcabToday(){return pcabToday},
   set pcabCool(v){pcabCool=v}, get pcabNext(){return pcabNext},
   owns, unlockAllSet, loadTheme, saveTheme, buyPair, pairCost, pairedPalette, wearLook, dieSvg, DMAT, DPIP,
-  levelUp, barStripes, frame, specialCells, counts, sevenLine, fireSevenRow,
+  levelUp, barStripes, frame, comboBlast, specialCells, counts, sevenLine, fireSevenRow,
   addFloat, stepResolve, beginClear, rouBetsFor, tryMove, swapLegal,
   hasCharge, spendCharge, refillAbilities, isAbility, levelUp, colOf, rowOf,
   setPhase, newRun, newSpec, pocketTap, canLift, canPlace, afterSwap, sevenLine,
@@ -1052,6 +1052,22 @@ console.log('\n-- the scratchers, and the trick they refuse --');
     const before = counts.chain;
     beginClear(specialCells('bomb', at), new Set([at]));
     t('bombs in reach chain through each other', counts.chain - before, 2);
+  }
+
+  // Every pair of specials has a blast of its own, each bigger than the two of
+  // them apart, and it reads the same swapped sideways or up and down.
+  {
+    const full = () => { const b = []; for (let i = 0; i < N; i++) { b[i] = newSym(); b[i].sym = i % 6; } return b; };
+    const size = (a, c) => { const b = full(); G.board = b; b[idx(3, 3)] = newSpec(a); b[idx(3, 4)] = newSpec(c); return G.comboBlast(a, c, idx(3, 4)).cells.length; };
+    t('two Triples take the whole board', size('bar3', 'bar3'), N);
+    t('two bombs take a 5 by 5', size('bomb', 'bomb'), 25);
+    t('a bomb and a Double take three rows', size('bomb', 'bar2'), 24);
+    t('the order of a pair does not matter', size('bar2', 'bar3') === size('bar3', 'bar2') && size('bomb', 'bar3') === size('bar3', 'bomb'), true);
+    t('a Triple with anything beats a Triple alone', size('bar2', 'bar3') > 20 && size('bomb', 'bar3') > 20, true);
+    const b = full(); G.board = b; b[idx(3, 3)] = newSpec('bar3'); b[idx(3, 4)] = newSpec('bar3'); b[idx(6, 6)] = newSpec('seven');
+    const cb = G.comboBlast('bar3', 'bar3', idx(3, 4)); beginClear(cb.cells, new Set([idx(3, 3), idx(3, 4)]), { at: idx(3, 4), name: cb.name });
+    t('and the whole board still leaves a 7 standing', G.clearList.length === N - 1 && G.board[idx(6, 6)].kind, 'seven');
+    t('the far corner goes after the near tile', G.clearList.find(e => e.i === idx(0, 0)).d > G.clearList.find(e => e.i === idx(3, 5)).d, true);
   }
 
   t('the chain is capped', typeof CFG.CHAIN_CAP === 'number' && CFG.CHAIN_CAP > 0, true);

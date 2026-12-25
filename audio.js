@@ -95,6 +95,10 @@ const SFX = {
   stamp:   n => { for (let i = 0; i < Math.min(n || 1, 3); i++) { const at = .36 + i * .11; voice(170, .11, .11, { at, type: 'sine', to: 62 }); hiss(.05, .07, { at, type: 'lowpass', f: 1100, q: .6 }); hiss(.03, .018, { at: at + .09, f: 3600 }); } },
   // a line fills in cell by cell, and each one after it starts a step higher
   line:    n => { const b = 523 * Math.pow(1.122, Math.min(n || 0, 5)); arp([b, b * 1.125, b * 1.25, b * 1.5, b * 2], .085, .34, .065, { at: 0 }); voice(b * 3, .6, .03, { at: .42, type: 'sine' }); voice(b, .7, .035, { at: .42, type: 'sine' }); },
+  // ---- the match board: a special going off, deeper and longer the more it takes
+  blast:   n => { const k = Math.min(1, n / 50); voice(150 - 50 * k, .22 + .4 * k, .11 + .05 * k, { type: 'sine', to: 38 }); hiss(.2 + .45 * k, .06 + .05 * k, { type: 'lowpass', f: 1600, to: 180, q: .6 });
+                  if (n >= 14) arp([523, 659, 784, 1047, 1319].slice(0, 3 + Math.round(2 * k)), .06, .26, .045, { at: .08 });
+                  if (n >= 45) { arp([1047, 1319, 1568, 2093], .07, .5, .04, { at: .42 }); voice(262, .9, .05, { at: .4 }); } },
   // ---- roulette: clay on cloth, ivory on wood
   chip:    () => { voice(2350, .05, .03, { type: 'sine', to: 2100 }); voice(3400, .04, .018, { at: .004, type: 'sine' }); voice(2050, .06, .026, { at: .055, type: 'sine', to: 1900 }); hiss(.02, .03, { f: 3000 }); },
   knock:   v => { const k = v || 1; voice(1250, .045, .06 * k, { type: 'sine', to: 820 }); hiss(.022, .07 * k, { f: 2600, q: 1.6 }); },

@@ -57,7 +57,7 @@ function frame(now) {
     }
   } else if (phase === 'clear') {
     clearT += dt;
-    if (clearT >= CFG.CLEAR_MS) {
+    if (clearT >= clearMs) {
       for (const e of clearList) board[e.i] = null;
       clearList = [];
       applyGravity();

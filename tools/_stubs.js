@@ -13,6 +13,7 @@ const ctxStub = new Proxy({}, { get: (t, k) => {
   if (k === 'canvas') return { width: 0, height: 0 };
   if (/^create(Linear|Radial)Gradient$|^createPattern$/.test(k)) return () => ({ addColorStop: noop });
   if (k === 'measureText') return () => ({ width: 10 });
+  if (k === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) });
   return noop;
 }});
 const styleStub = () => new Proxy({}, {

@@ -7,6 +7,7 @@ const CFG = {
   BASE_POINTS: 1,
   // how many specials one clear may set off in turn
   CHAIN_CAP: 8,
+  COMBO_TILES: 2,             // tiles cleared by two specials together count double
 
   BONUS: { bar1: 10, bomb: 15, bar2: 25, bar3: 50, seven: 100, triple7: 200 },
 

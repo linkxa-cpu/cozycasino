@@ -6102,6 +6102,35 @@ function drawPiece(g, p, x, y, sc) {
   g.restore();
 }
 
+// While a blast is out, the tiles in it belong to the clear and not the board.
+let goingFor = null, goingSet = null;
+function goingNow(i) {
+  if (goingFor !== clearList) { goingFor = clearList; goingSet = new Set(clearList.map(e => e.i)); }
+  return goingSet.has(i);
+}
+/* The blast itself: a ring running out from where it started, a flare on each
+   tile as it arrives, and for a Triple a line to every tile it calls. One pass,
+   never repeated, so it is a flash and not a flicker. */
+function drawBlast(g) {
+  const cx = PAD + (colOf(blast.at) + .5) * CELL, cy = PAD + (rowOf(blast.at) + .5) * CELL, P = pal();
+  g.save(); g.beginPath(); g.rect(PAD, PAD, COLS * CELL, ROWS * CELL); g.clip(); g.lineCap = 'round';
+  if (blast.rays) for (const e of clearList) {
+    const t = clearT / (e.d + 130); if (t >= 1) continue;
+    const x = PAD + (colOf(e.i) + .5) * CELL, y = PAD + (rowOf(e.i) + .5) * CELL, k = Math.min(1, t * 1.6);
+    g.globalAlpha = .8 * (1 - t); g.strokeStyle = P.gold; g.lineWidth = CELL * .09; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + (x - cx) * k, cy + (y - cy) * k); g.stroke();
+    g.strokeStyle = '#ffffff'; g.lineWidth = CELL * .035; g.stroke();
+  }
+  for (const e of clearList) {
+    const t = (clearT - e.d) / 170; if (t < 0 || t >= 1) continue;
+    const x = PAD + (colOf(e.i) + .5) * CELL, y = PAD + (rowOf(e.i) + .5) * CELL, r = CELL * (.30 + .42 * t);
+    const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, '#ffffff'); f.addColorStop(.45, P.gold); f.addColorStop(1, 'rgba(255,255,255,0)');
+    g.globalAlpha = .85 * (1 - t) * (1 - t); g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+  const R = clearT / blast.step * CELL + CELL * .3, life = 1 - clearT / (blast.last + 60);
+  if (life > 0 && blast.name) { g.globalAlpha = .7 * life; g.strokeStyle = '#ffffff'; g.lineWidth = CELL * .10 * life + 1; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke(); g.strokeStyle = P.gold; g.lineWidth = CELL * .26 * life; g.globalAlpha = .35 * life; g.stroke(); }
+  g.restore();
+}
+
 // is this cover one the current hint has lifted?
 function hintLifts(i) {
   return !!(hint && hint.reveal && hint.reveal.indexOf(i) >= 0 && phase === 'idle');
@@ -6137,9 +6166,15 @@ function render() {
     // covers sit on the grid, not on the reel
     for (let i = 0; i < NCELL; i++) if (covers[i] > 0) drawCover(ctx, PAD + colOf(i) * CELL + nudgeDX(i), PAD + rowOf(i) * CELL, covers[i], hintLifts(i));
   } else {
+    // a big one knocks the board; one push that dies away, and only the pieces move
+    const kick = phase === 'clear' && blast && blast.n >= 14 ? Math.min(1, blast.n / 40) * CELL * .11 * Math.max(0, 1 - clearT / 420) : 0;
+    if (kick) { ctx.save(); ctx.translate(Math.sin(clearT / 21) * kick, Math.cos(clearT / 27) * kick); }
     for (let i = 0; i < NCELL; i++) {
       const p = board[i];
       if (!p) continue;
+      // a tile on its way out is drawn by the clear below, and only there: it used
+      // to be drawn here as well, full size, so nothing was ever seen to shrink
+      if (phase === 'clear' && goingNow(i)) continue;
       let x = PAD + colOf(i) * CELL, y = PAD + rowOf(i) * CELL;
       if (phase === 'swap' && (i === swapA || i === swapB)) {
         const o = i === swapA ? swapB : swapA;
@@ -6154,15 +6189,18 @@ function render() {
       drawPiece(ctx, p, x, y, p.sc === undefined ? 1 : p.sc);
     }
     if (phase === 'clear') {
-      const t = Math.min(1, clearT / CFG.CLEAR_MS);
       for (const e of clearList) {
+        const t = Math.max(0, Math.min(1, (clearT - e.d) / CFG.CLEAR_MS));
         const x = PAD + colOf(e.i) * CELL, y = PAD + rowOf(e.i) * CELL;
+        if (t >= 1) continue;
         ctx.globalAlpha = 1 - t;
         drawPiece(ctx, e.p, x, y, 1 - t * .85);
         ctx.globalAlpha = 1;
       }
+      if (blast) drawBlast(ctx);
     }
     for (let i = 0; i < NCELL; i++) if (covers[i] > 0) drawCover(ctx, PAD + colOf(i) * CELL + nudgeDX(i), PAD + rowOf(i) * CELL, covers[i], hintLifts(i));
+    if (kick) ctx.restore();
   }
 
   if (hint && phase === 'idle') {

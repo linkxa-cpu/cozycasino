@@ -373,10 +373,8 @@ function afterSwap() {
     const cc = colOf(at), rr = rowOf(at);
     for (let k = 0; k < COLS; k++) cells.add(idx(k, rr));
     for (let k = 0; k < ROWS; k++) cells.add(idx(cc, k));
-    addScore((CFG.BONUS.bar2 || 0) * 2);
     say('Two Doubles crossed — a full row and column.');
-    SFX.made('bar3');
-    beginClear([...cells], new Set([at]));
+    beginClear([...cells], new Set([at]), { at, name: 'CROSSED', bonus: (CFG.BONUS.bar2 || 0) * 2 });
     return;
   }
 
@@ -426,6 +424,18 @@ function afterSwap() {
     fireTriple7();
     return;
   }
+  // Two specials brought together are worth more than one after the other, and
+  // every pair has a blast of its own. This used to be a plain sum: two Triples
+  // each took a random symbol, sometimes the same one, and the two best BARs on
+  // the board went for eight tiles.
+  if (specials.length === 2 && !specials.some(s => s.piece.kind === 'seven')) {
+    const cb = comboBlast(pa.kind, pb.kind, swapB);
+    say(cb.say);
+    counts.combo = (counts.combo || 0) + 1;
+    beginClear(cb.cells, new Set([swapA, swapB]), { at: swapB, name: cb.name, rays: cb.rays,
+      bonus: (CFG.BONUS[pa.kind] || 0) + (CFG.BONUS[pb.kind] || 0) });
+    return;
+  }
   if (specials.length) {
     const cells = new Set();
     let bonus = 0;
@@ -441,8 +451,7 @@ function afterSwap() {
       beginSpin('Lucky 7 — tap each reel to stop it.');
       return;
     }
-    addScore(bonus);
-    beginClear([...cells], new Set(specials.map(s => s.at)));
+    beginClear([...cells], new Set(specials.map(s => s.at)), { at: specials[0].at, rays: specials[0].piece.kind === 'bar3', bonus });
     return;
   }
   stepResolve(true);
@@ -481,6 +490,51 @@ function barStackTarget(at) {
   return null;
 }
 
+/* The symbol there is most of, counting only what the player can see. A Triple
+   that is not swapped with a symbol takes this one: it used to pick at random,
+   which felt like nothing in particular had happened. */
+function commonSym() {
+  const n = new Array(CFG.SYMS).fill(0);
+  for (let i = 0; i < NCELL; i++) if (board[i] && board[i].kind === 'sym' && covers[i] === 0) n[board[i].sym]++;
+  return n.indexOf(Math.max(...n));
+}
+/* What two specials do together, centred where the player brought them. The size
+   goes up with what the pair cost to build, and two Triples take everything.
+     bomb + bomb       a 5 by 5
+     bomb + Double     three rows
+     bomb + Triple     every one of the commonest symbol goes off, and takes
+                       the tiles beside it
+     Double + Double   its row and its column (handled above, by stepping too)
+     Double + Triple   row and column, and every one of the commonest symbol
+     Triple + Triple   the whole board
+   A blast still cannot touch a 7, and still wears one layer off any cover. */
+function comboBlast(ka, kb, at) {
+  const c = colOf(at), r = rowOf(at), S = new Set([at]), k = [ka, kb].sort().join('+');
+  const add = (x, y) => { if (x >= 0 && x < COLS && y >= 0 && y < ROWS) S.add(idx(x, y)); };
+  const cross = () => { for (let i = 0; i < COLS; i++) add(i, r); for (let i = 0; i < ROWS; i++) add(c, i); };
+  const each = f => { const s = commonSym(); for (let i = 0; i < NCELL; i++) if (board[i] && board[i].kind === 'sym' && board[i].sym === s) f(colOf(i), rowOf(i)); };
+  let name, say, rays = false;
+  if (k === 'bar3+bar3') {
+    for (let i = 0; i < NCELL; i++) S.add(i);
+    name = 'WHOLE BOARD'; say = 'Two Triples — the whole board goes!';
+  } else if (k === 'bar2+bar3') {
+    cross(); each(add); rays = true;
+    name = 'CROSS AND SWEEP'; say = 'Double and Triple — a cross and a sweep.';
+  } else if (k === 'bar3+bomb') {
+    each((x, y) => { add(x, y); add(x + 1, y); add(x - 1, y); add(x, y + 1); add(x, y - 1); }); rays = true;
+    name = 'BOMBS AWAY'; say = 'Bomb and Triple — bombs everywhere!';
+  } else if (k === 'bar2+bomb') {
+    for (let d = -1; d <= 1; d++) for (let i = 0; i < COLS; i++) add(i, r + d);
+    name = 'THREE ROWS'; say = 'Bomb and Double — three rows at once.';
+  } else if (k === 'bar2+bar2') {
+    cross(); name = 'CROSSED'; say = 'Two Doubles crossed — a full row and column.';
+  } else {
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) add(c + x, r + y);
+    name = 'BIG BOMB'; say = 'Two bombs — a blast five tiles wide.';
+  }
+  return { cells: [...S], name, say, rays };
+}
+
 function specialCells(kind, at, other) {
   const out = [];
   const c = colOf(at), r = rowOf(at);
@@ -498,7 +552,7 @@ function specialCells(kind, at, other) {
       if (c2 >= 0 && c2 < COLS && r2 >= 0 && r2 < ROWS) out.push(idx(c2, r2));
     }
   } else if (kind === 'bar3') {
-    let target = other && other.kind === 'sym' ? other.sym : rnd(CFG.SYMS);
+    let target = other && other.kind === 'sym' ? other.sym : commonSym();
     for (let i = 0; i < NCELL; i++) if (board[i] && board[i].kind === 'sym' && board[i].sym === target) out.push(i);
     out.push(at);
   }
@@ -544,7 +598,20 @@ function stepResolve(playerStep) {
 const CHAIN_KINDS = new Set(['bomb', 'bar2', 'bar3']);
 const BLAST_PROOF = new Set(['seven', 'triple7']);
 
-function resolveClear(cells, spawns, mult, bonus, started) {
+// A blast travels. Each tile goes a little after the ones nearer the middle, so
+// the eye can follow what a special reached, and the bigger it is the longer it
+// takes. `blast` is what the drawing reads; an ordinary match has none.
+const BLAST_STEP = 34;                     // ms for the blast to cross one tile
+let blast = null, clearMs = CFG.CLEAR_MS;
+
+function resolveClear(cells, spawns, mult, bonus, started, from) {
+  // where each special went off, and when: the first at once, a chained one as
+  // soon as the blast that set it off arrives
+  const reach = new Map(), far = (a, b) => Math.hypot(colOf(a) - colOf(b), rowOf(a) - rowOf(b));
+  const step = from && from.name ? BLAST_STEP * 1.6 : BLAST_STEP;       // a pair is worth watching
+  const wave = (at, list, t0) => { for (const i of list) { const d = t0 + far(at, i) * step; if (!(reach.get(i) <= d)) reach.set(i, d); } };
+  if (from) wave(from.at, cells, 0);
+
   const lit = new Set(started || []);
   const set = new Set(cells);
   let chained = 0;
@@ -560,12 +627,14 @@ function resolveClear(cells, spawns, mult, bonus, started) {
     if (at < 0) break;
     lit.add(at); chained++;
     bonus += CFG.BONUS[board[at].kind] || 0;
-    for (const j of specialCells(board[at].kind, at, null)) set.add(j);
+    const hit = specialCells(board[at].kind, at, null);
+    for (const j of hit) set.add(j);
+    wave(at, hit, (reach.get(at) || 0) + 60);
   }
   if (chained) {
     counts.chain += chained;
-    SFX.made('bar3');
-    say(chained === 1 ? 'The blast set off another one.'
+    if (!from) SFX.made('bar3');
+    if (!from || !from.name) say(chained === 1 ? 'The blast set off another one.'
         : 'A chain \u2014 ' + chained + ' specials went off in turn.');
   }
   // a 7 caught in the blast is left standing
@@ -598,9 +667,11 @@ function resolveClear(cells, spawns, mult, bonus, started) {
   if (scratchedAny && !broke) SFX.scratch();
 
   const real = cells.filter(i => board[i]);
-  const paid = real.length * CFG.BASE_POINTS * mult + bonus;
+  // the bonus is in the number that floats up: it used to be paid quietly, so a
+  // Triple said +12 and was worth 62. Tiles taken by a pair count twice.
+  const paid = real.length * CFG.BASE_POINTS * mult * (from && from.name ? CFG.COMBO_TILES : 1) + bonus + (from && from.bonus || 0);
   addScore(paid);
-  addFloat(real, paid, mult);
+  addFloat(real, paid, mult, from && from.name);
   if (broke) SFX.uncover();
 
   // place new specials, then clear the rest
@@ -616,7 +687,11 @@ function resolveClear(cells, spawns, mult, bonus, started) {
     if (s.kind === 'triple7') SFX.jackpot(); else if (s.kind === 'seven') SFX.seven(); else SFX.made(s.kind);
   }
 
-  clearList = real.filter(i => !spawnMap.has(i)).map(i => ({ i, p: board[i] }));
+  clearList = real.filter(i => !spawnMap.has(i)).map(i => ({ i, p: board[i], d: reach.get(i) || 0 }));
+  const last = clearList.reduce((m, e) => Math.max(m, e.d), 0);
+  clearMs = CFG.CLEAR_MS + last;
+  blast = reach.size ? { at: from ? from.at : [...lit][0], n: clearList.length, last, step, rays: !!(from && from.rays), name: from && from.name } : null;
+  if (blast) SFX.blast(clearList.length);
   for (const [at, kind] of spawnMap) board[at] = newSpec(kind);
   clearT = 0;
   SFX.clear(mult - 1);
@@ -624,9 +699,9 @@ function resolveClear(cells, spawns, mult, bonus, started) {
   setPhase('clear');
 }
 
-function beginClear(cells, started) {
+function beginClear(cells, started, from) {
   const spawns = [];
-  resolveClear(cells.filter(i => board[i]), spawns, cascade + 1, 0, started);
+  resolveClear(cells.filter(i => board[i]), spawns, cascade + 1, 0, started, from);
 }
 
 function applyGravity() {
