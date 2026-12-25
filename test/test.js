@@ -2072,6 +2072,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('three people and no more          ', G.ppl.list.length, 3);
   t('one name, not one for each       ', G.ppl.list.map(p => p.name).join(), ',,');
   t('one item to a tab, nothing lost  ', (() => { const T = G.PPL_TABS, k = Object.values(T).flat().filter(x => x[0] !== 'nudge' && x[1]).map(x => x[1]); return [new Set(k).size === k.length, ['face','freckles','hc','hair','eyes','brow','mouth','nose','glasses','gc','lens','ear','ec','beard','neck','aid','chair','color','shirt','hat','chip','bg'].filter(x => k.indexOf(x) < 0).join(), Object.values(T).every(t => t.filter(x => x[0] === 'pick').length < 2)].join(); })(), 'true,,true');
+  t('no gradient line reaches an iPhone', /if \(!\(ink instanceof CanvasGradient\)\) return/.test(fs.readFileSync(__dirname + '/../art.js', 'utf8')), true);
   t('pictures let the page scroll     ', /\ncanvas\{[^}]*touch-action:manipulation/.test(fs.readFileSync(__dirname + '/../index.html', 'utf8')), true);
   G.pplBe(2); G.pplEdit(1); G.pplSet('hair', 'afro'); for (let i = 0; i < 9; i++) G.pplSet('eyeUp', i); G.pplCancel(); t('Cancel changes nothing            ', G.ppl.list[1].hair, G.AV_FOLK[1].hair);
   G.pplEdit(1); G.pplSet('hair', 'afro'); G.pplSet('eyeUp', 9); G.pplKeep(); t('SAVE does, and a nudge has an end ', G.ppl.list[1].hair + G.ppl.list[1].nudge.eyeUp, 'afro3');

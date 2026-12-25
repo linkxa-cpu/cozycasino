@@ -614,15 +614,34 @@ const cBall = (g, x, y, r, ...c) => {
   const f = g.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r * 1.08);
   c.forEach((q, i) => f.addColorStop(i / (c.length - 1), q)); return f;
 };
+/* iPhones draw a line that is filled with a gradient twice, the second time out
+   of place and with its ends cut square. So no line here is ever drawn that way:
+   the line goes on a sheet of its own in one color, the gradient is laid over
+   what is there, and the sheet goes down like any other picture. */
+if (typeof CanvasRenderingContext2D === 'function' && typeof CanvasGradient === 'function') {
+  const P = CanvasRenderingContext2D.prototype, plain = P.stroke; let sheet = null;
+  P.stroke = function (path) {
+    const ink = this.strokeStyle;
+    if (!(ink instanceof CanvasGradient)) return path ? plain.call(this, path) : plain.call(this);
+    if (!path) { this.strokeStyle = '#d8b45a'; plain.call(this); this.strokeStyle = ink; if (typeof cStray === 'function') cStray(); return; }
+    const W = this.canvas.width, H = this.canvas.height; if (!W || !H) return;
+    if (!sheet) sheet = document.createElement('canvas').getContext('2d');
+    if (sheet.canvas.width < W || sheet.canvas.height < H) { sheet.canvas.width = Math.max(W, sheet.canvas.width); sheet.canvas.height = Math.max(H, sheet.canvas.height); }
+    const q = sheet; q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, W, H);
+    q.setTransform(this.getTransform()); q.lineWidth = this.lineWidth; q.lineCap = this.lineCap; q.lineJoin = this.lineJoin; q.miterLimit = this.miterLimit; q.setLineDash(this.getLineDash()); q.lineDashOffset = this.lineDashOffset;
+    q.strokeStyle = '#000'; plain.call(q, path); q.globalCompositeOperation = 'source-in'; q.fillStyle = ink; q.fillRect(-1e4, -1e4, 2e4, 2e4);
+    this.save(); this.setTransform(1, 0, 0, 1, 0, 0); this.drawImage(q.canvas, 0, 0, W, H, 0, 0, W, H); this.restore();
+  };
+}
 function cPath(g, d, fill, line, w) {
   const p = new Path2D(d);
   if (fill) { g.fillStyle = fill; g.fill(p); }
   if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(p); }
 }
 function cDot(g, x, y, r, fill, line, w) {
-  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2);
-  if (fill) { g.fillStyle = fill; g.fill(); }
-  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(); }
+  const p = new Path2D(); p.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { g.fillStyle = fill; g.fill(p); }
+  if (line) { g.strokeStyle = line; g.lineWidth = w || .026; g.stroke(p); }
 }
 
 /* ---------- Fruit Machine: the default set ---------- */
@@ -910,9 +929,8 @@ SP[4] = (g, u) => {                      // a wagon wheel
   g.strokeStyle = wd; g.lineWidth = u * .074;                 // the spokes
   for (let k = 0; k < 8; k++) {
     const a = k * Math.PI / 4 + Math.PI / 8;
-    g.beginPath();
-    g.moveTo(Math.cos(a) * u * .10, Math.sin(a) * u * .10);
-    g.lineTo(Math.cos(a) * u * .345, Math.sin(a) * u * .345); g.stroke();
+    const p = new Path2D(); p.moveTo(Math.cos(a) * u * .10, Math.sin(a) * u * .10);
+    p.lineTo(Math.cos(a) * u * .345, Math.sin(a) * u * .345); g.stroke(p);
   }
   g.strokeStyle = '#2e1a06'; g.lineWidth = u * .020;
   for (let k = 0; k < 8; k++) {
@@ -3205,7 +3223,7 @@ LVP[4] = inCell(g => {                   // teddy bear
 LVP[5] = inCell(g => {                   // diamond ring
   const line = '#6b4300';
   g.strokeStyle = line; g.lineWidth = .145; g.beginPath(); g.arc(0, .17, .245, 0, 7); g.stroke();
-  g.strokeStyle = cGrad(g, -.25, -.05, .25, .4, '#fff6c4', '#ffcf45', '#c07c08'); g.lineWidth = .085; g.stroke();
+  cDot(g, 0, .17, .245, null, cGrad(g, -.25, -.05, .25, .4, '#fff6c4', '#ffcf45', '#c07c08'), .085);
   g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = .026; g.beginPath(); g.arc(0, .17, .262, 2.5, 3.9); g.stroke();
   cPath(g, 'M-.16 -.085L-.08 .0H.08L.16 -.085Z', '#ffcf45', line, .03);
   const d = 'M-.15 -.44H.15L.30 -.29L0 -.02L-.30 -.29Z';
@@ -3322,7 +3340,7 @@ PTP[3] = inCell(g => {                   // two goldfish
 }, 0, 0);
 PTP[4] = inCell(g => {                   // green snake, coiled
   const line = '#0c4a14', co = ['#c2f56a', '#4cc234', '#1c7a24'];
-  const loop = (y, w, h) => { g.beginPath(); g.ellipse(.03, y, w, h, 0, 0, 7); g.strokeStyle = line; g.lineWidth = .175; g.stroke(); g.strokeStyle = cGrad(g, 0, y - h - .07, 0, y + h + .07, ...co); g.lineWidth = .118; g.stroke();
+  const loop = (y, w, h) => { const o = new Path2D(); o.ellipse(.03, y, w, h, 0, 0, 7); g.strokeStyle = line; g.lineWidth = .175; g.stroke(o); g.strokeStyle = cGrad(g, 0, y - h - .07, 0, y + h + .07, ...co); g.lineWidth = .118; g.stroke(o);
     for (let i = 0; i < 7; i++) { const a = .15 + i * .47; softOval(g, .03 + Math.cos(a) * w, y + Math.sin(a) * h, .036, .022, 0, '#ffe45a'); } };
   cPath(g, 'M.36 .30C.46 .32 .47 .22 .43 .13', null, line, .10); cPath(g, 'M.36 .30C.46 .32 .47 .22 .43 .13', null, '#4cc234', .052);
   loop(.295, .33, .095); loop(.165, .25, .075);
