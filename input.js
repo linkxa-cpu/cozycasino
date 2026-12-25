@@ -97,7 +97,7 @@ cv.addEventListener('pointerdown', ev => {
   ev.preventDefault();
   const i = cellAt(ev);
   if (i < 0) return;
-  if (phase === 'spin') { stopReel(colOf(i)); return; }
+  if (phase === 'spin') { if (!dayGame) stopReel(colOf(i)); return; }
   if (phase !== 'idle' || gameOver) return;
   downCell = i; downXY = { x: ev.clientX, y: ev.clientY }; dragged = false;
   if (armed === 'pocket') { pocketTap(i); downCell = -1; return; }
@@ -172,7 +172,7 @@ document.getElementById('dbgt').addEventListener('click', () => {
   document.getElementById('dbg').classList.toggle('on'); syncHud();
 });
 document.querySelectorAll('[data-spawn]').forEach(b => b.addEventListener('click', () => {
-  if (phase !== 'idle') return;
+  if (phase !== 'idle' || dayGame) return;
   const what = b.dataset.spawn;
   if (what === 'cover') { addCovers(1); syncHud(); return; }
   const free = [];

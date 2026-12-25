@@ -2,6 +2,7 @@
 
 /* ============================ hud ============================ */
 function syncHud() {
+  if (dayGame) { if (!dayGame.quiet) dayHud(); return; }
   const prog = Math.max(0, score - levelFloor);
   document.getElementById('lvl').textContent = 'LEVEL ' + level;
   // One dollar figure on the board, and it is the one at risk. The level target
@@ -340,23 +341,25 @@ function buildShop() {
 }
 
 /* ---------- screens ---------- */
-const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
+const SCREENS = { floor: 'floorScreen', board: 'boardScreen', daily: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen', lucky: 'lkScreen',
                   blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', people: 'pplScreen', looks: 'looksScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
 let screenNow = 'floor';
 function showScreen(n) {
+  if (n !== 'daily') dayLeave();               // the ordinary run comes back out
   screenNow = n;
   if ((n === 'floor' || n === 'looks') && tryOnBack()) pplBar();   // yesterday's try-on goes back here
-  for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', k === n);
+  for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', SCREENS[k] === SCREENS[n]);
   musicSync();                                 // starts it if nothing is playing yet
   document.getElementById('houseline').classList.remove('on');
   setPanel(false);
   document.getElementById(SCREENS[n]).scrollTop = 0;
   document.body.classList.toggle('onfloor', n === 'floor');     // the carpet, and your name in the bar
   houseHere(n);
-  if (n === 'floor') luckyTag();
-  if (n === 'board') { layout(); bgCache = null; }
+  if (n === 'floor') { luckyTag(); dayTag(); }
+  if (n === 'daily') dayOpen();
+  if (n === 'board' || n === 'daily') { layout(); bgCache = null; }
   if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl();
                      // painted now, or the first spin waits for it
                      setTimeout(() => { if (screenNow === 'slot') slotStripArt(); }, 80); }

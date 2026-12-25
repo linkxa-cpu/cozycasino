@@ -110,7 +110,8 @@ function frame(now) {
     for (let c = 0; c < COLS; c++) {
       const rc = spin.cols[c];
       if (rc.spinning) {
-        const due = spin.cosmetic ? performance.now() >= rc.autoAt : elapsed >= CFG.SPIN_AUTOSTOP_MS;
+        const due = rc.autoAt === null ? elapsed >= CFG.SPIN_AUTOSTOP_MS :
+          performance.now() >= rc.autoAt && (rc.fix < 0 || Math.ceil(rc.off) % ROWS === rc.fix);   // it runs on to its own place
         if (due) stopReel(c);
         else { rc.off += rc.speed * (spin.slowLast && spin.lastOne === c ? .45 : 1) / CELL * dt / 1000; anySpin = true; }
       }
@@ -136,7 +137,7 @@ function frame(now) {
   rouStep(dt);
   // the draw waits for you: leave the cabinet and it stops where it was
   if (screenNow === 'bingo') bingoStep(dt);
-  if (screenNow === 'board') { if (boardDue(now)) render(); }
+  if (screenNow === 'board' || screenNow === 'daily') { if (boardDue(now)) render(); }
   else if (screenNow === 'slot') { if (slotDue(now)) slotRender(); }
   else if (screenNow === 'rou') { if (rouDue(now)) rouRender(); }
   requestAnimationFrame(frame);

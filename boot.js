@@ -4,9 +4,11 @@
 /* The bank is written on every change. The board run is written whenever it comes
    to rest, so closing the tab mid-run loses nothing. */
 function runSnap() {
-  if (!board || !covers) return;
-  try {
-    localStorage.setItem(RUN_KEY, JSON.stringify({
+  if (!board || !covers || dayGame) return;      // the daily board keeps itself
+  try { localStorage.setItem(RUN_KEY, runPack()); } catch (e) { /* ignore */ }
+}
+function runPack() {
+  return JSON.stringify({
       b: board.map(p => p ? (p.kind === 'sym' ? p.sym : p.kind) : -1),
       c: covers, score: score, level: level, levelFloor: levelFloor,
       pot: pot, rescues: rescues,
@@ -16,12 +18,11 @@ function runSnap() {
       load: loadout.slice(),
       // and whether it has already been paid out
       done: !!gameOver
-    }));
-  } catch (e) { /* ignore */ }
+  });
 }
-function runRestore() {
+function runRestore(held) {
   try {
-    const raw = localStorage.getItem(RUN_KEY);
+    const raw = held || localStorage.getItem(RUN_KEY);
     if (!raw) return false;
     const o = JSON.parse(raw);
     if (!o || !Array.isArray(o.b) || o.b.length !== NCELL) return false;
@@ -123,7 +124,7 @@ function wireFloor() {
 
   // The button row under the board grows and shrinks with the abilities carried
   // in, so the board is measured whenever its room changes, not only when shown.
-  if (window.ResizeObserver) new ResizeObserver(() => { if (screenNow === 'board') layout(); })
+  if (window.ResizeObserver) new ResizeObserver(() => { if (screenNow === 'board' || screenNow === 'daily') layout(); })
     .observe(document.getElementById('wrap'));
   window.addEventListener('resize', () => {
     if (screenNow === 'slot') slotLayout();
@@ -249,6 +250,7 @@ plLoad();
 rcLoad();
 kenLoad();
 pplLoad();
+dayLoad();
 layout();
 if (!runRestore()) newRun();
 cabRestore();
@@ -269,7 +271,7 @@ document.addEventListener('pointerdown', audioWake, true);
 document.addEventListener('pointerup', audioWake, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (actx) try { const p = actx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } return; }
-  audioWake(); luckyTag();                     // a new day may have started
+  audioWake(); luckyTag(); dayTag();                     // a new day may have started
   rouFaceKey = rouTextKey = ''; slotStrip = { key: '' }; slotRestC = { key: '' }; pcabStillC = { key: '' }; bgCache = null;
   symStamps.clear(); redrawAll(); pplBar();
 });

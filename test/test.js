@@ -4,7 +4,7 @@
 const fs = require('fs');
 const FILES = ['cfg.js','board.js','audio.js','music.js','tunes.js','art.js','loop.js','input.js',
                'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','lucky.js',
-               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','people.js','house.js','boot.js'];
+               'pusher.js','pcoins.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -46,7 +46,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { findMoves, dayDeal, dayReplay, dayOpen, dayLeave, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, DAY_SWAPS, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, set dayFun(v){dayFun=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -1472,15 +1472,15 @@ console.log('\n-- the floor --');
     const src = ['index.html'].concat(FILES.filter(f => f !== 'tunes.js')).map(f => [f, fs.readFileSync(f, 'utf8')]);
     t('no real currency anywhere', src.filter(([, s]) => /['">\s(+\u2212]\$(\d|')|[\u20ac\u00a3\u00a5\u00a2]/.test(s)).map(x => x[0]).join(), '');
   }
-  t('and so does the page description', /floor of fourteen cabinets/.test(html), true);
+  t('and so does the page description', /floor of fifteen cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
   // inside the cabinet, where someone is deciding whether to play it.
   const grid = html.slice(html.indexOf('<div id="cabgrid">'), html.indexOf('<div id="shopgrid">'));
-  // The one word allowed is FREE, on the two cabinets that make money for nothing.
-  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free"( id="lktag")?>FREE<\/span>/g, '')), false);
-  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,pusher,solitaire,lucky/board,pusher,solitaire');
+  // The one word allowed is FREE, on the cabinets that cost nothing. (After today's board is played its own score goes there.).
+  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free"( id="(lk|day)tag")?>FREE<\/span>/g, '')), false);
+  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,daily,pusher,solitaire,lucky/board,daily,pusher');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -1828,19 +1828,56 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 // when the game had eight and eleven. Prose cannot be tested, but the
 // COUNTS in it can, and those are what go stale.
 {
+  console.log('\n-- the daily board: the same for everyone, and it pays nothing --');
+  const no = 20811, snap = () => G.board.map(p => p.kind[0] + p.sym).join(), store0 = Object.assign({}, store);
+  const play = n => { for (let k = 0; k < n && G.phase === 'idle'; k++) { const m = G.findMoves(true, true); const q = m[(k * 7) % m.length]; G.tryMove(q[0], q[1]); G.boardRest(); } };
+  G.showScreen('board'); G.newRun(); const mine = G.runPack(), w0 = G.BANK.wallet, e0 = G.BANK.earned;
+  G.dayDeal(no); const a = snap(); G.dayDeal(no + 1); const b = snap(); G.dayDeal(no); const a2 = snap();
+  t('one day is one board', a === a2 && a !== b, true);
+  t('no covers, no upgrades, no pot', G.board.length === 64 && G.runPack().includes('"load":[]') && G.pot === 0, true);
+  play(99); const pts = G.score, m = G.dayGame.m, end = snap();
+  t('it stops at thirty swaps', [G.dayGame.n, m.length, G.phase].join(), '30,60,over');
+  t('playing the swaps back gives the score', G.dayReplay(no, m) === pts && snap() === end, true);
+  t('on another day they do not', G.dayReplay(no + 1, m) === pts, false);
+  t('a swap nobody could make is refused', [G.dayReplay(no, 'zz'), G.dayReplay(no, '03'), G.dayReplay(no, m + '00'), G.dayReplay(no, 'fd')].join(), ',,,');
+  t('every swap reads back as itself', [[0, 1], [9, 8], [63, 55], [20, 28]].every(p => G.dayPair(G.dayCode(p[0], p[1])).join() === p.join()), true);
+  t('it never touched the wallet', G.BANK.wallet === w0 && G.BANK.earned === e0 && G.pot === 0, true);
+  G.dayLeave(); G.newRun();
+
+  // in and out: the ordinary run waits, and an unfinished day keeps its place
+  G.dayS = { now: null, past: {}, best: 0 }; G.dayFun = null; const run = G.runPack();
+  G.showScreen('daily'); const today = G.dayGame.no; play(7); const half = [snap(), G.score, G.dayGame.m].join('|');
+  G.showScreen('floor'); t('your run is where you left it', G.runPack() === run && G.dayGame === null, true);
+  G.dayLoad(); G.showScreen('daily'); t('and so is the daily board', [snap(), G.score, G.dayGame.m].join('|') === half, true);
+  play(99); const first = G.score;
+  t('the first try is written down', G.dayS.past[today][0], first); t('and nothing is left half way', G.dayS.now, null);
+  G.dayDeal(today, true); play(99); t('playing again does not change it', G.dayS.past[today][0], first);
+  G.showScreen('floor');
+  // left on an earlier day: it counts for that day as far as it got
+  G.dayDeal(today - 1); play(5); const early = [G.score, G.dayGame.m]; G.dayLeave(); G.dayS = { now: { no: today - 1, v: 1, m: early[1] }, past: {}, best: 0 };
+  G.showScreen('daily'); t('yesterday\u2019s counts as far as it got', G.dayS.past[today - 1][0] === early[0] && G.dayGame.n === 0 && G.dayS.now === null, true); G.showScreen('floor');
+  const mon = no - (no + 3) % 7; t('weeks start on Monday', new Date(mon * 864e5).getUTCDay(), 1);
+  G.dayS = { now: null, past: { [mon - 1]: [1000, '', 1], [mon]: [10, '', 1], [mon + 2]: [5, '', 1] }, best: 0 };
+  t('a week adds up every day played', JSON.stringify(G.dayTotals(mon + 2).week), '{"n":2,"pts":15}');
+  const src = fs.readFileSync('daily.js', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  t('it cannot pay, and never nags', /bankEarn|bankSpend|wallet|streak|remind|Notification|setInterval/.test(src), false);
+  G.dayS = { now: null, past: {}, best: 0 }; for (const k in store) delete store[k]; Object.assign(store, store0);
+}
+
+{
   console.log('\n-- the page describes the game it actually is --');
   const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
   const meta = (html.match(/<meta name="claude:search" content="([^"]*)"/) || [])[1] || '';
   t('the description is there        ', meta.length > 200, true);
 
   const WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
-                 eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14 };
+                 eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15 };
   const said = w => WORD[(meta.match(new RegExp('(\\w+) ' + w)) || [])[1]];
 
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = (html.match(/<div id="cabgrid">([\s\S]*?)<\/div>/) || [])[1] || '';
   const cabs = (grid.match(/data-go=/g) || []).length;
-  t('cabinets on the floor           ', cabs, 14);
+  t('cabinets on the floor           ', cabs, 15);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);

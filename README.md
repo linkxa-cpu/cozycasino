@@ -1,6 +1,6 @@
 # Cozy Casino
 
-A small casino floor you play in a browser. Fourteen cabinets, one wallet, nothing
+A small casino floor you play in a browser. Fifteen cabinets, one wallet, nothing
 to buy and nothing to wait for.
 
 It was built as a deliberate alternative to the free-to-play social casino
@@ -20,6 +20,7 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Cabinet | Returns | How it was measured |
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
+| Daily board | free to play, and it pays nothing: it is for bragging | 600 games, each played back from its swaps to the same score (`tools/daybot.js`) |
 | Solitaire | free to play, Ƶ2,600 for a finished deal | every deal is won once by the game before it is dealt |
 | Keno | 95.7–96.6% | exact, by how many numbers are picked |
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
@@ -79,6 +80,7 @@ keno.js                                 forty numbers, ten balls
 avatar.js people.js                     your icon: a person or a symbol, and the maker
 house.js                                where your icon turns up around the casino
 guide.js                                the match board's "?"
+daily.js                                one board a day, the same for everyone
 floor.js          the floor, the wallet and the shop
 SETS.md           the rules every symbol set follows
 loop.js input.js boot.js                frame loop, input, startup and saves
@@ -88,8 +90,8 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. Fourteen cabinets and 66 looks
-work. Still to come: more cabinets, and a daily board that is the same for everyone.
+Playable and in active development. Fifteen cabinets and 66 looks
+work. Still to come: accounts, scoreboards and live tables, all optional.
 
 ## Music
 

@@ -265,7 +265,7 @@ function fillFresh() {
 }
 function scramble() {
   const pieces = board.filter(Boolean);
-  for (let i = pieces.length - 1; i > 0; i--) { const j = rnd(i + 1); const t = pieces[i]; pieces[i] = pieces[j]; pieces[j] = t; }
+  for (let i = pieces.length - 1; i > 0; i--) { const j = (dayGame ? dayAny : rnd)(i + 1); const t = pieces[i]; pieces[i] = pieces[j]; pieces[j] = t; }
   for (let i = 0; i < NCELL; i++) board[i] = pieces[i];
 }
 function settleLegal(builder) {
@@ -335,6 +335,7 @@ function say(t) { msgText = t; document.getElementById('msg').textContent = t; }
 function tryMove(a, b, force) {
   if (phase !== 'idle' || gameOver) return;
   const legal = swapLegal(a, b, true);
+  if (dayGame && !daySwap(a, b, legal)) return;
 
   hint = null;
   // `force` is the Nudge: the swap sticks even with no match behind it, which
@@ -719,7 +720,7 @@ function applyGravity() {
     }
     const empties = write + 1;
     for (let r = write; r >= 0; r--) {
-      board[idx(c, r)] = newSym();
+      board[idx(c, r)] = newSym(undefined, c);
       board[idx(c, r)].dy = -empties;
     }
   }
@@ -788,6 +789,7 @@ function fireSevenRow(cells) {
 function endChain() {
   const row7 = sevenLine();
   if (row7) { fireSevenRow(row7); return; }
+  if (dayGame) { dayRest(); return; }
   if (score - levelFloor >= levelReq) { levelUp(); return; }   // levelUp offers the choice
   if (!hasVisibleMove()) { offerRescue(); return; }
   sel = null; pivot = null; cascade = 0;
@@ -969,11 +971,14 @@ function levelUp() {
 // board mostly takes back. `score` is the run's cumulative total and is what
 // level progress is measured against; `pot` is that same money minus whatever
 // rescues have cost, and is the only figure at risk.
-function addScore(n) { score += n; pot += n; syncHud(); }
+// The daily board has no pot: it is points, and points pay nothing.
+function addScore(n) { score += n; if (!dayGame) pot += n; syncHud(); }
 
 /* ============================ slot roll ============================ */
 function beginSpin(message, cosmetic) {
   if (!cosmetic) counts.rolls++;
+  const fixed = !!dayGame && !cosmetic;           // the same stops for everybody, so nobody taps
+  if (fixed) message = message.replace(/ — tap each reel to stop it\./, ' — the whole board spins.').replace(', the level paid out', ', and then some');
   say(message);
   spin = {
     cols: [],
@@ -986,8 +991,9 @@ function beginSpin(message, cosmetic) {
       spinning: true, off: 0,
       speed: CFG.SPIN_SPEED_MIN + Math.random() * (CFG.SPIN_SPEED_MAX - CFG.SPIN_SPEED_MIN),
       snapping: false, snapFrom: 0, snapTo: 0, snapT: 0,
+      fix: fixed ? dayGame.luck.reel(ROWS) : -1,
       // the cutscene stops itself, left to right
-      autoAt: cosmetic ? performance.now() + 420 + c * CFG.CUTSCENE_STAGGER : null
+      autoAt: cosmetic ? performance.now() + 420 + c * CFG.CUTSCENE_STAGGER : fixed ? performance.now() + 800 + c * 240 : null
     });
   }
   setPhase('spin');
@@ -1005,7 +1011,8 @@ function stopReel(c) {
   }
   rc.spinning = false; rc.snapping = true;
   const cellPx = 1; // offsets are kept in cell units
-  const k = Math.round(rc.off);
+  let k = Math.round(rc.off);
+  if (rc.fix >= 0) { k = Math.ceil(rc.off); while (k % ROWS !== rc.fix) k++; }
   rc.snapFrom = rc.off; rc.snapTo = k; rc.snapT = 0;
   SFX.reelStop(c);
 }

@@ -347,7 +347,8 @@ const counts = { bar1: 0, bomb: 0, bar2: 0, bar3: 0, seven: 0, triple7: 0, seven
 
 let pid = 1;
 const rnd = n => (Math.random() * n) | 0;
-const newSym = s => ({ kind: 'sym', sym: s === undefined ? rnd(CFG.SYMS) : s, id: pid++, dy: 0, sc: 1 });
+// on the daily board luck comes from the date, each column from its own line
+const newSym = (s, c) => ({ kind: 'sym', sym: s !== undefined ? s : dayGame ? daySym(c) : rnd(CFG.SYMS), id: pid++, dy: 0, sc: 1 });
 const newSpec = k => ({ kind: k, sym: -1, id: pid++, dy: 0, sc: 0 });
 
 /* ============================ upgrades ============================ */
@@ -450,4 +451,4 @@ function potMult(n) { return 1 + (n - 1 + upMultLead()) * upMultStep(); }
 
 // A fired event piece is replaced rather than removed, so the grid never holds
 // a hole that no gravity pass is scheduled to fill.
-function consume(i) { board[i] = newSym(); board[i].sc = .2; board[i].dy = 0; }
+function consume(i) { board[i] = newSym(undefined, colOf(i)); board[i].sc = .2; board[i].dy = 0; }

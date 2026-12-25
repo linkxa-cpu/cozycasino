@@ -7,7 +7,7 @@
      is the one accessibility failure you cannot work around from the outside. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cozy Casino</title>
-<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of fourteen cabinets sharing one wallet, built as a gentle alternative to the social casino apps. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, plinko on ten rows of fair pegs, a six-runner race whose runners come from the symbol set being worn, scratch cards and pull tabs, a free daily lucky number, and a free coin pusher with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
+<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of fifteen cabinets sharing one wallet, built as a gentle alternative to the social casino apps. A daily board is the same for everyone. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, plinko on ten rows of fair pegs, a six-runner race whose runners come from the symbol set being worn, scratch cards and pull tabs, a free daily lucky number, and a free coin pusher with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
 <style>
 /* THE PHONE NO LONGER DECIDES THIS. A global
    prefers-reduced-motion rule used to switch every animation in the game
@@ -157,13 +157,12 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 /* The floor is a picker, not a brochure. The per-cabinet blurbs moved into
    the cabinets themselves, where the return each one pays is published
    anyway, so the floor can be scanned in one look instead of read. */
-/* three across, and the last four two across: fourteen cabinets and the two
-   shops, with the shops on a row of their own and no tile left alone */
+/* three across: fifteen cabinets, with the two shops on a row of their own */
 #floorScreen>#floorgrid{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
   flex:1 0 auto;grid-auto-rows:minmax(54px,auto);max-height:1060px}
 #cabgrid,#shopgrid{display:contents}
 #floorgrid .cab{grid-column:span 2}
-#cabgrid .cab:nth-last-child(-n+2),#shopgrid .cab{grid-column:span 3}
+#shopgrid .cab{grid-column:span 3}
 /* each tile a lit panel: the table's color, a hairline set inside the edge, and
    the mark in one color with a quarter-strength fill behind its lines */
 #floorgrid .cab{position:relative;min-width:0;min-height:72px;padding:6px 1px 5px;align-items:center;justify-content:center;gap:0;text-align:center;border-radius:14px;border:1.5px solid var(--gold);
@@ -175,12 +174,12 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 @media (max-width:420px){#floorgrid .cab b{letter-spacing:-.025em}}
 /* two lines of name and a badge: on a short phone the clover gives up the room */
 @media (max-width:440px) and (max-height:780px){#floorgrid [data-go=lucky] svg{width:27px;height:27px}#floorgrid [data-go=lucky] b{gap:1px}#floorgrid [data-go=lucky]{padding-top:3px}}
-#cabgrid .cab:nth-last-child(-n+2),#shopgrid .cab{min-height:54px;padding:4px}
-#cabgrid .cab:nth-last-child(-n+2) b,#shopgrid .cab b{flex-direction:row;gap:12px;font-size:19px}
+#shopgrid .cab{min-height:54px;padding:4px}
+#shopgrid .cab b{flex-direction:row;gap:12px;font-size:19px}
 #shopgrid .cab{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0)),linear-gradient(var(--felt),var(--felt2)) var(--felt2)}
 .cab .free{font-size:18px;line-height:1.1;color:#17100a;background:var(--gold);border-radius:8px;padding:0 9px 1px;font-weight:800;letter-spacing:.05em;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--table2),0 2px 5px rgba(0,0,0,.5)}
 #floorgrid .cab:has(.free){margin-bottom:10px;padding-bottom:11px}
-#floorgrid [data-go=scratch],#floorgrid [data-go=plinko]{margin-bottom:10px}   /* level with the Lucky Number beside them */
+#floorgrid :is([data-go=slot],[data-go=blackjack],[data-go=vpoker],[data-go=scratch]){margin-bottom:10px}   /* level with the marked one beside them */
 .cab .free.done{background:var(--table2);color:var(--ink);box-shadow:0 0 0 1.5px var(--gold),0 2px 5px rgba(0,0,0,.5)}
 /* Equal tiles, two to a row, the two free cabinets first. The match board used to span the row
    and carry a line of text under its name; with the text gone a wide tile is
@@ -640,6 +639,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <div id="floorgrid">
   <div id="cabgrid">
   <button class="cab" data-go="board"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="5" width="38" height="38" rx="8"/><rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="13.6" cy="13.2" r="2.7"/><circle cx="24" cy="13.2" r="2.7"/><circle cx="34.4" cy="13.2" r="2.7"/><circle cx="13.6" cy="34.8" r="2.7"/><circle cx="24" cy="34.8" r="2.7"/><circle cx="34.4" cy="34.8" r="2.7"/><path class="f" d="m13.6 18.6 4.6 5.4-4.6 5.4L9 24ZM24 18.6l4.6 5.4-4.6 5.4-4.6-5.4ZM34.4 18.6 39 24l-4.6 5.4-4.6-5.4Z"/></svg>Match Board<span class="free">FREE</span></b></button>
+  <button class="cab" data-go="daily"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="8.500" width="38" height="35" rx="7"/><rect x="5" y="8.500" width="38" height="35" rx="7"/><path d="M5 19h38M15 4.500v8M33 4.500v8"/><path class="f" d="m24 22.500 2.700 5.500 6 .900-4.300 4.200 1 6-5.400-2.800-5.400 2.800 1-6-4.300-4.200 6-.900Z"/></svg>Daily Board<span class="free" id="daytag">FREE</span></b></button>
   <button class="cab" data-go="pusher"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="7" y="4.5" width="34" height="10.5" rx="3"/><rect x="7" y="4.5" width="34" height="10.5" rx="3"/><path d="M4 28.5h40"/><ellipse class="f" cx="13" cy="23.8" rx="5.4" ry="2.9"/><ellipse class="f" cx="25" cy="23.8" rx="5.4" ry="2.9"/><ellipse cx="36.6" cy="23.8" rx="5" ry="2.6"/><ellipse cx="19" cy="18.9" rx="5" ry="2.4"/><circle class="f" cx="14.5" cy="38" r="4.4"/><circle cx="28" cy="41" r="3.6"/><path d="M36.5 33v4.5M21.5 33v2.2"/></svg>Coin Pusher<span class="free">FREE</span></b></button>
   <button class="cab" data-go="solitaire"><b><svg viewBox="0 0 48 48" aria-hidden="true"><g mask="url(#mk1)"><rect x="5.5" y="10" width="19" height="28" rx="3.6" transform="rotate(-15 15 24)"/><rect x="23.5" y="10" width="19" height="28" rx="3.6" transform="rotate(15 33 24)"/></g><rect class="s" x="13.5" y="6" width="21" height="31" rx="4"/><rect x="13.5" y="6" width="21" height="31" rx="4"/><path class="f" d="M24 13.5c1.6 3.6 6.6 5.4 6.6 9.4 0 3.4-3.9 4.5-5.6 2.3.2 2 .8 3.4 1.9 4.6h-5.8c1.1-1.2 1.7-2.6 1.9-4.6-1.7 2.2-5.6 1.1-5.6-2.3 0-4 5-5.8 6.6-9.4Z"/><path d="M12 43.5h24"/></svg>Solitaire<span class="free">FREE</span></b></button>
   <button class="cab" data-go="slot"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><path d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><rect x="10.5" y="15.5" width="21" height="13" rx="2.4"/><path d="M17.5 15.5v13M24.5 15.5v13M13.5 36h15"/><circle class="f" cx="21" cy="4" r="2.3"/><path d="M36 30h2.4a3.4 3.4 0 0 0 3.4-3.4V13"/><circle class="f" cx="41.8" cy="9" r="4.1"/></svg>Slots</b></button>
@@ -914,12 +914,12 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 <style>
 #wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%}
 canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.18);touch-action:none}
-#over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,12,9,.84);border-radius:12px;text-align:center;padding:18px}
-#over.on{display:flex}
-#over button{min-height:52px;font-size:18px;padding:10px 16px}
-#over div{max-width:440px}
-#over h2{margin:0 0 6px;color:var(--gold);font-size:26px;letter-spacing:.06em}
-#over p{margin:0 0 14px;color:var(--ink);font-size:18px;line-height:1.5}
+:is(#over,#dayend){position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,12,9,.84);border-radius:12px;text-align:center;padding:18px}
+:is(#over,#dayend).on{display:flex}
+:is(#over,#dayend) button{min-height:52px;font-size:18px;padding:10px 16px}
+:is(#over,#dayend) div{max-width:440px}
+:is(#over,#dayend) h2{margin:0 0 6px;color:var(--gold);font-size:26px;letter-spacing:.06em}
+:is(#over,#dayend) p{margin:0 0 14px;color:var(--ink);font-size:18px;line-height:1.5}
 /* On the shortest phone this is built for -- 390x700 -- the level-end and
    dead-board cards ran 15 to 30px taller than the overlay, so the card
    scrolled and a decision button could sit below the fold unseen. The text
@@ -930,11 +930,11 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
      only ~267px tall -- less than the decision card needs, so it scrolled
      inside a box smaller than the card. On a short screen it takes the whole
      viewport instead, which is where the room actually is. */
-  #over{position:fixed;padding:10px;overflow-y:auto}
-  #over>div{margin:auto 0}
-  #over h2{font-size:22px;margin-bottom:4px}
-  #over p{margin-bottom:9px;line-height:1.4}
-  #over button{min-height:48px;padding:8px 14px}
+  :is(#over,#dayend){position:fixed;padding:10px;overflow-y:auto}
+  :is(#over,#dayend)>div{margin:auto 0}
+  :is(#over,#dayend) h2{font-size:22px;margin-bottom:4px}
+  :is(#over,#dayend) p{margin-bottom:9px;line-height:1.4}
+  :is(#over,#dayend) button{min-height:48px;padding:8px 14px}
 }
 </style>
 <div id="wrap">
@@ -944,6 +944,14 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
     <p id="ovp"></p>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
       <button id="rescue" style="display:none"></button><button id="cashout" style="display:none"></button><button id="walk" style="display:none">Walk away</button><button id="again" style="display:none">New run</button><button id="tofloor" style="display:none">Back to the floor</button>
+    </div>
+  </div></div>
+  <div id="dayend"><div>
+    <h2 id="dayt"></h2>
+    <p id="dayp"></p>
+    <table id="daytab"></table>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+      <button id="dayfun">Play it again for fun</button><button id="dayfloor">Back to the floor</button>
     </div>
   </div></div>
 </div>
@@ -984,6 +992,10 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #lkwhen{font-size:18px;color:var(--dim);margin-bottom:2px}
 #lkScreen{justify-content:flex-start;gap:6px;overflow-y:auto;padding-bottom:12px}
 #boardrow{flex-wrap:wrap}
+.daily #cashb,.daily #abil{display:none}
+.daily #hintb{flex:1}
+#daytab{margin:0 auto 14px;border-collapse:collapse;font-size:18px;font-variant-numeric:tabular-nums}
+#daytab td{padding:4px 9px;text-align:left}#daytab td:nth-child(2){color:var(--dim)}#daytab td:last-child{text-align:right;font-weight:700;color:var(--gold)}
 #boardrow #guideb{min-width:52px;width:52px;padding:0;font-size:24px;font-weight:800;color:var(--gold)}
 #abil{display:contents}
 #abil button{font-size:18px;min-height:58px;padding:8px 10px;border-radius:12px;flex:0 1 auto}
@@ -1126,6 +1138,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="race.js"></script>
 <script src="keno.js"></script>
 <script src="guide.js"></script>
+<script src="daily.js"></script>
 <script src="people.js"></script>
 <script src="house.js"></script>
 <script src="boot.js"></script>
