@@ -1,0 +1,14 @@
+# The live tables. A Worker of its own, because Pages cannot hold one.
+# Deployed with:  npx wrangler deploy -c live/wrangler.toml
+name = "cozycasino-live"
+main = "table.js"
+compatibility_date = "2026-09-01"
+workers_dev = false
+
+[[durable_objects.bindings]]
+name = "TABLES"
+class_name = "Table"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Table"]

@@ -184,6 +184,18 @@ const ASK = {
     if (!same(me.auth, await sha(me.salt + authOf(body.auth)))) throw new No(401, 'That is not your password.');
     await erase(db, me.id); return [{ ok: true }, cookie('', 0)];
   },
+  /* ---------- live tables: a door to live/table.js, which does the work ---------- */
+  async 'POST live/new'({ db, env, me, body }) {
+    need(me); await slow(db, 'table/' + me.id, 30, 36e5); if (body.game !== 'bingo') throw new No(400, 'There is no table for that yet.');
+    const code = [...crypto.getRandomValues(new Uint8Array(6))].map(x => CODE[x % CODE.length]).join('');
+    await table(env, code, '/init', { code, game: body.game, open: !!body.open }); return { code };
+  },
+  async 'GET live/list'({ env, me }) { need(me); return { tables: await table(env, '~lobby', '/list', {}) }; },
+  async 'GET live/ws'({ req, env, me, url }) {
+    need(me); const from = req.headers.get('origin'); if (!from || new URL(from).host !== url.host) throw new No(403, 'Not from here.');
+    return tables(env, codeOf(url.searchParams.get('code'))).fetch(new Request('https://table/ws', { headers: { upgrade: 'websocket', 'x-uid': String(me.id), 'x-name': encodeURIComponent(me.name), 'x-icon': encodeURIComponent(me.icon || 'null') } }));
+  },
+  async 'POST live/settle'({ env, me, body }) { need(me); return { ids: await table(env, codeOf(body.code), '/settle', { u: me.id, ids: body.ids, got: body.got }) }; },
   /* ---------- the host ---------- */
   async 'POST host'({ db, env, body, ip }) {
     if (!env.HOST_KEY || env.HOST_KEY.length < 12) throw new No(503, 'Set HOST_KEY in Cloudflare first, 12 characters or more.');
@@ -191,7 +203,7 @@ const ASK = {
     const one = async () => { const u = await db.prepare('SELECT * FROM users WHERE id = ?').bind(body.id | 0).first(); if (!u) throw new No(404, 'That player is gone.'); return u; };
     if (body.act === 'block' || body.act === 'unblock') {
       const u = await one(), b = body.act === 'block' ? 1 : 0; await db.prepare('UPDATE users SET blocked = ? WHERE id = ?').bind(b, u.id).run();
-      if (b) await db.prepare('DELETE FROM sessions WHERE user = ?').bind(u.id).run();
+      if (b) { await db.prepare('DELETE FROM sessions WHERE user = ?').bind(u.id).run(); await showOut(env, u.id); }
     } else if (body.act === 'rename') {
       const u = await one(), n = nameOf(body.name), k = keyOf(n), taken = await db.prepare('SELECT id FROM users WHERE key = ?').bind(k).first();
       if (taken && taken.id !== u.id) throw new No(409, 'Someone already has that username.');
@@ -200,7 +212,7 @@ const ASK = {
       return { code: k === u.key ? null : code };
     } else if (body.act === 'reset') {
       const u = await one(), code = newCode(); await db.prepare('UPDATE users SET code = ? WHERE id = ?').bind(await sha(u.salt + codeKey(code)), u.id).run(); return { code };
-    } else if (body.act === 'remove') { await erase(db, (await one()).id); }
+    } else if (body.act === 'remove') { const u = await one(); await erase(db, u.id); await showOut(env, u.id); }
     else if (body.act === 'copy') {
       const out = {}; for (const t of ['users', 'saves', 'scores']) out[t] = (await db.prepare(`SELECT * FROM ${t}`).all()).results; return out;
     }
@@ -210,6 +222,11 @@ const ASK = {
   }
 };
 function need(me) { if (!me) throw new No(401, 'Sign in first.'); if (me.blocked) throw new No(403, 'This account is blocked. You can still play without signing in.'); }
+
+const codeOf = c => { if (!/^[A-Z0-9]{6}$/.test(c || '')) throw new No(404, 'That table is not there.'); return c; };
+function tables(env, name) { if (!env.TABLES) throw new No(503, 'Live tables are not switched on yet.'); return env.TABLES.get(env.TABLES.idFromName(name)); }
+async function table(env, name, path, body) { return (await tables(env, name).fetch('https://table' + path, { method: 'POST', body: JSON.stringify(body) })).json(); }
+const showOut = async (env, u) => { if (env.TABLES) try { await table(env, '~lobby', '/kickall', { u }); } catch (e) { /* they cannot come back in */ } };
 
 export async function api(req, env, path) {
   try {
@@ -228,6 +245,7 @@ export async function api(req, env, path) {
     if (!ready) ready = db.batch(TABLES.map(t => db.prepare(t))).catch(e => { ready = null; throw e; });
     await ready;
     const out = await run({ req, env, db, url, body, me: await who(req, db), ip: req.headers.get('cf-connecting-ip') || 'here' });
+    if (out instanceof Response) return out;
     return Array.isArray(out) ? reply(out[0], 200, out[1]) : reply(out);
   } catch (e) {
     if (e instanceof No) return reply({ say: e.message, ...(e.more ? { theirs: e.more } : {}) }, e.status);

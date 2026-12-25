@@ -15,9 +15,9 @@ function rules() {
   const syncHud = hush, runSnap = hush, bankEarn = hush, syncAbilities = hush, initAudio = hush;
 '''
 TAIL = '''
-  return { score: dayReplay, RULES: DAY_RULES, SWAPS: DAY_SWAPS };
+  return { score: dayReplay, RULES: DAY_RULES, SWAPS: DAY_SWAPS, CFG };
 }
-export const { score, RULES, SWAPS } = rules();
+export const { score, RULES, SWAPS, CFG } = rules();
 '''
 src = HEAD + '\n'.join(open(f).read().replace('"use strict";\n', '') for f in ('cfg.js', 'board.js', 'daily.js')) + TAIL
 if len(sys.argv) > 1:

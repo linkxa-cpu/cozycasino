@@ -1740,6 +1740,6 @@ dayEl('dayfun').addEventListener('click', () => { initAudio(); if (dayGame) dayA
 dayEl('dayboard').addEventListener('click', () => { initAudio(); showScreen('scores'); });
 dayEl('dayfloor').addEventListener('click', () => { initAudio(); showScreen('floor'); });
 
-  return { score: dayReplay, RULES: DAY_RULES, SWAPS: DAY_SWAPS };
+  return { score: dayReplay, RULES: DAY_RULES, SWAPS: DAY_SWAPS, CFG };
 }
-export const { score, RULES, SWAPS } = rules();
+export const { score, RULES, SWAPS, CFG } = rules();
