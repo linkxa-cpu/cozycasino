@@ -324,6 +324,6 @@ function lvStart() {
 }
 // followed an invitation: straight to the table, or by way of the front door
 function lvWanted() {
-  if (!lvWant) return; if (!net) { netNote = 'You have been invited to a table. Make an account, or sign in, and you will be taken to it.'; showScreen('scores'); return; }
+  if (!lvWant) return; if (!net) { helloOpen('You have been invited to a table. Make a free account, or sign in, and you will be taken to it.'); return; }
   if (netCode) return; const c = lvWant; lvWant = ''; lvSit(c);
 }

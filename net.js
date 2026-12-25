@@ -45,7 +45,7 @@ function netSum(o) {
 }
 function netOut(say) { net = null; netKeep(); netNote = say || ''; pplBar(); netShow(); }
 // whichever of the two screens that show the account is up
-function netShow() { if (screenNow === 'scores') scBuild(); else if (screenNow === 'people' && pplView !== 'make') pplBuild(); }
+function netShow() { if (helloOn) helloBuild(); if (screenNow === 'scores') scBuild(); else if (screenNow === 'people' && pplView !== 'make') pplBuild(); }
 function netTrouble(e) {
   if (e.status === 401) netOut('You have been signed out on this device. Your casino is still here.');
   else if (e.status === 403) netOut(e.say);
@@ -206,10 +206,11 @@ function scFace(x) {
   let c = null; if (x.icon) try { avShowAll = true; c = pplCanvas(avClean(x.icon), 46); } catch (e) { c = null; } finally { avShowAll = false; }
   if (!c) c = scNode('span', 'scface', x.name[0].toUpperCase()); c.setAttribute('aria-hidden', 'true'); return c;
 }
-function scDoor(host) {
-  if (netNote) host.append(scNode('p', 'scsay', netNote));
+function scDoor(host, hello) {
+  if (netNote && !hello) host.append(scNode('p', 'scsay', netNote));
   if (netView === 'in') scForm(host, 'SIGN IN', '', [NAME, PASS], 'Sign in', v => netEnter('in', v('netname'), v('netpass')), [scBtn('Make an account instead', () => { netView = ''; netShow(); }), scBtn('I forgot my password', () => { netView = 'recover'; netShow(); })]);
   else if (netView === 'recover') scForm(host, 'FORGOT YOUR PASSWORD', 'Use the recovery code you wrote down, and pick a new password.', [NAME, ['netrec', 'Recovery code', 'text', 'off', 30], NEWP], 'Set new password', v => netEnter('recover', v('netname'), v('netpass'), v('netrec')), [scBtn('Back', () => { netView = 'in'; netShow(); })]);
+  else if (hello) scForm(host, '', 'Everyone can see your username, icon and daily scores.', [NAME, NEWP], 'Make my account', v => netEnter('join', v('netname'), v('netpass')), [scBtn('I have an account', () => { netView = 'in'; netShow(); })]);
   else scForm(host, 'MAKE AN ACCOUNT', 'It is free, with no email. Your casino comes with you to every device you sign in on. Everyone can see your username, icon and daily scores.', [NAME, NEWP], 'Make an account', v => netEnter('join', v('netname'), v('netpass')), [scBtn('I have an account', () => { netView = 'in'; netShow(); })]);
 }
 function scAccount(host) {
@@ -230,6 +231,28 @@ function scLocal(host) {
   const no = dayNo(new Date()), T = dayTotals(no), m = dayMine(no), box = scNode('div', 'netbox'), row = (a, b) => { const p = scNode('div', 'scrow'); p.append(scNode('span', 'scwho', a), scNode('span', 'scpts', b)); return p; };
   box.append(scNode('h3', '', 'YOUR DAILY BOARD'), row('Today', m ? m[0].toLocaleString() : '\u2013'), row('This week', T.week.pts.toLocaleString()), row('This month', T.month.pts.toLocaleString()), scNode('p', '', 'Scoreboards with everyone else are at casino.linkxa.net.')); host.append(box);
 }
+/* ---------- hello ----------
+   Somebody new is asked once. If they would rather not, it does not come up by
+   itself again: there is a line above the wallet on the floor instead. */
+const HELLO_KEY = 'cozyhello';
+let helloOn = false;
+function helloOpen(why) {
+  if (!NET_ON || (net && !netCode)) return; helloOn = true; netView = ''; netEl('hellowhy').textContent = why || 'Make a free account to keep your \u01b5 and play with other people. No email.';
+  helloBuild(); netEl('hello').classList.add('on'); netEl('hello').scrollTop = 0;
+}
+function helloShut() { if (netCode) return; helloOn = false; netView = ''; netEl('hello').classList.remove('on'); netEl('hellobody').innerHTML = ''; helloSeen(); }
+function helloSeen() { try { localStorage.setItem(HELLO_KEY, '1'); } catch (e) { /* ignore */ } }
+function helloBuild() {
+  if (net && !netCode) { helloShut(); return; }
+  const host = netEl('hellobody'); host.innerHTML = ''; netEl('hellono').hidden = netEl('hellowhy').hidden = !!netCode;
+  if (netCode) netCodeBox(host); else scDoor(host, true);
+}
+function helloStart() {
+  netEl('hellono').addEventListener('click', () => { initAudio(); lvWant = ''; helloShut(); }); netEl('guestb').addEventListener('click', () => { initAudio(); helloOpen(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && helloOn && !netEl('movein').classList.contains('on')) helloShut(); });
+  let seen = true; try { seen = !!localStorage.getItem(HELLO_KEY); } catch (e) { /* a browser that keeps nothing would ask every time */ }
+  if (net) helloSeen(); else if (!seen && !netEl('movein').classList.contains('on')) helloOpen();
+}
 function scOpen() { scDay = dayNo(new Date()); scBuild(); }
 
 function netStart() {
@@ -238,6 +261,7 @@ function netStart() {
   try { netCode = sessionStorage.getItem('cozycode') || ''; } catch (e) { /* ignore */ }
   pplBar();
   if (netCode && net) showScreen('scores');
+  helloStart();
   netLook();
   setInterval(() => { if (!document.hidden) netPush(); }, NET_EVERY);
   document.addEventListener('visibilitychange', () => { if (document.hidden) netPush(true); else netLook(); });

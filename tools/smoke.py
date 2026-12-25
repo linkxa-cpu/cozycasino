@@ -6,6 +6,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror',lambda e:errs.append('PAGE: '+str(e)))
     pg.on('console', lambda m: m.type=='error' and errs.append('CONSOLE: '+m.text))
     pg.goto(U); pg.wait_for_timeout(900)
+    if pg.evaluate("helloOn"): pg.click("#hellono")
     pg.evaluate("""() => { theme.owned.palette=['classic','midnight','sunset'];
       theme.owned.symbols=['classic','dreamy','desert','casino'];
       theme.owned.palette=['classic','midnight','sunset','cardroom']; saveTheme(); }""")

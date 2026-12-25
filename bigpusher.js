@@ -11,7 +11,7 @@ const bpMine = () => !!bp && !!bp.turn && bp.turn.u === bp.you;
 const bpTier = () => bp.gift > 0 ? 1 : 0;
 
 function bpGo() {
-  if (!NET_ON || !net) { showScreen('pusher'); pcabSay('Sign in to play the shared pusher. This one is yours.'); return; }
+  if (!NET_ON || !net) { if (NET_ON) helloOpen('Everybody plays the same Big Pusher, so it needs a name for you. Make a free account to take a turn.'); else { showScreen('pusher'); pcabSay('The shared pusher is at casino.linkxa.net. This one is yours.'); } return; }
   showScreen('pusher'); pcabSave();
   bp = { keep: [pcab, pcabHand, pcabToday, pcabDay], seats: [], turn: null, line: [], gift: 0, you: 0, won: 0, tries: 0, off: null, sent: [], old: 0 };
   pcab = null; pcabFloat = []; pcabNext = null; pcabSay(''); document.getElementById('pusherScreen').classList.add('big'); bpJoin(); bpSync();

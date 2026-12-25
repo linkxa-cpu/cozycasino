@@ -57,5 +57,6 @@ function hcDraw() {
   }
   document.body.classList.toggle('hcopen', on && hcOpen && !hcOver());      // the games draw in a little to make room
   // everything sized by the screen gives this much of it up
-  const tall = !on ? 0 : hcOver() ? 55 : box.offsetHeight + 5; hcEl('foot').style.paddingTop = on && hcOver() && hcOpen ? '55px' : ''; if (tall !== hcTall) { hcTall = tall; document.documentElement.style.setProperty('--hc', tall + 'px'); if (window.dispatchEvent) window.dispatchEvent(new Event('resize')); if (typeof lv !== 'undefined' && lv && screenNow === 'table' && lv.st) lvDraw(); }
+  const guest = !on && NET_ON && screenNow === 'floor'; hcEl('guest').hidden = !guest;
+  const tall = guest ? hcEl('guest').offsetHeight + 5 : !on ? 0 : hcOver() ? 55 : box.offsetHeight + 5; hcEl('foot').style.paddingTop = on && hcOver() && hcOpen ? '55px' : ''; if (tall !== hcTall) { hcTall = tall; document.documentElement.style.setProperty('--hc', tall + 'px'); if (window.dispatchEvent) window.dispatchEvent(new Event('resize')); if (typeof lv !== 'undefined' && lv && screenNow === 'table' && lv.st) lvDraw(); }
 }

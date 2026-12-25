@@ -57,6 +57,7 @@ JS = """(pal) => {
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':440,'height':860})
     pg.goto(U); pg.wait_for_timeout(900)
+    if pg.evaluate("helloOn"): pg.click("#hellono")
     pg.evaluate("() => { BANK.wallet = 400000; syncBar(); diceNew(); diceRoll(); bingoNew();"
                 " for (let k=0;k<20;k++) bingoStep(CFG.BINGO_BALL_MS+1); bingoRender(); diceRender(); }")
     # derived, not listed: this is the third harness in this project found
