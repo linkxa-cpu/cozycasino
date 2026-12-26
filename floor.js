@@ -341,7 +341,8 @@ function showScreen(n) {
   if (!atHome(n)) backTo = null;
   else if (!atHome(screenNow)) backTo = screenNow === 'floor' ? null : { n: screenNow, big: !!bp, solo: !!(lv && lv.local), code: lv && !lv.local ? lv.code : '' };
   boardTurn();
-  screenNow = n;
+  if (n === 'looks' && screenNow !== 'looks') { lookTab = 'looks'; lookFind = ''; lookEl('lookq').value = ''; lookEl('lookqx').hidden = true; }
+  screenNow = n; lookShut();
   if ((n === 'floor' || n === 'looks') && tryOnBack()) pplBar();   // yesterday's try-on goes back here
   for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', SCREENS[k] === SCREENS[n]);
   musicSync();                                 // starts it if nothing is playing yet

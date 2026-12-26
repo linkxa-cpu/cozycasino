@@ -82,7 +82,7 @@ function jukeBuild() {
 function lookSong(set) {
   const id = tuneOf(set)[0], b = document.createElement('button'), n = tuneOf(set).length - 1;
   b.className = 'ltsong'; b.type = 'button';
-  const s = document.createElement('span'); s.textContent = TUNES[id].name + (n ? ' +' + n : ''); b.append(s);
+  const s = document.createElement('span'); s.textContent = TUNES[id].name; b.append(s); if (n) { const m = document.createElement('b'); m.textContent = '+' + n; b.append(m); }
   b.setAttribute('aria-label', 'Hear ' + TUNES[id].name + ', the song that comes with ' + SYMBOLSETS[set].name);
   b.addEventListener('click', () => { tuneWake(); audioSync(); tuneTry(id); });
   return b;

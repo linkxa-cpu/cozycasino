@@ -110,7 +110,7 @@ const HELP = {
   solitaire: ['SOLITAIRE'], pusher: ['COIN PUSHER', 'Tap where you want a coin to drop. Every coin that goes over the front is yours.'],
   plinko: ['PLINKO', 'Tap anywhere along the top to drop a coin there.'], race: ['THE RACES', 'Pick a racer and a bet.'], keno: ['KENO', 'Pick three to six numbers, then watch ten balls.'],
   people: ['PROFILE', 'Make up to three icons and pick which one is you.', 'With an account, your casino follows you to every device, and you can play with other people and be on the scoreboards. It is free and needs no email.', 'Write down the recovery code you are given. It is the only way back in if you forget your password.'],
-  looks: ['LOOKS', 'Looks change the pictures, colors and music everywhere. They never change how a game plays.', 'One look is free to keep every month, and another is free to try on every day.', 'Tap either half of a look to mix its symbols with other colors.'],
+  looks: ['LOOKS', 'Looks change the pictures, colors and music everywhere. They never change how a game plays.', 'One look is free to keep every month, and another is free to try on every day.', 'Tap a look to see it up close, hear its song, buy it or wear it. Once it is yours you can mix its symbols with the colors of another.', 'Find a look by its name, or by what is in it: cat, food, holiday.'],
   scores: ['SCOREBOARD', 'Your score is what your first match board of the day pays. Week and month add your days up.', 'You see other people’s scores for today once yours is in.', 'A new day starts at 4 AM Eastern.'],
   tables: ['LIVE TABLES', 'Sit at a table with people at it, or open your own.', 'Everyone sees a table that is open to everyone. The other kind needs your link.'], upgrades: ['UPGRADES']
 };

@@ -2,7 +2,7 @@
 // loads them. The old harness read a single pre-split file that no longer
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
-const FILES = ['move.js','days.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','sets2.js','states.js','loop.js','input.js',
+const FILES = ['move.js','days.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','sets2.js','states.js','lookshop.js','loop.js','input.js',
                'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','pusher.js','pcoins.js','bigpusher.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','holdem.js','live.js','livepoker.js','livecab.js','chat.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
@@ -47,7 +47,7 @@ const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
 ;global.__g = { PPL_TABS, UPGRADES_ON, plTap, get plAim(){return plAim}, moveClean, movePack, moveUnpack, moveSay, moveAll, moveEmpty, MOVE_OLD, findMoves, dayDeal, dayPlay, dayResume, boardNew, boardTurn, boardWorth, takeRescue, runSnap, get dayOwed(){return dayOwed}, set dayOwed(v){dayOwed=v}, get stuck(){return stuck}, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, RUN_KEY, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
-  rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
+  rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, STATE_REGIONS, STATE_LOOKS, LOOK_ORDER, LOOK_WORDS, LOOK_LISTS, lookSearch,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
   pcabLoad, pcabDeal, pcabSave, pcabFire, pcabStepTime, pcabCollect, pcabWorth, pcabTier, pcabOpen, pcabClose,
   pusherMake, pusherPack, pusherUnpack, pusherDrop, pusherRun, pusherTopUp, pusherLay, PUSHERCFG, PCOINS, PCAB_KEY, BANK,
@@ -558,7 +558,7 @@ console.log('\n-- the jukebox --');
   t('none goes above 1.4kHz      ', high < 1400, true);
   t('none is a blizzard of notes ', busiest < 18, true);
   t('every look brings a song    ', sets.filter(s => !G.tuneOf(s).length).join(), '');
-  t('a shared song has a shelf    ', ids.filter(i => G.TUNES[i].shelf && !G.LOOK_GROUPS.some(g => g[0] === G.TUNES[i].shelf && g[1].indexOf(G.TUNES[i].set) >= 0)).join(), '');
+  t('a shared song has a shelf    ', ids.filter(i => G.TUNES[i].shelf && (G.STATE_REGIONS[G.TUNES[i].shelf] || []).indexOf(G.TUNES[i].set) < 0).join(), '');
   t('no song is in two looks     ', new Set(ids.map(i => G.TUNES[i].name)).size, ids.length);
   // a song is yours with its look, and then goes with anything
   const own = G.theme.owned.symbols.slice(), was = G.theme.symbols, un = G.theme.unlockAll, day = G.todayTry && G.todayTry();
@@ -1615,7 +1615,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
     FILES.filter(f => /calmMotion|theme\.motion|motionRow/.test(fs.readFileSync(f, 'utf8'))).join() || 'none', 'none');
 
   // The shop sells looks, so it has to show them.
-  const art = fs.readFileSync(__dirname + '/../art.js', 'utf8');
+  const art = fs.readFileSync(__dirname + '/../art.js', 'utf8'), shop = fs.readFileSync(__dirname + '/../lookshop.js', 'utf8');
   t('palettes show their colours      ', /function palettePreview/.test(art), true);
   t('symbol sets show their symbols   ', /function symbolPreview/.test(art), true);
   t('...drawn by the board\u2019s own code ',
@@ -1625,19 +1625,25 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // one option a row: a wrapping flex paired up the short names and left the
   // rest alone, which read as a mistake because it was one
   t('one option a row, not a wrap     ', /flex-wrap:wrap;margin:6px 0/.test(art), false);
-  t('a pip marks what is worn         ', /on \? 'background:var\(--gold\)/.test(art), true);
+  t('a pip marks what is worn         ', /on \? 'background:var\(--gold\)/.test(shop), true);
   // tapping a picture must never spend money: a locked half is not a button
-  t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(art), true);
+  t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(shop), true);
   // what you are wearing, at the top, so an option has something to be
   // compared against
-  t('today, then yours, then the kinds ', /shelves = \[\['Today', gifts\.concat\(fit\)\], \['Yours', mine\]\]\.concat\(LOOK_GROUPS\)/.test(art), true);
-  t('no shelf is a long scroll         ', Math.max(...G.LOOK_GROUPS.map(x => x[1].length)) <= 12, true);
-  t('every shelf is on the one page    ', /of shown\) \{/.test(art) && !/lookTab/.test(art), true);
+  const sets = Object.keys(G.SYMBOLSETS), all = G.LOOK_LISTS.looks().concat(G.LOOK_LISTS.states());
+  t('every look is on one page        ', all.slice().sort().join(), sets.slice().sort().join());
+  t('newest first                     ', G.LOOK_LISTS.looks()[G.LOOK_LISTS.looks().length - 1], 'classic');
+  t('every state is with the states   ', sets.filter(k => /^st_/.test(k)).sort().join(), G.STATE_LOOKS.slice().sort().join());
+  t('the kinds are real looks         ', Object.values(G.LOOK_WORDS).flat().filter(k => sets.indexOf(k) < 0).join(), '');
+  t('find it by name                  ', G.lookSearch('tackle')[0], 'tackle');
+  t('...by what is in it              ', G.lookSearch('Cats').indexOf('xst2') >= 0 && G.lookSearch('cat').indexOf('tackle') < 0, true);
+  t('...by the kind of thing it is    ', G.lookSearch('holidays').length, G.LOOK_WORDS.holiday.length);
+  t('...and with the apostrophe or not', G.lookSearch('grandmas').join() + G.lookSearch("grandma's").join(), 'grangran');
+  t('nonsense finds nothing           ', G.lookSearch('zzz').length, 0);
   t('six symbols on every tile, set put back', /function sixPreview[\s\S]{0,900}finally \{ theme\.symbols = was; \}/.test(art), true);
-  const shelved = G.LOOK_GROUPS.flatMap(x => x[1]);
-  t('every look is on one shelf        ', shelved.slice().sort().join(), Object.keys(G.SYMBOLSETS).sort().join());
+  t('a tile has no price to tap       ', /themeCost|buyPair/.test(shop.slice(shop.indexOf('function lookTile'), shop.indexOf('/* ---------- one look, opened'))), false);
   t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
-  t('...and does not say X on X       ', /the matched pair/.test(art), true);
+  t('...and does not say X on X       ', /sn === p\.name \? sn : sn/.test(art), true);
   // every price goes through one function, so what a look costs in is a
   // single edit rather than a hunt through strings
   t('prices are written in one place  ', /const themeCost = n =>/.test(art), true);

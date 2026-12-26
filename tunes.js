@@ -17,7 +17,7 @@ const TUNE_CHARS = '#%()*+,-./0123456789:;=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcd
 const TUNE_LENS = [2,3,4,6,8,9,12,14,16,18,20,24,28,32,36,42,48,60,72,84,96,120,144,192,240,288];      // in twenty-fourths of a beat
 
 // `set` is the look a song belongs to: whoever has the look has the song. A song
-// with a `shelf` belongs to every look on that shelf of the shop.
+// with a `shelf` belongs to every state in that region.
 const TUNES = {
   entertainer: { set: 'classic', name: 'The Entertainer', by: 'Scott Joplin', year: '1902', bpm: 72, on: 'piano', ring: 0, vol: 0.0139, step: 48,
     order: '0-11,4-6,12-16,4-11,4-6,12-15,17-25,18-20,26-30,18-25,18-20,26-28,31-32,4-11,4-6,12-15,33-41,34-38,42-44,34-41,34-38,42-43,45,27-28,46-55,48-51,56-59,48-55,48-51,56-57,60-61',

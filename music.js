@@ -192,8 +192,8 @@ let tuneNow = null, tuneList = [], tuneEv = [], tuneI = 0, tuneT0 = 0, tuneBus =
 
 // Every song belongs to a look, and comes with it: bought, given away or being
 // tried on, if you may wear the look you may play the song, with any look.
-// the looks a song comes with: one, or a whole shelf of them (the states share theirs)
-const tuneSets = id => { const T = TUNES[id], g = T.shelf && LOOK_GROUPS.find(l => l[0] === T.shelf); return g ? g[1] : [T.set]; };
+// the looks a song comes with: one, or a whole region of states
+const tuneSets = id => { const T = TUNES[id]; return STATE_REGIONS[T.shelf] || [T.set]; };
 const tuneOf = set => Object.keys(TUNES).filter(id => tuneSets(id).indexOf(set) >= 0);
 const tuneMine = id => Object.prototype.hasOwnProperty.call(TUNES, id) && tuneSets(id).some(s => canWear('symbols', s));
 // What the player asked for, as a list of songs. null means the piece written

@@ -69,6 +69,7 @@ cfg.js            all tuning constants and shared state
 board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
 states.js         the state sets: real outlines, state birds and flowers
+lookshop.js       the looks page: tiles, search, and one look opened
 sets2.js          the painters for fourteen more symbol sets
 audio.js music.js synthesised sound — the page carries no audio files
 tunes.js juke.js  the jukebox: 97 public-domain songs as packed notes, and its list
@@ -109,7 +110,7 @@ blackjack, poker, roulette, bingo, races, keno and a coin pusher with other peop
 ## Music
 
 The jukebox plays 97 pieces written before 1931, all in the public domain, and
-each one comes with a look (the states share theirs, a shelf at a time). Twinkle, Twinkle was arranged here, and Smile and Show Your Dimple
+each one comes with a look (the states share theirs, a region at a time). Twinkle, Twinkle was arranged here, and Smile and Show Your Dimple
 was copied from its 1917 printing. The rest of the notes come from scores at the [Mutopia Project](https://www.mutopiaproject.org)
 whose typesetters released them under CC0. No recordings are used: the page plays
 the notes itself. Composers and years are listed in `tunes.js` and in the game.

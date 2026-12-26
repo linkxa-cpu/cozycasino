@@ -664,21 +664,27 @@ const SYMBOLSETS = {
              dice: { mat: 'ice', shape: 'flake', rx: 14, face: '#e8f8ff', side: '#98c0d8', pip: '#1450a0', edge: '#6ab4e0', held: '#1c5a50', heldSide: '#0a2c28', heldPip: '#e8fff8' },
              names: ['Minnesota', 'Loon', "Lady's slipper", 'Hockey stick', 'Snowshoes', 'Walleye'] }
 };
-// How the shop is laid out: one shelf at a time, picked from the row of buttons
-// at the top. A test puts every set on exactly one of these.
-const LOOK_GROUPS = [
-  ['Classics',         ['classic', 'casino', 'rainbow', 'german', 'hanafuda']],
-  ['Holidays',         ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas', 'mardi']],
-  ['Animals',          ['woods', 'pets', 'farm', 'safari', 'jungle', 'sea', 'dino', 'birds']],
-  ['Outdoors',         ['camping', 'upnorth', 'beach', 'winter', 'desert', 'tackle', 'deer']],
-  ['Once upon a time', ['horror', 'castle', 'pirate', 'egypt', 'wonder', 'viking']],
-  ['Food and garden',  ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower', 'fruit2']],
-  ['Quilts and sewing', ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing', 'xst', 'xst2']],
-  ['Around the house', ['nook', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school', 'gran', 'kitch', 'laund']],
-  ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build', 'neon', 'tiki']],
-  ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir', 'glass']],
-  ['Midwest states', ['st_mi', 'st_oh', 'st_in', 'st_il', 'st_wi', 'st_mn']]
-];
+// The states, by region. A region shares its songs; the shop lists them all A to Z.
+const STATE_REGIONS = {
+  'Midwest states': ['st_mi', 'st_oh', 'st_in', 'st_il', 'st_wi', 'st_mn']
+};
+const STATE_LOOKS = Object.values(STATE_REGIONS).flat();
+// Every look in the order it was made: the shop reads this backwards, newest first.
+const LOOK_ORDER = (() => { const l = Object.keys(SYMBOLSETS); l.splice(l.indexOf('quilt'), 0, ...l.splice(l.indexOf('horror'), 1)); return l; })();      // it came before the quilts
+// The kinds of look there used to be shelves for. J had the shelves out, because
+// half the looks fit two of them and the rest fit none; typed into the search box
+// a kind is still worth knowing, and there a look can be as many as it likes.
+const LOOK_WORDS = {
+  holiday: ['bday', 'newyear', 'love', 'stpat', 'easter', 'july', 'hween', 'thanks', 'xmas', 'mardi'],
+  animal: ['woods', 'pets', 'farm', 'safari', 'jungle', 'sea', 'dino', 'birds', 'upnorth'],
+  outdoors: ['camping', 'upnorth', 'beach', 'winter', 'desert', 'tackle', 'deer', 'woods', 'yard', 'birds'],
+  fishing: ['tackle', 'upnorth'], fall: ['thanks', 'hween', 'deer', 'german'], winter: ['winter', 'xmas', 'newyear'], summer: ['beach', 'july', 'camping', 'tiki', 'fair'], spring: ['easter', 'flower', 'stpat'],
+  food: ['bakery', 'candy', 'diner', 'bfast', 'veg', 'fruit2', 'kitch', 'classic', 'thanks'], garden: ['veg', 'yard', 'flower', 'birds'],
+  quilt: ['quilt', 'quilt2', 'quilt3', 'quilt4'], craft: ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing', 'xst', 'xst2', 'studio'], sewing: ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing', 'xst', 'xst2'], needlework: ['xst', 'xst2', 'sewing'],
+  home: ['nook', 'bath', 'gran', 'kitch', 'laund', 'winter'], cards: ['casino', 'hanafuda', 'german', 'tarot'], casino: ['classic', 'casino'],
+  spooky: ['hween', 'horror', 'goth', 'monster'], monster: ['horror', 'monster'], magic: ['tarot', 'element', 'wonder', 'dreamy', 'castle'], history: ['egypt', 'viking', 'castle', 'pirate'],
+  car: ['racing', 'garage', 'st_in'], work: ['office', 'build', 'garage'], tarot: ['tarot'], state: STATE_LOOKS
+};
 // The name of board symbol s under the active set.
 function symName(s) {
   const set = SYMBOLSETS[theme.symbols] || SYMBOLSETS.classic;
@@ -1594,13 +1600,13 @@ function symbolPreview(id) {
   return cv;
 }
 
-// All six, for a tile on a shelf. Painted once and kept: a shelf is rebuilt on
-// every tap, and nothing about the art has changed.
+// All six, for a tile in the shop. Painted once and kept: the shop is laid out
+// again on every tap, and nothing about the art has changed.
 const sixKept = {}; let sixSee = null;
 function sixPreview(id) {
   if (sixKept[id]) return sixKept[id];
   const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = 138, H = 92;
-  cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:' + W + 'px;height:' + H + 'px;display:block;margin:0 auto'; cv.setAttribute('aria-hidden', 'true');
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.cssText = 'width:100%;display:block'; cv.setAttribute('aria-hidden', 'true');
   // drawn when the tile comes near the screen: the shop is one long page now,
   // and painting every look on it at once would hold a phone up for seconds
   const paint = () => {
@@ -1642,10 +1648,8 @@ function activeLookCard() {
   card.appendChild(strip);
   const cap = document.createElement('div');
   const sn = (SYMBOLSETS[theme.symbols] || {}).name;
-  // "Veggie Garden on Veggie Garden" is what the obvious line produces for
-  // the pairing the shop is actually recommending, which reads as a bug.
-  cap.textContent = sn === p.name ? sn + ' \u2014 the matched pair'
-                                  : sn + ' on ' + p.name;
+  // both halves of one look have one name between them: "X on X" reads as a bug
+  cap.textContent = 'Wearing ' + (sn === p.name ? sn : sn + ' in ' + p.name + ' colors');
   cap.style.cssText = 'margin-top:7px;text-align:center;font-size:18px;color:' + p.dim;
   card.appendChild(cap);
   return card;
@@ -1655,262 +1659,6 @@ function activeLookCard() {
 // change in one place rather than in a dozen strings.
 const themeCost = n => 'Ƶ' + n.toLocaleString();
 
-let lookAllMine = false;               // whether every look you own is laid out, or the first few
-const LOOK_MINE = 4;
-function buildThemePicker() {
-  const host = document.getElementById('lookhost');
-  if (!host || document.getElementById('themePick')) return;
-  const wrap = document.createElement('div');
-  wrap.id = 'themePick';
-  wrap.style.cssText = 'font-size:18px';
-  // One card per look: its name, one button, and its two halves side by side.
-  // The button buys the pair, or wears it. Once it is owned each half is a
-  // button of its own, and that is how looks get mixed.
-  //
-  // A locked half is not a button. A tap on a picture should not spend money;
-  // the only thing here that does has the price written on it.
-  // said on the card that was tapped, because the top of the list is well
-  // off the screen by the time anyone reaches the last few
-  const say2 = (set, msg) => {
-    const card = document.querySelector('.lookcard[data-set="' + set + '"]');
-    if (!card) return;
-    const n = document.createElement('p');
-    n.className = 'lookmsg';
-    n.setAttribute('role', 'status');
-    n.style.cssText = 'margin:0 0 8px;padding:0 4px;font-size:18px;color:#ffd18a;line-height:1.35';
-    n.textContent = msg;
-    card.insertBefore(n, card.lastChild);
-  };
-  const tryNow = theme.unlockAll ? null : todayTry();
-  const half = (key, id, label) => {
-    const have = canWear(key, id), on = have && theme[key] === id;
-    const b = document.createElement(have ? 'button' : 'div');
-    b.style.cssText = 'flex:1 1 0;min-width:0;min-height:44px;font-size:18px;padding:7px 4px;' +
-      'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;' +
-      'border-radius:10px;text-align:center';
-    // A name is not a look. Every option carries a sample of the thing it
-    // sells, drawn by the same code the board uses rather than by a picture
-    // of it that could drift.
-    b.appendChild(key === 'palette' ? palettePreview(id) : symbolPreview(id));
-    const row = document.createElement('span');
-    row.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:9px;min-height:24px';
-    if (have) {
-      const pip = document.createElement('span');
-      pip.style.cssText = 'width:13px;height:13px;border-radius:50%;flex:none;' +
-        (on ? 'background:var(--gold);box-shadow:0 0 0 4px rgba(232,191,90,.22)'
-            : 'background:transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.34)');
-      row.appendChild(pip);
-    }
-    const nm = document.createElement('span');
-    nm.textContent = label;
-    if (on) nm.style.cssText = 'font-weight:700';
-    row.appendChild(nm);
-    b.appendChild(row);
-    if (have) {
-      if (on) b.style.cssText += ';border-color:var(--gold);background:rgba(232,191,90,.18)';
-      const table = key === 'palette' ? PALETTES : SYMBOLSETS;
-      b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', table[id].name + ' ' + label.toLowerCase() + (on ? ', worn now' : ', tap to wear'));
-      b.onclick = () => {
-        if (key === 'palette') wearLook(null, id); else wearLook(id, null);
-        buildThemePickerRefresh();
-      };
-    }
-    return b;
-  };
-  const lookCard = set => {
-    const p = pairedPalette(set), name = SYMBOLSETS[set].name, cost = pairCost(set);
-    const both = owns('symbols', set) && owns('palette', p);
-    const some = !both && (owns('symbols', set) || owns('palette', p));
-    const wearing = theme.symbols === set && theme.palette === p, worn = both && wearing;
-    const trying = !both && set === tryNow;
-    const card = document.createElement('div');
-    card.className = 'lookcard'; card.dataset.set = set;
-    card.style.cssText = 'margin-bottom:9px;padding:8px;border-radius:12px;background:rgba(255,255,255,.05);' +
-      'box-shadow:inset 0 0 0 1px ' + (wearing ? 'var(--gold)' : 'rgba(255,255,255,.12)');
-    const top = document.createElement('div');
-    top.style.cssText = 'display:flex;align-items:center;gap:9px;min-height:44px;margin-bottom:7px';
-    const nm = document.createElement('span');
-    nm.textContent = name;
-    nm.style.cssText = 'flex:1 1 0;min-width:0;font-weight:700;font-size:19px;line-height:1.2;padding-left:4px';
-    top.appendChild(nm);
-    if (worn) {
-      const w = document.createElement('span');
-      w.textContent = 'Wearing both';
-      w.style.cssText = 'color:var(--gold);font-size:18px;padding-right:6px';
-      top.appendChild(w);
-    } else {
-      const b = document.createElement('button');
-      b.style.cssText = 'flex:none;min-height:44px;font-size:18px;padding:8px 13px';
-      if (both) {
-        b.textContent = 'Wear both';
-        b.setAttribute('aria-label', 'Wear ' + name + ', symbols and palette');
-        b.onclick = () => { wearLook(set, p); buildThemePickerRefresh(); };
-      } else {
-        b.textContent = !cost ? 'Take it, free' : (some ? 'Finish the pair ' : 'Buy ') + themeCost(cost);
-        b.style.cssText += ';font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums';
-        if (BANK.wallet < cost) b.style.opacity = '.75';
-        b.setAttribute('aria-label', (some ? 'Finish the ' + name + ' pair' : 'Buy ' + name +
-          ', symbols and palette together') + ', ' + (cost ? themeCost(cost) : 'free this month'));
-        b.onclick = () => {
-          // buying puts it on straight away: nobody buys a look to not wear it
-          if (buyPair(set)) {
-            wearLook(set, p); syncBar();
-            // it leaves today's list, so go up to where it is being worn
-            buildThemePickerRefresh(); document.getElementById('looksScreen').scrollTop = 0;
-          }
-          else {
-            buildThemePickerRefresh();
-            say2(set, 'Not enough in the wallet yet. The match board and the coin pusher are free, and they pay.');
-          }
-        };
-      }
-      top.appendChild(b);
-    }
-    card.appendChild(top);
-    const halves = document.createElement('div');
-    halves.style.cssText = 'display:flex;gap:8px';
-    halves.appendChild(half('symbols', set, 'Symbols'));
-    halves.appendChild(half('palette', p, 'Palette'));
-    card.appendChild(halves);
-    if (trying) {
-      const b = document.createElement('button');
-      b.className = 'trybtn';
-      b.style.cssText = 'display:block;width:100%;min-height:48px;margin-top:8px;font-size:19px;font-weight:700';
-      b.textContent = wearing ? 'Back to my own look' : 'Try it on, free';
-      b.setAttribute('aria-label', wearing ? 'Take off ' + name + ' and go back to my own look' : 'Try on ' + name + ' today, free');
-      b.onclick = () => { if (wearing) wearLook(theme.home.symbols, theme.home.palette); else wearLook(set, p); buildThemePickerRefresh(); };
-      card.appendChild(b);
-      const q = document.createElement('p');
-      q.textContent = 'Yours for today.';
-      q.style.cssText = 'margin:8px 4px 2px;font-size:18px;color:var(--dim);line-height:1.35';
-      card.appendChild(q);
-    }
-    return card;
-  };
-  // On a shelf, a look is a tile in its own colors with all six symbols and one
-  // button. It stays where it is once it is bought, and the button turns to Wear.
-  const lookTile = set => {
-    const id = pairedPalette(set), p = PALETTES[id], name = SYMBOLSETS[set].name, cost = pairCost(set);
-    const both = owns('symbols', set) && owns('palette', id), some = !both && (owns('symbols', set) || owns('palette', id));
-    const wearing = theme.symbols === set && theme.palette === id;
-    const card = document.createElement('div'); card.className = 'lookcard looktile' + (wearing ? ' worn' : ''); card.dataset.set = set;
-    card.style.background = 'linear-gradient(' + p.felt + ',' + p.felt2 + ')';
-    const nm = document.createElement('span'); nm.className = 'ltname'; nm.textContent = name; nm.style.color = p.ink;
-    const pic = document.createElement('div'); pic.className = 'ltpic'; pic.style.background = 'linear-gradient(' + p.table + ',' + p.table2 + ')'; pic.appendChild(sixPreview(set));
-    const b = document.createElement('button'); b.style.cssText = 'color:' + p.gold + ';background:' + p.table2 + ';border-color:' + p.gold;
-    b.textContent = both ? (wearing ? 'Wearing' : 'Wear') : !cost ? 'Take it, free' : (some ? 'Finish ' : 'Buy ') + themeCost(cost);
-    b.setAttribute('aria-label', both ? (wearing ? 'Wearing ' : 'Wear ') + name : (some ? 'Finish the ' + name + ' pair' : 'Buy ' + name + ', symbols and palette together') + ', ' + (cost ? themeCost(cost) : 'free this month'));
-    if (both && wearing) b.setAttribute('aria-pressed', 'true');
-    b.onclick = () => {
-      if (both) { wearLook(set, id); buildThemePickerRefresh(); return; }
-      if (buyPair(set)) { wearLook(set, id); syncBar(); buildThemePickerRefresh(); return; }
-      buildThemePickerRefresh();
-      const c = document.querySelector('.looktile[data-set="' + set + '"]'), n = document.createElement('p');
-      if (!c) return;
-      n.className = 'lookmsg wide'; n.setAttribute('role', 'status'); n.textContent = 'Not enough in the wallet yet. The match board and the coin pusher are free, and they pay.';
-      // a full row of its own, under the pair of tiles it is about
-      const kids = [...c.parentElement.children], at = kids.indexOf(c); c.parentElement.insertBefore(n, kids[at % 2 ? at + 1 : at + 2] || null);
-    };
-    card.append(nm, pic, lookSong(set), b); return card;
-  };
-  const all = Object.keys(SYMBOLSETS);
-  // Owning either half counts as yours: that half can already be worn.
-  const mine = all.filter(k => owns('symbols', k) || owns('palette', pairedPalette(k)));
-  const gifts = all.filter(k => mine.indexOf(k) < 0 && monthFree(k));
-  const fit = all.filter(k => k === tryNow && gifts.indexOf(k) < 0 && pairCost(k) > 0);
-  const shelves = [['Today', gifts.concat(fit)], ['Yours', mine]].concat(LOOK_GROUPS);
-  // One long page, every shelf under the last, and the row across the top jumps
-  // to them. It was one shelf at a time, and nothing said there were more.
-  let sec = null;
-  const add = el => (sec || wrap).appendChild(el);
-  const head = (text) => { const h = document.createElement('h2'); h.textContent = text; h.style.cssText = 'margin:4px 2px 8px;font-size:19px;color:var(--gold);font-weight:700'; add(h); };
-  const note = (text) => { const n = document.createElement('p'); n.textContent = text; n.style.cssText = 'margin:7px 0 0;font-size:18px;color:var(--dim);line-height:1.4'; add(n); };
-  const shown = shelves.filter(x => x[1].length);
-  for (const [label, list] of shown) {
-    sec = document.createElement('section'); sec.className = 'lookshelf'; sec.dataset.shelf = label; wrap.appendChild(sec);
-    if (label === shown[0][0]) add(activeLookCard());
-    if (label === 'Today') {
-      if (gifts.length) { head('Free this month'); gifts.forEach(k => add(lookCard(k))); }
-      if (fit.length) { head('Try it today'); fit.forEach(k => add(lookCard(k))); }
-    } else if (label === 'Yours') {
-      head('Yours \u00b7 ' + list.length + ' of ' + all.length);
-      // what you have on first, then the rest; a long list folds, or it would
-      // stand between you and the shop
-      const on = k => (k === theme.symbols || pairedPalette(k) === theme.palette ? 0 : 1), order = list.slice().sort((x, y) => on(x) - on(y));
-      (lookAllMine ? order : order.slice(0, LOOK_MINE)).forEach(k => add(lookCard(k)));
-      if (order.length > LOOK_MINE) {
-        const b = document.createElement('button'); b.id = 'lookmine'; b.setAttribute('aria-expanded', String(lookAllMine));
-        b.textContent = lookAllMine ? 'Show fewer' : 'Show all ' + order.length + ' of yours';
-        b.onclick = () => { lookAllMine = !lookAllMine; buildThemePickerRefresh(); if (!lookAllMine) lookJump('Yours', true); };
-        add(b);
-      }
-    } else {
-      const got = list.filter(k => mine.indexOf(k) >= 0).length; head(label + ' \u00b7 ' + list.length + (got ? ', ' + got + ' yours' : ''));
-      const grid = document.createElement('div'); grid.className = 'lookgrid'; for (const set of list) grid.appendChild(lookTile(set)); add(grid);
-    }
-  }
-  host.appendChild(wrap);
-  buildLookTabs(shown);
-}
-/* The row across the top: tap one to jump there, and the lit one follows as the
-   page scrolls, sliding the row along with it. An arrow at either end says when
-   there is more of the row that way. */
-let lookHold = 0;                      // while a jump is under way the light stays where it was sent
-function buildLookTabs(shelves) {
-  const bar = document.getElementById('lookjump');
-  if ([...bar.children].map(b => b.dataset.shelf).join() !== shelves.map(x => x[0]).join()) {
-    bar.innerHTML = '';
-    for (const [label] of shelves) {
-      const b = document.createElement('button'); b.textContent = label; b.dataset.shelf = label;
-      b.addEventListener('click', () => { SFX.swap(); lookJump(label); });
-      bar.appendChild(b);
-    }
-  }
-  lookSpy();
-}
-const lookShelfEl = label => document.querySelector('.lookshelf[data-shelf="' + label + '"]');
-function lookJump(label, quiet) {
-  const scr = document.getElementById('looksScreen'), el = lookShelfEl(label), bar = document.getElementById('lookbar');
-  if (!el) return;
-  const to = Math.max(0, scr.scrollTop + el.getBoundingClientRect().top - scr.getBoundingClientRect().top - bar.offsetHeight - 2);
-  lookHold = performance.now() + 700; lookLight(label);
-  // a short hop glides; a long one would be a blur, so it just arrives
-  scr.scrollTo({ top: to, behavior: quiet || Math.abs(to - scr.scrollTop) > 2400 ? 'auto' : 'smooth' });
-}
-function lookLight(label) {
-  const bar = document.getElementById('lookjump');
-  for (const b of bar.children) {
-    const on = b.dataset.shelf === label;
-    if (on === (b.getAttribute('aria-current') === 'true')) continue;
-    if (!on) { b.removeAttribute('aria-current'); continue; }
-    b.setAttribute('aria-current', 'true');
-    bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-  }
-}
-function lookSpy() {
-  const scr = document.getElementById('looksScreen'), bar = document.getElementById('lookbar');
-  if (!scr.clientHeight || performance.now() < lookHold) return;
-  const line = bar.getBoundingClientRect().bottom + 60; let now = null;
-  for (const s of document.querySelectorAll('.lookshelf')) if (!now || s.getBoundingClientRect().top <= line) now = s;
-  // the last shelf may be too short to ever reach the line
-  if (scr.scrollTop + scr.clientHeight >= scr.scrollHeight - 4) now = [...document.querySelectorAll('.lookshelf')].pop();
-  if (now) lookLight(now.dataset.shelf);
-  lookEnds();
-}
-function lookEnds() {
-  const bar = document.getElementById('lookjump');
-  document.getElementById('lookprev').classList.toggle('on', bar.scrollLeft > 8);
-  document.getElementById('looknext').classList.toggle('on', bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 8);
-}
-function lookWire() {
-  const bar = document.getElementById('lookjump'), scr = document.getElementById('looksScreen');
-  let due = false; const soon = f => () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; f(); }); };
-  scr.addEventListener('scroll', soon(lookSpy), { passive: true });
-  bar.addEventListener('scroll', lookEnds, { passive: true });
-  for (const [id, way] of [['lookprev', -1], ['looknext', 1]]) document.getElementById(id).addEventListener('click', () => bar.scrollBy({ left: way * bar.clientWidth * .7, behavior: 'smooth' }));
-}
-lookWire();
 // Turning the switch off can leave the player WEARING something they do not
 // own. Rather than refuse, it falls back to the default, which they always
 // have -- silently dropping them to a look they did not choose would be
@@ -1943,20 +1691,6 @@ function unlockAllSet(on) {
       ', which you do not own, so the look went back to Fruit Machine.'
     : '';
   if (screenNow === 'looks') buildThemePickerRefresh();
-}
-
-function buildThemePickerRefresh() {
-  const old = document.getElementById('themePick'), scr = document.getElementById('looksScreen'), at = scr.scrollTop;
-  // hold on to the tile nearest the top: a look just bought makes the list of
-  // yours longer, and that must not push the page along under a thumb
-  const line = scr.getBoundingClientRect().top + 60, mark = scr.clientHeight ? [...document.querySelectorAll('.looktile')].find(t => t.getBoundingClientRect().bottom > line) : null;
-  const near = mark && mark.getBoundingClientRect().top < line + scr.clientHeight - 60 ? { set: mark.dataset.set, y: mark.getBoundingClientRect().top } : null;
-  if (old) old.remove();
-  buildThemePicker();
-  scr.scrollTop = at;
-  const back = near && document.querySelector('.looktile[data-set="' + near.set + '"]');
-  if (back) scr.scrollTop += back.getBoundingClientRect().top - near.y;
-  lookSpy();
 }
 
 loadTheme();

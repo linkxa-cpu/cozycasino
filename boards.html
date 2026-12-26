@@ -34,8 +34,7 @@ const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecti
 jump.add(new Option('Jump to a set', ''));
 // in the order they were made
 const g = document.createElement('div'); g.className = 'g'; m.append(g);
-const order = Object.keys(SYMBOLSETS); order.splice(order.indexOf('quilt'), 0, ...order.splice(order.indexOf('horror'), 1));      // it came before the quilts
-order.forEach((k, i) => {
+LOOK_ORDER.forEach((k, i) => {
   const P = PALETTES[pairedPalette(k)], f = document.createElement('figure'), t = document.createElement('figcaption'), c = document.createElement('canvas'), name = i + 1 + '. ' + SYMBOLSETS[k].name; f.id = k; f.style.background = P.table; t.style.color = P.gold;
   t.textContent = name; c.dataset.k = k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SYMBOLSETS[k].name + ' board'); f.append(t, c); g.append(f); jump.add(new Option(name, k)); near.observe(c);
 });

@@ -35,7 +35,7 @@ def named(r, g, b):
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 400, 'height': 300})
     pg.goto('file://' + page); pg.wait_for_timeout(700)
-    sets = args or pg.evaluate('LOOK_GROUPS.flatMap(g => g[1])')
+    sets = args or pg.evaluate('LOOK_ORDER')
     data = pg.evaluate("""sets => sets.map(set => {
       theme.symbols = set; const halo = SYMBOLSETS[set].halo; delete SYMBOLSETS[set].halo; const S = 44, out = [];
       for (let i = 0; i < 6; i++) { const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
