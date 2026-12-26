@@ -87,7 +87,7 @@ const STAMP_OF = { classic: 2, dreamy: 3, desert: 3, casino: 3, tarot: 0, rainbo
   office: 5, bakery: 0, love: 2, easter: 1, pets: 0, july: 1, thanks: 0, yard: 4, hween: 0, sea: 0, music: 2, retro: 0, bfast: 4, racing: 0, farm: 1, newyear: 3, studio: 0,
   stpat: 4, camping: 0, bday: 0, flower: 1, beach: 5, fair: 1, school: 0, woods: 0, dino: 4, space: 1, pirate: 4, castle: 0, winter: 0, garage: 5, train: 0, upnorth: 0, candy: 2, safari: 1, nook: 5,
   diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, quilt: 4, quilt2: 0, quilt3: 2, quilt4: 0, horror: 2,
-  gran: 0, xst: 4, neon: 2, fruit2: 0, wonder: 1, birds: 5, tackle: 0, glass: 1, mardi: 0, tiki: 1, kitch: 5, laund: 4, viking: 1, xst2: 4 };
+  gran: 0, xst: 4, neon: 2, fruit2: 0, wonder: 1, birds: 5, tackle: 0, glass: 1, mardi: 0, tiki: 1, kitch: 5, laund: 4, viking: 1, xst2: 4, st_mi: 0 };
 const stampMasks = {};
 function stampMask(set, i, seed) {
   const key = set + i + '/' + seed; if (stampMasks[key]) return stampMasks[key];
@@ -330,7 +330,8 @@ const PALETTES = {
   enamel:   { name: 'Baking Day', felt: '#1a3a3a', felt2: '#0c1f20', table: '#2c5e5c', table2: '#193c3c', gold: '#ffd25a', ink: '#f2fffc', dim: '#a0c8c2' },
   clothln:  { name: 'Laundry Day', felt: '#24406a', felt2: '#122440', table: '#3c64a0', table2: '#24406c', gold: '#ffe07a', ink: '#f4faff', dim: '#acc6ea' },
   fjord:    { name: 'Vikings', felt: '#262c34', felt2: '#12161b', table: '#5a3430', table2: '#381e1c', gold: '#f0b450', ink: '#f4f6fa', dim: '#b4b8c0' },
-  aida2:    { name: 'Cross-Stitch 2', felt: '#2a3a5c', felt2: '#141e34', table: '#8a5a34', table2: '#5c3a20', gold: '#ffd884', ink: '#f4f8ff', dim: '#b4c4e0' }
+  aida2:    { name: 'Cross-Stitch 2', felt: '#2a3a5c', felt2: '#141e34', table: '#8a5a34', table2: '#5c3a20', gold: '#ffd884', ink: '#f4f8ff', dim: '#b4c4e0' },
+  p_mi:     { name: 'Michigan', felt: '#0e3f48', felt2: '#062228', table: '#8a6c1c', table2: '#5a450e', gold: '#ffd84a', ink: '#f2fcff', dim: '#a4ccd2' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -633,7 +634,11 @@ const SYMBOLSETS = {
              names: ['Longship', 'Hammer', 'Drinking horn', 'Rune stone', 'Shield', 'Red beard'] },
   xst2:    { name: 'Cross-Stitch 2', paint: {},
              dice: { mat: 'stitch', shape: 'bfly', rx: 6, face: '#eaf4ff', side: '#a8bcd4', pip: '#1a48a8', edge: '#b8542c', held: '#7a2c14', heldSide: '#3c1206', heldPip: '#ffe8a0' },
-             names: ['Mushroom', 'Butterfly', 'Cactus', 'Bee', 'Cat', 'Tulip'] }
+             names: ['Mushroom', 'Butterfly', 'Cactus', 'Bee', 'Cat', 'Tulip'] },
+  // the states: the shape of it, its bird, its flower, and three more. Painted in states.js
+  st_mi:   { name: 'Michigan', paint: {},
+             dice: { mat: 'waves', shape: 'pine', rx: 14, face: '#ffe48a', side: '#c89a28', pip: '#14306a', edge: '#2a6cc8', held: '#1c4a9c', heldSide: '#0a2050', heldPip: '#ffe48a' },
+             names: ['Michigan', 'Robin', 'Apple blossom', 'White pine', 'Mackinac Bridge', 'Painted turtle'] }
 };
 // How the shop is laid out: one shelf at a time, picked from the row of buttons
 // at the top. A test puts every set on exactly one of these.
@@ -647,7 +652,8 @@ const LOOK_GROUPS = [
   ['Quilts and sewing', ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing', 'xst', 'xst2']],
   ['Around the house', ['nook', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school', 'gran', 'kitch', 'laund']],
   ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build', 'neon', 'tiki']],
-  ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir', 'glass']]
+  ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir', 'glass']],
+  ['Midwest states', ['st_mi']]
 ];
 // The name of board symbol s under the active set.
 function symName(s) {
@@ -1347,7 +1353,7 @@ const THEME_PRICE = {
              chrome: CFG.LOOK_PRICE, cinema: CFG.LOOK_PRICE, canopy: CFG.LOOK_PRICE, nile: CFG.LOOK_PRICE, hazard: CFG.LOOK_PRICE, undrbed: CFG.LOOK_PRICE,
              lanes: CFG.LOOK_PRICE, circuit: CFG.LOOK_PRICE, bubbles: CFG.LOOK_PRICE, noir: CFG.LOOK_PRICE, beaker: CFG.LOOK_PRICE,
              crypt: CFG.LOOK_PRICE, parlour: CFG.LOOK_PRICE, porch: CFG.LOOK_PRICE, orchard: CFG.LOOK_PRICE, lamplit: CFG.LOOK_PRICE,
-             wallppr: CFG.LOOK_PRICE, aida: CFG.LOOK_PRICE, midblvd: CFG.LOOK_PRICE, crate: CFG.LOOK_PRICE, teaprty: CFG.LOOK_PRICE, feeder: CFG.LOOK_PRICE, dawnlk: CFG.LOOK_PRICE, chapel: CFG.LOOK_PRICE, krewe: CFG.LOOK_PRICE, torches: CFG.LOOK_PRICE, enamel: CFG.LOOK_PRICE, clothln: CFG.LOOK_PRICE, fjord: CFG.LOOK_PRICE, aida2: CFG.LOOK_PRICE },
+             wallppr: CFG.LOOK_PRICE, aida: CFG.LOOK_PRICE, midblvd: CFG.LOOK_PRICE, crate: CFG.LOOK_PRICE, teaprty: CFG.LOOK_PRICE, feeder: CFG.LOOK_PRICE, dawnlk: CFG.LOOK_PRICE, chapel: CFG.LOOK_PRICE, krewe: CFG.LOOK_PRICE, torches: CFG.LOOK_PRICE, enamel: CFG.LOOK_PRICE, clothln: CFG.LOOK_PRICE, fjord: CFG.LOOK_PRICE, aida2: CFG.LOOK_PRICE, p_mi: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
@@ -1363,7 +1369,7 @@ const THEME_PRICE = {
              diner: CFG.SET_PRICE, movie: CFG.SET_PRICE, jungle: CFG.SET_PRICE, egypt: CFG.SET_PRICE, build: CFG.SET_PRICE, monster: CFG.SET_PRICE,
              bowl: CFG.SET_PRICE, robot: CFG.SET_PRICE, bath: CFG.SET_PRICE, noir: CFG.SET_PRICE, lab: CFG.SET_PRICE, quilt: CFG.SET_PRICE, quilt2: CFG.SET_PRICE, quilt3: CFG.SET_PRICE, quilt4: CFG.SET_PRICE,
              horror: CFG.SET_PRICE,
-             gran: CFG.SET_PRICE, xst: CFG.SET_PRICE, neon: CFG.SET_PRICE, fruit2: CFG.SET_PRICE, wonder: CFG.SET_PRICE, birds: CFG.SET_PRICE, tackle: CFG.SET_PRICE, glass: CFG.SET_PRICE, mardi: CFG.SET_PRICE, tiki: CFG.SET_PRICE, kitch: CFG.SET_PRICE, laund: CFG.SET_PRICE, viking: CFG.SET_PRICE, xst2: CFG.SET_PRICE }
+             gran: CFG.SET_PRICE, xst: CFG.SET_PRICE, neon: CFG.SET_PRICE, fruit2: CFG.SET_PRICE, wonder: CFG.SET_PRICE, birds: CFG.SET_PRICE, tackle: CFG.SET_PRICE, glass: CFG.SET_PRICE, mardi: CFG.SET_PRICE, tiki: CFG.SET_PRICE, kitch: CFG.SET_PRICE, laund: CFG.SET_PRICE, viking: CFG.SET_PRICE, xst2: CFG.SET_PRICE, st_mi: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', unlockAll: false,
@@ -5478,8 +5484,8 @@ HRRP[4] = inCell(g => {                   // the Invisible Man, in as much of hi
   for (const k of [-1, 1]) { cPath(g, `M${k * .23} .0L${k * .32} -.03`, null, line, .04); cDot(g, k * .125, .03, .105, cBall(g, k * .125, .03, .11, '#4ab0d8', '#1c5a88', '#0c2c4c'), '#ffd23a', .034); cDot(g, k * .125, .03, .125, null, line, .016); cPath(g, `M${k * .125 - .05} .06L${k * .125 + .02} -.03`, null, 'rgba(255,255,255,.8)', .024); } cPath(g, 'M-.035 .01Q0 -.02 .035 .01', null, line, .034);
   cPath(g, 'M-.27 .24C-.12 .18 .12 .18 .27 .24C.30 .30 .28 .35 .24 .37C.10 .32 -.10 .32 -.24 .37C-.28 .35 -.30 .30 -.27 .24Z', cGrad(g, 0, .2, 0, .37, '#ff8a6a', '#d83c2c'), '#4c0c10', .034); cPath(g, 'M.05 .30L.16 .32L.22 .48L.08 .49Z', cGrad(g, 0, .3, 0, .49, '#ff8a6a', '#c42c24'), '#4c0c10', .032); cPath(g, 'M-.16 .21L-.18 .34M-.02 .195V.325M.12 .20L.135 .33M.095 .42L.20 .41', null, '#ffe0a8', .028);
 }, 0, .01);
-HRRP[5] = inCell(g => {                   // the Phantom: a mask, its ribbon, and a rose for the box
-  const line = '#3a2c4c'; g.save(); g.rotate(-.12); cPath(g, 'M-.24 -.18C-.40 -.18 -.42 -.02 -.48 .06M.24 -.18C.38 -.22 .42 -.34 .48 -.36', null, '#1c1024', .085); cPath(g, 'M-.24 -.18C-.40 -.18 -.42 -.02 -.48 .06M.24 -.18C.38 -.22 .42 -.34 .48 -.36', null, '#8a3cc0', .044);
+HRRP[5] = inCell(g => {                   // the Phantom: a mask, and a rose for the box
+  const line = '#3a2c4c'; g.save(); g.rotate(-.12);
   const m = 'M-.27 -.36C-.14 -.46 .14 -.46 .27 -.36C.33 -.14 .30 .08 .20 .24C.13 .34 .06 .40 0 .40C-.06 .40 -.13 .34 -.20 .24C-.30 .08 -.33 -.14 -.27 -.36Z'; cPath(g, m, cGrad(g, -.25, -.3, .25, .3, '#ffffff', '#fbf6ea', '#c4bcd0'), line, .036); for (const k of [-1, 1]) { cPath(g, `M${k * .055} -.12C${k * .10} -.21 ${k * .19} -.20 ${k * .225} -.12C${k * .18} -.06 ${k * .10} -.05 ${k * .055} -.12Z`, '#241430', line, .024); cPath(g, `M${k * .06} -.24Q${k * .15} -.31 ${k * .235} -.23`, null, '#8a7a9c', .026); } cPath(g, 'M0 -.10C-.02 .0 -.05 .05 -.04 .08Q0 .11 .04 .08', null, '#8a7a9c', .022); cPath(g, 'M-.095 .19Q-.05 .16 0 .18Q.05 .16 .095 .19Q0 .245 -.095 .19Z', '#5a1c34', line, .018); cPath(g, 'M-.20 -.31C-.13 -.36 -.06 -.375 .02 -.375', null, '#ffffff', .03); g.restore();
   cPath(g, 'M.20 .30C.12 .38 .02 .44 -.12 .46', null, '#0c3a1c', .065); cPath(g, 'M.20 .30C.12 .38 .02 .44 -.12 .46', null, '#3cb45a', .032); cPath(g, 'M.05 .41C.02 .33 -.06 .32 -.10 .35C-.08 .41 -.02 .43 .05 .41Z', '#3cb45a', '#0c3a1c', .022); cDot(g, .27, .24, .135, cBall(g, .27, .24, .14, '#ff8a90', '#e0203c', '#8a0c24'), '#4c0414', .032); cPath(g, 'M.20 .22C.22 .15 .32 .15 .34 .22C.34 .29 .26 .31 .24 .26C.24 .22 .29 .21 .30 .24M.17 .28C.22 .35 .32 .36 .37 .28', null, '#5a0818', .02);
 }, 0, .0);
@@ -6145,7 +6151,12 @@ const SPECIALMAT = {
   xst2: { font: 'ui-serif,Georgia,"Times New Roman",serif',
              plate: '#8a3a1c', plateRim: 'rgba(255,228,160,.92)', stripe: '#f4f8ff', stripeInk: '#6a2810',
              disc: ['#f6faff', '#a8c8f0'], discRim: 'rgba(255,255,255,.85)', numeral: '#8a3a1c',
-             bomb: ['#5c6474', '#292e3a', '#0e1118'], collar: '#3e4656', fuse: '#ffd884' }
+             bomb: ['#5c6474', '#292e3a', '#0e1118'], collar: '#3e4656', fuse: '#ffd884' },
+  // deep water and a yellow stripe
+  st_mi: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#123a80', plateRim: 'rgba(255,216,74,.95)', stripe: '#ffe27a', stripeInk: '#0e2c64',
+             disc: ['#fff8d8', '#ffcc3a'], discRim: 'rgba(255,255,255,.85)', numeral: '#123a80',
+             bomb: ['#56667e', '#262f40', '#0d121a'], collar: '#3a4658', fuse: '#ffd84a' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 

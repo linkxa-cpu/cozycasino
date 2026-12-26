@@ -68,9 +68,10 @@ move.js           carries a saved casino from an old address to the new one
 cfg.js            all tuning constants and shared state
 board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
+states.js         the state sets: real outlines, state birds and flowers
 sets2.js          the painters for thirteen more symbol sets
 audio.js music.js synthesised sound — the page carries no audio files
-tunes.js juke.js  the jukebox: 93 public-domain songs as packed notes, and its list
+tunes.js juke.js  the jukebox: 94 public-domain songs as packed notes, and its list
 slot.js roulette.js dice.js bingo.js scratch.js blackjack.js    the cabinets
 days.js           the date, and what is the same for everybody on one day
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
@@ -101,13 +102,13 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. Fourteen cabinets and 80 looks
+Playable and in active development. Fourteen cabinets and 81 looks
 work, with optional accounts, daily, weekly and monthly scoreboards, one chat, and
 blackjack, poker, roulette, bingo, races, keno and a coin pusher with other people.
 
 ## Music
 
-The jukebox plays 93 pieces written before 1931, all in the public domain, and
+The jukebox plays 94 pieces written before 1931, all in the public domain, and
 each one comes with a look. Twinkle, Twinkle was arranged here, and Smile and Show Your Dimple
 was copied from its 1917 printing. The rest of the notes come from scores at the [Mutopia Project](https://www.mutopiaproject.org)
 whose typesetters released them under CC0. No recordings are used: the page plays

@@ -40,5 +40,6 @@ const RACERS = {
   kitch: { i: 1, go: 'roll' },
   laund: { i: 1, go: 'run', flip: true },
   viking: { i: 0, go: 'run' },
-  xst2: { i: 3, go: 'fly' }
+  xst2: { i: 3, go: 'fly' },
+  st_mi: { i: 1, go: 'run' }
 };

@@ -760,6 +760,8 @@ function pPie(g, r, t) { if (t === 2) pGlow(g, r, '255,206,96'); pScallop(g, r, 
 function pToken(g, r, t) { pBase(g, r, t, P2O, '#8ad0ff', '#1c5ac0'); pP(g, r, 'M-.7 0a.7 .7 0 1 0 1.4 0a.7 .7 0 1 0 -1.4 0Z', null, t ? 'rgba(255,255,255,.55)' : P2MARK[0], .05); pP(g, r, 'M-.5 -.18Q-.25 -.42 0 -.18T.5 -.18M-.5 .2Q-.25 -.04 0 .2T.5 .2', null, P2MARK[t], .16); }
 function pRoundel(g, r, t) { pBase(g, r, t, P2O, '#ff7a70', '#b0142a', .16); pP(g, r, 'M0 0V-.84A.84 .84 0 0 1 .84 0ZM0 0V.84A.84 .84 0 0 1 -.84 0Z', ['rgba(228,239,246,.3)', '#fff2dc', '#ff8c1c'][t]); pDot(g, r, 0, 0, .27, P2E(t)); pDot(g, r, 0, 0, .15, P2MARK[t]); }
 function pSpool(g, r, t) { if (t === 2) pGlow(g, r, '255,206,96'); pP(g, r, 'M-.5 -.62H.5V.62H-.5Z', [PGLASS, pFill(g, 1, '#ff8a80', '#b8142e'), pFill(g, 1, '#fff6b8', '#ffa814')][t], P2E(t), .1); if (t) pP(g, r, 'M-.46 -.28L.46 -.42M-.46 .02L.46 -.12M-.46 .32L.46 .18', null, P2MARK[t], .1); pP(g, r, 'M-.72 -.96H.72Q.84 -.96 .84 -.78T.72 -.6H-.72Q-.84 -.6 -.84 -.78T-.72 -.96ZM-.72 .6H.72Q.84 .6 .84 .78T.72 .96H-.72Q-.84 .96 -.84 .78T-.72 .6Z', [PGLASS, '#e8b878', '#ffd84a'][t], P2E(t), .1); }
+// a quarter with the state's own shape on it
+const pState = k => (g, r, t) => { pBase(g, r, t, P2O, '#ffb488', '#b8541c', .12); g.save(); g.scale(r * 1.3, r * 1.3); g.fillStyle = [P2MARK[0], '#5a2008', '#9c5604'][t]; g.fill(new Path2D(STATE_MAP[k].d)); g.restore(); };
 const PCOINS = {
   classic:  { n: ['bronze coin', 'silver coin', 'gold coin'],        paint: [pcoinBronze, pcoinSilver, pcoinGold] },
   dreamy:   { n: ['crescent moon', 'half moon', 'full moon'],             paint: pThree(pMoon) },
@@ -840,7 +842,8 @@ const PCOINS = {
   kitch:    { n: ['empty pie tin', 'cherry pie', 'golden pie'], paint: pThree(pPie) },
   laund:    { n: ['blank token', 'blue token', 'golden token'], paint: pThree(pToken) },
   viking:   { n: ['bare shield', 'red shield', 'golden shield'], paint: pThree(pRoundel) },
-  xst2:     { n: ['bare spool', 'red spool', 'golden spool'], paint: pThree(pSpool) }
+  xst2:     { n: ['bare spool', 'red spool', 'golden spool'], paint: pThree(pSpool) },
+  st_mi:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_mi')) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
