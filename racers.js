@@ -39,5 +39,6 @@ const RACERS = {
   tiki: { i: 3, go: 'fly', turn: 1.15 },
   kitch: { i: 1, go: 'roll' },
   laund: { i: 1, go: 'run', flip: true },
-  viking: { i: 0, go: 'run' }
+  viking: { i: 0, go: 'run' },
+  xst2: { i: 3, go: 'fly' }
 };

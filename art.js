@@ -87,7 +87,7 @@ const STAMP_OF = { classic: 2, dreamy: 3, desert: 3, casino: 3, tarot: 0, rainbo
   office: 5, bakery: 0, love: 2, easter: 1, pets: 0, july: 1, thanks: 0, yard: 4, hween: 0, sea: 0, music: 2, retro: 0, bfast: 4, racing: 0, farm: 1, newyear: 3, studio: 0,
   stpat: 4, camping: 0, bday: 0, flower: 1, beach: 5, fair: 1, school: 0, woods: 0, dino: 4, space: 1, pirate: 4, castle: 0, winter: 0, garage: 5, train: 0, upnorth: 0, candy: 2, safari: 1, nook: 5,
   diner: 0, movie: 0, jungle: 1, egypt: 3, build: 2, monster: 2, bowl: 0, robot: 0, bath: 0, noir: 1, lab: 0, quilt: 4, quilt2: 0, quilt3: 2, quilt4: 0, horror: 2,
-  gran: 0, xst: 4, neon: 2, fruit2: 0, wonder: 1, birds: 5, tackle: 0, glass: 1, mardi: 0, tiki: 1, kitch: 5, laund: 4, viking: 1 };
+  gran: 0, xst: 4, neon: 2, fruit2: 0, wonder: 1, birds: 5, tackle: 0, glass: 1, mardi: 0, tiki: 1, kitch: 5, laund: 4, viking: 1, xst2: 4 };
 const stampMasks = {};
 function stampMask(set, i, seed) {
   const key = set + i + '/' + seed; if (stampMasks[key]) return stampMasks[key];
@@ -329,7 +329,8 @@ const PALETTES = {
   torches:  { name: 'Tiki Night', felt: '#40141a', felt2: '#22080c', table: '#6e3410', table2: '#44200a', gold: '#ffb43a', ink: '#fff2e4', dim: '#dca898' },
   enamel:   { name: 'Baking Day', felt: '#1a3a3a', felt2: '#0c1f20', table: '#2c5e5c', table2: '#193c3c', gold: '#ffd25a', ink: '#f2fffc', dim: '#a0c8c2' },
   clothln:  { name: 'Laundry Day', felt: '#24406a', felt2: '#122440', table: '#3c64a0', table2: '#24406c', gold: '#ffe07a', ink: '#f4faff', dim: '#acc6ea' },
-  fjord:    { name: 'Vikings', felt: '#262c34', felt2: '#12161b', table: '#5a3430', table2: '#381e1c', gold: '#f0b450', ink: '#f4f6fa', dim: '#b4b8c0' }
+  fjord:    { name: 'Vikings', felt: '#262c34', felt2: '#12161b', table: '#5a3430', table2: '#381e1c', gold: '#f0b450', ink: '#f4f6fa', dim: '#b4b8c0' },
+  aida2:    { name: 'Cross-Stitch 2', felt: '#2a3a5c', felt2: '#141e34', table: '#8a5a34', table2: '#5c3a20', gold: '#ffd884', ink: '#f4f8ff', dim: '#b4c4e0' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -608,7 +609,7 @@ const SYMBOLSETS = {
              names: ['Teacups', 'Top hat', 'Grinning cat', 'Pocket watch', 'Drink me', 'Painted rose'] },
   birds:   { name: 'Backyard Birds', paint: {},
              dice: { mat: 'birch', shape: 'egg', rx: 16, face: '#f4f6ee', side: '#b4c0b8', pip: '#1c5a8a', edge: '#6a5a48', held: '#8a2430', heldSide: '#480e18', heldPip: '#ffe08a' },
-             names: ['Cardinal', 'Hummingbird', 'Goldfinch', 'Birdhouse', 'Nest', 'Feather'] },
+             names: ['Cardinal', 'Hummingbird', 'Goldfinch', 'Birdhouse', 'Nest', 'Blue jay'] },
   tackle:  { name: 'Tackle Box', paint: {},
              dice: { mat: 'waves', shape: 'fish', rx: 12, face: '#eaf6ff', side: '#98bccc', pip: '#0c4a78', edge: '#3a8a9c', held: '#b83a18', heldSide: '#601a08', heldPip: '#fff0c0' },
              names: ['Bobber', 'Spinner', 'Fly', 'Reel', 'Worm', 'Net'] },
@@ -629,7 +630,10 @@ const SYMBOLSETS = {
              names: ['Clothespin', 'Sock', 'Washer', 'Panties', 'T-shirt', 'Detergent'] },
   viking:  { name: 'Vikings', paint: {},
              dice: { mat: 'wood', shape: 'spoke', rx: 8, face: '#d8b484', side: '#8a5e30', pip: '#5a1410', edge: '#4a2a10', held: '#8a1c1c', heldSide: '#480a0a', heldPip: '#ffe0a0' },
-             names: ['Longship', 'Hammer', 'Drinking horn', 'Rune stone', 'Shield', 'Red beard'] }
+             names: ['Longship', 'Hammer', 'Drinking horn', 'Rune stone', 'Shield', 'Red beard'] },
+  xst2:    { name: 'Cross-Stitch 2', paint: {},
+             dice: { mat: 'stitch', shape: 'bfly', rx: 6, face: '#eaf4ff', side: '#a8bcd4', pip: '#1a48a8', edge: '#b8542c', held: '#7a2c14', heldSide: '#3c1206', heldPip: '#ffe8a0' },
+             names: ['Mushroom', 'Butterfly', 'Cactus', 'Bee', 'Cat', 'Tulip'] }
 };
 // How the shop is laid out: one shelf at a time, picked from the row of buttons
 // at the top. A test puts every set on exactly one of these.
@@ -640,7 +644,7 @@ const LOOK_GROUPS = [
   ['Outdoors',         ['camping', 'upnorth', 'beach', 'winter', 'desert', 'tackle']],
   ['Once upon a time', ['horror', 'castle', 'pirate', 'egypt', 'wonder', 'viking']],
   ['Food and garden',  ['bakery', 'candy', 'diner', 'bfast', 'veg', 'yard', 'flower', 'fruit2']],
-  ['Quilts and sewing', ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing', 'xst']],
+  ['Quilts and sewing', ['quilt', 'quilt2', 'quilt3', 'quilt4', 'sewing', 'xst', 'xst2']],
   ['Around the house', ['nook', 'bath', 'dressup', 'studio', 'music', 'retro', 'office', 'school', 'gran', 'kitch', 'laund']],
   ['Out on the town',  ['fair', 'movie', 'bowl', 'train', 'racing', 'garage', 'build', 'neon', 'tiki']],
   ['Strange and magic', ['dreamy', 'space', 'tarot', 'element', 'goth', 'monster', 'lab', 'robot', 'noir', 'glass']]
@@ -1343,7 +1347,7 @@ const THEME_PRICE = {
              chrome: CFG.LOOK_PRICE, cinema: CFG.LOOK_PRICE, canopy: CFG.LOOK_PRICE, nile: CFG.LOOK_PRICE, hazard: CFG.LOOK_PRICE, undrbed: CFG.LOOK_PRICE,
              lanes: CFG.LOOK_PRICE, circuit: CFG.LOOK_PRICE, bubbles: CFG.LOOK_PRICE, noir: CFG.LOOK_PRICE, beaker: CFG.LOOK_PRICE,
              crypt: CFG.LOOK_PRICE, parlour: CFG.LOOK_PRICE, porch: CFG.LOOK_PRICE, orchard: CFG.LOOK_PRICE, lamplit: CFG.LOOK_PRICE,
-             wallppr: CFG.LOOK_PRICE, aida: CFG.LOOK_PRICE, midblvd: CFG.LOOK_PRICE, crate: CFG.LOOK_PRICE, teaprty: CFG.LOOK_PRICE, feeder: CFG.LOOK_PRICE, dawnlk: CFG.LOOK_PRICE, chapel: CFG.LOOK_PRICE, krewe: CFG.LOOK_PRICE, torches: CFG.LOOK_PRICE, enamel: CFG.LOOK_PRICE, clothln: CFG.LOOK_PRICE, fjord: CFG.LOOK_PRICE },
+             wallppr: CFG.LOOK_PRICE, aida: CFG.LOOK_PRICE, midblvd: CFG.LOOK_PRICE, crate: CFG.LOOK_PRICE, teaprty: CFG.LOOK_PRICE, feeder: CFG.LOOK_PRICE, dawnlk: CFG.LOOK_PRICE, chapel: CFG.LOOK_PRICE, krewe: CFG.LOOK_PRICE, torches: CFG.LOOK_PRICE, enamel: CFG.LOOK_PRICE, clothln: CFG.LOOK_PRICE, fjord: CFG.LOOK_PRICE, aida2: CFG.LOOK_PRICE },
   symbols: { classic: 0, dreamy: CFG.SET_PRICE, desert: CFG.SET_PRICE, casino: CFG.SET_PRICE,
              tarot: CFG.SET_PRICE, rainbow: CFG.SET_PRICE, element: CFG.SET_PRICE, german: CFG.SET_PRICE,
              hanafuda: CFG.SET_PRICE, goth: CFG.SET_PRICE, veg: CFG.SET_PRICE,
@@ -1359,7 +1363,7 @@ const THEME_PRICE = {
              diner: CFG.SET_PRICE, movie: CFG.SET_PRICE, jungle: CFG.SET_PRICE, egypt: CFG.SET_PRICE, build: CFG.SET_PRICE, monster: CFG.SET_PRICE,
              bowl: CFG.SET_PRICE, robot: CFG.SET_PRICE, bath: CFG.SET_PRICE, noir: CFG.SET_PRICE, lab: CFG.SET_PRICE, quilt: CFG.SET_PRICE, quilt2: CFG.SET_PRICE, quilt3: CFG.SET_PRICE, quilt4: CFG.SET_PRICE,
              horror: CFG.SET_PRICE,
-             gran: CFG.SET_PRICE, xst: CFG.SET_PRICE, neon: CFG.SET_PRICE, fruit2: CFG.SET_PRICE, wonder: CFG.SET_PRICE, birds: CFG.SET_PRICE, tackle: CFG.SET_PRICE, glass: CFG.SET_PRICE, mardi: CFG.SET_PRICE, tiki: CFG.SET_PRICE, kitch: CFG.SET_PRICE, laund: CFG.SET_PRICE, viking: CFG.SET_PRICE }
+             gran: CFG.SET_PRICE, xst: CFG.SET_PRICE, neon: CFG.SET_PRICE, fruit2: CFG.SET_PRICE, wonder: CFG.SET_PRICE, birds: CFG.SET_PRICE, tackle: CFG.SET_PRICE, glass: CFG.SET_PRICE, mardi: CFG.SET_PRICE, tiki: CFG.SET_PRICE, kitch: CFG.SET_PRICE, laund: CFG.SET_PRICE, viking: CFG.SET_PRICE, xst2: CFG.SET_PRICE }
 };
 const theme = {
   palette: 'classic', symbols: 'classic', unlockAll: false,
@@ -6136,7 +6140,12 @@ const SPECIALMAT = {
   viking: { font: 'ui-serif,Georgia,"Times New Roman",serif',
              plate: '#5a1814', plateRim: 'rgba(230,180,90,.95)', stripe: '#f0e2c4', stripeInk: '#401008',
              disc: ['#fff0c8', '#d8a040'], discRim: 'rgba(255,255,255,.85)', numeral: '#7a1410',
-             bomb: ['#5c666e', '#2a3238', '#0e1216'], collar: '#404a52', fuse: '#f0b04a' }
+             bomb: ['#5c666e', '#2a3238', '#0e1216'], collar: '#404a52', fuse: '#f0b04a' },
+  // blue linen and terracotta floss
+  xst2: { font: 'ui-serif,Georgia,"Times New Roman",serif',
+             plate: '#8a3a1c', plateRim: 'rgba(255,228,160,.92)', stripe: '#f4f8ff', stripeInk: '#6a2810',
+             disc: ['#f6faff', '#a8c8f0'], discRim: 'rgba(255,255,255,.85)', numeral: '#8a3a1c',
+             bomb: ['#5c6474', '#292e3a', '#0e1118'], collar: '#3e4656', fuse: '#ffd884' }
 };
 const smat = () => SPECIALMAT[theme.symbols] || SPECIALMAT.classic;
 
