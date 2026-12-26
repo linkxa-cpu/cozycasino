@@ -614,7 +614,7 @@ const SYMBOLSETS = {
              names: ['Bobber', 'Spinner', 'Fly', 'Reel', 'Worm', 'Net'] },
   glass:   { name: 'Stained Glass', paint: {},
              dice: { mat: 'facet', shape: 'gem', rx: 6, face: '#8a1c3c', side: '#480a1c', pip: '#ffe8a0', edge: '#1a1620', held: '#1c4a9c', heldSide: '#0a2458', heldPip: '#ffe05a' },
-             names: ['Rose', 'Dragonfly', 'Sun', 'Sailboat', 'Lily', 'Grapes'] },
+             names: ['Rose', 'Dragonfly', 'Sun', 'Bluebird', 'Lily', 'Grapes'] },
   mardi:   { name: 'Mardi Gras', paint: {},
              dice: { mat: 'stripes', shape: 'crown', rx: 14, face: '#ffe27a', side: '#c89218', pip: '#5a148a', edge: '#1c8a48', held: '#0f6a38', heldSide: '#063a1c', heldPip: '#ffe88a' },
              names: ['Mask', 'Beads', 'King cake', 'Trombone', 'Jester hat', 'Street lamp'] },
