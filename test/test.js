@@ -1616,7 +1616,6 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 
   // The shop sells looks, so it has to show them.
   const art = fs.readFileSync(__dirname + '/../art.js', 'utf8'), shop = fs.readFileSync(__dirname + '/../lookshop.js', 'utf8');
-  t('palettes show their colours      ', /function palettePreview/.test(art), true);
   t('symbol sets show their symbols   ', /function symbolPreview/.test(art), true);
   t('...drawn by the board\u2019s own code ',
     /function symbolPreview[\s\S]{0,900}drawSymbol\(g, i,/.test(art), true);
@@ -1625,11 +1624,6 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // one option a row: a wrapping flex paired up the short names and left the
   // rest alone, which read as a mistake because it was one
   t('one option a row, not a wrap     ', /flex-wrap:wrap;margin:6px 0/.test(art), false);
-  t('a pip marks what is worn         ', /on \? 'background:var\(--gold\)/.test(shop), true);
-  // tapping a picture must never spend money: a locked half is not a button
-  t('a locked half is not a button    ', /createElement\(have \? 'button' : 'div'\)/.test(shop), true);
-  // what you are wearing, at the top, so an option has something to be
-  // compared against
   const sets = Object.keys(G.SYMBOLSETS), all = G.LOOK_LISTS.looks().concat(G.LOOK_LISTS.states());
   t('every look is on one page        ', all.slice().sort().join(), sets.slice().sort().join());
   t('newest first                     ', G.LOOK_LISTS.looks()[G.LOOK_LISTS.looks().length - 1], 'classic');
@@ -1642,8 +1636,6 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('nonsense finds nothing           ', G.lookSearch('zzz').length, 0);
   t('six symbols on every tile, set put back', /function sixPreview[\s\S]{0,900}finally \{ theme\.symbols = was; \}/.test(art), true);
   t('a tile has no price to tap       ', /themeCost|buyPair/.test(shop.slice(shop.indexOf('function lookTile'), shop.indexOf('/* ---------- one look, opened'))), false);
-  t('the shop shows the active look   ', /function activeLookCard/.test(art), true);
-  t('...and does not say X on X       ', /sn === p\.name \? sn : sn/.test(art), true);
   // every price goes through one function, so what a look costs in is a
   // single edit rather than a hunt through strings
   t('prices are written in one place  ', /const themeCost = n =>/.test(art), true);
@@ -1665,7 +1657,10 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   G.buyPair('goth');
   t('...and never twice                ', 50000 - B.wallet, C.LOOK_PRICE + C.SET_PRICE);
   G.buyPair('veg'); G.wearLook('goth', 'soil');
-  t('halves mix once bought            ', T.symbols + '/' + T.palette, 'goth/soil');
+  t('a look keeps its own colors       ', T.symbols + '/' + T.palette, 'goth/onyx');
+  T.palette = 'soil'; T.owned.palette = ['classic', 'soil']; T.owned.symbols = ['classic', 'goth']; G.saveTheme(); fresh(); T.symbols = T.palette = 'classic'; G.loadTheme();
+  t('...even if it was saved mixed     ', T.symbols + '/' + T.palette, 'goth/onyx');
+  t('half a look is a whole one now    ', ['goth', 'veg'].every(k => G.owns('symbols', k) && G.owns('palette', G.pairedPalette(k))), true);
   fresh(); T.owned.palette.push('onyx');
   t('holding the palette, pay the set  ', G.pairCost('goth'), C.SET_PRICE);
   fresh(); T.owned.symbols.push('goth');
@@ -1731,7 +1726,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // everything, the merge finds nothing to add, the next save writes
   // ['classic'], and the player's purchases are gone for good.
   G.theme.owned.symbols = ['classic', 'desert', 'goth'];
-  G.theme.owned.palette = ['classic', 'onyx'];
+  G.theme.owned.palette = ['classic', 'onyx', 'sunset'];
   G.theme.symbols = 'goth'; G.theme.palette = 'onyx';
   G.unlockAllSet(true);
   G.theme.symbols = 'hanafuda';                       // worn, not owned
@@ -1744,7 +1739,8 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   G.theme.unlockAll = false;
   G.loadTheme();
 
-  t('reload: purchases come back  ', JSON.stringify(G.theme.owned), saved);
+  const list = o => [o.symbols, o.palette].map(l => l.slice().sort().join()).join(' / ');
+  t('reload: purchases come back  ', list(G.theme.owned), list(JSON.parse(saved)));
   t('reload: the switch comes back', G.theme.unlockAll, true);
   t('reload: a look worn under the switch is kept',
       G.theme.symbols, 'hanafuda');
@@ -1752,7 +1748,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   G.saveTheme();                                      // the write that used to wipe them
   G.theme.owned.symbols = ['classic']; G.theme.owned.palette = ['classic'];
   G.loadTheme();
-  t('reload twice: still there   ', JSON.stringify(G.theme.owned), saved);
+  t('reload twice: still there   ', list(G.theme.owned), list(JSON.parse(saved)));
 
   // and with the switch OFF the unowned look must not survive
   G.unlockAllSet(false);

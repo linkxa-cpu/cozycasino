@@ -36,6 +36,8 @@ is fixed.
 10. **Don't borrow a neighbor's color for a small part.** Too much pink on the cow's
    nose made it the pig.
 11. **Dark pieces get a bright edge**, and nothing matches the board behind it.
+    A look is only ever worn with its own colors, so the board can be chosen for
+    these six: `tools/clarity.py` measures how far each one stands off it.
 
 ## Shape and space
 
@@ -70,8 +72,8 @@ is fixed.
 1. Write the six names with a color, a body shape and a lean beside each. If two
    rows match, change one or have a reason. Mark the rule this set plays with.
 2. Draw them, then look at them at board size, not large.
-3. Run `python3 tools/setrules.py <set>`, then `setaudit.py`, `symcontrast.py` and
-   `palcheck.py`.
+3. Run `python3 tools/setrules.py <set>`, then `setaudit.py`, `symcontrast.py`,
+   `clarity.py` and `palcheck.py`.
 4. J looks at it.
 
 The checker measures rules 7, 12 and 13. What it prints is something to look at,

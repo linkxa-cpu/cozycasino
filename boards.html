@@ -22,8 +22,10 @@ function paint(c) {
   const k = c.dataset.k, d = Math.min(2, devicePixelRatio || 1), P = PALETTES[pairedPalette(k)], W = 8 * TILE, was = [theme.symbols, theme.palette];
   c.width = W * d; c.height = 9.2 * TILE * d; const g = c.getContext('2d'); g.scale(d, d); g.lineJoin = g.lineCap = 'round';
   theme.symbols = k; theme.palette = pairedPalette(k);
+  // the board the game draws: the table, darker toward the foot
+  const t = g.createLinearGradient(0, 0, 0, 8 * TILE); t.addColorStop(0, P.table); t.addColorStop(1, P.table2); g.fillStyle = t; g.fillRect(0, 0, W, 8 * TILE);
   for (let r = 0; r < 8; r++) for (let x = 0; x < 8; x++) {
-    g.fillStyle = (r + x) % 2 ? P.felt : P.table2; g.fillRect(x * TILE, r * TILE, TILE, TILE);
+    g.fillStyle = (r + x) % 2 ? 'rgba(255,255,255,.028)' : 'rgba(0,0,0,.09)'; g.fillRect(x * TILE, r * TILE, TILE, TILE);
     g.save(); drawSymbol(g, MIX[(r * 11 + x) % MIX.length], x * TILE + TILE / 2, r * TILE + TILE / 2, TILE * .92); g.restore();
   }
   g.fillStyle = P.table2; g.fillRect(0, 8 * TILE, W, 1.2 * TILE);
@@ -35,7 +37,7 @@ jump.add(new Option('Jump to a set', ''));
 // in the order they were made
 const g = document.createElement('div'); g.className = 'g'; m.append(g);
 LOOK_ORDER.forEach((k, i) => {
-  const P = PALETTES[pairedPalette(k)], f = document.createElement('figure'), t = document.createElement('figcaption'), c = document.createElement('canvas'), name = i + 1 + '. ' + SYMBOLSETS[k].name; f.id = k; f.style.background = P.table; t.style.color = P.gold;
+  const P = PALETTES[pairedPalette(k)], f = document.createElement('figure'), t = document.createElement('figcaption'), c = document.createElement('canvas'), name = i + 1 + '. ' + SYMBOLSETS[k].name; f.id = k; f.style.background = P.felt; t.style.color = P.gold;
   t.textContent = name; c.dataset.k = k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SYMBOLSETS[k].name + ' board'); f.append(t, c); g.append(f); jump.add(new Option(name, k)); near.observe(c);
 });
 jump.onchange = () => { if (jump.value) document.getElementById(jump.value).scrollIntoView(); jump.value = ''; };

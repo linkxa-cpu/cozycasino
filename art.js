@@ -147,14 +147,14 @@ const PALETTES = {
   // line, and it is the DEFAULT -- the first table anyone ever sees, and
   // the one the game is judged by before a single look is bought. 12.3 now.
   classic:  { name: 'Fruit Machine',  felt: '#0c2a1e', felt2: '#071b13', table: '#154330', table2: '#0c2c1f', gold: '#e8bf5a', ink: '#f2efe6', dim: '#8fa69a' },
-  midnight: { name: 'Dreamy Nights', felt: '#1d1b4b', felt2: '#0c0a22', table: '#2b2769', table2: '#15123a', gold: '#cbbce8', ink: '#f1eefa', dim: '#9b95bd' },
-  sunset:   { name: 'Desert Sunset', felt: '#3b201a', felt2: '#1d0e0b', table: '#56332b', table2: '#2c1711', gold: '#ffb36b', ink: '#fdf0e4', dim: '#c69b85' },
+  midnight: { name: 'Dreamy Nights', felt: '#1d1b4b', felt2: '#0c0a22', table: '#2c1036', table2: '#180820', gold: '#cbbce8', ink: '#f1eefa', dim: '#9b95bd' },
+  sunset:   { name: 'Desert Sunset', felt: '#6a3420', felt2: '#36190e', table: '#3a1850', table2: '#210e2e', gold: '#ffb36b', ink: '#fdf0e4', dim: '#e8c0a8' },
   // The card room the Classic Casino suits belong in. Wine rather than the
   // near-black a card room really is: black felt would have swallowed the
   // spade, which is already the hardest symbol on the board to keep visible,
   // and it has to stay legible here as much as anywhere, because any palette
   // can be worn with any set.
-  cardroom: { name: 'Card Room',      felt: '#2d1019', felt2: '#160709', table: '#4e2130', table2: '#2a0f18', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' },
+  cardroom: { name: 'Card Room',      felt: '#2d1019', felt2: '#160709', table: '#6a1a26', table2: '#3e0c15', gold: '#f0cf72', ink: '#f8eeee', dim: '#c0a0aa' },
   // Hanafuda is played on black lacquer, and the cards' own ground is that
   // same black behind vermilion and gold. So the ROOM takes the vermilion and
   // the TABLE takes the lacquer, which is the reverse of every other palette
@@ -166,7 +166,7 @@ const PALETTES = {
   // The gold is deliberately dulled to #c9b26a -- bright brass is what the
   // SET had too much of, and a bright accent round the room would put it
   // straight back.
-  onyx:     { name: 'Goth',           felt: '#17121a', felt2: '#0b080d', table: '#2a1f30', table2: '#160f1a', gold: '#c9b26a', ink: '#f0e9f0', dim: '#9a8ea4' },
+  onyx:     { name: 'Goth',           felt: '#17121a', felt2: '#0b080d', table: '#4c151d', table2: '#2b0b10', gold: '#c9b26a', ink: '#f0e9f0', dim: '#9a8ea4' },
   // Turned soil for the room, leaf green for the table. Green tables are
   // Fruit Machine's territory, so this one is the OTHER green -- cooler and
   // greyer, a garden rather than a card room -- and the room below it is
@@ -186,7 +186,7 @@ const PALETTES = {
   spruce:   { name: 'Christmas',      felt: '#3a0d15', felt2: '#1d060a', table: '#12342b', table2: '#0a201a', gold: '#d9e4ec', ink: '#f8f3f2', dim: '#c4a3a4' },
   // A walnut box lined with faded blue-green cotton, trimmed in rose ribbon.
   // The only pink accent on the floor.
-  walnut:   { name: 'Sewing Box',     felt: '#2b1a10', felt2: '#150c07', table: '#214049', table2: '#13272d', gold: '#f2b3bd', ink: '#f8f1ea', dim: '#bba695' },
+  walnut:   { name: 'Sewing Box',     felt: '#2b1a10', felt2: '#150c07', table: '#44182a', table2: '#280d18', gold: '#f2b3bd', ink: '#f8f1ea', dim: '#bba695' },
   // Pink, and no apology for it. The table is a plum-magenta dark enough to
   // carry the pink shoe that stands on it.
   closet:   { name: 'Dress-Up',       felt: '#6e124b', felt2: '#390725', table: '#3b1036', table2: '#210820', gold: '#ff9fd2', ink: '#fff2f9', dim: '#e2a9c8' },
@@ -200,7 +200,7 @@ const PALETTES = {
   // Violet walls over spring grass.
   meadow:   { name: 'Easter',         felt: '#4d2a68', felt2: '#281437', table: '#1d4429', table2: '#102817', gold: '#ffe98c', ink: '#fbf5ff', dim: '#c9b3da' },
   // Burnt orange and denim: a dog bed on a pair of old jeans.
-  biscuit:  { name: 'Pets',           felt: '#6e3210', felt2: '#3a1906', table: '#1f3550', table2: '#11202f', gold: '#ffdca6', ink: '#fff6ea', dim: '#dcb595' },
+  biscuit:  { name: 'Pets',           felt: '#14565a', felt2: '#092c2f', table: '#2e1c50', table2: '#1a1030', gold: '#ffdca6', ink: '#fff6ea', dim: '#b4dcdc' },
   // The third of the three goes in the trim: white.
   parade:   { name: '4th of July',    felt: '#16224f', felt2: '#0a112b', table: '#46181d', table2: '#270c0f', gold: '#f3f6fc', ink: '#f8f9ff', dim: '#a9b4dc' },
   // Mustard walls and a walnut table.
@@ -216,7 +216,7 @@ const PALETTES = {
   // Beige plastic and a green screen.
   crt:      { name: 'Retro Tech',     felt: '#4f4638', felt2: '#29241b', table: '#0e311e', table2: '#071c10', gold: '#8dffa6', ink: '#faf6ea', dim: '#c8bca3' },
   // A blue kitchen and a maple table.
-  gingham:  { name: 'Breakfast',      felt: '#335680', felt2: '#1a2e47', table: '#432411', table2: '#241308', gold: '#ffe9a0', ink: '#fbfaf2', dim: '#c9dbef' },
+  gingham:  { name: 'Breakfast',      felt: '#6e3c16', felt2: '#3a1f0a', table: '#1b2550', table2: '#101630', gold: '#ffe9a0', ink: '#fbfaf2', dim: '#f0d6b4' },
   // Racing red over asphalt.
   track:    { name: 'Racing',         felt: '#8a0f19', felt2: '#47070c', table: '#2b2e34', table2: '#17191d', gold: '#ffe34a', ink: '#fff7f5', dim: '#f0b7b4' },
   // Pasture outside, old barn boards inside.
@@ -231,13 +231,13 @@ const PALETTES = {
   // Olive canvas and the sky over it, trimmed in embers.
   campsite: { name: 'Camping',        felt: '#4b4f1f', felt2: '#282a0e', table: '#14243f', table2: '#0a1324', gold: '#ffb866', ink: '#fbf8ea', dim: '#c9cb9b' },
   // Streamer turquoise over a grape tablecloth.
-  party:    { name: 'Birthday',       felt: '#0a6478', felt2: '#043541', table: '#381a58', table2: '#1f0d33', gold: '#ffe566', ink: '#f7feff', dim: '#aee0ea' },
+  party:    { name: 'Birthday',       felt: '#0a6478', felt2: '#043541', table: '#381530', table2: '#1f0b1a', gold: '#ffe566', ink: '#f7feff', dim: '#aee0ea' },
   // Glasshouse green and a plum counter, tied up in pink.
   florist:  { name: 'Flower Shop',    felt: '#27604c', felt2: '#123428', table: '#451b38', table2: '#270e1f', gold: '#ffbcd6', ink: '#f8fff9', dim: '#c6e6d8' },
   // Hot sand and the water past it.
   shore:    { name: 'Beach Day',      felt: '#746222', felt2: '#3f350f', table: '#0d4460', table2: '#062636', gold: '#fff1a3', ink: '#fffaf0', dim: '#f3e4c4' },
   // Cotton-candy walls and a summer night.
-  midway:   { name: 'County Fair',    felt: '#87286f', felt2: '#48113a', table: '#132c50', table2: '#0a182e', gold: '#ffdc4f', ink: '#fff6fd', dim: '#eab6dc' },
+  midway:   { name: 'County Fair',    felt: '#87286f', felt2: '#48113a', table: '#33201a', table2: '#1e120e', gold: '#ffdc4f', ink: '#fff6fd', dim: '#eab6dc' },
   // A blue corridor, a chalkboard, and bus yellow for the trim.
   chalk:    { name: 'Back to School', felt: '#33508c', felt2: '#1a2b50', table: '#1d3f34', table2: '#0f241d', gold: '#ffd84f', ink: '#f7faff', dim: '#c6d5f3' },
   // Morning mist over the forest floor, trimmed in toadstool.
@@ -251,7 +251,7 @@ const PALETTES = {
   // Royal purple hangings over bare stone.
   throne:   { name: 'Castle',         felt: '#59287a', felt2: '#2f1343', table: '#35302c', table2: '#1b1816', gold: '#ffdc80', ink: '#fdf8ff', dim: '#dcc0ea' },
   // Frost on the window, a clear night outside, firelight for the trim.
-  frost:    { name: 'Winter Cabin',   felt: '#3b6585', felt2: '#1e374a', table: '#1c2350', table2: '#0e122c', gold: '#ffe0ac', ink: '#fafdff', dim: '#dbeaf5' },
+  frost:    { name: 'Winter Cabin',   felt: '#3b6585', felt2: '#1e374a', table: '#40141a', table2: '#260a0e', gold: '#ffe0ac', ink: '#fafdff', dim: '#dbeaf5' },
   // An oil-stained floor and a mechanic's blue overalls.
   bench:    { name: 'Garage',         felt: '#5b564a', felt2: '#2f2c25', table: '#122f5c', table2: '#091a35', gold: '#ffb84a', ink: '#fdfaf2', dim: '#d8d0bd' },
   // Station brick and a dark green carriage, with brass for the trim.
@@ -269,15 +269,15 @@ const PALETTES = {
   // Velvet curtains, and the lights just gone down.
   cinema:   { name: 'Movie Night',      felt: '#6c1236', felt2: '#38071a', table: '#1b1f30', table2: '#0c0f19', gold: '#ffe28a', ink: '#fff6f8', dim: '#eab4c6' },
   // Sun through the leaves, over a slow river.
-  canopy:   { name: 'Rainforest',       felt: '#476a12', felt2: '#233707', table: '#0d3c4c', table2: '#051f28', gold: '#ffe25a', ink: '#fbfff0', dim: '#d2e6a8' },
+  canopy:   { name: 'Rainforest',       felt: '#476a12', felt2: '#233707', table: '#33163f', table2: '#1d0c25', gold: '#ffe25a', ink: '#fbfff0', dim: '#d2e6a8' },
   // Sandstone and lapis.
   nile:     { name: 'Ancient Egypt',    felt: '#7a5320', felt2: '#402a0e', table: '#14296c', table2: '#08143a', gold: '#ffdc66', ink: '#fffaee', dim: '#f5e2bc' },
   // Safety orange over steel.
-  hazard:   { name: 'Construction Site',  felt: '#96420a', felt2: '#502103', table: '#2a313c', table2: '#14181f', gold: '#ffe34a', ink: '#fff9f2', dim: '#f6d0ae' },
+  hazard:   { name: 'Construction Site',  felt: '#96420a', felt2: '#502103', table: '#38240f', table2: '#201408', gold: '#ffe34a', ink: '#fff9f2', dim: '#f6d0ae' },
   // Under the bed after dark, with something glowing.
   undrbed:  { name: 'Little Monsters',  felt: '#4b3098', felt2: '#261650', table: '#0d3f44', table2: '#052225', gold: '#c0ff66', ink: '#fbf8ff', dim: '#d0c4f4' },
   // Lights out, black lights on, over polished maple.
-  lanes:    { name: 'Bowling Alley',    felt: '#1e2a86', felt2: '#0e1548', table: '#4c2610', table2: '#291306', gold: '#ff9ae2', ink: '#f8f8ff', dim: '#bcc6f6' },
+  lanes:    { name: 'Bowling Alley',    felt: '#64246e', felt2: '#34103a', table: '#171e44', table2: '#0d1129', gold: '#ff9ae2', ink: '#f8f8ff', dim: '#eac8f0' },
   // Brushed steel, and a circuit board for a table.
   circuit:  { name: 'Robots',           felt: '#43536a', felt2: '#232d3b', table: '#0a3a26', table2: '#042015', gold: '#74ffe6', ink: '#f8fcff', dim: '#cbd8e8' },
   // Bathroom blue, and a plum bath mat.
@@ -311,7 +311,7 @@ const PALETTES = {
   grey:     { name: 'Rainbow',       felt: '#16181a', felt2: '#0b0c0d', table: '#303438', table2: '#1d2023', gold: '#dfe4e8', ink: '#f6f8f9', dim: '#a3abb2' },
   // For the elements: sky, water and wet stone. Blue-grey rather than the
   // violet Dreamy Nights already owns.
-  storm:    { name: 'Elements',       felt: '#0e1821', felt2: '#070d13', table: '#1d3140', table2: '#111f2a', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' },
+  storm:    { name: 'Elements',       felt: '#0e1821', felt2: '#070d13', table: '#2a2a32', table2: '#17171c', gold: '#8fc6e8', ink: '#eef4f8', dim: '#93a7b5' },
   // For the German/Swiss set: loden, the Bavarian hunting wool. Yellow-green
   // and duller, which is what keeps it clear of Casino Green -- that one is a
   // blue-green emerald, and the two read as different rooms rather than two
@@ -321,23 +321,23 @@ const PALETTES = {
   aida:     { name: 'Cross-Stitch', felt: '#481c34', felt2: '#280e1c', table: '#743054', table2: '#4c1e36', gold: '#f6cc84', ink: '#fff2f6', dim: '#d8a8bc' },
   midblvd:  { name: 'Neon Signs', felt: '#160c26', felt2: '#090412', table: '#26123e', table2: '#160a26', gold: '#ff6ac8', ink: '#f8f0ff', dim: '#b49cd0' },
   crate:    { name: 'Fruit Stand', felt: '#33301a', felt2: '#1b1a0c', table: '#55501f', table2: '#383512', gold: '#ffc84a', ink: '#fffbe8', dim: '#c8c49a' },
-  teaprty:  { name: 'Wonderland', felt: '#1c2a4e', felt2: '#0d1530', table: '#2c4a78', table2: '#1a2e52', gold: '#ffce5a', ink: '#f2f6ff', dim: '#a4b4dc' },
+  teaprty:  { name: 'Wonderland', felt: '#1c2a4e', felt2: '#0d1530', table: '#1c3c26', table2: '#102416', gold: '#ffce5a', ink: '#f2f6ff', dim: '#a4b4dc' },
   feeder:   { name: 'Backyard Birds', felt: '#28402c', felt2: '#142416', table: '#30606a', table2: '#1c3c44', gold: '#ffcc60', ink: '#f4fff4', dim: '#a8c8b0' },
   dawnlk:   { name: 'Tackle Box', felt: '#28382e', felt2: '#141f18', table: '#48604a', table2: '#2c3e2e', gold: '#ff9a4a', ink: '#f4fbf2', dim: '#b2c6ae' },
   chapel:   { name: 'Stained Glass', felt: '#221a34', felt2: '#100b1c', table: '#38305c', table2: '#211a3a', gold: '#f8c84a', ink: '#f6f2ff', dim: '#b4a8d0' },
   krewe:    { name: 'Mardi Gras', felt: '#2e1244', felt2: '#170824', table: '#4a2070', table2: '#2e1248', gold: '#ffd03a', ink: '#fff6e0', dim: '#c4a0dc' },
-  torches:  { name: 'Tiki Night', felt: '#40141a', felt2: '#22080c', table: '#6e3410', table2: '#44200a', gold: '#ffb43a', ink: '#fff2e4', dim: '#dca898' },
-  enamel:   { name: 'Baking Day', felt: '#1a3a3a', felt2: '#0c1f20', table: '#2c5e5c', table2: '#193c3c', gold: '#ffd25a', ink: '#f2fffc', dim: '#a0c8c2' },
+  torches:  { name: 'Tiki Night', felt: '#40141a', felt2: '#22080c', table: '#0e3640', table2: '#071f26', gold: '#ffb43a', ink: '#fff2e4', dim: '#dca898' },
+  enamel:   { name: 'Baking Day', felt: '#1a3a3a', felt2: '#0c1f20', table: '#3c2434', table2: '#23141f', gold: '#ffd25a', ink: '#f2fffc', dim: '#a0c8c2' },
   clothln:  { name: 'Laundry Day', felt: '#24406a', felt2: '#122440', table: '#3c64a0', table2: '#24406c', gold: '#ffe07a', ink: '#f4faff', dim: '#acc6ea' },
   fjord:    { name: 'Vikings', felt: '#262c34', felt2: '#12161b', table: '#5a3430', table2: '#381e1c', gold: '#f0b450', ink: '#f4f6fa', dim: '#b4b8c0' },
-  aida2:    { name: 'Cross-Stitch 2', felt: '#2a3a5c', felt2: '#141e34', table: '#8a5a34', table2: '#5c3a20', gold: '#ffd884', ink: '#f4f8ff', dim: '#b4c4e0' },
-  novdawn:  { name: 'Deer Hunting', felt: '#46525c', felt2: '#232c34', table: '#665a30', table2: '#3a3216', gold: '#ffb054', ink: '#fff8ee', dim: '#d8c6b0' },
-  p_mi:     { name: 'Michigan', felt: '#0e3f48', felt2: '#062228', table: '#8a6c1c', table2: '#5a450e', gold: '#ffd84a', ink: '#f2fcff', dim: '#a4ccd2' },
-  p_oh:     { name: 'Ohio', felt: '#444850', felt2: '#22252b', table: '#7a1c28', table2: '#4c0c16', gold: '#ffd884', ink: '#fff6ee', dim: '#ecccc4' },
-  p_in:     { name: 'Indiana', felt: '#2c3a7a', felt2: '#141c44', table: '#77530f', table2: '#553808', gold: '#ffe07a', ink: '#fffaf0', dim: '#ecdcb8' },
-  p_il:     { name: 'Illinois', felt: '#584624', felt2: '#2c2210', table: '#28508a', table2: '#12305c', gold: '#ffd06a', ink: '#f4f8ff', dim: '#c4d4ec' },
-  p_wi:     { name: 'Wisconsin', felt: '#22563e', felt2: '#102e20', table: '#86221a', table2: '#48120c', gold: '#ffd84a', ink: '#fff8f0', dim: '#f4d2c0' },
-  p_mn:     { name: 'Minnesota', felt: '#4a5a66', felt2: '#26313a', table: '#24564e', table2: '#1c3a50', gold: '#ffe08a', ink: '#f4fffc', dim: '#c4e0da' }
+  aida2:    { name: 'Cross-Stitch 2', felt: '#2a3a5c', felt2: '#141e34', table: '#33241c', table2: '#1f1510', gold: '#ffd884', ink: '#f4f8ff', dim: '#b4c4e0' },
+  novdawn:  { name: 'Deer Hunting', felt: '#54481f', felt2: '#2c250e', table: '#1c2838', table2: '#111924', gold: '#ffb054', ink: '#fff8ee', dim: '#dccfa8' },
+  p_mi:     { name: 'Michigan', felt: '#0e3f48', felt2: '#062228', table: '#38182a', table2: '#210e18', gold: '#ffd84a', ink: '#f2fcff', dim: '#a4ccd2' },
+  p_oh:     { name: 'Ohio', felt: '#7a1c28', felt2: '#3e0c12', table: '#1c322b', table2: '#101f1a', gold: '#ffd884', ink: '#fff6ee', dim: '#f0ccc8' },
+  p_in:     { name: 'Indiana', felt: '#2c3a7a', felt2: '#141c44', table: '#2e2f36', table2: '#1a1b1f', gold: '#ffe07a', ink: '#fffaf0', dim: '#ecdcb8' },
+  p_il:     { name: 'Illinois', felt: '#1f3f74', felt2: '#0f2140', table: '#4a1420', table2: '#2c0a12', gold: '#ffd06a', ink: '#f4f8ff', dim: '#c4d4ec' },
+  p_wi:     { name: 'Wisconsin', felt: '#7a2018', felt2: '#3c0e0a', table: '#17351f', table2: '#0d2013', gold: '#ffd84a', ink: '#fff8f0', dim: '#f4d0c4' },
+  p_mn:     { name: 'Minnesota', felt: '#1e5046', felt2: '#0e2a24', table: '#2c2646', table2: '#19152b', gold: '#ffe08a', ink: '#f4fffc', dim: '#c4e0da' }
 };
 
 // Every set is a plain table of six painters, the default included. It used to
@@ -1414,6 +1414,8 @@ const owns = (key, id) => theme.unlockAll || theme.owned[key].indexOf(id) >= 0;
 
 // Everything painted on canvas asks for its colours here, so a palette reaches
 // the playfield and not just the page chrome.
+// A look is its symbols and its colors together (J: no more mixing). What is worn
+// is kept under both names because the rest of the game asks for them that way.
 const pal = () => PALETTES[theme.palette] || PALETTES.classic;
 
 function applyPalette() {
@@ -1458,17 +1460,17 @@ function loadTheme() {
           if (have[id] && theme.owned[key].indexOf(id) < 0) theme.owned[key].push(id);
         }
       }
-      if (t && t.home && theme.owned[key].indexOf(t.home[key]) >= 0) theme.home[key] = t.home[key];
     }
+    // half a look used to be a thing you could own: either half is now the whole
+    for (const k in SYMBOLSETS) { const p = pairedPalette(k), a = theme.owned.symbols.indexOf(k) >= 0, b = theme.owned.palette.indexOf(p) >= 0; if (a && !b) theme.owned.palette.push(p); if (b && !a) theme.owned.symbols.push(k); }
+    if (t && t.home && theme.owned.symbols.indexOf(t.home.symbols) >= 0) theme.home = { symbols: t.home.symbols, palette: pairedPalette(t.home.symbols) };
     if (t && t.day && SYMBOLSETS[t.day.set] && typeof t.day.n === 'number') theme.day = { n: t.day.n, set: t.day.set };
     // canWear() is right for this one: with the switch on, a look you do not
     // own is a look you are legitimately wearing, and so is today's try-on.
     // Yesterday's is neither, and gives way to the last look that is yours.
-    for (const key of ['palette', 'symbols']) {
-      const have = key === 'palette' ? PALETTES : SYMBOLSETS;
-      theme[key] = t && have[t[key]] && canWear(key, t[key]) ? t[key] : theme.home[key];
-      if (theme.owned[key].indexOf(theme[key]) >= 0) theme.home[key] = theme[key];
-    }
+    theme.symbols = t && SYMBOLSETS[t.symbols] && canWear('symbols', t.symbols) ? t.symbols : theme.home.symbols;
+    theme.palette = pairedPalette(theme.symbols);      // whatever colors it was mixed with, it goes back to its own
+    if (theme.owned.symbols.indexOf(theme.symbols) >= 0) theme.home = { symbols: theme.symbols, palette: theme.palette };
     // 'auto' was the old phone-following value; anyone holding it gets Full
   } catch (e) {}
 }
@@ -1495,7 +1497,7 @@ const pairCost = set => {
          (owns('palette', p) ? 0 : THEME_PRICE.palette[p] || 0);
 };
 /* One look to try on each day, free (J's idea): one you do not have, worn on
-   every cabinet until the day turns over, and mixed with your own if you like. The
+   every cabinet until the day turns over. The
    next day it is another. Every look on sale comes round, and round again, so
    there is nothing here to hurry for: no clock, no count, nothing to collect.
    The pick is kept for the day, so buying it does not bring out a second. */
@@ -1529,8 +1531,7 @@ function tryOnBack(now) {
   if (n === triedOn) return false;
   triedOn = n;
   let off = false;
-  for (const key of ['palette', 'symbols']) if (!canWear(key, theme[key], now)) { theme[key] = theme.home[key]; off = true; }
-  if (off) wearLook(null, null);
+  if (!canWear('symbols', theme.symbols, now)) { off = true; wearLook(theme.home.symbols); }
   return off;
 }
 function buyPair(set) {
@@ -1543,10 +1544,9 @@ function buyPair(set) {
   SFX.made('bar2');
   return true;
 }
-function wearLook(set, palette) {
-  if (set) theme.symbols = set;
-  if (palette) theme.palette = palette;
-  for (const key of ['palette', 'symbols']) if (reallyOwns(key, theme[key])) theme.home[key] = theme[key];
+function wearLook(set) {
+  theme.symbols = set; theme.palette = pairedPalette(set);
+  if (reallyOwns('symbols', set)) theme.home = { symbols: set, palette: theme.palette };
   applyPalette(); saveTheme();
   if (typeof musicSync === 'function') musicSync();   // the jukebox may be matching the look
   if (typeof pplBar === 'function') pplBar();
@@ -1557,26 +1557,6 @@ function wearLook(set, palette) {
 // Looks live INSIDE the shop, not in a panel of their own. They are bought with
 // the same cash as everything else, and two separate places to spend one
 // currency was a division with nothing behind it.
-// Four bands of a palette, in the order the eye meets them on the board:
-// the room behind everything, the table on it, the gold it is trimmed with
-// and the ink it is written in.
-function palettePreview(id) {
-  const p = PALETTES[id] || PALETTES.classic;
-  const box = document.createElement('span');
-  box.style.cssText = 'display:inline-flex;border-radius:5px;overflow:hidden;' +
-    'flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.22)';
-  // Widened to sit beside the symbol sample in the column next to it. At
-  // 10px a swatch the palette looked like a footnote against six drawn
-  // symbols, and the two halves of the shop are meant to be equals.
-  for (const c of [p.felt, p.table, p.gold, p.ink]) {
-    const sw = document.createElement('span');
-    sw.style.cssText = 'width:21px;height:28px;background:' + c;
-    box.appendChild(sw);
-  }
-  box.setAttribute('aria-hidden', 'true');
-  return box;
-}
-
 // Three symbols of the set, drawn by the board's own drawSymbol so a preview
 // can never show something the board would not. The active set is swapped in
 // for the duration and put straight back: drawSymbol reads it off `theme`,
@@ -1620,41 +1600,6 @@ function sixPreview(id) {
   return (sixKept[id] = cv);
 }
 
-// What you are wearing, shown as the board would show it: all six symbols of
-// the active set on the active palette's own table colour, inside the room
-// colour. The shop used to open straight into two lists of things to buy with
-// no sight of what you already had on, so there was nothing to compare an
-// option TO -- which is most of what choosing a look is.
-function activeLookCard() {
-  const p = PALETTES[theme.palette] || PALETTES.classic;
-  const card = document.createElement('div');
-  card.style.cssText = 'margin:0 0 12px;padding:9px;border-radius:12px;background:' +
-    p.felt + ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)';
-  const strip = document.createElement('div');
-  strip.style.cssText = 'display:flex;gap:4px;justify-content:center';
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  for (let i = 0; i < CFG.SYMS; i++) {
-    const S = 42;
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = S * dpr;
-    cv.style.cssText = 'width:' + S + 'px;height:' + S + 'px;flex:0 1 auto;' +
-      'border-radius:7px;background:' + p.table;
-    cv.setAttribute('aria-hidden', 'true');
-    const g = cv.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawSymbol(g, i, S / 2, S / 2, S * 0.92);
-    strip.appendChild(cv);
-  }
-  card.appendChild(strip);
-  const cap = document.createElement('div');
-  const sn = (SYMBOLSETS[theme.symbols] || {}).name;
-  // both halves of one look have one name between them: "X on X" reads as a bug
-  cap.textContent = 'Wearing ' + (sn === p.name ? sn : sn + ' in ' + p.name + ' colors');
-  cap.style.cssText = 'margin-top:7px;text-align:center;font-size:18px;color:' + p.dim;
-  card.appendChild(cap);
-  return card;
-}
-
 // Every price in the shop is written here, so what a look is priced in can
 // change in one place rather than in a dozen strings.
 const themeCost = n => 'Ƶ' + n.toLocaleString();
@@ -1667,13 +1612,7 @@ function unlockAllSet(on) {
   theme.unlockAll = !!on;
   let dropped = '';
   if (!theme.unlockAll) {
-    for (const key of ['palette', 'symbols']) {
-      if (!canWear(key, theme[key])) {
-        const table = key === 'palette' ? PALETTES : SYMBOLSETS;
-        dropped = (table[theme[key]] || {}).name || theme[key];
-        theme[key] = 'classic';
-      }
-    }
+    if (!canWear('symbols', theme.symbols)) { dropped = SYMBOLSETS[theme.symbols].name; theme.symbols = theme.palette = 'classic'; }
     if (dropped) applyPalette();
   }
   saveTheme();
