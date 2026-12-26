@@ -320,12 +320,12 @@ const putAt = (g, x, y, a, s, f) => { g.save(); g.translate(x, y); g.rotate(a); 
   }, .0, .02);
 }
 
-/* ---------- Kitchen Drawer ---------- */
+/* ---------- Baking Day ---------- */
 {
   const P = SET2P('kitch');
-  P[0] = inCell(g => {                      // whisk
-    g.rotate(.62); const line = '#2a3442', w = ['M-.03 .06C-.30 -.14 -.26 -.47 0 -.47S.30 -.14 .03 .06', 'M-.02 .06C-.15 -.14 -.13 -.45 0 -.46S.15 -.14 .02 .06', 'M0 .06V-.46']; for (const d of w) cPath(g, d, null, line, .076); for (const d of w) cPath(g, d, null, '#d4dfeb', .036); cPath(g, 'M-.17 -.18C-.20 -.30 -.14 -.40 -.07 -.43', null, '#ffffff', .018);
-    cPath(g, 'M-.055 .04H.055L.062 .44Q.06 .50 0 .50T-.062 .44Z', cGrad(g, -.06, 0, .06, 0, '#ffffff', '#b8c6d6', '#76869a'), line, .036); cPath(g, 'M-.055 .10H.055M-.055 .15H.055', null, line, .022); cDot(g, 0, .435, .020, line);
+  P[0] = inCell(g => {                      // whisk, the green silicone kind
+    g.rotate(.62); const line = '#0a3a20', w = ['M-.03 .06C-.32 -.14 -.28 -.47 0 -.47S.32 -.14 .03 .06', 'M-.02 .06C-.15 -.14 -.13 -.45 0 -.46S.15 -.14 .02 .06', 'M0 .06V-.46']; for (const d of w) cPath(g, d, null, line, .086); for (const d of w) cPath(g, d, null, '#3cc86a', .044); cPath(g, 'M-.18 -.18C-.21 -.30 -.15 -.40 -.08 -.43', null, '#d8ffe0', .018);
+    cPath(g, 'M-.055 .04H.055L.062 .44Q.06 .50 0 .50T-.062 .44Z', cGrad(g, -.06, 0, .06, 0, '#ffffff', '#c4d0de', '#8290a4'), line, .036); cPath(g, 'M-.055 .10H.055M-.055 .15H.055', null, line, .022); cDot(g, 0, .435, .020, line);
   }, .0, .0);
   P[1] = inCell(g => {                      // rolling pin
     g.rotate(-.72); const line = '#4a2808'; for (const k of [-1, 1]) { cPath(g, `M${k * .28} -.045H${k * .36}C${k * .40} -.08 ${k * .52} -.07 ${k * .52} 0S${k * .40} .08 ${k * .36} .045H${k * .28}Z`, cGrad(g, 0, -.07, 0, .07, '#ff9a80', '#e8483c', '#a81c20'), line, .034); }
@@ -335,14 +335,17 @@ const putAt = (g, x, y, a, s, f) => { g.save(); g.translate(x, y); g.rotate(a); 
     const line = '#5a0612', b = 'M0 -.44C.12 -.44 .19 -.35 .17 -.25Q.16 -.19 .12 -.16C.20 -.13 .28 -.15 .36 -.17C.46 -.18 .48 -.03 .39 .0C.31 .03 .22 .04 .18 .05C.18 .14 .22 .22 .28 .31C.33 .41 .20 .49 .12 .42C.07 .36 .04 .28 0 .23C-.04 .28 -.07 .36 -.12 .42C-.20 .49 -.33 .41 -.28 .31C-.22 .22 -.18 .14 -.18 .05C-.22 .04 -.31 .03 -.39 .0C-.48 -.03 -.46 -.18 -.36 -.17C-.28 -.15 -.20 -.13 -.12 -.16Q-.16 -.19 -.17 -.25C-.19 -.35 -.12 -.44 0 -.44Z';
     g.scale(.93, .93); putAt(g, .045, .05, 0, 1, () => cPath(g, b, null, line, .115)); putAt(g, .045, .05, 0, 1, () => cPath(g, b, null, '#b01428', .058)); putAt(g, .02, .02, 0, 1, () => cPath(g, b, null, '#b01428', .058)); cPath(g, b, null, line, .115); cPath(g, b, null, '#ff4a50', .058); cPath(g, b, null, 'rgba(255,214,206,.9)', .016);
   }, -.01, -.01);
-  P[3] = inCell(g => {                      // egg timer
-    const line = '#5a3c00', b = 'M0 -.44C.20 -.44 .36 -.12 .36 .10C.36 .32 .20 .44 0 .44S-.36 .32 -.36 .10C-.36 -.12 -.20 -.44 0 -.44Z'; cPath(g, b, cBall(g, 0, 0, .47, '#fff8a8', '#ffd21c', '#e89a04'), line, .038); inClip(g, b, () => { cPath(g, 'M-.5 .035H.5V.23H-.5Z', '#fff8e8', line, .030); let p = ''; for (let i = -6; i < 7; i++) p += `M${i * .06} .05V${i % 2 ? .10 : .14}`; cPath(g, p, null, line, .020); }); cPath(g, b, null, line, .038);
-    cPath(g, 'M0 .035L-.058 -.065H.058Z', '#ee2838', line, .028); g.save(); g.scale(.01, .01); g.fillStyle = line; g.font = '800 10px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('3', 0, 18.6); g.fillText('2', -19, 18.6); g.fillText('4', 19, 18.6); g.restore(); cPath(g, 'M-.24 -.06C-.22 -.18 -.17 -.27 -.10 -.33', null, '#ffffff', .044);
-  });
-  P[4] = inCell(g => {                      // skillet, with an egg on
-    g.rotate(-.70); const line = '#0c0e14'; cPath(g, 'M.20 -.055L.46 -.045Q.52 -.04 .52 0T.46 .045L.20 .055Z', cGrad(g, 0, -.05, 0, .05, '#6a7282', '#343a48'), line, .036); cDot(g, .455, 0, .020, '#0c0e14'); cDot(g, -.13, 0, .335, cBall(g, -.13, 0, .35, '#8a92a4', '#4a5160', '#262b36'), line, .038); cDot(g, -.13, 0, .262, '#20242e', '#0c0e14', .022); cPath(g, 'M-.42 -.05C-.41 -.16 -.33 -.26 -.22 -.295', null, '#e8eefa', .028);
-    cPath(g, 'M-.18 -.17C-.05 -.22 .02 -.12 .04 -.02C.10 .06 .02 .17 -.10 .15C-.20 .21 -.32 .13 -.30 .02C-.35 -.09 -.27 -.17 -.18 -.17Z', '#ffffff', '#a8b0c0', .020); cDot(g, -.12, -.01, .083, cBall(g, -.12, -.01, .09, '#fff08a', '#ffbe1c', '#f08c08'), '#a85c04', .022);
-  }, .0, .02);
+  P[3] = inCell(g => {                      // the white wind-up timer off the back of the stove
+    const line = '#2c3644', b = 'M-.27 -.42H.27Q.34 -.42 .36 -.35L.43 .32Q.44 .42 .34 .42H-.34Q-.44 .42 -.43 .32L-.36 -.35Q-.34 -.42 -.27 -.42Z'; cPath(g, b, cGrad(g, -.35, -.4, .35, .4, '#ffffff', '#f6f7fa', '#c6cedb'), line, .038);
+    cDot(g, 0, .03, .305, '#ffffff', line, .030); for (let i = 0; i < 12; i++) if (i % 3) { const a = i * Math.PI / 6, q = i % 3 ? .235 : .205; cPath(g, `M${Math.sin(a) * .265} ${.03 - Math.cos(a) * .265}L${Math.sin(a) * q} ${.03 - Math.cos(a) * q}`, null, line, i % 3 ? .020 : .032); }
+    cPath(g, 'M0 .03V-.245A.275 .275 0 0 1 .238 .168Z', 'rgba(238,40,56,.30)'); g.save(); g.translate(0, .034); g.scale(.01, .01); g.fillStyle = line; g.font = '800 10.500px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [t, x, y] of [['60', 0, -22.6], ['15', 22, 0], ['30', 0, 22.6], ['45', -22, 0]]) g.fillText(t, x, y); g.restore(); cDot(g, 0, .03, .135, cBall(g, 0, .03, .14, '#ffffff', '#e4e8ef', '#a8b2c2'), line, .028); putAt(g, 0, .03, 2.1, 1, () => cPath(g, 'M-.036 .10V-.13L0 -.20L.036 -.13V.10Z', '#ee2838', '#5a0612', .024));
+    cPath(g, 'M-.29 -.32H-.10', null, '#ee2838', .034); cPath(g, 'M-.345 -.10L-.365 .14', null, '#ffffff', .030);
+  }, 0, -.01);
+  P[4] = inCell(g => {                      // a dark baking sheet, six cookies on it
+    g.rotate(-.16); const line = '#14161e', C = '#5a2a06'; cPath(g, 'M-.43 -.33H.43Q.49 -.33 .49 -.27V.27Q.49 .33 .43 .33H-.43Q-.49 .33 -.49 .27V-.27Q-.49 -.33 -.43 -.33Z', cGrad(g, -.4, -.3, .4, .3, '#9aa2b4', '#5c6474', '#3a404e'), line, .038);
+    cPath(g, 'M-.39 -.255H.39Q.41 -.255 .41 -.235V.235Q.41 .255 .39 .255H-.39Q-.41 .255 -.41 .235V-.235Q-.41 -.255 -.39 -.255Z', '#2c313c', line, .020); cPath(g, 'M-.45 -.20V-.27Q-.45 -.295 -.42 -.295H-.20', null, '#ffffff', .022);
+    for (const y of [-.122, .128]) for (const x of [-.265, 0, .265]) { cDot(g, x, y, .118, cBall(g, x, y, .125, '#ffe0a0', '#f0a83c', '#c06c14'), C, .028); for (const [u, v] of [[-.045, -.03], [.04, -.045], [.05, .04], [-.025, .05]]) cDot(g, x + u, y + v, .021, '#4a1c04'); }
+  }, .0, .0);
   P[5] = inCell(g => {                      // oven mitt, quilted, hanging by its loop
     const line = '#0a2660', b = 'M-.30 .22C-.34 .02 -.30 -.22 -.20 -.36C-.10 -.47 .10 -.44 .14 -.30C.17 -.20 .16 -.12 .16 -.04C.22 -.13 .30 -.20 .38 -.14C.45 -.08 .40 .04 .32 .12C.26 .18 .24 .20 .23 .24Z'; g.rotate(.08); cPath(g, 'M.20 .36C.36 .34 .38 .47 .24 .46', null, line, .062); cPath(g, 'M.20 .36C.355 .345 .365 .455 .24 .455', null, '#ffd23a', .026); cPath(g, b, cGrad(g, -.3, -.4, .3, .25, '#8ac4ff', '#3a80ee', '#1c4cb8'), line, .036); inClip(g, b, () => { let p = ''; for (let i = -6; i < 7; i++) p += `M${i * .13 - .5} -.5L${i * .13 + .5} .5M${i * .13 + .5} -.5L${i * .13 - .5} .5`; cPath(g, p, null, 'rgba(220,238,255,.55)', .017); }); cPath(g, b, null, line, .036);
     cPath(g, 'M-.33 .21H.25Q.29 .21 .29 .25V.39Q.29 .43 .25 .43H-.33Q-.37 .43 -.37 .39V.25Q-.37 .21 -.33 .21Z', '#ee3a48', '#5a0612', .034); cPath(g, 'M-.30 .32H.22', null, '#ffffff', .026); cPath(g, 'M-.225 -.16C-.21 -.24 -.18 -.31 -.12 -.345', null, '#ffffff', .038);

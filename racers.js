@@ -37,7 +37,7 @@ const RACERS = {
   glass: { i: 1, go: 'fly' },
   mardi: { i: 4, go: 'run' },
   tiki: { i: 3, go: 'fly', turn: 1.15 },
-  kitch: { i: 3, go: 'roll' },
+  kitch: { i: 1, go: 'roll' },
   laund: { i: 1, go: 'run', flip: true },
   viking: { i: 0, go: 'run' }
 };

@@ -327,7 +327,7 @@ const PALETTES = {
   chapel:   { name: 'Stained Glass', felt: '#221a34', felt2: '#100b1c', table: '#38305c', table2: '#211a3a', gold: '#f8c84a', ink: '#f6f2ff', dim: '#b4a8d0' },
   krewe:    { name: 'Mardi Gras', felt: '#2e1244', felt2: '#170824', table: '#4a2070', table2: '#2e1248', gold: '#ffd03a', ink: '#fff6e0', dim: '#c4a0dc' },
   torches:  { name: 'Tiki Night', felt: '#40141a', felt2: '#22080c', table: '#6e3410', table2: '#44200a', gold: '#ffb43a', ink: '#fff2e4', dim: '#dca898' },
-  enamel:   { name: 'Kitchen Drawer', felt: '#1a3a3a', felt2: '#0c1f20', table: '#2c5e5c', table2: '#193c3c', gold: '#ffd25a', ink: '#f2fffc', dim: '#a0c8c2' },
+  enamel:   { name: 'Baking Day', felt: '#1a3a3a', felt2: '#0c1f20', table: '#2c5e5c', table2: '#193c3c', gold: '#ffd25a', ink: '#f2fffc', dim: '#a0c8c2' },
   clothln:  { name: 'Laundry Day', felt: '#24406a', felt2: '#122440', table: '#3c64a0', table2: '#24406c', gold: '#ffe07a', ink: '#f4faff', dim: '#acc6ea' },
   fjord:    { name: 'Vikings', felt: '#262c34', felt2: '#12161b', table: '#5a3430', table2: '#381e1c', gold: '#f0b450', ink: '#f4f6fa', dim: '#b4b8c0' }
 };
@@ -621,9 +621,9 @@ const SYMBOLSETS = {
   tiki:    { name: 'Tiki Night', paint: {},
              dice: { mat: 'bark', shape: 'daisy', rx: 12, face: '#f0c888', side: '#a87434', pip: '#7a1430', edge: '#5a2c10', held: '#0c5a58', heldSide: '#04302e', heldPip: '#ffe49a' },
              names: ['Tiki mug', 'Hibiscus', 'Ukulele', 'Surfboard', 'Lei', 'Coconut drink'] },
-  kitch:   { name: 'Kitchen Drawer', paint: {},
+  kitch:   { name: 'Baking Day', paint: {},
              dice: { mat: 'counter', shape: 'round', rx: 18, face: '#fdfdf8', side: '#b8c8c8', pip: '#c02030', edge: '#2c7a78', held: '#c02030', heldSide: '#6a0c18', heldPip: '#ffffff' },
-             names: ['Whisk', 'Rolling pin', 'Cookie cutter', 'Egg timer', 'Skillet', 'Oven mitt'] },
+             names: ['Whisk', 'Rolling pin', 'Cookie cutter', 'Timer', 'Baking sheet', 'Oven mitt'] },
   laund:   { name: 'Laundry Day', paint: {},
              dice: { mat: 'ruled', shape: 'button', rx: 16, face: '#f4fbff', side: '#a8c4e0', pip: '#1c4a9c', edge: '#5aa4d8', held: '#6a2ab0', heldSide: '#340e60', heldPip: '#fff08a' },
              names: ['Clothespin', 'Sock', 'Washer', 'Panties', 'T-shirt', 'Detergent'] },
@@ -6122,7 +6122,7 @@ const SPECIALMAT = {
              plate: '#6a2c10', plateRim: 'rgba(255,190,80,.95)', stripe: '#fff0cc', stripeInk: '#481a06',
              disc: ['#fff0c0', '#ffa830'], discRim: 'rgba(255,255,255,.85)', numeral: '#a81838',
              bomb: ['#66503c', '#2e2014', '#110a05'], collar: '#48341f', fuse: '#ffb43a' },
-  // red enamel and cast iron
+  // red enamel and black bakeware
   kitch: { font: 'ui-sans-serif,system-ui,sans-serif',
              plate: '#b02430', plateRim: 'rgba(255,240,220,.92)', stripe: '#fdfdf6', stripeInk: '#8a1420',
              disc: ['#ffffff', '#c4d4d8'], discRim: 'rgba(255,255,255,.85)', numeral: '#b02430',
