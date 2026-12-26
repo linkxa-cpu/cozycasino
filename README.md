@@ -71,7 +71,7 @@ art.js            canvas rendering, symbol sets, palettes
 states.js         the state sets: real outlines, state birds and flowers
 sets2.js          the painters for fourteen more symbol sets
 audio.js music.js synthesised sound — the page carries no audio files
-tunes.js juke.js  the jukebox: 95 public-domain songs as packed notes, and its list
+tunes.js juke.js  the jukebox: 97 public-domain songs as packed notes, and its list
 slot.js roulette.js dice.js bingo.js scratch.js blackjack.js    the cabinets
 days.js           the date, and what is the same for everybody on one day
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
@@ -102,14 +102,14 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. Fourteen cabinets and 82 looks
+Playable and in active development. Fourteen cabinets and 87 looks
 work, with optional accounts, daily, weekly and monthly scoreboards, one chat, and
 blackjack, poker, roulette, bingo, races, keno and a coin pusher with other people.
 
 ## Music
 
-The jukebox plays 95 pieces written before 1931, all in the public domain, and
-each one comes with a look. Twinkle, Twinkle was arranged here, and Smile and Show Your Dimple
+The jukebox plays 97 pieces written before 1931, all in the public domain, and
+each one comes with a look (the states share theirs, a shelf at a time). Twinkle, Twinkle was arranged here, and Smile and Show Your Dimple
 was copied from its 1917 printing. The rest of the notes come from scores at the [Mutopia Project](https://www.mutopiaproject.org)
 whose typesetters released them under CC0. No recordings are used: the page plays
 the notes itself. Composers and years are listed in `tunes.js` and in the game.

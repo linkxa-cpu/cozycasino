@@ -558,6 +558,7 @@ console.log('\n-- the jukebox --');
   t('none goes above 1.4kHz      ', high < 1400, true);
   t('none is a blizzard of notes ', busiest < 18, true);
   t('every look brings a song    ', sets.filter(s => !G.tuneOf(s).length).join(), '');
+  t('a shared song has a shelf    ', ids.filter(i => G.TUNES[i].shelf && !G.LOOK_GROUPS.some(g => g[0] === G.TUNES[i].shelf && g[1].indexOf(G.TUNES[i].set) >= 0)).join(), '');
   t('no song is in two looks     ', new Set(ids.map(i => G.TUNES[i].name)).size, ids.length);
   // a song is yours with its look, and then goes with anything
   const own = G.theme.owned.symbols.slice(), was = G.theme.symbols, un = G.theme.unlockAll, day = G.todayTry && G.todayTry();
@@ -1954,7 +1955,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const own = l => { T.owned = { symbols: ['classic', ...l], palette: ['classic', ...l.map(G.pairedPalette)] }; };
   const fresh = () => { T.day = null; T.unlockAll = false; T.symbols = T.palette = 'classic'; T.home = { symbols: 'classic', palette: 'classic' }; };
   own([]); fresh();
-  const keys = Object.keys(G.SYMBOLSETS), run = []; for (let i = 0; i < 130; i++) run.push(G.todayTry(D(2, 1 + i)));   // twice round
+  const keys = Object.keys(G.SYMBOLSETS), run = []; for (let i = 0; i < keys.length * 3; i++) run.push(G.todayTry(D(2, 1 + i)));   // three times round
   t('every day has one', run.every(k => keys.indexOf(k) > 0), true);
   t('never the same two days running', run.every((k, i) => !i || k !== run[i - 1]), true);
   t('never the month\'s free one', run.every((k, i) => !G.monthFree(k, D(2, 1 + i))), true);

@@ -59,7 +59,7 @@ function jukeRow(want, name, sub, cls) {
 function jukeBuild() {
   const host = jukeEl('jukelist'), ids = Object.keys(TUNES), mine = ids.filter(tuneMine), rest = ids.filter(id => !tuneMine(id));
   const head = s => { const h = document.createElement('h3'); h.textContent = s; host.append(h); };
-  const song = (id, cls) => { const T = TUNES[id]; host.append(jukeRow(id, T.name, T.by + ', ' + T.year + ' \u00b7 ' + SYMBOLSETS[T.set].name, 'jrow' + cls)); };
+  const song = (id, cls) => { const T = TUNES[id]; host.append(jukeRow(id, T.name, T.by + ', ' + T.year + ' \u00b7 ' + (T.shelf || SYMBOLSETS[T.set].name), 'jrow' + cls)); };
   host.textContent = '';
   const sp = document.createElement('div'); sp.className = 'jspeed'; sp.setAttribute('role', 'group'); sp.setAttribute('aria-label', 'Speed');
   for (const [v, s] of [['0', 'Gentle'], ['1', 'As written']]) {

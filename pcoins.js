@@ -845,7 +845,12 @@ const PCOINS = {
   viking:   { n: ['bare shield', 'red shield', 'golden shield'], paint: pThree(pRoundel) },
   xst2:     { n: ['bare spool', 'red spool', 'golden spool'], paint: pThree(pSpool) },
   deer:     { n: ['spent shell', 'red shell', 'golden shell'], paint: pThree(pShell) },
-  st_mi:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_mi')) }
+  st_mi:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_mi')) },
+  st_oh:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_oh')) },
+  st_in:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_in')) },
+  st_il:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_il')) },
+  st_wi:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_wi')) },
+  st_mn:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_mn')) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;
 function pcoinPaint(g, tier, r) {
