@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Every match board</title><meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#0d140f;color:#eef4ea;font:18px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#0d140f;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.14);display:flex;gap:10px;align-items:center;justify-content:center}
+select{flex:1;max-width:460px;min-height:48px;font:inherit;background:#1a251d;color:#f2d27a;border:1px solid #7a6532;border-radius:10px;padding:0 12px}
+h2{margin:26px 12px 0;color:#f2d27a;font-size:20px;letter-spacing:.06em;text-align:center}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:14px;padding:12px;max-width:1560px;margin:auto}
+figure{margin:0;border-radius:16px;padding:10px;scroll-margin-top:76px}
+figcaption{font-weight:800;font-size:22px;padding:2px 4px 9px;text-align:center}
+.g canvas{display:block;width:100%;aspect-ratio:8/9.2;border-radius:10px}
+</style></head><body>
+<header><select id="jump" aria-label="Jump to a set"></select></header><main id="m"></main>
+<canvas id="cv" width="8" height="8" style="display:none"></canvas>
+<script>/* the game's files expect the game's page: anything missing is a spare div */
+{ const find = document.getElementById.bind(document); document.getElementById = id => find(id) || document.createElement('div'); }</script>
+<script src="days.js"></script><script src="cfg.js"></script><script src="board.js"></script><script src="audio.js"></script><script src="music.js"></script><script src="art.js"></script><script src="sets2.js"></script>
+<script>
+/* Every set on a match board in its own colors, drawn by the game's own code.
+   New sets turn up here by themselves. A board is painted when it scrolls near. */
+const MIX = '0142350130524143215304405213201435534210120453435201'.split('').map(Number), TILE = 48;
+function paint(c) {
+  const k = c.dataset.k, d = Math.min(2, devicePixelRatio || 1), P = PALETTES[pairedPalette(k)], W = 8 * TILE, was = [theme.symbols, theme.palette];
+  c.width = W * d; c.height = 9.2 * TILE * d; const g = c.getContext('2d'); g.scale(d, d); g.lineJoin = g.lineCap = 'round';
+  theme.symbols = k; theme.palette = pairedPalette(k);
+  for (let r = 0; r < 8; r++) for (let x = 0; x < 8; x++) {
+    g.fillStyle = (r + x) % 2 ? P.felt : P.table2; g.fillRect(x * TILE, r * TILE, TILE, TILE);
+    g.save(); drawSymbol(g, MIX[(r * 11 + x) % MIX.length], x * TILE + TILE / 2, r * TILE + TILE / 2, TILE * .92); g.restore();
+  }
+  g.fillStyle = P.table2; g.fillRect(0, 8 * TILE, W, 1.2 * TILE);
+  ['bar1', 'bar2', 'bar3', 'bomb', 'seven', 'triple7'].forEach((s, i) => { g.save(); drawSpecial(g, s, W * (i + .5) / 6, 8.6 * TILE, TILE * .95, 0); g.restore(); });
+  [theme.symbols, theme.palette] = was;
+}
+const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); paint(e.target); } }), { rootMargin: '900px' }), jump = document.getElementById('jump'), m = document.getElementById('m');
+jump.add(new Option('Jump to a set', ''));
+for (const [shelf, sets] of LOOK_GROUPS) {
+  const og = document.createElement('optgroup'), h = document.createElement('h2'), g = document.createElement('div'); og.label = h.textContent = shelf; g.className = 'g'; m.append(h, g); jump.append(og);
+  for (const k of sets) {
+    const P = PALETTES[pairedPalette(k)], f = document.createElement('figure'), t = document.createElement('figcaption'), c = document.createElement('canvas'); f.id = k; f.style.background = P.table; t.style.color = P.gold;
+    t.textContent = SYMBOLSETS[k].name; c.dataset.k = k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SYMBOLSETS[k].name + ' board'); f.append(t, c); g.append(f); og.append(new Option(SYMBOLSETS[k].name, k)); near.observe(c);
+  }
+}
+jump.onchange = () => { if (jump.value) document.getElementById(jump.value).scrollIntoView(); jump.value = ''; };
+</script></body></html>

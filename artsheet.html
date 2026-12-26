@@ -44,6 +44,9 @@
 <nav id="nav"></nav>
 <div id="sheet"></div>
 
+<script>/* the game's files expect the game's page: anything missing is a spare div */
+{ const find = document.getElementById.bind(document); document.getElementById = id => find(id) || document.createElement('div'); }</script>
+<script src="days.js"></script>
 <script src="cfg.js"></script>
 <script src="board.js"></script>
 <script src="audio.js"></script>
