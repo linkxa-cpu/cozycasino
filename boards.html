@@ -4,7 +4,6 @@
 body{margin:0;background:#0d140f;color:#eef4ea;font:18px/1.4 system-ui,sans-serif}
 header{position:sticky;top:0;z-index:2;background:#0d140f;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.14);display:flex;gap:10px;align-items:center;justify-content:center}
 select{flex:1;max-width:460px;min-height:48px;font:inherit;background:#1a251d;color:#f2d27a;border:1px solid #7a6532;border-radius:10px;padding:0 12px}
-h2{margin:26px 12px 0;color:#f2d27a;font-size:20px;letter-spacing:.06em;text-align:center}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:14px;padding:12px;max-width:1560px;margin:auto}
 figure{margin:0;border-radius:16px;padding:10px;scroll-margin-top:76px}
 figcaption{font-weight:800;font-size:22px;padding:2px 4px 9px;text-align:center}
@@ -33,12 +32,12 @@ function paint(c) {
 }
 const near = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { near.unobserve(e.target); paint(e.target); } }), { rootMargin: '900px' }), jump = document.getElementById('jump'), m = document.getElementById('m');
 jump.add(new Option('Jump to a set', ''));
-for (const [shelf, sets] of LOOK_GROUPS) {
-  const og = document.createElement('optgroup'), h = document.createElement('h2'), g = document.createElement('div'); og.label = h.textContent = shelf; g.className = 'g'; m.append(h, g); jump.append(og);
-  for (const k of sets) {
-    const P = PALETTES[pairedPalette(k)], f = document.createElement('figure'), t = document.createElement('figcaption'), c = document.createElement('canvas'); f.id = k; f.style.background = P.table; t.style.color = P.gold;
-    t.textContent = SYMBOLSETS[k].name; c.dataset.k = k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SYMBOLSETS[k].name + ' board'); f.append(t, c); g.append(f); og.append(new Option(SYMBOLSETS[k].name, k)); near.observe(c);
-  }
-}
+// in the order they were made
+const g = document.createElement('div'); g.className = 'g'; m.append(g);
+const order = Object.keys(SYMBOLSETS); order.splice(order.indexOf('quilt'), 0, ...order.splice(order.indexOf('horror'), 1));      // it came before the quilts
+order.forEach((k, i) => {
+  const P = PALETTES[pairedPalette(k)], f = document.createElement('figure'), t = document.createElement('figcaption'), c = document.createElement('canvas'), name = i + 1 + '. ' + SYMBOLSETS[k].name; f.id = k; f.style.background = P.table; t.style.color = P.gold;
+  t.textContent = name; c.dataset.k = k; c.setAttribute('role', 'img'); c.setAttribute('aria-label', SYMBOLSETS[k].name + ' board'); f.append(t, c); g.append(f); jump.add(new Option(name, k)); near.observe(c);
+});
 jump.onchange = () => { if (jump.value) document.getElementById(jump.value).scrollIntoView(); jump.value = ''; };
 </script></body></html>
