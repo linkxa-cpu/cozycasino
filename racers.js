@@ -42,7 +42,7 @@ const RACERS = {
   viking: { i: 0, go: 'run' },
   xst2: { i: 3, go: 'fly' },
   deer: { paint: DEER_BUCK, i: 2, go: 'run', word: 'Buck' },
-  st_mi: { i: 1, go: 'run' },
+  st_mi: { i: 5, go: 'run', word: 'Turtle' },
   st_oh: { i: 1, go: 'fly', flip: true },
   st_in: { i: 3, go: 'run', word: 'Car' },
   st_il: { i: 5, go: 'run', word: 'Hat' },

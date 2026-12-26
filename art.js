@@ -641,28 +641,28 @@ const SYMBOLSETS = {
   xst2:    { name: 'Cross-Stitch 2', paint: {},
              dice: { mat: 'stitch', shape: 'bfly', rx: 6, face: '#eaf4ff', side: '#a8bcd4', pip: '#1a48a8', edge: '#b8542c', held: '#7a2c14', heldSide: '#3c1206', heldPip: '#ffe8a0' },
              names: ['Mushroom', 'Butterfly', 'Cactus', 'Bee', 'Cat', 'Tulip'] },
-  // the states: the shape of it, its bird, its flower, and three more. Painted in states.js
+  // the states: the shape of it, its bird or its flower, something silly (J's idea), and three more. Painted in states.js
   st_mi:   { name: 'Michigan', paint: {},
              dice: { mat: 'waves', shape: 'pine', rx: 14, face: '#ffe48a', side: '#c89a28', pip: '#14306a', edge: '#2a6cc8', held: '#1c4a9c', heldSide: '#0a2050', heldPip: '#ffe48a' },
-             names: ['Michigan', 'Robin', 'Apple blossom', 'White pine', 'Mackinac Bridge', 'Painted turtle'] },
+             names: ['Michigan', 'Road cone', 'Apple blossom', 'White pine', 'Mackinac Bridge', 'Painted turtle'] },
   deer:    { name: 'Deer Hunting', paint: {},
              dice: { mat: 'bark', shape: 'hoof', rx: 10, face: '#ff8a2c', side: '#b04c08', pip: '#2c1204', edge: '#7a2c00', held: '#1c5a38', heldSide: '#0a2c1a', heldPip: '#ffe0a0' },
              names: ['Orange vest', 'Shotgun', 'Antlers', 'Shells', 'Thermos', 'Binoculars'] },
   st_oh:   { name: 'Ohio', paint: {},
              dice: { mat: 'stripes', shape: 'round', rx: 14, face: '#fdf6ea', side: '#c8b08a', pip: '#7a3410', edge: '#c02438', held: '#a01828', heldSide: '#500810', heldPip: '#ffe8c0' },
-             names: ['Ohio', 'Cardinal', 'Carnation', 'Buckeye', 'Roller coaster', 'Propeller'] },
+             names: ['Ohio', 'Cardinal', 'Cornhole', 'Buckeye', 'Roller coaster', 'Propeller'] },
   st_in:   { name: 'Indiana', paint: {},
              dice: { mat: 'check', shape: 'tire', rx: 10, face: '#ffffff', side: '#b0b8c8', pip: '#1c2a6a', edge: '#12161e', held: '#1c3c9c', heldSide: '#0c1c50', heldPip: '#ffe07a' },
-             names: ['Indiana', 'Cardinal', 'Peony', 'Race car', 'Basketball', 'Popcorn'] },
+             names: ['Indiana', 'Tenderloin', 'Peony', 'Race car', 'Basketball', 'Popcorn'] },
   st_il:   { name: 'Illinois', paint: {},
              dice: { mat: 'graph', shape: 'star', rx: 12, face: '#eaf4ff', side: '#9cb8d8', pip: '#c81c30', edge: '#4a90d8', held: '#143c78', heldSide: '#081c3c', heldPip: '#ffd06a' },
-             names: ['Illinois', 'Cardinal', 'Violet', 'Skyline', 'Deep-dish pizza', 'Stovepipe hat'] },
+             names: ['Illinois', 'Hot dog', 'Violet', 'Skyline', 'Deep-dish pizza', 'Stovepipe hat'] },
   st_wi:   { name: 'Wisconsin', paint: {},
              dice: { mat: 'plain', shape: 'paw', rx: 12, face: '#ffd84a', side: '#c88a14', pip: '#6a3000', edge: '#e09a1c', held: '#a01c1c', heldSide: '#500a0a', heldPip: '#ffe07a' },
-             names: ['Wisconsin', 'Robin', 'Violet', 'Cheese', 'Badger', 'Cow'] },
+             names: ['Wisconsin', 'Robin', 'Bubbler', 'Cheese', 'Badger', 'Cow'] },
   st_mn:   { name: 'Minnesota', paint: {},
              dice: { mat: 'ice', shape: 'flake', rx: 14, face: '#e8f8ff', side: '#98c0d8', pip: '#1450a0', edge: '#6ab4e0', held: '#1c5a50', heldSide: '#0a2c28', heldPip: '#e8fff8' },
-             names: ['Minnesota', 'Loon', "Lady's slipper", 'Hockey stick', 'Snowshoes', 'Walleye'] }
+             names: ['Minnesota', 'Loon', "Lady's slipper", 'Hockey stick', 'Mosquito', 'Walleye'] }
 };
 // The states, by region. A region shares its songs; the shop lists them all A to Z.
 const STATE_REGIONS = {

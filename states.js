@@ -1,11 +1,11 @@
 "use strict";
 
 /* ============================ the states ============================
-   One set to a state: its shape with a star on the capital, its bird, its
-   flower, and three more things that are its own. The shapes are the real ones,
+   One set to a state: its shape with a star on the capital, its bird or
+   its flower, something silly, and whatever else is its own. A bird half the
+   country shares goes to one state, and the silly thing takes its place. The shapes are the real ones,
    from the Census Bureau's public maps, thinned to what a tile can show. Birds
-   and flowers belong to more than one state, so they are drawn once, by name,
-   and a state that shares one borrows it. */
+   and flowers are kept by name, for a state that needs to borrow one. */
 const STATE_MAP = {
   st_mi: { d: 'M-.067 .439L0 .334L.004 .245L-.03 .152L-.026 .085L.024 -.044L.053 -.054L.082 -.094L.07 -.038L.076 -.025L.09 -.06L.084 -.023L.101 -.104L.15 -.123L.128 -.151L.14 -.18L.166 -.184L.305 -.119L.325 -.086L.331 -.068L.311 -.07L.332 -.02L.327 .038L.304 .053L.3 .082L.268 .098L.259 .131L.29 .155L.32 .103L.388 .085L.436 .247L.426 .303L.408 .318L.414 .295L.394 .297L.326 .441ZM-.436 -.321L-.278 -.381L-.193 -.447L-.153 -.448L-.145 -.437L-.2 -.408L-.23 -.34L-.192 -.371L-.208 -.351L-.158 -.358L-.11 -.297L-.053 -.286L.02 -.321L.146 -.336L.138 -.291L.184 -.281L.234 -.3L.235 -.254L.221 -.245L.262 -.217L.267 -.234L.293 -.233L.296 -.205L.208 -.207L.178 -.225L.169 -.191L.139 -.218L.086 -.231L.066 -.211L.003 -.208L-.034 -.157L-.045 -.166L-.025 -.2L-.051 -.195L-.071 -.168L-.076 -.193L-.141 -.08L-.158 -.096L-.147 -.122L-.171 -.125L-.16 -.17L-.197 -.194L-.193 -.209L-.407 -.284Z', star: [.193, .29] },
   st_oh: { d: 'M-.395 -.378L-.142 -.384L-.045 -.328L-.027 -.347L.04 -.295L.128 -.33L.179 -.323L.263 -.393L.404 -.45L.412 -.115L.385 -.098L.399 -.035L.359 .118L.287 .2L.253 .213L.237 .198L.218 .233L.188 .246L.172 .28L.178 .319L.157 .332L.13 .293L.093 .352L.103 .396L.079 .407L.073 .439L.033 .45L-.029 .403L-.038 .362L-.09 .396L-.12 .401L-.161 .375L-.189 .394L-.245 .353L-.296 .348L-.339 .269L-.412 .27Z', star: [-.059, .061] },
@@ -86,7 +86,10 @@ const STATE_FLOWER = {
 {
   const P = SET2P('st_mi');
   P[0] = stateTile('st_mi', '#8ac8ff', '#2f7cee', '#1846b0', '#08205c');
-  P[1] = STATE_BIRD.robin;
+  P[1] = inCell(g => {                      // the state flower, May to November
+    const line = '#5a1c00', b = 'M-.075 -.42Q0 -.47 .075 -.42L.25 .28H-.25Z'; cPath(g, 'M-.42 .28H.42Q.47 .28 .46 .34L.45 .39Q.44 .43 .40 .43H-.40Q-.44 .43 -.45 .39L-.46 .34Q-.47 .28 -.42 .28Z', cGrad(g, 0, .28, 0, .43, '#ff8a2c', '#d44c00'), line, .036);
+    cPath(g, b, cGrad(g, -.2, 0, .22, 0, '#ffac4a', '#ff7210', '#dc4c00'), line, .036); inClip(g, b, () => { cPath(g, 'M-.4 -.19Q0 -.13 .4 -.19V-.05Q0 .01 -.4 -.05Z', '#ffffff'); cPath(g, 'M-.4 .06Q0 .12 .4 .06V.19Q0 .25 -.4 .19Z', '#ffffff'); cPath(g, 'M.10 -.45L.30 .3H.16L.05 -.45Z', 'rgba(140,50,0,.22)'); }); cPath(g, b, null, line, .036); cPath(g, 'M-.065 -.32L-.085 -.23M-.36 .335H-.22', null, '#ffffff', .032);
+  }, .0, .0);
   P[2] = STATE_FLOWER.apple;
   P[3] = inCell(g => {                      // an old white pine, with the wind in it
     const line = '#04321a'; cPath(g, 'M-.055 .46L-.025 -.36H.015L.055 .46Z', cGrad(g, -.05, 0, .05, 0, '#b8743c', '#6a3a14'), '#2c1404', .034);
@@ -117,7 +120,11 @@ const STATE_FLOWER = {
   const P = SET2P('st_oh');
   P[0] = stateTile('st_oh', '#8ac8ff', '#2f6cee', '#1840a8', '#08184c');
   P[1] = STATE_BIRD.cardinal;
-  P[2] = STATE_FLOWER.carnation;
+  P[2] = inCell(g => {                      // cornhole, and somebody is good at it
+    const line = '#043a38', b = 'M-.17 -.21H.17L.33 .38H-.33Z'; cPath(g, 'M-.25 .36L-.27 .46M.25 .36L.27 .46', null, line, .070); cPath(g, 'M-.33 .38H.33V.43H-.33Z', '#0a7a74', line, .032); cPath(g, b, cGrad(g, 0, -.2, 0, .38, '#5ce8dc', '#12a8a0'), line, .036); inClip(g, b, () => cPath(g, 'M-.025 -.3L-.40 .5H-.20L.0 -.10ZM.025 -.3L.40 .5H.20L.0 -.10Z', '#ffffff')); cPath(g, b, null, line, .036); cOval(g, 0, -.065, .092, .058, 0, '#06201e', line, .030);
+    const bag = (x, y, a, c, d) => putAt(g, x, y, a, 1, () => { cPath(g, 'M-.10 -.09Q0 -.06 .10 -.09Q.07 0 .10 .09Q0 .06 -.10 .09Q-.07 0 -.10 -.09Z', cGrad(g, -.1, -.1, .1, .1, c, d), '#5a1800', .032); cPath(g, 'M-.045 -.045L.02 -.04', null, '#ffffff', .020); });
+    bag(.10, .23, .3, '#ffd24a', '#f0980c'); cPath(g, 'M-.46 -.12C-.40 -.28 -.30 -.37 -.20 -.41M-.42 .02C-.40 -.06 -.38 -.11 -.35 -.16', null, '#ffffff', .026); bag(-.04, -.385, -.4, '#ffd24a', '#f0980c');
+  }, .0, .0);
   P[3] = inCell(g => {                      // a buckeye, still in half its husk
     const line = '#2a1002', h = 'M-.38 -.10L-.45 -.02L-.40 .06L-.44 .17L-.35 .22L-.33 .33L-.22 .34L-.16 .44L-.05 .40L.04 .47L.12 .39L.24 .41L.28 .30L.38 .26L.37 .15L.45 .07L.39 -.01L.42 -.10C.20 .02 -.18 .02 -.38 -.10Z';
     cDot(g, 0, -.05, .355, cBall(g, 0, -.05, .37, '#c8702c', '#7a3410', '#461a04'), line, .038); cOval(g, .03, -.19, .175, .115, -.12, cGrad(g, 0, -.3, 0, -.08, '#fff0cc', '#e0b87a'), line, .028); cPath(g, 'M-.27 -.10C-.26 -.20 -.20 -.29 -.12 -.34', null, '#ffffff', .038);
@@ -139,7 +146,12 @@ const STATE_FLOWER = {
 {
   const P = SET2P('st_in');
   P[0] = stateTile('st_in', '#7af0d8', '#12b0a0', '#087068', '#04302e');
-  P[1] = STATE_BIRD.cardinal;
+  P[1] = inCell(g => {                      // the breaded tenderloin: the bun is only there to hold it by
+    const line = '#5a2c04', m = 'M-.47 .04C-.50 -.06 -.38 -.12 -.28 -.11C-.18 -.17 .02 -.15 .12 -.14C.26 -.17 .44 -.12 .47 -.02C.51 .06 .42 .14 .32 .15C.22 .21 .06 .18 -.04 .20C-.18 .22 -.30 .17 -.38 .15C-.44 .13 -.47 .09 -.47 .04Z';
+    cPath(g, 'M-.27 .14H.27V.20Q.27 .29 .17 .29H-.17Q-.27 .29 -.27 .20Z', cGrad(g, 0, .17, 0, .30, '#f0b05a', '#c87a28'), line, .036); cPath(g, m, cGrad(g, 0, -.14, 0, .2, '#ffd87a', '#eca030', '#c4741c'), line, .036); for (const [x, y] of [[-.37, .02], [-.28, .09], [-.15, .13], [.02, .12], [.18, .10], [.30, .04], [.39, .01], [-.27, -.03], [.31, -.06]]) cPath(g, `M${x - .018} ${y}l.018 -.018l.022 .012`, null, 'rgba(120,60,4,.6)', .020);
+    cPath(g, 'M-.25 -.07C-.20 -.02 -.14 -.09 -.07 -.03C.0 .02 .06 -.08 .12 -.03C.17 .0 .22 -.04 .25 -.08L.22 -.14H-.22Z', '#6ad04a', '#1c5a10', .030); cPath(g, 'M-.27 -.11C-.28 -.27 -.16 -.35 0 -.35S.28 -.27 .27 -.11Q0 -.06 -.27 -.11Z', cGrad(g, -.1, -.4, .1, -.1, '#ffd08a', '#e09a40', '#b86a1c'), line, .036);
+    for (const [x, y] of [[-.08, -.25], [.02, -.29], [.12, -.24], [.03, -.20], [-.13, -.17], [.17, -.165]]) cOval(g, x, y, .024, .015, .4, '#fff4d8'); cPath(g, 'M-.215 -.17C-.21 -.23 -.17 -.27 -.12 -.295', null, 'rgba(255,255,255,.85)', .024);
+  }, .0, .02);
   P[2] = STATE_FLOWER.peony;
   P[3] = inCell(g => {                      // open wheels, turning left for five hundred miles
     const line = '#0a184c', wheel = (x, r) => { cDot(g, x, .16, r, '#2a2e38', '#0c0e14', .034); cDot(g, x, .16, r * .50, '#e4ecf6', '#0c0e14', .022); cDot(g, x, .16, r * .16, '#0c0e14'); };
@@ -162,7 +174,12 @@ const STATE_FLOWER = {
 {
   const P = SET2P('st_il');
   P[0] = stateTile('st_il', '#a4f07a', '#34b03c', '#157028', '#06300e');
-  P[1] = STATE_BIRD.cardinal;
+  P[1] = inCell(g => {                      // dragged through the garden, and no ketchup
+    const line = '#4a1c04'; g.save(); g.translate(-.02, .10); g.rotate(-.30);
+    cPath(g, 'M-.42 -.08C-.46 .16 -.30 .26 -.10 .26H.10C.30 .26 .46 .16 .42 -.08Z', cGrad(g, 0, -.05, 0, .26, '#ffd694', '#e09a44'), line, .036); for (const [x, y] of [[-.26, .11], [-.14, .18], [.0, .14], [.12, .19], [.24, .11], [-.05, .21]]) cDot(g, x, y, .014, '#3a2410');
+    cPath(g, 'M-.40 -.05C-.36 -.13 -.28 -.05 -.20 -.12C-.10 -.03 -.02 -.14 .08 -.06C.16 -.14 .26 -.04 .40 -.09V.04H-.40Z', '#58d048', '#14500c', .030); const w = 'M-.40 -.045C-.20 .035 .20 .035 .40 -.045'; cPath(g, w, null, '#5a0c04', .195); cPath(g, w, null, '#d8482a', .128); cPath(g, 'M-.36 -.065C-.20 -.01 .0 .0 .10 -.005', null, 'rgba(255,200,170,.75)', .022); cPath(g, 'M-.34 -.02L-.27 .03L-.20 -.03L-.12 .045L-.04 -.02L.04 .05L.12 -.02L.20 .04L.27 -.03L.34 .01', null, '#7a4a00', .062); cPath(g, 'M-.34 -.02L-.27 .03L-.20 -.03L-.12 .045L-.04 -.02L.04 .05L.12 -.02L.20 .04L.27 -.03L.34 .01', null, '#ffd62c', .034); g.restore();
+    cDot(g, .23, -.24, .205, '#ffffff', '#5a0410', .030); cPath(g, 'M.205 -.36H.255L.265 -.31C.31 -.29 .315 -.26 .315 -.23V-.13Q.315 -.115 .30 -.115H.16Q.145 -.115 .145 -.13V-.23C.145 -.26 .15 -.29 .195 -.31Z', '#e01c30', '#5a0410', .022); cPath(g, 'M.215 -.405H.245L.25 -.36H.21Z', '#ffffff', '#5a0410', .018); cDot(g, .23, -.24, .178, null, '#e01c30', .046); cPath(g, 'M.105 -.365L.355 -.115', null, '#ffffff', .092); cPath(g, 'M.105 -.365L.355 -.115', null, '#e01c30', .046);
+  }, .0, .0);
   P[2] = STATE_FLOWER.violet;
   P[3] = inCell(g => {                      // downtown, from out on the lake
     const line = '#082444', win = (x, y, nx, ny, sx, sy) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) cPath(g, `M${x + i * sx} ${y + j * sy}h.036v.040h-.036Z`, (i * 3 + j * 5) % 7 === 0 ? '#ffffff' : '#ffe07a'); };
@@ -187,7 +204,11 @@ const STATE_FLOWER = {
   const P = SET2P('st_wi');
   P[0] = stateTile('st_wi', '#ff8a7a', '#e42c3c', '#a00c24', '#48040e');
   P[1] = STATE_BIRD.robin;
-  P[2] = STATE_FLOWER.violet;
+  P[2] = inCell(g => {                      // it is a bubbler. Nobody else calls it that
+    const line = '#0a2050'; cPath(g, 'M-.13 .02H.13L.10 .32H-.10Z', cGrad(g, -.13, 0, .13, 0, '#a8d4ff', '#4a90ec', '#1c4cb0'), line, .036); cPath(g, 'M-.22 .32H.22Q.27 .32 .27 .38V.45H-.27V.38Q-.27 .32 -.22 .32Z', cGrad(g, -.27, 0, .27, 0, '#a8d4ff', '#4a90ec', '#1c4cb0'), line, .036);
+    const b = 'M-.40 -.14H.40C.40 .0 .28 .09 .12 .09H-.12C-.28 .09 -.40 .0 -.40 -.14Z'; cPath(g, b, cGrad(g, -.4, 0, .4, 0, '#c4e2ff', '#5aa0f4', '#2458c4'), line, .036); cOval(g, 0, -.14, .40, .085, 0, '#e8f4ff', line, .034); cOval(g, .05, -.13, .24, .040, 0, '#5ac8ff'); cPath(g, 'M-.30 -.02C-.27 .02 -.22 .045 -.17 .055', null, '#ffffff', .030); cDot(g, 0, .20, .048, '#ffd23a', line, .024);
+    cPath(g, 'M-.21 -.15V-.24H-.12V-.15', '#e4ecf6', line, .030); const w = 'M-.165 -.25C-.15 -.46 .14 -.48 .19 -.15'; cPath(g, w, null, line, .105); cPath(g, w, null, '#7ae0ff', .058); cPath(g, 'M-.13 -.31C-.09 -.39 .02 -.40 .08 -.34', null, '#ffffff', .020); for (const [x, y, r] of [[.29, -.27, .026], [.30, -.19, .020], [.10, -.20, .020]]) cDot(g, x, y, r, '#7ae0ff', line, .018);
+  }, .0, .0);
   P[3] = inCell(g => {                      // a wedge of the good stuff
     const line = '#6a3c00'; cPath(g, 'M-.46 -.02L.16 -.34C.34 -.32 .45 -.20 .46 -.04Z', cGrad(g, 0, -.34, 0, 0, '#fff4a4', '#ffd84a'), line, .036); const f = 'M-.46 -.02L.46 -.04V.32Q.46 .36 .42 .36H-.42Q-.46 .36 -.46 .32Z'; cPath(g, f, cGrad(g, 0, 0, 0, .36, '#ffd23a', '#f4a210'), line, .036);
     inClip(g, f, () => { for (const [x, y, r] of [[-.27, .12, .075], [.02, .20, .100], [.28, .08, .065], [.30, .28, .050], [-.18, .32, .060]]) { cDot(g, x, y, r, '#d87c04', line, .024); cPath(g, `M${x - r * .5} ${y + r * .45}A${r * .7} ${r * .7} 0 0 0 ${x + r * .65} ${y + r * .1}`, null, '#ffc02c', .020); } }); cPath(g, f, null, line, .036); cOval(g, .14, -.17, .085, .036, -.2, '#f0b020', line, .022); cPath(g, 'M-.28 -.085L.02 -.235', null, '#ffffff', .030);
@@ -215,10 +236,13 @@ const STATE_FLOWER = {
     const line = '#4a0410', s = 'M.36 -.47L.45 -.42L.09 .29C.06 .36 .02 .40 -.06 .40H-.36Q-.42 .40 -.42 .34V.29Q-.42 .24 -.36 .24H-.10C-.04 .24 -.02 .22 .01 .17Z'; cPath(g, s, cGrad(g, -.3, 0, .3, .1, '#ff7a6a', '#e8203a', '#b00c26'), line, .038); inClip(g, s, () => { cPath(g, 'M-.5 .2H-.13V.5H-.5Z', '#2c3240'); cPath(g, 'M-.33 .2V.5M-.24 .2V.5', null, '#5a6478', .022); cPath(g, 'M.22 -.5L.5 -.32L.40 -.22L.16 -.34Z', '#ffffff'); cPath(g, 'M.13 -.02L.27 .05M.09 .06L.23 .13', null, '#ffffff', .040); }); cPath(g, s, null, line, .038); cPath(g, 'M.27 -.21L.15 .02', null, 'rgba(255,255,255,.8)', .022);
     cPath(g, 'M.13 .28V.38C.13 .47 .45 .47 .45 .38V.28Z', '#2c3240', '#080a10', .034); cOval(g, .29, .28, .16, .062, 0, '#525c70', '#080a10', .032); cPath(g, 'M.20 .27C.23 .25 .27 .245 .31 .245', null, '#ffffff', .020);
   }, .0, .0);
-  P[4] = inCell(g => {                      // snowshoes, leaned in a cross
-    const line = '#3a1c04', shoe = a => { g.save(); g.rotate(a); const o = 'M0 -.47C.13 -.47 .175 -.32 .165 -.16C.155 .06 .05 .22 .0 .48C-.05 .22 -.155 .06 -.165 -.16C-.175 -.32 -.13 -.47 0 -.47Z'; cPath(g, o, 'rgba(255,246,220,.55)', null); inClip(g, o, () => { let p = ''; for (let i = -6; i < 8; i++) p += `M-.2 ${i * .092 - .1}L.2 ${i * .092 + .16}M.2 ${i * .092 - .1}L-.2 ${i * .092 + .16}`; cPath(g, p, null, '#fff4d8', .020); }); cPath(g, o, null, line, .098); cPath(g, o, null, '#e09040', .050); cTube(g, 'M-.14 -.20H.14M-.12 .04H.12', line, .036, '#e09040', .038); cPath(g, 'M-.06 -.13H.06V-.02H-.06Z', '#2a9a58', line, .024); cPath(g, 'M-.135 -.28C-.13 -.36 -.10 -.42 -.05 -.445', null, '#ffe4b4', .020); g.restore(); };
-    shoe(.42); shoe(-.42);
-  }, .0, .01);
+  P[4] = inCell(g => {                      // the other state bird, full
+    const line = '#1c1830', leg = 'M-.10 .02L-.28 -.10L-.42 .24M-.02 .06L-.16 .08L-.22 .42M.06 .06L.10 .22L.02 .46M.12 .02L.24 .16L.22 .42'; cPath(g, leg, null, line, .034);
+    for (const [a, x] of [[-.55, -.02], [.05, .02]]) putAt(g, x, -.06, a, 1, () => { cPath(g, 'M0 0C-.12 -.10 -.16 -.32 -.05 -.42C.10 -.40 .12 -.14 0 0Z', 'rgba(214,240,255,.88)', line, .030); cPath(g, 'M-.01 -.05C-.05 -.16 -.06 -.26 -.035 -.35M.015 -.10L.03 -.27', null, 'rgba(60,80,130,.6)', .016); });
+    putAt(g, -.10, .10, .55, 1, () => { cOval(g, -.13, .10, .255, .155, 0, cBall(g, -.13, .10, .26, '#ff8a80', '#e42038', '#98081c'), line, .036); cPath(g, 'M-.22 -.03Q-.27 .10 -.22 .23M-.11 -.04Q-.15 .10 -.11 .24', null, 'rgba(90,4,20,.55)', .022); cPath(g, 'M-.29 .05C-.26 .0 -.21 -.02 -.16 -.02', null, '#ffffff', .028); });
+    cOval(g, .05, -.05, .135, .115, .3, cBall(g, .05, -.05, .14, '#b4a8dc', '#6a5c9c', '#3c3064'), line, .034); cTube(g, 'M.27 .0L.46 .17', line, .020, '#8a7cc0', .044); cPath(g, 'M.24 -.20C.27 -.30 .33 -.33 .39 -.33M.19 -.21C.19 -.31 .22 -.37 .27 -.41', null, line, .028);
+    cDot(g, .215, -.075, .125, cBall(g, .215, -.075, .13, '#b4a8dc', '#6a5c9c', '#3c3064'), line, .034); cDot(g, .175, -.11, .062, '#ffffff', line, .022); cDot(g, .275, -.10, .062, '#ffffff', line, .022); cDot(g, .19, -.10, .026, '#140c18'); cDot(g, .285, -.09, .026, '#140c18');
+  }, .0, .0);
   P[5] = inCell(g => {                      // walleye, all eye and appetite
     const line = '#2c2404', b = 'M-.30 .02C-.16 -.18 .10 -.24 .30 -.14C.40 -.09 .46 -.02 .49 .05L.38 .09L.46 .14C.34 .24 .02 .26 -.30 .10Z'; cPath(g, 'M-.16 -.10C-.16 -.24 -.10 -.32 -.06 -.38L.0 -.32L.05 -.38L.10 -.31L.16 -.34C.18 -.27 .18 -.20 .17 -.14Z', '#a8b02c', line, .032); cPath(g, 'M-.05 -.16L-.05 -.31M.05 -.18V-.31M.12 -.17L.13 -.28', null, line, .018); cPath(g, 'M-.26 .06C-.34 -.02 -.42 -.12 -.50 -.16C-.47 -.04 -.45 .06 -.47 .26C-.40 .22 -.32 .14 -.26 .06Z', '#c8b82c', line, .034); cPath(g, 'M-.465 .24C-.42 .21 -.38 .18 -.35 .145L-.45 .10Z', '#ffffff', line, .022);
     cPath(g, 'M.10 .18L.02 .33L.18 .27L.20 .18ZM-.14 .15L-.22 .27L-.08 .23Z', '#f0a42c', line, .030); cPath(g, b, cGrad(g, 0, -.2, 0, .22, '#8a8c1c', '#dcc83a', '#fff8d0'), line, .036); inClip(g, b, () => cPath(g, 'M-.20 -.12L-.16 .02M-.09 -.18L-.05 .02M.03 -.22L.06 .0', null, 'rgba(60,64,8,.55)', .050)); cPath(g, b, null, line, .036);
