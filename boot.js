@@ -4,14 +4,18 @@
 /* The bank is written on every change. The board run is written whenever it comes
    to rest, so closing the tab mid-run loses nothing. */
 function runSnap() {
-  if (!board || !covers || dayGame) return;      // the daily board keeps itself
+  if (!board || !covers) return;
+  if (dayGame) {                                 // today's board is kept with the days
+    if (!dayGame.quiet && dayS.now && (phase === 'idle' || phase === 'over')) { dayS.now.s = dayPack(); daySave(); }
+    return;
+  }
   try { localStorage.setItem(RUN_KEY, runPack()); } catch (e) { /* ignore */ }
 }
 function runPack() {
   return JSON.stringify({
       b: board.map(p => p ? (p.kind === 'sym' ? p.sym : p.kind) : -1),
       c: covers, score: score, level: level, levelFloor: levelFloor,
-      pot: pot, rescues: rescues,
+      pot: pot, rescues: rescues, d: runDay,
       // The run carries its own loadout. Left out, a reload silently played on
       // with none of the upgrades the run was started under, changing both the
       // level target and what the pot was worth.
@@ -20,9 +24,9 @@ function runPack() {
       done: !!gameOver
   });
 }
-function runRestore(held) {
+function runRestore() {
   try {
-    const raw = held || localStorage.getItem(RUN_KEY);
+    const raw = localStorage.getItem(RUN_KEY);
     if (!raw) return false;
     const o = JSON.parse(raw);
     if (!o || !Array.isArray(o.b) || o.b.length !== NCELL) return false;
@@ -47,6 +51,7 @@ function runRestore(held) {
     loadout = (Array.isArray(o.load) ? o.load : [])
       .filter(id => (BANK.owned || []).indexOf(id) >= 0)
       .slice(0, CFG.LOADOUT_MAX);
+    dayGame = null; runDay = o.d | 0;
     rescues = Math.min(upRescueMax(), Math.max(0, o.rescues | 0));
     levelReq = levelReqFor(level);
     cascade = 0; sel = null; pivot = null; spin = null; gameOver = false;
@@ -129,7 +134,7 @@ function wireFloor() {
 
   // The button row under the board grows and shrinks with the abilities carried
   // in, so the board is measured whenever its room changes, not only when shown.
-  if (window.ResizeObserver) new ResizeObserver(() => { if (screenNow === 'board' || screenNow === 'daily') layout(); })
+  if (window.ResizeObserver) new ResizeObserver(() => { if (screenNow === 'board') layout(); })
     .observe(document.getElementById('wrap'));
   window.addEventListener('resize', () => {
     if (screenNow === 'slot') slotLayout();
@@ -261,7 +266,7 @@ kenLoad();
 pplLoad();
 dayLoad();
 layout();
-if (!runRestore()) newRun();
+boardBoot();
 cabRestore();
 wireFloor();
 pplBar();
@@ -284,8 +289,12 @@ document.addEventListener('pointerdown', audioWake, true);
 document.addEventListener('pointerup', audioWake, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (actx) try { const p = actx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } return; }
-  audioWake(); dayTag();                     // a new day may have started
+  audioWake(); newDay();
   rouFaceKey = rouTextKey = ''; slotStrip = { key: '' }; slotRestC = { key: '' }; pcabStillC = { key: '' }; bgCache = null;
   symStamps.clear(); redrawAll(); pplBar();
 });
+// 4 in the morning can come round while the game is open
+function newDay() { if (boardTurn() && screenNow === 'floor') dayTell(); dayTag(); }
+setInterval(() => { if (!document.hidden) newDay(); }, 20000);
+dayTell();
 requestAnimationFrame(frame);

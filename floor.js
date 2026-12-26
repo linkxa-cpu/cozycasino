@@ -2,7 +2,7 @@
 
 /* ============================ hud ============================ */
 function syncHud() {
-  if (dayGame) { if (!dayGame.quiet) dayHud(); return; }
+  if (dayGame && dayGame.quiet) return;          // being played back
   const prog = Math.max(0, score - levelFloor);
   document.getElementById('lvl').textContent = 'LEVEL ' + level;
   // One dollar figure on the board, and it is the one at risk. The level target
@@ -13,12 +13,7 @@ function syncHud() {
   document.getElementById('prog').textContent = 'Ƶ' + Math.min(prog, levelReq).toLocaleString() + ' / Ƶ' + levelReq.toLocaleString() + ' to clear';
   // the figure moved to the button, which is far harder to miss; this line
   // would only be saying it twice
-  // The share a dead board hands back falls as you climb, so it is stated
-  // here, continuously, beside the cash-out figure -- not sprung on you in
-  // the box that tells you the run is over.
-  document.getElementById('cov').textContent =
-    'covers ' + coverCount() + '/' + CFG.COVER_CAP +
-    ' \u00b7 dead board keeps ' + Math.round(upDeathKeep(level) * 100) + '%';
+  { const mine = dayMine(dayNo(new Date())); document.getElementById('cov').textContent = dayGame ? 'Counts today' : mine ? 'Today: Ƶ' + mine[0].toLocaleString() : ''; }
   document.getElementById('fill').style.width = Math.min(100, prog / levelReq * 100) + '%';
   const cs = document.getElementById('cashb');
   // closed on a dead board: the consolation is the only way out there
@@ -329,7 +324,7 @@ function buildShop() {
 }
 
 /* ---------- screens ---------- */
-const SCREENS = { floor: 'floorScreen', board: 'boardScreen', daily: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
+const SCREENS = { floor: 'floorScreen', board: 'boardScreen', slot: 'slotScreen', rou: 'rouScreen',
                   dice: 'diceScreen', bingo: 'bingoScreen', scratch: 'scScreen',
                   blackjack: 'bjScreen', vpoker: 'vpScreen', solitaire: 'solScreen', plinko: 'plScreen', race: 'rcScreen', keno: 'kenScreen', people: 'pplScreen', looks: 'looksScreen', scores: 'scoresScreen', tables: 'tablesScreen', table: 'tableScreen', upgrades: 'upgradesScreen',
                   pusher: 'pusherScreen' };
@@ -345,7 +340,7 @@ function goBack() {
 function showScreen(n) {
   if (!atHome(n)) backTo = null;
   else if (!atHome(screenNow)) backTo = screenNow === 'floor' ? null : { n: screenNow, big: !!bp, solo: !!(lv && lv.local), code: lv && !lv.local ? lv.code : '' };
-  if (n !== 'daily') dayLeave();               // the ordinary run comes back out
+  boardTurn();
   screenNow = n;
   if ((n === 'floor' || n === 'looks') && tryOnBack()) pplBar();   // yesterday's try-on goes back here
   for (const k in SCREENS) document.getElementById(SCREENS[k]).classList.toggle('on', SCREENS[k] === SCREENS[n]);
@@ -355,10 +350,9 @@ function showScreen(n) {
   document.getElementById(SCREENS[n]).scrollTop = 0;
   document.body.classList.toggle('onfloor', n === 'floor');     // the carpet, and your name in the bar
   houseHere(n);
-  { const f = document.getElementById('toFloor'); f.textContent = backTo ? 'Back' : 'Floor'; f.setAttribute('aria-label', backTo ? 'Back to your game' : 'Back to the floor'); }
-  if (n === 'floor') { dayTag(); }
-  if (n === 'daily') dayOpen();
-  if (n === 'board' || n === 'daily') { layout(); bgCache = null; }
+  document.getElementById('toFloor').setAttribute('aria-label', backTo ? 'Back to your game' : 'Back to the floor');
+  if (n === 'floor') { dayTag(); dayTell(); }
+  if (n === 'board') { layout(); bgCache = null; }
   if (n === 'slot') { slotLayout(); houseStake(CFG.SLOT_STAKES[0]); slotSyncCtl();
                      // painted now, or the first spin waits for it
                      setTimeout(() => { if (screenNow === 'slot') slotStripArt(); }, 80); }

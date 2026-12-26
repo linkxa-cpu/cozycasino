@@ -11,7 +11,10 @@
    - A score never arrives either. The swaps do, and they are played again here.
    - The wallet is not ranked, because it is kept on the phone and could be
      edited there. */
-import { score, SWAPS } from './rules.js';
+import { play, dayNo, RULES } from './rules.js';
+import { score as score2, SWAPS as SWAPS2 } from './rules2.js';
+const FIRST = 20813;                                               // 26 December 2026: the match board and the daily board became one
+const STEP = 40;                                                   // swaps played back in one request: quick enough for the free plan
 
 const enc = new TextEncoder(), DAY = 864e5, YEAR = 366 * DAY;
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -34,6 +37,8 @@ const TABLES = [
   `CREATE TABLE IF NOT EXISTS saves (user INTEGER PRIMARY KEY, rev INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS spares (user INTEGER NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user, rev))`,
   `CREATE TABLE IF NOT EXISTS scores (user INTEGER NOT NULL, day INTEGER NOT NULL, pts INTEGER NOT NULL, swaps TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (day, user))`,
+  // a day's board while it is being played: the board as it stands, and what it is worth
+  `CREATE TABLE IF NOT EXISTS plays (user INTEGER NOT NULL, day INTEGER NOT NULL, n INTEGER NOT NULL, pts INTEGER NOT NULL, state TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (day, user))`,
   `CREATE TABLE IF NOT EXISTS slow (key TEXT PRIMARY KEY, n INTEGER NOT NULL, until INTEGER NOT NULL)`];
 let ready = null;
 
@@ -74,7 +79,7 @@ async function who(req, db) {
   const u = await db.prepare('SELECT u.*, s.hash AS session FROM sessions s JOIN users u ON u.id = s.user WHERE s.hash = ? AND s.made > ?').bind(hash, Date.now() - YEAR).first();
   return u || null;
 }
-const erase = (db, id) => db.batch(['sessions', 'saves', 'spares', 'scores'].map(t => db.prepare(`DELETE FROM ${t} WHERE user = ?`).bind(id)).concat(db.prepare('DELETE FROM users WHERE id = ?').bind(id)));
+const erase = (db, id) => db.batch(['sessions', 'saves', 'spares', 'scores', 'plays'].map(t => db.prepare(`DELETE FROM ${t} WHERE user = ?`).bind(id)).concat(db.prepare('DELETE FROM users WHERE id = ?').bind(id)));
 
 /* ---------- the boards ---------- */
 const weekOf = d => d - (d + 3) % 7;                              // Monday
@@ -151,20 +156,39 @@ const ASK = {
     return { ok: true };
   },
   async 'POST icon'({ db, me, body }) { need(me); await db.prepare('UPDATE users SET icon = ? WHERE id = ?').bind(iconOf(body.icon), me.id).run(); return { ok: true }; },
+  /* The swaps of the day's own board, a few at a time, played on from where the
+     last lot left it. `from` is how many came before these. The first board
+     that is finished counts. */
   async 'POST score'({ db, me, body }) {
-    need(me); const day = body.day, m = body.m, today = Math.floor(Date.now() / DAY);
-    // a date line either way, and a week for somebody who was offline
+    need(me); const day = body.day, m = body.m, today = dayNo(new Date()), now = Date.now();
+    // a day's grace for a phone whose clock is fast, and a week for somebody who was offline
     if (!Number.isInteger(day) || day > today + 1 || day < today - 7) throw new No(400, 'That day is not open.');
-    if (typeof m !== 'string' || !/^([0-9a-f]{2})+$/.test(m) || m.length > SWAPS * 2) throw new No(400, 'Those swaps could not be read.');
     const was = await db.prepare('SELECT pts FROM scores WHERE day = ? AND user = ?').bind(day, me.id).first();
-    if (was) return { pts: was.pts, first: false };                // the first one counts
-    const pts = score(day, m); if (pts === null) throw new No(400, 'Those swaps do not play.');
-    await db.prepare('INSERT OR IGNORE INTO scores (user, day, pts, swaps, at) VALUES (?, ?, ?, ?, ?)').bind(me.id, day, pts, m, Date.now()).run();
-    return { pts, first: true };
+    const put = pts => db.prepare('INSERT OR REPLACE INTO scores (user, day, pts, swaps, at) VALUES (?, ?, ?, ?, ?)').bind(me.id, day, pts, '', now);
+    if (body.v === undefined) {                                    // the old fifty-swap board
+      if (day > FIRST || typeof m !== 'string' || !/^([0-9a-f]{2})+$/.test(m) || m.length > SWAPS2 * 2) throw new No(400, 'Those swaps could not be read.');
+      if (was) return { pts: was.pts, first: false };
+      const pts = score2(day, m); if (pts === null) throw new No(400, 'Those swaps do not play.');
+      await put(pts).run(); return { pts, first: true };
+    }
+    if (body.v !== RULES || day < FIRST || typeof m !== 'string' || !/^([0-9a-f]{2})*$/.test(m) || m.length > STEP * 2 || !Number.isInteger(body.from) || body.from < 0) throw new No(400, 'Those swaps could not be read.');
+    let row = await db.prepare('SELECT n, pts, state FROM plays WHERE day = ? AND user = ?').bind(day, me.id).first();
+    // one the clock closed keeps its place in `plays`, and may still be caught up
+    if (was && !row) return { pts: was.pts, done: true, first: false };
+    if (body.anew && body.from === 0) row = null;
+    if ((row ? row.n : 0) !== body.from) return { n: row ? row.n : 0 };
+    let r = row; if (m) { r = play(day, row && row.state, m); if (!r) throw new No(400, 'Those swaps do not play.'); }
+    if (!r) throw new No(400, 'Nothing has been played yet.');
+    if (body.end) { await db.batch([put(r.pts), db.prepare('DELETE FROM plays WHERE day = ? AND user = ?').bind(day, me.id)]); return { pts: r.pts, done: true, first: true }; }
+    if (m) await db.prepare('INSERT OR REPLACE INTO plays (user, day, n, pts, state, at) VALUES (?, ?, ?, ?, ?, ?)').bind(me.id, day, r.n, r.pts, r.state, now).run();
+    if (m && was) await put(r.pts).run();
+    return { n: r.n };
   },
   async 'GET board'({ db, me, url }) {
-    need(me); const today = Math.floor(Date.now() / DAY), d = Number(url.searchParams.get('day')), now = Number(url.searchParams.get('now'));
+    need(me); const today = dayNo(new Date()), d = Number(url.searchParams.get('day')), now = Number(url.searchParams.get('now'));
     if (!Number.isInteger(d) || !Number.isInteger(now) || Math.abs(now - today) > 1 || d > now || d < 20000) throw new No(400, 'That day is not open.');
+    // boards still out when the day turned over count for what they were worth
+    await db.batch([db.prepare("INSERT OR IGNORE INTO scores (user, day, pts, swaps, at) SELECT user, day, pts, '', at FROM plays WHERE day < ?").bind(today), db.prepare('DELETE FROM plays WHERE day < ?').bind(today - 8)]);
     const kind = url.searchParams.get('kind');
     if (kind === 'week') return board(db, me, weekOf(d), Math.min(now, weekOf(d) + 6));
     if (kind === 'month') return board(db, me, monthOf(d), Math.min(now, monthEnd(d)));

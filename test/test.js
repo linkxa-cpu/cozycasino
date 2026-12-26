@@ -2,9 +2,8 @@
 // loads them. The old harness read a single pre-split file that no longer
 // exists, so every one of these had been silently testing nothing.
 const fs = require('fs');
-const FILES = ['move.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','sets2.js','loop.js','input.js',
-               'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','days.js',
-               'pusher.js','pcoins.js','bigpusher.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','holdem.js','live.js','livepoker.js','livecab.js','chat.js','house.js','boot.js'];
+const FILES = ['move.js','days.js','cfg.js','board.js','audio.js','music.js','tunes.js','art.js','sets2.js','loop.js','input.js',
+               'floor.js','juke.js','avatar.js','slot.js','roulette.js','dice.js','bingo.js','scratch.js','pusher.js','pcoins.js','bigpusher.js','pushercab.js','bjstrategy.js','blackjack.js','poker.js','vpoker.js','klondike.js','solitaire.js','plinko.js','racers.js','race.js','keno.js','guide.js','daily.js','people.js','net.js','holdem.js','live.js','livepoker.js','livecab.js','chat.js','house.js','boot.js'];
 const ORDER = fs.readFileSync('index.html','utf8')
   .match(/<script src="([^"]+)"><\/script>/g).map(s => s.match(/"([^"]+)"/)[1]);
 if (ORDER.join() !== FILES.join()) {
@@ -46,7 +45,7 @@ global.AudioContext = function () { throw new Error('no audio'); };
 
 const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
-;global.__g = { PPL_TABS, UPGRADES_ON, plTap, get plAim(){return plAim}, moveClean, movePack, moveUnpack, moveSay, moveAll, moveEmpty, MOVE_OLD, findMoves, dayDeal, dayReplay, dayOpen, dayLeave, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, DAY_SWAPS, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, set dayFun(v){dayFun=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
+;global.__g = { PPL_TABS, UPGRADES_ON, plTap, get plAim(){return plAim}, moveClean, movePack, moveUnpack, moveSay, moveAll, moveEmpty, MOVE_OLD, findMoves, dayDeal, dayPlay, dayResume, boardNew, boardTurn, boardWorth, takeRescue, runSnap, get dayOwed(){return dayOwed}, set dayOwed(v){dayOwed=v}, get stuck(){return stuck}, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, RUN_KEY, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
   rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, LOOK_GROUPS,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
@@ -918,7 +917,7 @@ console.log('\n-- the scratchers, and the trick they refuse --');
     setItem: (k, v) => { store[k] = String(v); },
     removeItem: k => { delete store[k]; }
   };
-  t('a day is written the same way for everybody', G.todayKey(new Date(2027, 2, 14)), '2027-03-14');
+  t('a day is written the same way for everybody', G.todayKey(new Date('2027-03-14T15:00Z')), '2027-03-14');
   t('and the words give the same number every time', G.dayHash('a') === G.dayHash('a') && G.dayHash('a') !== G.dayHash('b'), true);
 }
 
@@ -1409,7 +1408,7 @@ console.log('\n-- the floor --');
     const src = ['index.html'].concat(FILES.filter(f => f !== 'tunes.js')).map(f => [f, fs.readFileSync(f, 'utf8')]);
     t('no real currency anywhere', src.filter(([, s]) => /['">\s(+\u2212]\$(\d|')|[\u20ac\u00a3\u00a5\u00a2]/.test(s)).map(x => x[0]).join(), '');
   }
-  t('and so does the page description', /floor of fifteen cabinets/.test(html), true);
+  t('and so does the page description', /floor of fourteen cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1417,7 +1416,7 @@ console.log('\n-- the floor --');
   const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('data-go="looks"'));
   // The one word allowed is FREE, on the cabinets that cost nothing. (After today's board is played its own score goes there.).
   t('no tile carries a payout or a status', /<span/.test(grid.replace(/<h2 class="fbar"><span>[A-Z ]+<\/span>/g, '').replace(/<span class="free"( id="daytag")?>FREE<\/span>/g, '')), false);
-  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'daily,board,pusher,solitaire/daily,scores,board');
+  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,pusher,solitaire/board,scores,pusher');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -1765,35 +1764,44 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 // when the game had eight and eleven. Prose cannot be tested, but the
 // COUNTS in it can, and those are what go stale.
 {
-  console.log('\n-- the daily board: the same for everyone, and it pays what you win --');
-  const no = 20811, snap = () => G.board.map(p => p.kind[0] + p.sym).join(), store0 = Object.assign({}, store);
-  const play = n => { for (let k = 0; k < n && G.phase === 'idle'; k++) { const m = G.findMoves(true, true); const q = m[(k * 7) % m.length]; G.tryMove(q[0], q[1]); G.boardRest(); } };
-  G.showScreen('board'); G.newRun(); const mine = G.runPack(), w0 = G.BANK.wallet, e0 = G.BANK.earned;
+  console.log('\n-- one match board: today\'s is the same for everyone, and 4 in the morning --');
+  const no = 20814, snap = () => G.board.map(p => p.kind[0] + p.sym).join() + G.covers.join(''), store0 = Object.assign({}, store);
+  const now = G.dayNo(new Date()), at = (d, h, m) => new Date(Date.UTC(2026, 11, d, h + 5, m || 0));   // Eastern, in December
+  t('the day turns at 4 AM Eastern', [G.dayNo(at(27, 3, 59)), G.dayNo(at(27, 4))].join(), '20813,20814');
+  t('in summer too', [G.dayNo(new Date('2027-07-01T07:59Z')), G.dayNo(new Date('2027-07-01T08:00Z'))].join(), '20999,21000');
+  const play = n => { for (let k = 0; k < n && (G.phase === 'idle' || G.stuck); k++) {
+    if (G.stuck) { if (!G.canRescue()) return; G.takeRescue(); G.boardRest(); continue; }
+    const m = G.findMoves(true, true), q = m[(k * 7) % m.length]; G.tryMove(q[0], q[1]); G.boardRest(); } };
+  G.showScreen('board'); G.dayS = { now: null, past: {}, best: 0 };
   G.dayDeal(no); const a = snap(); G.dayDeal(no + 1); const b = snap(); G.dayDeal(no); const a2 = snap();
-  t('one day is one board', a === a2 && a !== b, true);
-  t('no covers, no upgrades, no pot', G.board.length === 64 && G.runPack().includes('"load":[]') && G.pot === 0, true);
-  play(99); const pts = G.score, m = G.dayGame.m, end = snap();
-  t('it stops at fifty swaps', [G.dayGame.n, m.length, G.phase].join(), '50,100,over');
-  t('playing the swaps back gives the score', G.dayReplay(no, m) === pts && snap() === end, true);
-  t('on another day they do not', G.dayReplay(no + 1, m) === pts, false);
-  t('a swap nobody could make is refused', [G.dayReplay(no, 'zz'), G.dayReplay(no, '03'), G.dayReplay(no, m + '00'), G.dayReplay(no, 'fd')].join(), ',,,');
+  t('one day is one board, covers and all', a === a2 && a !== b && G.covers.filter(Boolean).length === 3, true);
+  play(260); const m = G.dayGame.m, end = snap(), worth = G.boardWorth(), lv = G.level;
+  t('it has levels and a pot like any other', lv > 1 && G.pot > 0, true);
+  { let st = null, r; for (let i = 0; i < m.length; i += 80) { r = G.dayPlay(no, st, m.slice(i, i + 80)); st = r.state; }
+    t('played back a few at a time, it is worth the same', r.pts === worth && snap() === end && r.n === m.length / 2, true);
+    t('and all at once', G.dayPlay(no, null, m).state, st); }
+  { const r = G.dayPlay(no + 1, null, m); t('on another day it is not', !!r && r.pts === worth, false); }
+  t('a swap nobody could make is refused', ['zz', '03', 'fd', '1c', '0'].map(x => G.dayPlay(no, null, x)).join(), ',,,,');
   t('every swap reads back as itself', [[0, 1], [9, 8], [63, 55], [20, 28]].every(p => G.dayPair(G.dayCode(p[0], p[1])).join() === p.join()), true);
-  t('it pays its points, once', [G.BANK.wallet - w0, G.BANK.earned - e0, G.pot].join(), [pts, pts, 0].join());
-  G.dayLeave(); G.newRun();
 
-  // in and out: the ordinary run waits, and an unfinished day keeps its place
-  G.dayS = { now: null, past: {}, best: 0 }; G.dayFun = null; const run = G.runPack();
-  G.showScreen('daily'); const today = G.dayGame.no; play(7); const half = [snap(), G.score, G.dayGame.m].join('|');
-  G.showScreen('floor'); t('your run is where you left it', G.runPack() === run && G.dayGame === null, true);
-  G.dayLoad(); G.showScreen('daily'); t('and so is the daily board', [snap(), G.score, G.dayGame.m].join('|') === half, true);
-  play(99); const first = G.score;
-  t('the first try is written down', G.dayS.past[today][0], first);
-  { const w = G.BANK.wallet; G.showScreen('floor'); G.showScreen('daily'); G.showScreen('floor'); G.dayLoad(); G.showScreen('daily'); t('coming back to it does not pay twice', G.BANK.wallet, w); } t('and nothing is left half way', G.dayS.now, null);
-  { const w = G.BANK.wallet; G.dayDeal(today, true); play(99); t('playing again pays, and does not change it', [G.dayS.past[today][0], G.BANK.wallet - w].join(), [first, G.score].join()); }
-  G.showScreen('floor');
-  // left on an earlier day: it counts for that day as far as it got
-  G.dayDeal(today - 1); play(5); const early = [G.score, G.dayGame.m]; G.dayLeave(); G.dayS = { now: { no: today - 1, v: 2, m: early[1] }, past: {}, best: 0 };
-  const wy = G.BANK.wallet; G.showScreen('daily'); t('and is paid', G.BANK.wallet - wy, early[0]); t('yesterday\u2019s counts as far as it got', G.dayS.past[today - 1][0] === early[0] && G.dayGame.n === 0 && G.dayS.now === null, true); G.showScreen('floor');
+  // the first board of the day, put away and brought back
+  const pic = () => [snap(), G.pot, G.level].join('|');
+  G.dayS = { now: null, past: {}, best: 0 }; G.boardNew(); t('the first board is today\'s', G.dayGame && G.dayGame.no, now);
+  play(9); const half = pic(), hm = G.dayGame.m;
+  G.showScreen('floor'); G.showScreen('board'); t('it waits for you', pic(), half);
+  G.newRun(); G.dayLoad(); t('and after the page was closed', G.dayResume() && pic() === half && G.dayGame.m === hm, true);
+  { const o = JSON.parse(localStorage.getItem(G.DAY_KEY())); o.now.s = ''; localStorage.setItem(G.DAY_KEY(), JSON.stringify(o)); G.newRun(); G.dayLoad(); t('from the swaps alone', G.dayResume() && pic(), half); }
+  { const w = G.BANK.wallet, v = G.cashValue(); G.cashOut(); t('\u01b5ashed Out, it pays and is the score', [G.BANK.wallet - w, G.dayS.past[now][0], G.dayS.now, G.dayGame].join(), [v, v, '', ''].join()); G.cashOut(); G.walkAway(); t('once', G.BANK.wallet - w, v); }
+  G.boardNew(); t('the next is an ordinary one', G.dayGame, null); const first = G.dayS.past[now][0];
+  G.addScore(5000); { const w = G.BANK.wallet; G.cashOut(); t('which pays, and leaves the score alone', [G.BANK.wallet - w, G.dayS.past[now][0]].join(), [5000, first].join()); }
+
+  // 4 in the morning
+  const next = new Date(Date.now() + 864e5);
+  G.boardNew(); G.addScore(800); G.level = 3; { const w = G.BANK.wallet, v = G.cashValue(); G.showScreen('floor'); t('nothing happens before it', [G.boardTurn(), G.BANK.wallet - w].join(), 'false,0');
+    G.dayS.past = {}; t('then it is \u01b5ashed Out in full', [G.boardTurn(next), G.BANK.wallet - w].join(), ['true', v].join()); t('and today\'s is laid out', !!G.dayGame && G.pot === 0, true); }
+  play(5); { const w = G.BANK.wallet, v = G.boardWorth(), d = G.dayGame.no; G.boardTurn(next); t('a scored board counts for its own day', [G.dayS.past[d][0], G.BANK.wallet - w].join(), [v, v].join()); }
+  { G.newRun(); G.addScore(300); t('a run knows its day', JSON.parse(G.runPack()).d, now); }
+  { localStorage.setItem(G.DAY_KEY(), JSON.stringify({ now: { no: now, v: 2, m: '0104' }, past: { [now - 1]: [900, '01', 2] }, best: 900 })); G.dayLoad(); t('a board under the old rules is bought out, and old scores stay', [G.dayOwed, G.dayS.now, G.dayS.past[now - 1][0]].join(), '80,,900'); G.dayOwed = 0; }
   const mon = no - (no + 3) % 7; t('weeks start on Monday', new Date(mon * 864e5).getUTCDay(), 1);
   G.dayS = { now: null, past: { [mon - 1]: [1000, '', 1], [mon]: [10, '', 1], [mon + 2]: [5, '', 1] }, best: 0 };
   t('a week adds up every day played', JSON.stringify(G.dayTotals(mon + 2).week), '{"n":2,"pts":15}');
@@ -1832,7 +1840,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('data-go="looks"'));
   const cabs = (grid.match(/data-(go|live)=|id="bigpush"/g) || []).length - 1;      // the scoreboard is not a game
-  t('cabinets on the floor           ', cabs, 15);
+  t('cabinets on the floor           ', cabs, 14);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);

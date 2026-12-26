@@ -1,6 +1,6 @@
 # Cozy Casino
 
-A small casino floor you play in a browser. Fifteen cabinets, one wallet, nothing
+A small casino floor you play in a browser. Fourteen cabinets, one wallet, nothing
 to buy and nothing to wait for.
 
 It was built as a deliberate alternative to the free-to-play social casino
@@ -20,7 +20,6 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Cabinet | Returns | How it was measured |
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
-| Daily board | free to play, and it pays its points | 600 games, each played back from its swaps to the same score (`tools/daybot.js`) |
 | Solitaire | free to play, Ƶ2,600 for a finished deal | every deal is won once by the game before it is dealt |
 | Keno | 95.7–96.6% | exact, by how many numbers are picked |
 | Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
@@ -91,7 +90,8 @@ server/ functions/ host.html            the server (Cloudflare Pages and D1), an
 live/                                   the table server, a Cloudflare Worker of its own
 house.js                                where your icon turns up around the casino
 guide.js                                the match board's "?"
-daily.js                                one board a day, the same for everyone
+daily.js                                the day's first match board, the same for everyone, and its score
+boards.html                             every symbol set on a match board, for looking at
 floor.js          the floor, the wallet and the shop
 SETS.md           the rules every symbol set follows
 loop.js input.js boot.js                frame loop, input, startup and saves
@@ -101,7 +101,7 @@ tools/            browser-driven audits (accessibility, layout, smoke)
 
 ## Status
 
-Playable and in active development. Fifteen cabinets and 79 looks
+Playable and in active development. Fourteen cabinets and 79 looks
 work, with optional accounts, daily, weekly and monthly scoreboards, one chat, and
 blackjack, poker, roulette, bingo, races, keno and a coin pusher with other people.
 

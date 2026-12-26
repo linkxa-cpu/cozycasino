@@ -311,6 +311,7 @@ const rowOf = i => (i / COLS) | 0;
 const barStripes = k => k === 'bar1' ? 1 : k === 'bar2' ? 2 : k === 'bar3' ? 3 : 0;
 
 let board, covers, score, level, levelFloor, levelReq;
+let runDay = 0;     // the day this run belongs to: at 4 in the morning it is Ƶashed Out
 let pot = 0;        // at-risk money this run; the only figure a dead board can take
 let levelSpun = false;  // has the carried Between-levels spin already fired this level
 let rescues = 0;    // rescues taken this run, which is what prices the next one
@@ -343,7 +344,7 @@ const counts = { bar1: 0, bomb: 0, bar2: 0, bar3: 0, seven: 0, triple7: 0, seven
 
 let pid = 1;
 const rnd = n => (Math.random() * n) | 0;
-// on the daily board luck comes from the date, each column from its own line
+// on today's board luck comes from the date, each column from its own line
 const newSym = (s, c) => ({ kind: 'sym', sym: s !== undefined ? s : dayGame ? daySym(c) : rnd(CFG.SYMS), id: pid++, dy: 0, sc: 1 });
 const newSpec = k => ({ kind: k, sym: -1, id: pid++, dy: 0, sc: 0 });
 

@@ -287,7 +287,7 @@ function addCovers(n) {
   let placed = 0;
   for (let k = 0; k < n && free.length; k++) {
     if (coverCount() >= CFG.COVER_CAP) break;
-    const pick = rnd(free.length);
+    const pick = (dayGame ? dayAny : rnd)(free.length);
     covers[free[pick]] = upCoverLayers();
     free.splice(pick, 1);
     placed++; counts.covers++;
@@ -302,7 +302,7 @@ function newRun() {
   // not reach a run already in flight.
   loadout = (BANK.loadout || []).filter(id => (BANK.owned || []).indexOf(id) >= 0)
                                 .slice(0, CFG.LOADOUT_MAX);
-  stuck = false;
+  stuck = false; dayGame = null; runDay = dayNo(new Date());
   board = new Array(NCELL).fill(null);
   covers = new Array(NCELL).fill(0);
   score = 0; level = 1; levelFloor = 0; levelReq = levelReqFor(1);
@@ -335,7 +335,7 @@ function say(t) { msgText = t; document.getElementById('msg').textContent = t; }
 function tryMove(a, b, force) {
   if (phase !== 'idle' || gameOver) return;
   const legal = swapLegal(a, b, true);
-  if (dayGame && !daySwap(a, b, legal)) return;
+  if (dayGame && legal) dayWrite(dayCode(a, b));      // one that springs back costs nothing
 
   hint = null;
   // `force` is the Nudge: the swap sticks even with no match behind it, which
@@ -789,7 +789,6 @@ function fireSevenRow(cells) {
 function endChain() {
   const row7 = sevenLine();
   if (row7) { fireSevenRow(row7); return; }
-  if (dayGame) { dayRest(); return; }
   if (score - levelFloor >= levelReq) { levelUp(); return; }   // levelUp offers the choice
   if (!hasVisibleMove()) { offerRescue(); return; }
   sel = null; pivot = null; cascade = 0;
@@ -807,46 +806,44 @@ const rescueShare = () => CFG.RESCUE_STEPS[Math.min(rescues, CFG.RESCUE_STEPS.le
 const rescueCost  = () => Math.ceil(pot * rescueShare());
 const canRescue  = () => rescues < upRescueMax() && pot > 0 && rescueCost() < pot;
 
+// What a dead board is worth: a share of the pot, at the same multiplier.
+const walkValue = () => Math.round(pot * upDeathKeep(level) * potMult(level));
+
 // A board with no move the player can SEE is where the run stops: take a rescue
-// out of the pot, cash out what is left, or let it go for the consolation.
+// out of the pot, or walk away with a share of it.
+//
+// NO cash-out here. Offering the full multiplier on a dead board made walking
+// away strictly worse in every case, so a dead board cost nothing and pushing
+// on was free -- which quietly removed the only risk in the run loop. Cashing
+// out stays one tap away at any moment the board still has a move.
 function offerRescue() {
-  stuck = true;                      // no cash-out from here: see below
-  const cost = rescueCost();
-  const rb = document.getElementById('rescue');
-  const cb = document.getElementById('cashout');
-  const walkPay = Math.round(pot * upDeathKeep(level) * potMult(level));
-  const tail = 'Level ' + level + ' · the pot holds Ƶ' + pot.toLocaleString() +
-    '. Walking away banks ' + Math.round(upDeathKeep(level) * 100) + '% of it at ×' + potMult(level).toFixed(2) +
-    ', which is Ƶ' + walkPay.toLocaleString() + '.';
-  if (canRescue()) {
-    document.getElementById('ovt').textContent = 'STUCK';
-    document.getElementById('ovp').textContent =
-      'No move you can see. A rescue spin shakes the board loose, and your timing decides ' +
-      'whether it helps. It is paid out of the pot. ' + tail;
-    rb.style.display = '';
-    rb.textContent = 'Rescue for Ƶ' + cost.toLocaleString() +
-      ' (' + Math.round(rescueShare() * 100) + '% of the pot)';
-  } else {
-    document.getElementById('ovt').textContent = 'STUCK';
-    document.getElementById('ovp').textContent =
-      (rescues >= upRescueMax()
-        ? 'No move you can see, and this run has taken all ' + upRescueMax() + ' of its rescues. '
-        : 'No move you can see, and the pot cannot cover another rescue. ') +
-      'Walking away is the way out. ' + tail;
-    rb.style.display = 'none';
-  }
-  // NO cash-out here. Offering the full multiplier on a dead board made
-  // walking away strictly worse in every case, so a dead board cost nothing
-  // and pushing on was free -- which quietly removed the only risk in the
-  // run loop. Cashing out stays one tap away at any moment the board still
-  // has a move; once it does not, the choice is the rescue or the quarter.
-  cb.style.display = 'none';
-  document.getElementById('walk').style.display = '';
-  document.getElementById('again').style.display = 'none';
-  document.getElementById('tofloor').style.display = 'none';
-  document.getElementById('over').classList.add('on');
+  stuck = true;
+  const can = canRescue(), say = n => 'Ƶ' + n.toLocaleString();
+  boardCard('NO MOVES LEFT', say(walkValue()), 'is yours: ' + Math.round(upDeathKeep(level) * 100) + '% of the pot, ×' + potMult(level).toFixed(2) + '.' +
+    (can ? ' Or spin the reels to shake the board loose, and keep playing.' : ''), can ? ['rescue', 'walk'] : ['walk']);
+  if (can) document.getElementById('rescue').textContent = 'Spin for ' + say(rescueCost()) + ' of the pot';
+  document.getElementById('walk').textContent = 'Take ' + say(walkValue());
   setPhase('over');
   syncHud();
+}
+// Paid out of the pot. The wallet is not touched by a rescue at all, so a bad
+// run can never reach money an earlier run already banked.
+function takeRescue() {
+  if (gameOver || !canRescue()) return;
+  if (dayGame) dayWrite(DAY_RESCUE);
+  pot = Math.max(0, pot - rescueCost());
+  rescues++;
+  closeOver();
+  syncHud();
+  beginSpin('Tap each reel to stop it.');
+}
+
+// The one card the board has: a heading, a figure, a line, and its buttons.
+function boardCard(head, sum, line, buttons) {
+  const el = id => document.getElementById(id);
+  el('ovt').textContent = head; el('ovn').textContent = sum; el('ovp').textContent = line;
+  for (const id of ['rescue', 'walk', 'again', 'toscores', 'tofloor']) el(id).style.display = buttons.indexOf(id) >= 0 ? '' : 'none';
+  el('over').classList.add('on');
 }
 
 // What the pot is worth banked right now. The multiplier is a property of the
@@ -859,70 +856,36 @@ function closeOver() {
   document.getElementById('over').classList.remove('on');
 }
 
-// Cashing out ends the run. The pot leaves at full multiplier and the next run
-// starts clean -- that is the whole bargain, and it is why pushing on costs
-// something real.
-function cashOut() {
+/* The end of a run, either way. `paid` goes to the wallet, and if this was the
+   day's own board it is the score. Written as finished, so a reload cannot
+   bring it back to be paid again. */
+function runEnd(head, paid, line) {
   if (gameOver) return;
-  const paid = cashValue();
-  const held = pot;
   gameOver = true;
+  const scored = !!dayGame; if (scored) dayEnd(paid);
   bankEarn(paid);
-  pot = 0;            // paid out: nothing left to pay again
-  runSnap();          // written as finished, so a reload cannot revive it
-  closeOver();
-  document.getElementById('ovt').textContent = 'ƵASHED OUT';
-  document.getElementById('ovp').textContent =
-    'Banked Ƶ' + paid.toLocaleString() + ' — a pot of Ƶ' + held.toLocaleString() +
-    ' at ×' + potMult(level).toFixed(2) + ' for reaching level ' + level + '. ' +
-    'The wallet holds Ƶ' + Math.round(BANK.wallet).toLocaleString() + '. A new run is free.';
-  document.getElementById('rescue').style.display = 'none';
-  document.getElementById('cashout').style.display = 'none';
-  document.getElementById('walk').style.display = 'none';
-  document.getElementById('again').style.display = '';
-  document.getElementById('tofloor').style.display = '';
-  document.getElementById('over').classList.add('on');
-  SFX.level();
-  setPhase('over');
-}
-
-// Letting a dead board go: a quarter of the pot, multiplied. That gap -- between
-// a quarter and the whole thing, both at the same multiplier -- is the reason to
-// stop while you are ahead. It used to be a quarter FLAT, and the multiplier was
-// the part you forfeited, which made the gap so wide that taking a rescue was
-// right every single time and declining one cost 92% of the pot's worth.
-// A dead board keeps a share of the pot, AND the multiplier applies to it.
-//
-// It used to be a flat share with no multiplier, and measurement showed what
-// that cost: at level 10 walking away threw away 92% of what the pot was
-// worth, which made taking a rescue right in 100% of 499 stuck boards, by a
-// factor of 12.8. A choice with one answer is not a choice, and this one
-// punished the player who answered it by feel rather than by arithmetic --
-// exactly the shape this game exists not to have.
-//
-// Multiplied, a dead board still costs three quarters of the pot, so the risk
-// in the run loop is real. It is simply no longer a cliff.
-function walkAway() {
-  if (gameOver) return;
-  const kept = Math.round(pot * upDeathKeep(level) * potMult(level));
-  const held = pot;
-  gameOver = true;
-  bankEarn(kept);
   pot = 0;
   runSnap();
-  document.getElementById('ovt').textContent = 'RUN OVER';
-  document.getElementById('ovp').textContent =
-    'The pot held Ƶ' + held.toLocaleString() + '. ' + Math.round(upDeathKeep(level)*100) + '% of it at ×' +
-    potMult(level).toFixed(2) + ' for reaching level ' + level + ' — Ƶ' + kept.toLocaleString() +
-    ' — goes to the wallet. Stopping while you were ahead would have paid the whole pot at that ' +
-    'multiplier. Nothing you had already banked was ever at risk. A new run is free.';
-  document.getElementById('rescue').style.display = 'none';
-  document.getElementById('cashout').style.display = 'none';
-  document.getElementById('walk').style.display = 'none';
-  document.getElementById('again').style.display = '';
-  document.getElementById('tofloor').style.display = '';
-  document.getElementById('over').classList.add('on');
-  setPhase('over');
+  closeOver();
+  boardCard(head, 'Ƶ' + paid.toLocaleString(), line + (scored ? ' It is your score for today.' : ''), scored ? ['again', 'toscores', 'tofloor'] : ['again', 'tofloor']);
+  setPhase('over'); syncHud();
+}
+// Cashing out: the pot leaves at the full multiplier, and the next run starts
+// clean. That is the bargain, and why pushing on costs something real.
+function cashOut() {
+  if (gameOver) return;
+  runEnd('ƵASHED OUT', cashValue(), 'Ƶ' + pot.toLocaleString() + ' × ' + potMult(level).toFixed(2) + ' at level ' + level + '.');
+  SFX.level();
+}
+// Letting a dead board go. It keeps a share of the pot, AND the multiplier
+// applies to it. It used to be a flat share with no multiplier, and measurement
+// showed what that cost: at level 10 walking away threw away 92% of what the pot
+// was worth, which made taking a rescue right in 100% of 499 stuck boards. A
+// choice with one answer is not a choice. Multiplied, a dead board still costs
+// three quarters of the pot, so the risk is real. It is no longer a cliff.
+function walkAway() {
+  if (gameOver) return;
+  runEnd('RUN OVER', walkValue(), Math.round(upDeathKeep(level) * 100) + '% of Ƶ' + pot.toLocaleString() + ' × ' + potMult(level).toFixed(2) + ' at level ' + level + '.');
 }
 
 function levelUp() {
@@ -971,14 +934,12 @@ function levelUp() {
 // board mostly takes back. `score` is the run's cumulative total and is what
 // level progress is measured against; `pot` is that same money minus whatever
 // rescues have cost, and is the only figure at risk.
-// The daily board has no pot: its points are paid out when it is finished.
-function addScore(n) { score += n; if (!dayGame) pot += n; syncHud(); }
+function addScore(n) { score += n; pot += n; syncHud(); }
 
 /* ============================ slot roll ============================ */
 function beginSpin(message, cosmetic) {
   if (!cosmetic) counts.rolls++;
   const fixed = !!dayGame && !cosmetic;           // you say when each one stops; where is the same for everybody
-  if (fixed) message = message.replace(', the level paid out', ', and then some');
   say(message);
   spin = {
     cols: [],
@@ -999,7 +960,7 @@ function beginSpin(message, cosmetic) {
   setPhase('spin');
 }
 
-// a finger on a reel. On the daily board it runs on, under a turn, to its own place
+// a finger on a reel. On today's board it runs on, under a turn, to its own place
 function tapReel(c) {
   const rc = spin.cols[c];
   if (rc.fix < 0) stopReel(c); else if (rc.spinning && rc.autoAt === null) { rc.autoAt = performance.now(); SFX.tick(); }

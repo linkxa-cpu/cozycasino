@@ -135,7 +135,7 @@ function frame(now) {
   rouStep(dt);
   // the draw waits for you: leave the cabinet and it stops where it was
   if (screenNow === 'bingo') bingoStep(dt);
-  if (screenNow === 'board' || screenNow === 'daily') { if (boardDue(now)) render(); }
+  if (screenNow === 'board') { if (boardDue(now)) render(); }
   else if (screenNow === 'slot') { if (slotDue(now)) slotRender(); }
   else if (screenNow === 'rou') { if (rouDue(now)) rouRender(); }
   requestAnimationFrame(frame);

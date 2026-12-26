@@ -17,15 +17,21 @@ t('a insists',(await a.go('POST','save',{rev:3,data:sv(210),instead:true})).b.re
 for(const d of [null,[],{x:'1'},{'slotmatch.save.v4':'{"wallet":-1,"earned":1}'},{...sv(1),'slotmatch.z':'x'.repeat(5e5)}])t('bad save',[400,413].includes((await a.go('POST','save',{rev:4,data:d})).s),true);
 t('from another site',(await a.go('POST','save',{rev:4,data:sv(1)},{origin:'https://evil.example'})).s,403);
 // scores
-const {score}=await import('../../server/rules.js'); const D=Math.floor(Date.now()/864e5);
-const find=(day,len=60)=>{let m='';while(m.length<len){let ok=false;for(let i=0;i<256;i++){const x=m+((i*37+m.length*11)%256).toString(16).padStart(2,'0');if(score(day,x)!==null){m=x;ok=true;break}}if(!ok)throw 1}return m};
-const m1=find(D),m2=find(D,40);
+const {play,dayNo}=await import('../../server/rules.js'),{score}=await import('../../server/rules2.js'); const D=dayNo(new Date()),F=20813;
+const find=(day,len=60,state=null)=>{let m='',s=state,r;while(m.length<len){let ok=false;for(let i=0;i<256;i++){const x=((i*37+m.length*11)%256).toString(16).padStart(2,'0');r=play(day,s,x);if(r){m+=x;s=r.state;ok=true;break}}if(!ok)throw 1}return{m,pts:r.pts,state:s}};
+const send=async(p,day,g,end=true)=>{let r,n=0;const all=g.m.length/2;while(n<all){r=await p.go('POST','score',{day,v:3,from:n,m:g.m.slice(n*2,n*2+80),end:end&&n+40>=all});if(r.s!==200)return r;n=Math.min(all,n+40)}return r};
+const m1=find(D,200),m2=find(D,40);
 r=await a.go('GET',`board?kind=day&day=${D}&now=${D}`);t('others wait for yours',[r.b.wait,r.b.rows.length],[true,0]);
-let t0=performance.now();r=await a.go('POST','score',{day:D,m:m1});t('scored',[r.s,r.b.pts],[200,score(D,m1)]);
-t('first counts',(await a.go('POST','score',{day:D,m:m2})).b,{pts:score(D,m1),first:false});
-for(const x of [{day:D+3,m:m1},{day:D-9,m:m1},{day:D-1,m:m1+'00'},{day:D-1,m:'fdfd'},{day:D-1,m:''},{day:'x',m:m1},{day:D-1,m:m1}])t('no '+JSON.stringify(x).slice(0,30),(await a.go('POST','score',x)).s,400);
-const c1=new P;await c1.go('POST','join',{name:'Aunt Bee',auth:pw('bee')});await c1.go('POST','score',{day:D,m:m2});await c1.go('POST','score',{day:D-1,m:find(D-1,30)});
-r=await a.go('GET',`board?kind=day&day=${D}&now=${D}`);t('today',r.b.rows.map(x=>[x.name,x.pts,x.me]).sort(),[['Jess Ica',score(D,m1),true],['Aunt Bee',score(D,m2),false]].sort());t('in order',r.b.rows[0].pts>=r.b.rows[1].pts,true);
+let t0=performance.now();r=await send(a,D,m1);t('scored',[r.s,r.b.pts,r.b.done],[200,m1.pts,true]);
+t('first counts',(await a.go('POST','score',{day:D,v:3,from:0,m:m2.m,end:true})).b,{pts:m1.pts,done:true,first:false});
+for(const x of [{day:D+3},{day:D-9},{m:'0'},{m:m1.m},{day:'x'},{v:4},{from:-1},{day:F-1}])t('no '+JSON.stringify(x).slice(0,30),(await b.go('POST','score',{day:D,v:3,from:0,m:m2.m,end:true,...x})).s,400);
+// a board left out: it waits where it was, a second device is told where, and the clock closes it
+const c1=new P;await c1.go('POST','join',{name:'Aunt Bee',auth:pw('bee')});t('no such swap',(await c1.go('POST','score',{day:D,v:3,from:0,m:'fdfd'})).s,400);await send(c1,D,m2,false);
+t('told where it is',(await c1.go('POST','score',{day:D,v:3,from:0,m:m2.m})).b,{n:20});t('still not seen',(await c1.go('GET',`board?kind=day&day=${D}&now=${D}`)).b.wait,true);
+{const g=find(D,60);t('begun again',(await c1.go('POST','score',{day:D,v:3,from:0,m:g.m,anew:true})).b,{n:30});const h=find(D,20,g.state);r=await c1.go('POST','score',{day:D,v:3,from:30,m:h.m,end:true});t('carried on',r.b,{pts:h.pts,done:true,first:true});m2.pts=h.pts}
+if(D-1>=F){const y=find(D-1,40);await send(c1,D-1,y,false);r=await a.go('GET',`board?kind=day&day=${D-1}&now=${D}`);t('closed by the clock',r.b.rows.map(x=>x.pts),[y.pts]);const z=find(D-1,10,y.state);r=await c1.go('POST','score',{day:D-1,v:3,from:20,m:z.m,end:true});t('and caught up',r.b.pts,z.pts)}
+else{let o='';while(o.length<20)for(let i=0;i<256;i++){const x=o+((i*37+o.length*11)%256).toString(16).padStart(2,'0');if(score(F-1,x)!==null){o=x;break}}t('an old board still scores',(await c1.go('POST','score',{day:F-1,m:o})).b.pts,score(F-1,o))}
+r=await a.go('GET',`board?kind=day&day=${D}&now=${D}`);t('today',r.b.rows.map(x=>[x.name,x.pts,x.me]).sort(),[['Jess Ica',m1.pts,true],['Aunt Bee',m2.pts,false]].sort());t('in order',r.b.rows[0].pts>=r.b.rows[1].pts,true);
 r=await a.go('GET',`board?kind=month&day=${D}&now=${D}`);t('month adds up',r.b.rows.find(x=>x.name==='Aunt Bee').days,new Date(D*864e5).getUTCDate()>1?2:1);
 t('no peeking ahead',(await a.go('GET',`board?kind=day&day=${D+1}&now=${D}`)).s,400);
 // recovery, sign out, password

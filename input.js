@@ -127,23 +127,10 @@ cv.addEventListener('pointerup', () => { downCell = -1; });
 cv.addEventListener('pointercancel', () => { downCell = -1; });
 window.addEventListener('resize', () => { layout(); });
 
-document.getElementById('again').addEventListener('click', () => { initAudio(); newRun(); });
-document.getElementById('rescue').addEventListener('click', () => {
-  initAudio();
-  // Paid out of the pot. The wallet is not touched by a rescue at all, so a bad
-  // run can never reach money an earlier run already banked.
-  if (gameOver || !canRescue()) return;
-  const cost = rescueCost();
-  pot = Math.max(0, pot - cost);
-  rescues++;
-  closeOver();
-  syncHud();
-  beginSpin('Rescue spin — tap each reel to stop it.');
-});
-document.getElementById('cashout').addEventListener('click', () => { initAudio(); cashOut(); });
-document.getElementById('tofloor').addEventListener('click', () => {
-  initAudio(); closeOver(); newRun(); showScreen('floor');
-});
+document.getElementById('again').addEventListener('click', () => { initAudio(); boardNew(); });
+document.getElementById('rescue').addEventListener('click', () => { initAudio(); takeRescue(); });
+document.getElementById('toscores').addEventListener('click', () => { initAudio(); boardNew(); showScreen('scores'); });
+document.getElementById('tofloor').addEventListener('click', () => { initAudio(); boardNew(); showScreen('floor'); });
 document.getElementById('walk').addEventListener('click', () => { initAudio(); walkAway(); });
 // Stopping is never more than one tap away, at any point in a level. Making the
 // player wait for a level to end before they are allowed to keep their money is

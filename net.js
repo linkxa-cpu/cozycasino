@@ -39,7 +39,7 @@ async function netScramble(name, pass) {
 // has anything a person would mind losing changed? A new day or the last cabinet opened is not that
 function netSum(o) {
   const s = moveSay(o); let d = '', t = {};
-  try { const x = JSON.parse(o['slotmatch.save.v4.daily']); d = (x.now ? x.now.no + x.now.m : '') + '/' + Object.keys(x.past).length; } catch (e) { /* ignore */ }
+  try { const x = JSON.parse(o['slotmatch.save.v4.daily']); d = (x.now && x.now.m ? x.now.no + x.now.m : '') + '/' + Object.keys(x.past).length; } catch (e) { /* ignore */ }
   try { t = JSON.parse(o['slotmatch.theme']).owned || {}; } catch (e) { /* ignore */ }
   return [Math.round(s.earned), Math.round(s.wallet), s.looks, s.ups, s.icons, (t.palette || []).length, d].join('|');
 }
@@ -60,6 +60,7 @@ let netAt = -1e9;
 function netSoon() { if (net && performance.now() - netAt > 10000) netPush(); }
 async function netPush(last, instead) {
   if (!net || netBusy || netGone) return;
+  netScores();
   moveSave(); const all = moveAll(), text = JSON.stringify(all);
   if (text === netLast && !instead) return;
   if (netEl('movein').classList.contains('on')) return;            // a choice is waiting to be made
@@ -93,16 +94,36 @@ async function netLook() {
     netScores(); netIcon();
   } catch (e) { netTrouble(e); }
 }
-// each day's first try, played or not while there was a signal
-async function netScores() {
-  if (!net) return; const no = dayNo(new Date());
-  for (const k of Object.keys(dayS.past)) {
-    const p = dayS.past[k]; if (net.sent[k] || +k < no - 6 || p[2] !== DAY_RULES || !p[1]) continue;
-    try { await netCall('POST', 'score', { day: +k, m: p[1] }); if (!net) return; net.sent[k] = 1; }
-    catch (e) { if (e.status === 400 && net) net.sent[k] = 2; else { netTrouble(e); return; } }
-    for (const d of Object.keys(net.sent)) if (+d < no - 9) delete net.sent[d];
-    netKeep(); if (screenNow === 'scores') scLoad();
+/* The day's board goes to the server as it is played, a few swaps at a time, and
+   is played again there. So a board that nobody comes back to is still on the
+   scoreboard after 4 in the morning, as far as it got. */
+const NET_SWAPS = 40;
+let netDaily = false;
+async function netDay(no, m, end) {
+  if (net.at.no !== no) net.at = { no, n: 0 };
+  let n = Math.min(net.at.n, m.length / 2), again = false;
+  for (let k = 0; k < 600 && net; k++) {
+    if (n * 2 >= m.length && !end) return;
+    const part = m.slice(n * 2, (n + NET_SWAPS) * 2), last = !!end && (n + NET_SWAPS) * 2 >= m.length; let r;
+    try { r = await netCall('POST', 'score', { day: no, v: DAY_RULES, from: n, m: part, end: last, anew: again && n === 0 }); }
+    catch (e) { if (e.status === 400 && n > 0 && !again && net) { again = true; n = 0; continue; } throw e; }      // another device had begun it differently
+    if (!net) return; if (r.done) return;
+    if (r.n !== n + part.length / 2 && !again && r.n * 2 > m.length) { again = true; n = 0; continue; }
+    n = r.n; net.at = { no, n }; netKeep();
   }
+}
+async function netScores() {
+  if (!net || netDaily || netGone) return; const no = dayNo(new Date()); netDaily = true;
+  try {
+    for (const k of Object.keys(dayS.past)) {
+      const p = dayS.past[k]; if (net.sent[k] || +k < no - 6 || !p[1]) continue;
+      try { if (p[2] === DAY_RULES) await netDay(+k, p[1], true); else await netCall('POST', 'score', { day: +k, m: p[1] }); if (!net) return; net.sent[k] = 1; }
+      catch (e) { if (e.status === 400 && net) net.sent[k] = 2; else { netTrouble(e); return; } }
+      for (const d of Object.keys(net.sent)) if (+d < no - 9) delete net.sent[d];
+      netKeep(); if (screenNow === 'scores') scLoad();
+    }
+    if (dayS.now && !net.sent[dayS.now.no]) try { await netDay(dayS.now.no, dayS.now.m, false); } catch (e) { if (e.status !== 400) netTrouble(e); }
+  } finally { netDaily = false; }
 }
 async function netIcon() {
   if (!net) return; const me = pplMe(), s = JSON.stringify(me ? Object.assign({}, me, { name: '' }) : null);
@@ -117,7 +138,7 @@ async function netEnter(kind, name, pass, code) {
   if (!n || !pass) throw { say: 'Fill in both boxes.' };
   const auth = await netScramble(n, pass);
   const r = await netCall('POST', kind, kind === 'join' ? { name: n, auth, icon: me ? Object.assign({}, me, { name: '' }) : null } : kind === 'recover' ? { name: n, auth, code } : { name: n, auth });
-  net = { name: r.name, rev: 0, sum: '', icon: '', sent: {} }; netNote = ''; netLast = ''; netCode = r.code || ''; netView = '';
+  net = { name: r.name, rev: 0, sum: '', icon: '', sent: {}, at: {} }; netNote = ''; netLast = ''; netCode = r.code || ''; netView = '';
   if (r.rev > 0) {
     const t = await netCall('GET', 'save'); moveSave(); const mine = moveAll(), same = netSum(mine) === netSum(t.data);
     if (netCode) { try { sessionStorage.setItem('cozycode', netCode); } catch (e) { /* ignore */ } }      // it must outlive the reload
@@ -192,7 +213,7 @@ async function scLoad() {
   let r; try { r = await netCall('GET', 'board?kind=' + scKind + '&day=' + scDay + '&now=' + now); } catch (e) { if (ask !== scAsk) return; netTrouble(e); if (netEl('sclist')) netEl('sclist').replaceChildren(scNode('p', 'scsay', e.say)); return; }
   if (ask !== scAsk || !netEl('sclist')) return;
   if (r.wait) {
-    list.replaceChildren(scNode('p', 'scsay', r.players === 0 ? 'Nobody has finished today\u2019s board yet.' : (r.players === 1 ? 'One person has' : r.players + ' people have') + ' finished today\u2019s board. Their scores show once yours is in.'), scBtn('Play today\u2019s board', () => showScreen('daily'), 'main')); return;
+    list.replaceChildren(scNode('p', 'scsay', r.players === 0 ? 'Nobody has finished today\u2019s board yet.' : (r.players === 1 ? 'One person has' : r.players + ' people have') + ' finished today\u2019s board. Their scores show once yours is in.'), scBtn('Play today\u2019s board', () => showScreen('board'), 'main')); return;
   }
   if (!r.rows.length) { list.replaceChildren(scNode('p', 'scsay', 'Nobody played then.')); return; }
   list.replaceChildren(...r.rows.map(x => {
@@ -229,7 +250,7 @@ function scAccount(host) {
 // a copy of the game with no server behind it: your own scores, and where the rest are
 function scLocal(host) {
   const no = dayNo(new Date()), T = dayTotals(no), m = dayMine(no), box = scNode('div', 'netbox'), row = (a, b) => { const p = scNode('div', 'scrow'); p.append(scNode('span', 'scwho', a), scNode('span', 'scpts', b)); return p; };
-  box.append(scNode('h3', '', 'YOUR DAILY BOARD'), row('Today', m ? m[0].toLocaleString() : '\u2013'), row('This week', T.week.pts.toLocaleString()), row('This month', T.month.pts.toLocaleString()), scNode('p', '', 'Scoreboards with everyone else are at casino.linkxa.net.')); host.append(box);
+  box.append(scNode('h3', '', 'YOUR SCORES'), row('Today', m ? m[0].toLocaleString() : '\u2013'), row('This week', T.week.pts.toLocaleString()), row('This month', T.month.pts.toLocaleString()), scNode('p', '', 'Scoreboards with everyone else are at casino.linkxa.net.')); host.append(box);
 }
 /* ---------- hello ----------
    Somebody new is asked once. If they would rather not, it does not come up by
@@ -257,7 +278,7 @@ function scOpen() { scDay = dayNo(new Date()); scBuild(); }
 
 function netStart() {
   if (!NET_ON) return;
-  try { const o = JSON.parse(localStorage.getItem(NET_KEY) || 'null'); if (o && typeof o.name === 'string' && o.rev >= 0) net = { name: o.name, rev: o.rev | 0, sum: String(o.sum || ''), icon: String(o.icon || ''), sent: o.sent && typeof o.sent === 'object' ? o.sent : {} }; } catch (e) { /* ignore */ }
+  try { const o = JSON.parse(localStorage.getItem(NET_KEY) || 'null'); if (o && typeof o.name === 'string' && o.rev >= 0) net = { name: o.name, rev: o.rev | 0, sum: String(o.sum || ''), icon: String(o.icon || ''), sent: o.sent && typeof o.sent === 'object' ? o.sent : {}, at: o.at && o.at.n >= 0 ? o.at : {} }; } catch (e) { /* ignore */ }
   try { netCode = sessionStorage.getItem('cozycode') || ''; } catch (e) { /* ignore */ }
   pplBar();
   if (netCode && net) showScreen('scores');

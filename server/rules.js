@@ -1,4 +1,4 @@
-// MADE BY tools/rules.py FROM cfg.js, board.js AND daily.js. DO NOT EDIT.
+// MADE BY tools/rules.py FROM days.js, cfg.js, board.js AND daily.js. DO NOT EDIT.
 /* The match board as the server sees it: the rules, with nothing to draw on,
    nothing to hear, and no wallet. */
 const hush = () => {}, quiet = new Proxy({}, { get: () => hush });
@@ -8,6 +8,26 @@ function rules() {
   const document = { getElementById: nothing, createElement: nothing }, performance = { now: () => 0 }, SFX = quiet, SAVE_KEY = 'server', BANK = { owned: [], loadout: [] };
   let muted = true, armed = null;
   const syncHud = hush, runSnap = hush, bankEarn = hush, syncAbilities = hush, initAudio = hush;
+
+/* The date, and a number made from any words. Everything that is the same for
+   everybody on one day comes from these two. */
+/* One day for the whole casino, turning over at 4 in the morning, Eastern, summer
+   and winter: everything daily changes at the same moment for everybody. */
+const DAY_TURNS = 4, dayClock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric' });
+function dayNo(d) {
+  const p = {}; for (const x of dayClock.formatToParts(d)) p[x.type] = +x.value;
+  return Date.UTC(p.year, p.month - 1, p.day) / 864e5 - (p.hour < DAY_TURNS ? 1 : 0);
+}
+const todayKey = d => new Date(dayNo(d || new Date()) * 864e5).toISOString().slice(0, 10);
+
+// FNV-1a over the date string. Deterministic everywhere, so two people on the
+// same day get the same things without having to ask a server.
+function dayHash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
 
 /* ============================ tuning ============================ */
 const CFG = {
@@ -320,6 +340,7 @@ const rowOf = i => (i / COLS) | 0;
 const barStripes = k => k === 'bar1' ? 1 : k === 'bar2' ? 2 : k === 'bar3' ? 3 : 0;
 
 let board, covers, score, level, levelFloor, levelReq;
+let runDay = 0;     // the day this run belongs to: at 4 in the morning it is Ƶashed Out
 let pot = 0;        // at-risk money this run; the only figure a dead board can take
 let levelSpun = false;  // has the carried Between-levels spin already fired this level
 let rescues = 0;    // rescues taken this run, which is what prices the next one
@@ -352,7 +373,7 @@ const counts = { bar1: 0, bomb: 0, bar2: 0, bar3: 0, seven: 0, triple7: 0, seven
 
 let pid = 1;
 const rnd = n => (Math.random() * n) | 0;
-// on the daily board luck comes from the date, each column from its own line
+// on today's board luck comes from the date, each column from its own line
 const newSym = (s, c) => ({ kind: 'sym', sym: s !== undefined ? s : dayGame ? daySym(c) : rnd(CFG.SYMS), id: pid++, dy: 0, sc: 1 });
 const newSpec = k => ({ kind: k, sym: -1, id: pid++, dy: 0, sc: 0 });
 
@@ -747,7 +768,7 @@ function addCovers(n) {
   let placed = 0;
   for (let k = 0; k < n && free.length; k++) {
     if (coverCount() >= CFG.COVER_CAP) break;
-    const pick = rnd(free.length);
+    const pick = (dayGame ? dayAny : rnd)(free.length);
     covers[free[pick]] = upCoverLayers();
     free.splice(pick, 1);
     placed++; counts.covers++;
@@ -762,7 +783,7 @@ function newRun() {
   // not reach a run already in flight.
   loadout = (BANK.loadout || []).filter(id => (BANK.owned || []).indexOf(id) >= 0)
                                 .slice(0, CFG.LOADOUT_MAX);
-  stuck = false;
+  stuck = false; dayGame = null; runDay = dayNo(new Date());
   board = new Array(NCELL).fill(null);
   covers = new Array(NCELL).fill(0);
   score = 0; level = 1; levelFloor = 0; levelReq = levelReqFor(1);
@@ -795,7 +816,7 @@ function say(t) { msgText = t; document.getElementById('msg').textContent = t; }
 function tryMove(a, b, force) {
   if (phase !== 'idle' || gameOver) return;
   const legal = swapLegal(a, b, true);
-  if (dayGame && !daySwap(a, b, legal)) return;
+  if (dayGame && legal) dayWrite(dayCode(a, b));      // one that springs back costs nothing
 
   hint = null;
   // `force` is the Nudge: the swap sticks even with no match behind it, which
@@ -1249,7 +1270,6 @@ function fireSevenRow(cells) {
 function endChain() {
   const row7 = sevenLine();
   if (row7) { fireSevenRow(row7); return; }
-  if (dayGame) { dayRest(); return; }
   if (score - levelFloor >= levelReq) { levelUp(); return; }   // levelUp offers the choice
   if (!hasVisibleMove()) { offerRescue(); return; }
   sel = null; pivot = null; cascade = 0;
@@ -1267,46 +1287,44 @@ const rescueShare = () => CFG.RESCUE_STEPS[Math.min(rescues, CFG.RESCUE_STEPS.le
 const rescueCost  = () => Math.ceil(pot * rescueShare());
 const canRescue  = () => rescues < upRescueMax() && pot > 0 && rescueCost() < pot;
 
+// What a dead board is worth: a share of the pot, at the same multiplier.
+const walkValue = () => Math.round(pot * upDeathKeep(level) * potMult(level));
+
 // A board with no move the player can SEE is where the run stops: take a rescue
-// out of the pot, cash out what is left, or let it go for the consolation.
+// out of the pot, or walk away with a share of it.
+//
+// NO cash-out here. Offering the full multiplier on a dead board made walking
+// away strictly worse in every case, so a dead board cost nothing and pushing
+// on was free -- which quietly removed the only risk in the run loop. Cashing
+// out stays one tap away at any moment the board still has a move.
 function offerRescue() {
-  stuck = true;                      // no cash-out from here: see below
-  const cost = rescueCost();
-  const rb = document.getElementById('rescue');
-  const cb = document.getElementById('cashout');
-  const walkPay = Math.round(pot * upDeathKeep(level) * potMult(level));
-  const tail = 'Level ' + level + ' · the pot holds Ƶ' + pot.toLocaleString() +
-    '. Walking away banks ' + Math.round(upDeathKeep(level) * 100) + '% of it at ×' + potMult(level).toFixed(2) +
-    ', which is Ƶ' + walkPay.toLocaleString() + '.';
-  if (canRescue()) {
-    document.getElementById('ovt').textContent = 'STUCK';
-    document.getElementById('ovp').textContent =
-      'No move you can see. A rescue spin shakes the board loose, and your timing decides ' +
-      'whether it helps. It is paid out of the pot. ' + tail;
-    rb.style.display = '';
-    rb.textContent = 'Rescue for Ƶ' + cost.toLocaleString() +
-      ' (' + Math.round(rescueShare() * 100) + '% of the pot)';
-  } else {
-    document.getElementById('ovt').textContent = 'STUCK';
-    document.getElementById('ovp').textContent =
-      (rescues >= upRescueMax()
-        ? 'No move you can see, and this run has taken all ' + upRescueMax() + ' of its rescues. '
-        : 'No move you can see, and the pot cannot cover another rescue. ') +
-      'Walking away is the way out. ' + tail;
-    rb.style.display = 'none';
-  }
-  // NO cash-out here. Offering the full multiplier on a dead board made
-  // walking away strictly worse in every case, so a dead board cost nothing
-  // and pushing on was free -- which quietly removed the only risk in the
-  // run loop. Cashing out stays one tap away at any moment the board still
-  // has a move; once it does not, the choice is the rescue or the quarter.
-  cb.style.display = 'none';
-  document.getElementById('walk').style.display = '';
-  document.getElementById('again').style.display = 'none';
-  document.getElementById('tofloor').style.display = 'none';
-  document.getElementById('over').classList.add('on');
+  stuck = true;
+  const can = canRescue(), say = n => 'Ƶ' + n.toLocaleString();
+  boardCard('NO MOVES LEFT', say(walkValue()), 'is yours: ' + Math.round(upDeathKeep(level) * 100) + '% of the pot, ×' + potMult(level).toFixed(2) + '.' +
+    (can ? ' Or spin the reels to shake the board loose, and keep playing.' : ''), can ? ['rescue', 'walk'] : ['walk']);
+  if (can) document.getElementById('rescue').textContent = 'Spin for ' + say(rescueCost()) + ' of the pot';
+  document.getElementById('walk').textContent = 'Take ' + say(walkValue());
   setPhase('over');
   syncHud();
+}
+// Paid out of the pot. The wallet is not touched by a rescue at all, so a bad
+// run can never reach money an earlier run already banked.
+function takeRescue() {
+  if (gameOver || !canRescue()) return;
+  if (dayGame) dayWrite(DAY_RESCUE);
+  pot = Math.max(0, pot - rescueCost());
+  rescues++;
+  closeOver();
+  syncHud();
+  beginSpin('Tap each reel to stop it.');
+}
+
+// The one card the board has: a heading, a figure, a line, and its buttons.
+function boardCard(head, sum, line, buttons) {
+  const el = id => document.getElementById(id);
+  el('ovt').textContent = head; el('ovn').textContent = sum; el('ovp').textContent = line;
+  for (const id of ['rescue', 'walk', 'again', 'toscores', 'tofloor']) el(id).style.display = buttons.indexOf(id) >= 0 ? '' : 'none';
+  el('over').classList.add('on');
 }
 
 // What the pot is worth banked right now. The multiplier is a property of the
@@ -1319,70 +1337,36 @@ function closeOver() {
   document.getElementById('over').classList.remove('on');
 }
 
-// Cashing out ends the run. The pot leaves at full multiplier and the next run
-// starts clean -- that is the whole bargain, and it is why pushing on costs
-// something real.
-function cashOut() {
+/* The end of a run, either way. `paid` goes to the wallet, and if this was the
+   day's own board it is the score. Written as finished, so a reload cannot
+   bring it back to be paid again. */
+function runEnd(head, paid, line) {
   if (gameOver) return;
-  const paid = cashValue();
-  const held = pot;
   gameOver = true;
+  const scored = !!dayGame; if (scored) dayEnd(paid);
   bankEarn(paid);
-  pot = 0;            // paid out: nothing left to pay again
-  runSnap();          // written as finished, so a reload cannot revive it
-  closeOver();
-  document.getElementById('ovt').textContent = 'ƵASHED OUT';
-  document.getElementById('ovp').textContent =
-    'Banked Ƶ' + paid.toLocaleString() + ' — a pot of Ƶ' + held.toLocaleString() +
-    ' at ×' + potMult(level).toFixed(2) + ' for reaching level ' + level + '. ' +
-    'The wallet holds Ƶ' + Math.round(BANK.wallet).toLocaleString() + '. A new run is free.';
-  document.getElementById('rescue').style.display = 'none';
-  document.getElementById('cashout').style.display = 'none';
-  document.getElementById('walk').style.display = 'none';
-  document.getElementById('again').style.display = '';
-  document.getElementById('tofloor').style.display = '';
-  document.getElementById('over').classList.add('on');
-  SFX.level();
-  setPhase('over');
-}
-
-// Letting a dead board go: a quarter of the pot, multiplied. That gap -- between
-// a quarter and the whole thing, both at the same multiplier -- is the reason to
-// stop while you are ahead. It used to be a quarter FLAT, and the multiplier was
-// the part you forfeited, which made the gap so wide that taking a rescue was
-// right every single time and declining one cost 92% of the pot's worth.
-// A dead board keeps a share of the pot, AND the multiplier applies to it.
-//
-// It used to be a flat share with no multiplier, and measurement showed what
-// that cost: at level 10 walking away threw away 92% of what the pot was
-// worth, which made taking a rescue right in 100% of 499 stuck boards, by a
-// factor of 12.8. A choice with one answer is not a choice, and this one
-// punished the player who answered it by feel rather than by arithmetic --
-// exactly the shape this game exists not to have.
-//
-// Multiplied, a dead board still costs three quarters of the pot, so the risk
-// in the run loop is real. It is simply no longer a cliff.
-function walkAway() {
-  if (gameOver) return;
-  const kept = Math.round(pot * upDeathKeep(level) * potMult(level));
-  const held = pot;
-  gameOver = true;
-  bankEarn(kept);
   pot = 0;
   runSnap();
-  document.getElementById('ovt').textContent = 'RUN OVER';
-  document.getElementById('ovp').textContent =
-    'The pot held Ƶ' + held.toLocaleString() + '. ' + Math.round(upDeathKeep(level)*100) + '% of it at ×' +
-    potMult(level).toFixed(2) + ' for reaching level ' + level + ' — Ƶ' + kept.toLocaleString() +
-    ' — goes to the wallet. Stopping while you were ahead would have paid the whole pot at that ' +
-    'multiplier. Nothing you had already banked was ever at risk. A new run is free.';
-  document.getElementById('rescue').style.display = 'none';
-  document.getElementById('cashout').style.display = 'none';
-  document.getElementById('walk').style.display = 'none';
-  document.getElementById('again').style.display = '';
-  document.getElementById('tofloor').style.display = '';
-  document.getElementById('over').classList.add('on');
-  setPhase('over');
+  closeOver();
+  boardCard(head, 'Ƶ' + paid.toLocaleString(), line + (scored ? ' It is your score for today.' : ''), scored ? ['again', 'toscores', 'tofloor'] : ['again', 'tofloor']);
+  setPhase('over'); syncHud();
+}
+// Cashing out: the pot leaves at the full multiplier, and the next run starts
+// clean. That is the bargain, and why pushing on costs something real.
+function cashOut() {
+  if (gameOver) return;
+  runEnd('ƵASHED OUT', cashValue(), 'Ƶ' + pot.toLocaleString() + ' × ' + potMult(level).toFixed(2) + ' at level ' + level + '.');
+  SFX.level();
+}
+// Letting a dead board go. It keeps a share of the pot, AND the multiplier
+// applies to it. It used to be a flat share with no multiplier, and measurement
+// showed what that cost: at level 10 walking away threw away 92% of what the pot
+// was worth, which made taking a rescue right in 100% of 499 stuck boards. A
+// choice with one answer is not a choice. Multiplied, a dead board still costs
+// three quarters of the pot, so the risk is real. It is no longer a cliff.
+function walkAway() {
+  if (gameOver) return;
+  runEnd('RUN OVER', walkValue(), Math.round(upDeathKeep(level) * 100) + '% of Ƶ' + pot.toLocaleString() + ' × ' + potMult(level).toFixed(2) + ' at level ' + level + '.');
 }
 
 function levelUp() {
@@ -1431,14 +1415,12 @@ function levelUp() {
 // board mostly takes back. `score` is the run's cumulative total and is what
 // level progress is measured against; `pot` is that same money minus whatever
 // rescues have cost, and is the only figure at risk.
-// The daily board has no pot: its points are paid out when it is finished.
-function addScore(n) { score += n; if (!dayGame) pot += n; syncHud(); }
+function addScore(n) { score += n; pot += n; syncHud(); }
 
 /* ============================ slot roll ============================ */
 function beginSpin(message, cosmetic) {
   if (!cosmetic) counts.rolls++;
   const fixed = !!dayGame && !cosmetic;           // you say when each one stops; where is the same for everybody
-  if (fixed) message = message.replace(', the level paid out', ', and then some');
   say(message);
   spin = {
     cols: [],
@@ -1459,7 +1441,7 @@ function beginSpin(message, cosmetic) {
   setPhase('spin');
 }
 
-// a finger on a reel. On the daily board it runs on, under a turn, to its own place
+// a finger on a reel. On today's board it runs on, under a turn, to its own place
 function tapReel(c) {
   const rc = spin.cols[c];
   if (rc.fix < 0) stopReel(c); else if (rc.spinning && rc.autoAt === null) { rc.autoAt = performance.now(); SFX.tick(); }
@@ -1510,61 +1492,64 @@ function spinDone() {
 }
 
 
-/* ============================ the daily board ============================
-   One match board a day, the same for everybody: fifty swaps, one try that
-   counts, and then as many more as you like. No upgrades, no covers, no levels
-   and nothing at risk. Every game pays its points, like the ordinary board, so
-   nobody's evening is wasted on a high score. A place on a board pays nothing.
+/* ============================ the match board, one day at a time ============================
+   There is one match board. The first one you play each day is the same for
+   everybody, and what you Ƶash Out of it is your score for that day. After that
+   you may start as many more as you like: those are dealt fresh, and pay just
+   the same. At 4 in the morning, Eastern, the day turns over, and whatever is
+   still on the board is Ƶashed Out for you at its full worth. Nothing is lost by
+   going to bed.
 
-   Two rules make it fair, and they are the reason this file exists.
+   Two rules make the score fair, and they are the reason this file exists.
    1. The luck is fixed. Each column has its own line of symbols waiting above
       it, worked out from the date, so the same swaps always give the same
       board. Each reel stops when it is tapped, but always at the same place,
       because timing is not the same for everyone.
-   2. A score is never taken on trust. What is kept is the SWAPS. Playing them
-      again gives the score, here and later on the server, through the very
-      functions the board itself plays by.
+   2. A score is never taken on trust. What is kept is the SWAPS. The server
+      plays them again, through the very functions the board itself plays by, a
+      few at a time.
 
-   What it deliberately is not: there is no streak, no reminder, no countdown
-   to the next one, and nothing anywhere says that you missed a day. */
-const DAY_SWAPS = 50, DAY_RULES = 2, DAY_REQ = 100, DAY_KEPT = 70;
+   What it deliberately is not: there is no streak, no reminder, no countdown,
+   and nothing anywhere says that you missed a day. */
+const DAY_RULES = 3, DAY_KEPT = 70, DAY_OPEN = 8;      // the swaps are kept while the server may still want them
 const DAY_KEY = () => SAVE_KEY + '.daily';
 
-let dayGame = null;                              // the daily board on the table, or null
-let dayS = { now: null, past: {}, best: 0 };     // now: { no, v, m }   past: day -> [score, swaps, rules]
-let dayHeld = null;                              // the ordinary run, put aside while the daily is out
-let dayFun = null;                               // a for-fun game left half way, this visit only
+let dayGame = null;                              // today's scored board, while it is the one on the table
+let dayS = { now: null, past: {}, best: 0 };     // now: { no, v, m, s }   past: day -> [score, swaps, rules]
+let dayNote = '';                                // what the 4 o'clock Ƶash Out came to, until it has been read
 
 /* ---------- the luck ---------- */
 function dayRng(text) {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
   let a = h >>> 0;
-  return n => {
+  const f = n => {
     a = (a + 0x6D2B79F5) | 0;
     let t = Math.imul(a ^ a >>> 15, 1 | a);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return Math.floor(((t ^ t >>> 14) >>> 0) / 4294967296 * n);
   };
+  f.at = v => { if (v !== undefined) a = v | 0; return a; };      // how far along its line it is
+  return f;
 }
 function dayLuck(no) {
   const line = k => dayRng('cozy-daily/' + DAY_RULES + '/' + no + '/' + k), cols = [];
   for (let c = 0; c < COLS; c++) cols.push(line('col' + c));
   return { cols, reel: line('reel'), any: line('any') };
 }
+const dayLines = () => dayGame.luck.cols.concat(dayGame.luck.reel, dayGame.luck.any);
 const dayAny = n => dayGame.luck.any(n);
 const daySym = c => (c === undefined ? dayGame.luck.any : dayGame.luck.cols[c])(CFG.SYMS);
 
 /* ---------- a swap, as two letters: which tile, and which way it went ---------- */
 const DAY_DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const DAY_RESCUE = '1c';                         // a swap off the right-hand edge, which nobody can make
 const dayCode = (a, b) => (a * 4 + DAY_DIR.findIndex(d => colOf(a) + d[0] === colOf(b) && rowOf(a) + d[1] === rowOf(b))).toString(16).padStart(2, '0');
 function dayPair(s) {
   const n = parseInt(s, 16), a = n >> 2, d = DAY_DIR[n & 3], c = colOf(a) + (d ? d[0] : 9), r = rowOf(a) + (d ? d[1] : 9);
   return n >= 0 && a < NCELL && c >= 0 && c < COLS && r >= 0 && r < ROWS ? [a, idx(c, r)] : null;
 }
-// today's score, or none; one played by older rules is a different game and does not count as today's
-const dayMine = no => { const p = dayS.past[no]; return p && p[2] === DAY_RULES ? p : null; };
-const dayLeft = () => DAY_SWAPS - dayGame.n;
+const dayMine = no => dayS.past[no] || null;     // that day's score, or none
 
 /* ---------- the board, one step at a time and without waiting ----------
    What the frame loop does, less the moving pictures. */
@@ -1588,81 +1573,128 @@ function boardRest() {
   try { for (let n = 0; n < 6000 && phase !== 'idle' && phase !== 'over'; n++) boardStep(); } finally { muted = was; }
   floaters = [];
 }
+// what the board would put in the wallet this minute
+const boardWorth = () => stuck ? walkValue() : cashValue();
 
 /* ---------- laying it out, and playing it ---------- */
-function dayDeal(no, fun) {
-  dayGame = { no, fun: !!fun, m: '', n: 0, luck: dayLuck(no), quiet: false };
+function dayClear(no, quiet) {
+  dayGame = { no, m: '', n: 0, luck: dayLuck(no), quiet: !!quiet };
   loadout = []; pocket = null; armed = null; stuck = false; gameOver = false;
   covers = new Array(NCELL).fill(0); board = new Array(NCELL).fill(null);
-  score = 0; pot = 0; rescues = 0; level = 1; levelFloor = 0; levelReq = DAY_REQ;
+  score = 0; pot = 0; rescues = 0; level = 1; levelFloor = 0; levelReq = levelReqFor(1);
   cascade = 0; sel = null; pivot = null; spin = null; hint = null; nudge = null;
   floaters = []; clearList = []; swapA = swapB = null;
-  settleLegal(fillFresh);
-  setPhase('idle');
 }
-// what a finished game came to goes in the wallet, once
-const dayPay = n => bankEarn(n);
-// Every swap on the daily board comes through here. False refuses it.
-function daySwap(a, b, legal) {
-  if (dayLeft() <= 0) return false;
-  if (!legal) return true;                       // it springs back, and costs nothing
-  dayGame.m += dayCode(a, b); dayGame.n++;
-  if (!dayGame.quiet) {
-    if (dayGame.fun) dayFun = { no: dayGame.no, m: dayGame.m };
-    else { dayS.now = { no: dayGame.no, v: DAY_RULES, m: dayGame.m }; daySave(); }
-    syncHud();
-  }
-  return true;
+function dayDeal(no, quiet) { dayClear(no, quiet); settleLegal(fillFresh); addCovers(CFG.COVERS_START); setPhase('idle'); }
+// Every swap and rescue on the scored board is written down as it is made.
+function dayWrite(code) {
+  dayGame.m += code; dayGame.n++;
+  if (dayGame.quiet) return;
+  dayS.now = { no: dayGame.no, v: DAY_RULES, m: dayGame.m, s: dayS.now ? dayS.now.s : '' }; daySave();
 }
-/* Play a list of swaps from the start. The score, or null if any of them could
-   not have been made. This is the whole of what the server has to do. */
-function dayReplay(no, m, fun) {
-  dayDeal(no, fun);
-  if (typeof m !== 'string' || m.length % 2 || m.length > DAY_SWAPS * 2) return null;
-  dayGame.quiet = true;
+/* The board as it stands, in one line of text: the tiles, the money, and how far
+   along its line each column has got. Playing on from here is playing on. */
+const dayPack = () => JSON.stringify({ n: dayGame.n, b: board.map(p => p.kind === 'sym' ? p.sym : p.kind), c: covers, t: score, l: level, f: levelFloor, p: pot, r: rescues, k: stuck ? 1 : 0, g: dayLines().map(f => f.at()) });
+function dayUnpack(no, text, quiet) {
+  let o; try { o = JSON.parse(text); } catch (e) { return false; }
+  const whole = x => x >= 0 && x % 1 === 0;
+  if (!o || !Array.isArray(o.b) || o.b.length !== NCELL || !Array.isArray(o.c) || o.c.length !== NCELL || !Array.isArray(o.g) || ![o.n, o.t, o.l, o.f, o.p, o.r].every(whole)) return false;
+  dayClear(no, quiet); if (o.g.length !== dayLines().length) return false;
+  board = o.b.map(v => typeof v === 'number' ? newSym(v) : newSpec(v)); board.forEach(p => { p.sc = 1; });
+  covers = o.c.slice(); score = o.t; level = o.l; levelFloor = o.f; levelReq = levelReqFor(level); pot = o.p; rescues = o.r; stuck = !!o.k;
+  dayLines().forEach((f, i) => f.at(o.g[i])); dayGame.n = o.n;
+  setPhase(stuck ? 'over' : 'idle'); return true;
+}
+// Play a list of swaps from where the board stands. False if any could not have been made.
+function dayRun(m) {
+  if (typeof m !== 'string' || m.length % 2) return false;
+  const was = dayGame.quiet; dayGame.quiet = true;
   let ok = true;
   for (let i = 0; ok && i < m.length; i += 2) {
-    const p = dayPair(m.slice(i, i + 2));
-    if (!p || !swapLegal(p[0], p[1], true)) { ok = false; break; }
-    tryMove(p[0], p[1]); boardRest();
+    const code = m.slice(i, i + 2);
+    if (code === DAY_RESCUE) { if (stuck && canRescue()) { takeRescue(); boardRest(); } else ok = false; continue; }
+    const p = dayPair(code);
+    if (!p || stuck || phase !== 'idle' || covers[p[0]] || covers[p[1]] || !swapLegal(p[0], p[1], true)) ok = false;
+    else { tryMove(p[0], p[1]); boardRest(); }
   }
-  dayGame.quiet = false;
-  return ok ? score : null;
+  dayGame.quiet = was; return ok;
 }
-// the board has come to rest: over, or carry on
-function dayRest() {
-  sel = null; pivot = null; cascade = 0;
-  if (dayLeft() <= 0) { dayDone(); return; }
-  if (!hasVisibleMove()) {
-    if (!settleLegal(scramble)) settleLegal(fillFresh);
-    say('No moves were left, so the board was shuffled. It cost you nothing.');
-  }
-  setPhase('idle'); syncHud();
+/* What the server does: from a day, the board as it was left, and the next few
+   swaps, to the board as it stands and what it is worth. */
+function dayPlay(no, state, m) {
+  if (state) { if (!dayUnpack(no, state, true)) return null; } else dayDeal(no, true);
+  return dayRun(m) ? { state: dayPack(), n: dayGame.n, pts: boardWorth() } : null;
 }
-function dayDone() {
-  setPhase('over'); syncHud();
-  if (dayGame.quiet) return;
-  if (dayGame.fun) dayFun = null;
-  else { dayBank(dayGame.no, score, dayGame.m); dayS.now = null; daySave(); }
-  dayPay(score);
-  if (typeof netScores === 'function') { netScores(); netPush(); }
-  SFX.level(); dayCard();
+
+/* ---------- one board after another ---------- */
+function dayStart(no) {
+  dayS.now = null; dayDeal(no);
+  try { localStorage.removeItem(RUN_KEY); } catch (e) { /* ignore */ }
+  closeOver(); syncAbilities(); syncHud();
+  say('Today\u2019s board. It is the same for everyone.');
+}
+// the next board: today's own first, and then as many more as you like
+function boardNew() { const no = dayNo(new Date()); if (dayMine(no)) newRun(); else dayStart(no); }
+// today's board has been Ƶashed Out or walked away from
+function dayEnd(pts) {
+  const g = dayGame; dayGame = null; runDay = g.no; dayS.now = null;
+  if (g.m) dayBank(g.no, pts, g.m);
+  daySave();
+  if (typeof netScores === 'function') netScores();
+}
+// the page was closed with today's board out: put it back
+function dayResume() {
+  const h = dayS.now; if (!h) return false;
+  if (!(h.s && dayUnpack(h.no, h.s) && dayGame.n * 2 <= h.m.length)) dayDeal(h.no);
+  const done = dayGame.n * 2, ok = dayRun(h.m.slice(done)); dayGame.m = h.m;
+  if (!ok) { dayGame = null; dayS.now = null; daySave(); return false; }
+  closeOver(); if (!hasVisibleMove()) offerRescue(); else say('Right where you left it.');
+  runSnap(); syncAbilities(); syncHud(); return true;
+}
+/* 4 in the morning, Eastern. Whatever is on the board is Ƶashed Out at its full
+   worth and today's is laid out. Never in the middle of a move. */
+function boardTurn(now) {
+  const no = dayNo(now || new Date()); if ((dayGame ? dayGame.no : runDay) === no) return false;
+  const here = screenNow === 'board';
+  if (gameOver) { if (!here) boardNew(); return false; }
+  if (phase !== 'idle' && phase !== 'over') { if (here) return false; boardRest(); }
+  const paid = boardWorth();
+  if (dayGame) dayEnd(paid);
+  if (paid > 0) bankEarn(paid);
+  pot = 0; boardNew();
+  if (paid > 0) { dayNote = 'A new day. Your last board was \u01b5ashed Out for \u01b5' + paid.toLocaleString() + '.'; say(dayNote); }
+  return true;
+}
+// said once on the floor, for somebody who was not looking at the board
+function dayTell() {
+  if (!dayNote) return; const h = dayEl('houseline');
+  h.textContent = dayNote; h.classList.add('on'); dayNote = '';
+}
+function boardBoot() {
+  if (!dayResume() && !runRestore()) boardNew();
+  boardTurn();
+  if (dayOwed) { bankEarn(dayOwed); dayNote = 'The two match boards are one now. Your daily board was \u01b5ashed Out for \u01b5' + dayOwed.toLocaleString() + '.'; dayOwed = 0; daySave(); }
 }
 
 /* ---------- what is kept ---------- */
+let dayOwed = 0;                                 // for a board left half way under the old rules
+const DAY_OLD_SWAP = 40;
 function dayBank(no, pts, m) {
   dayS.past[no] = [pts, m, DAY_RULES];
   dayS.best = Math.max(dayS.best, pts);
-  for (const k of Object.keys(dayS.past)) if (+k <= no - DAY_KEPT) delete dayS.past[k];
+  for (const k of Object.keys(dayS.past)) { if (+k <= no - DAY_KEPT) delete dayS.past[k]; else if (+k <= no - DAY_OPEN) dayS.past[k][1] = ''; }
 }
 function daySave() { try { localStorage.setItem(DAY_KEY(), JSON.stringify(dayS)); } catch (e) { /* ignore */ } }
 function dayLoad() {
   let o = null;
   try { o = JSON.parse(localStorage.getItem(DAY_KEY()) || 'null'); } catch (e) { return; }
   if (!o || typeof o !== 'object') return;
-  const hex = m => typeof m === 'string' && /^([0-9a-f]{2})*$/.test(m) && m.length <= DAY_SWAPS * 2;
+  const hex = m => typeof m === 'string' && /^([0-9a-f]{2})*$/.test(m) && m.length <= 40000;
   dayS = { now: null, past: {}, best: 0 };
-  if (o.now && o.now.no % 1 === 0 && o.now.v === DAY_RULES && hex(o.now.m)) dayS.now = { no: o.now.no, v: o.now.v, m: o.now.m };
+  if (o.now && o.now.no % 1 === 0 && hex(o.now.m) && o.now.m) {
+    if (o.now.v === DAY_RULES) dayS.now = { no: o.now.no, v: DAY_RULES, m: o.now.m, s: typeof o.now.s === 'string' ? o.now.s : '' };
+    else dayOwed = o.now.m.length / 2 * DAY_OLD_SWAP;
+  }
   for (const k in o.past || {}) { const p = o.past[k]; if (+k > 0 && Array.isArray(p) && p[0] >= 0 && p[0] % 1 === 0 && hex(p[1])) { dayS.past[k] = [p[0], p[1], p[2] | 0]; dayS.best = Math.max(dayS.best, p[0]); } }
   if (o.best > dayS.best && o.best % 1 === 0) dayS.best = o.best;
 }
@@ -1675,73 +1707,13 @@ function dayTotals(no) {
   return { week: add(mon), month: add(first) };
 }
 
-/* ---------- coming and going ---------- */
-function dayOpen() {
-  const no = dayNo(new Date());
-  if (!dayGame) {                                // put the ordinary run away, at rest
-    boardRest();
-    dayHeld = { run: runPack(), pocket, spent: abilitySpent.slice(), spun: levelSpun };
-    closeOver();
-  }
-  // one left unfinished on an earlier day counts for that day, as far as it got
-  if (dayS.now && dayS.now.no !== no) {
-    const was = dayS.now, pts = dayReplay(was.no, was.m);
-    const ok = pts !== null && was.m;
-    if (ok) dayBank(was.no, pts, was.m);
-    dayS.now = null; daySave();
-    if (ok) dayPay(pts);
-  }
-  const done = dayMine(no);
-  if (done && dayFun && dayFun.no === no) { if (dayReplay(no, dayFun.m, true) === null) dayDeal(no, true); }
-  else if (done) { if (dayReplay(no, done[1]) === null) dayDeal(no); score = done[0]; dayGame.n = DAY_SWAPS; setPhase('over'); }
-  else if (!dayS.now || dayReplay(no, dayS.now.m) === null) { dayS.now = null; dayDeal(no); }
-  // closed on the very last swap: it finished while you were away
-  if (phase === 'over' && !done) dayDone();
-  dayLook(true);
-  if (phase === 'over') dayCard();
-  else say(dayGame.n ? 'Right where you left it.' : dayGame.fun ? 'The same board again. It pays again too.' : 'The same board for everyone today. Your first try counts.');
-  syncAbilities(); syncHud();
-}
-function dayLeave() {
-  if (!dayGame) return;
-  dayGame = null; dayLook(false);
-  const h = dayHeld; dayHeld = null;
-  floaters = []; nudge = null;
-  if (!h || !runRestore(h.run)) newRun();
-  else { pocket = h.pocket; abilitySpent = h.spent; levelSpun = h.spun; syncAbilities(); }
-}
-function dayAgain() { dayFun = null; dayDeal(dayGame.no, true); dayLook(true); syncHud(); say('The same board again. It pays again too.'); }
-
 /* ---------- the screen ---------- */
 const dayEl = id => document.getElementById(id);
-function dayLook(on) { dayEl('boardScreen').classList.toggle('daily', on); dayEl('dayend').classList.remove('on'); }
-function dayHud() {
-  const left = dayLeft(), mine = dayMine(dayGame.no);
-  dayEl('lvl').textContent = daySay(dayGame.no, { month: 'short', day: 'numeric' }).toUpperCase();
-  dayEl('score').textContent = 'Ƶ' + score.toLocaleString();
-  dayEl('mk').innerHTML = '<b>' + left + '</b> ' + (left === 1 ? 'swap' : 'swaps');
-  dayEl('fill').style.width = left / DAY_SWAPS * 100 + '%';
-  dayEl('prog').textContent = dayGame.fun ? 'Another go' : 'This one counts';
-  dayEl('cov').textContent = mine ? 'Today: ' + mine[0].toLocaleString() : dayS.best ? 'Your best: ' + dayS.best.toLocaleString() : 'Pays what you win';
-}
-function dayCard() {
-  const no = dayGame.no, mine = dayMine(no), T = dayTotals(no), n = x => x.toLocaleString();
-  dayEl('dayt').textContent = n(score) + ' POINTS';
-  dayEl('dayp').textContent = dayGame.fun
-    ? 'Ƶ' + n(score) + ' is in your wallet. Your score for today is still ' + n(mine[0]) + '.'
-    : 'Your score for ' + daySay(no, { weekday: 'long', month: 'long', day: 'numeric' }) + ', and Ƶ' + n(mine[0]) + ' is in your wallet.' + (T.month.n > 1 && mine[0] >= dayS.best ? ' Your best yet!' : '');
-  const row = (name, t) => '<tr><td>' + name + '</td><td>' + t.n + (t.n === 1 ? ' day' : ' days') + '</td><td>' + n(t.pts) + '</td></tr>';
-  dayEl('daytab').innerHTML = row('This week', T.week) + row('This month', T.month);
-  dayEl('dayend').classList.add('on');
-}
 function dayTag() {
   const t = dayEl('daytag'), mine = dayMine(dayNo(new Date()));
-  t.textContent = mine ? mine[0].toLocaleString() : 'FREE'; t.classList.toggle('done', !!mine);
+  t.textContent = mine ? 'Ƶ' + mine[0].toLocaleString() : 'FREE'; t.classList.toggle('done', !!mine);
 }
-dayEl('dayfun').addEventListener('click', () => { initAudio(); if (dayGame) dayAgain(); });
-dayEl('dayboard').addEventListener('click', () => { initAudio(); showScreen('scores'); });
-dayEl('dayfloor').addEventListener('click', () => { initAudio(); showScreen('floor'); });
 
-  return { score: dayReplay, RULES: DAY_RULES, SWAPS: DAY_SWAPS, CFG };
+  return { play: dayPlay, dayNo, RULES: DAY_RULES, CFG };
 }
-export const { score, RULES, SWAPS, CFG } = rules();
+export const { play, dayNo, RULES, CFG } = rules();

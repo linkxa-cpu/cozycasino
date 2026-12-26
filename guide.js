@@ -80,7 +80,7 @@ function guideBuild() {
     const sign = t => { const s = document.createElement('span'); s.textContent = t; return s; };
     d.append(guideIcon(a, 50), sign('+'), guideIcon(b, 50), sign('='), guideIcon(c, 50)); host.append(d);
   }
-  words(['seven'], 'Lucky 7', 'Spins the board like a slot machine. ' + 'Tap each reel to stop it.' + (dayGame ? ' On the daily board they land in the same place for everyone.' : '') + ' No blast can touch a 7.');
+  words(['seven'], 'Lucky 7', 'Spins the board like a slot machine. ' + 'Tap each reel to stop it.' + (dayGame ? ' On today\u2019s board they land in the same place for everyone.' : '') + ' No blast can touch a 7.');
 
   head('SWAP TWO TOGETHER', 'The best moves on the board. Tiles cleared this way count double.');
   const two = (a, b, title, text) => { const D = guideDemo([[3, 3, a], [3, 4, b]]); host.append(guideRow(guideBoard(D, guideAsk(D, () => comboBlast(a, b, idx(3, 4)).cells), title), [a, b], title, text)); };
@@ -111,14 +111,18 @@ const HELP = {
   plinko: ['PLINKO', 'Tap anywhere along the top to drop a coin there.'], race: ['THE RACES', 'Pick a racer and a bet.'], keno: ['KENO', 'Pick three to six numbers, then watch ten balls.'],
   people: ['PROFILE', 'Make up to three icons and pick which one is you.', 'With an account, your casino follows you to every device, and you can play with other people and be on the scoreboards. It is free and needs no email.', 'Write down the recovery code you are given. It is the only way back in if you forget your password.'],
   looks: ['LOOKS', 'Looks change the pictures, colors and music everywhere. They never change how a game plays.', 'One look is free to keep every month, and another is free to try on every day.', 'Tap either half of a look to mix its symbols with other colors.'],
-  scores: ['SCOREBOARD', 'Your first try at each daily board counts. Week and month add your days up.', 'You see other people’s scores for today once you have finished yours.'],
+  scores: ['SCOREBOARD', 'Your score is what your first match board of the day pays. Week and month add your days up.', 'You see other people’s scores for today once yours is in.', 'A new day starts at 4 AM Eastern.'],
   tables: ['LIVE TABLES', 'Sit at a table with people at it, or open your own.', 'Everyone sees a table that is open to everyone. The other kind needs your link.'], upgrades: ['UPGRADES']
 };
 function helpBuild() {
   const n = bp ? 'big' : screenNow === 'table' ? (lv && lv.game) || 'tables' : screenNow, list = guideEl('guidelist'); list.innerHTML = '';
-  if (n === 'board' || n === 'daily') {
+  if (n === 'board') {
     guideEl('guidehead').textContent = 'THE MATCH BOARD'; guideBuild();
-    const p = document.createElement('p'); p.textContent = n === 'daily' ? 'Swap two tiles to match three or more. The board is the same for everybody today, and you get ' + DAY_SWAPS + ' swaps. Your first try goes on the scoreboard, and every try pays.' : 'Swap two tiles to match three or more, and fill the bar to clear the level. Ƶash Out takes what you have. If the board runs out of moves you keep only part of it.'; list.prepend(p); return;
+    const p = t => { const e = document.createElement('p'); e.textContent = t; return e; };
+    list.prepend(p('Swap two tiles to match three or more, and fill the bar to clear the level. Every level makes your \u01b5ash Out worth more.'),
+      p('Take the \u01b5ash Out whenever you like. If the board runs out of moves first, you keep ' + Math.round(upDeathKeep(level) * 100) + '% of it at this level.'),
+      p('Your first board each day is the same for everyone, and what it pays is your score. After that, play as many as you like.'),
+      p('A new day starts at 4 AM Eastern. A board still going then is \u01b5ashed Out for you, in full.')); return;
   }
   const H = HELP[n] || HELP.floor; guideEl('guidehead').textContent = H[0];
   const add = (tag, t) => { const e = document.createElement(tag); e.textContent = t; list.append(e); };

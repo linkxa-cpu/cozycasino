@@ -7,7 +7,7 @@
      is the one accessibility failure you cannot work around from the outside. -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cozy Casino</title>
-<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of fifteen cabinets sharing one wallet, built as a gentle alternative to the social casino apps. A daily board is the same for everyone. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, plinko on ten rows of fair pegs, a six-runner race whose runners come from the symbol set being worn, scratch cards and pull tabs, a coin pusher the whole casino shares, and a free coin pusher of your own with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
+<meta name="claude:search" content="Cozy Casino is a free browser game: a small casino floor of fourteen cabinets sharing one wallet, built as a gentle alternative to the social casino apps. The first match board each day is the same for everyone. Its first cabinet is a swap-and-match puzzle played on an 8x8 grid of classic slot machine symbols: cherries, lemon, four-leaf clover, grapes, horseshoe and diamond. Matching four or more creates BAR and Lucky 7 pieces; BARs stack into bigger ones when they settle together, and a Lucky 7 hands the board to a reel spin the player stops by tapping each column. The floor also holds a three-reel slot machine whose strip the player can rebuild, a single-zero roulette wheel, a thirteen-round dice game, bingo, blackjack played against a published basic strategy, video poker with a free best-play hint, free solitaire where every deal can be won, plinko on ten rows of fair pegs, a six-runner race whose runners come from the symbol set being worn, scratch cards and pull tabs, a coin pusher the whole casino shares, and a free coin pusher of your own with a permanent deck, a daily hand of coins, and nothing that moves while you are away. Nothing costs real money, nothing runs on a timer, and every cabinet publishes the return it actually pays. Everything the board pays goes into a pot that is only banked by choosing to cash out; pushing on to the next level raises the multiplier the pot pays at, but a dead board keeps only a share of it, and that share falls from a quarter to a sixth as the pot grows, so stopping is worth more the further you push. Scratch-off covers hide cells: a match beside one or straight through it wears a layer off, so a cover is a window you match through rather than an obstacle one lucky match removes. Matching a 2x3 block builds a bomb that clears the square around it. It resembles Bejeweled crossed with a slot machine.">
 <style>
 /* THE PHONE NO LONGER DECIDES THIS. A global
    prefers-reduced-motion rule used to switch every animation in the game
@@ -51,12 +51,12 @@ button:active{transform:translateY(1px)}
 #tbWallet{display:inline-flex;font-size:26px;font-weight:700;color:var(--gold);line-height:1.2;
   font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #tbWallet.long{font-size:21px}#tbWallet.longer{font-size:18px}
-@media (max-width:379px){#topbar{gap:5px;padding:5px 4px}#topbar #toFloor{min-width:58px;padding:8px 2px}#tbWallet.mid,#tbWallet.long{font-size:20px!important}#tbWallet.long{font-size:20px}#tbWallet.longer{letter-spacing:-.045em}#mename{max-width:52px}}
+@media (max-width:379px){#topbar{gap:5px;padding:5px 4px}#topbar #toFloor{min-width:52px}#tbWallet.mid,#tbWallet.long{font-size:20px!important}#tbWallet.long{font-size:20px}#tbWallet.longer{letter-spacing:-.045em}#mename{max-width:52px}}
 #tbWallet .dg{display:inline-block;height:1.2em;overflow:hidden}
 #tbWallet .dg i{display:block;font-style:normal;transition:transform .7s cubic-bezier(.2,.8,.25,1)}
 #tbWallet .dg i b{display:block;height:1.2em;font-weight:inherit}
 .tbtn{min-height:44px;min-width:44px;font-size:18px;padding:8px 11px}
-#toFloor,#audiot,#helpb{flex:none;border-radius:10px}#toFloor{min-width:70px;padding:8px 6px}#helpb{min-width:44px;padding:0;font-size:22px;font-weight:800;color:var(--gold)}
+#toFloor,#audiot,#helpb{flex:none;border-radius:10px}#toFloor{min-width:62px;padding:0;display:flex;align-items:center;justify-content:center}#toFloor svg{width:36px;height:36px;fill:none;stroke:var(--gold);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#helpb{min-width:44px;padding:0;font-size:22px;font-weight:800;color:var(--gold)}
 #meb{flex:none;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(0,0,0,.3)}
 #mecv{width:44px;height:44px;display:block;flex:none}
 #mename{display:none}
@@ -231,7 +231,7 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 #floorScreen>#floorgrid{width:100%;max-width:520px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
   flex:1 0 auto;grid-auto-rows:minmax(54px,auto);max-height:1060px}
 #livegrid,#cabgrid,#shopgrid{display:contents}
-#floorgrid #shopgrid .cab{grid-column:span 3;min-height:58px}#floorgrid #shopgrid .cab b{flex-direction:row;gap:10px;font-size:19px}#floorgrid #shopgrid .cab svg{width:34px;height:34px;flex:none}
+#floorgrid #shopgrid .cab{grid-column:span 6;min-height:58px}#floorgrid #shopgrid .cab b{flex-direction:row;gap:10px;font-size:19px}#floorgrid #shopgrid .cab svg{width:34px;height:34px;flex:none}
 #floorScreen>#floorgrid{grid-template-rows:22px minmax(72px,auto) minmax(72px,auto) minmax(92px,auto) 22px}
 .fbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:0;font-size:18px;line-height:1.1;letter-spacing:.12em;color:var(--gold)}.fbar::before,.fbar::after{content:'';flex:1;height:2px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--gold))}.fbar::after{transform:scaleX(-1)}
 #floorgrid .cab{grid-column:span 2}
@@ -250,8 +250,8 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 
 #shopgrid .cab{background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,0)),linear-gradient(var(--felt),var(--felt2)) var(--felt2)}
 .cab .free{font-size:18px;line-height:1.1;color:#17100a;background:var(--gold);border-radius:8px;padding:0 9px 1px;font-weight:800;letter-spacing:.05em;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);box-shadow:0 0 0 3px var(--table2),0 2px 5px rgba(0,0,0,.5)}
+#floorgrid [data-go=scores]{margin-bottom:10px}   /* level with the marked ones beside it */
 #floorgrid .cab:has(.free){margin-bottom:10px;padding-bottom:11px}
-#floorgrid :is([data-go=scores]){margin-bottom:10px}   /* level with the marked one beside them */
 .cab .free.done{background:var(--table2);color:var(--ink);box-shadow:0 0 0 1.5px var(--gold),0 2px 5px rgba(0,0,0,.5)}
 /* Equal tiles, two to a row, the two free cabinets first. The match board used to span the row
    and carry a line of text under its name; with the text gone a wide tile is
@@ -724,20 +724,19 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <button class="cab" data-live="race" data-solo="race"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8.5 44V4.5"/><g clip-path="url(#cf1)"><path class="f" d="M8.5 3h7.8v8H8.5ZM24.1 3h7.8v8h-7.8ZM16.3 11h7.8v7.6h-7.8ZM31.9 11h8.6v7.6h-8.6ZM8.5 18.6h7.8V32H8.5ZM24.1 18.6h7.8V32h-7.8Z"/></g><path d="M8.5 7c6.4-4.2 11.6 3.4 18.4.8 5-1.9 8.6-2.4 12.6-1.6v20.6c-4-.8-7.6-.3-12.6 1.6-6.8 2.6-12-5-18.4-.8"/></svg>The Races</b></button>
   <button class="cab" data-live="keno" data-solo="keno"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="s" cx="17" cy="18" r="12.6"/><circle cx="17" cy="18" r="12.6"/><path d="M12.6 12.8h8.8l-5.4 10.6"/><circle class="s" cx="34.6" cy="34" r="9.6"/><circle cx="34.6" cy="34" r="9.6"/><path d="M31.6 30h6l-3.4 3.5c4.6-.2 4.8 5.2.6 5.2-1.6 0-2.8-.6-3.5-1.6"/><circle class="f" cx="38" cy="11.6" r="5"/><circle class="f" cx="13" cy="39.4" r="4"/></svg>Keno</b></button>
   <button class="cab" id="bigpush"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="7" y="4.5" width="34" height="10.5" rx="3"/><rect x="7" y="4.5" width="34" height="10.5" rx="3"/><path d="M4 28.5h40"/><ellipse class="f" cx="13" cy="23.8" rx="5.4" ry="2.9"/><ellipse class="f" cx="25" cy="23.8" rx="5.4" ry="2.9"/><ellipse cx="36.6" cy="23.8" rx="5" ry="2.6"/><ellipse cx="19" cy="18.9" rx="5" ry="2.4"/><circle class="f" cx="14.5" cy="38" r="4.4"/><circle cx="28" cy="41" r="3.6"/><path d="M36.5 33v4.5M21.5 33v2.2"/></svg>Big Pusher</b><span class="free">FREE</span></button>
-  <button class="cab" data-go="daily"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="8.500" width="38" height="35" rx="7"/><rect x="5" y="8.500" width="38" height="35" rx="7"/><path d="M5 19h38M15 4.500v8M33 4.500v8"/><path class="f" d="m24 22.500 2.700 5.500 6 .900-4.300 4.200 1 6-5.400-2.800-5.400 2.800 1-6-4.300-4.200 6-.900Z"/></svg>Daily Board<span class="free" id="daytag">FREE</span></b></button>
+  <button class="cab" data-go="board"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="5" width="38" height="38" rx="8"/><rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="13.6" cy="13.2" r="2.7"/><circle cx="24" cy="13.2" r="2.7"/><circle cx="34.4" cy="13.2" r="2.7"/><circle cx="13.6" cy="34.8" r="2.7"/><circle cx="24" cy="34.8" r="2.7"/><circle cx="34.4" cy="34.8" r="2.7"/><path class="f" d="m13.6 18.6 4.6 5.4-4.6 5.4L9 24ZM24 18.6l4.6 5.4-4.6 5.4-4.6-5.4ZM34.4 18.6 39 24l-4.6 5.4-4.6-5.4Z"/></svg>Match Board<span class="free" id="daytag">FREE</span></b></button>
   <button class="cab" data-go="scores"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0Z"/><path d="M13.500 6h21v13a10.500 10.500 0 0 1-21 0ZM13.500 10H6.500c0 7 2.500 11 8.500 12M34.500 10h7c0 7-2.500 11-8.500 12M24 29.500V37M15.500 42.500h17c0-3.500-2.500-5.500-5.500-5.500h-6c-3 0-5.500 2-5.500 5.500Z"/><path class="f" d="m24 10.500 1.800 3.700 4 .600-2.900 2.800.700 4L24 19.700l-3.600 1.900.700-4-2.900-2.800 4-.600Z"/></svg>Scores</b></button>
   </div>
   <h2 class="fbar"><span>ON YOUR OWN</span></h2>
   <div id="cabgrid">
-  <button class="cab" data-go="board"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="5" y="5" width="38" height="38" rx="8"/><rect x="5" y="5" width="38" height="38" rx="8"/><circle cx="13.6" cy="13.2" r="2.7"/><circle cx="24" cy="13.2" r="2.7"/><circle cx="34.4" cy="13.2" r="2.7"/><circle cx="13.6" cy="34.8" r="2.7"/><circle cx="24" cy="34.8" r="2.7"/><circle cx="34.4" cy="34.8" r="2.7"/><path class="f" d="m13.6 18.6 4.6 5.4-4.6 5.4L9 24ZM24 18.6l4.6 5.4-4.6 5.4-4.6-5.4ZM34.4 18.6 39 24l-4.6 5.4-4.6-5.4Z"/></svg>Match Board<span class="free">FREE</span></b></button>
   <button class="cab" data-go="pusher"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="7" y="4.5" width="34" height="10.5" rx="3"/><rect x="7" y="4.5" width="34" height="10.5" rx="3"/><path d="M4 28.5h40"/><ellipse class="f" cx="13" cy="23.8" rx="5.4" ry="2.9"/><ellipse class="f" cx="25" cy="23.8" rx="5.4" ry="2.9"/><ellipse cx="36.6" cy="23.8" rx="5" ry="2.6"/><ellipse cx="19" cy="18.9" rx="5" ry="2.4"/><circle class="f" cx="14.5" cy="38" r="4.4"/><circle cx="28" cy="41" r="3.6"/><path d="M36.5 33v4.5M21.5 33v2.2"/></svg>Coin Pusher<span class="free">FREE</span></b></button>
   <button class="cab" data-go="solitaire"><b><svg viewBox="0 0 48 48" aria-hidden="true"><g mask="url(#mk1)"><rect x="5.5" y="10" width="19" height="28" rx="3.6" transform="rotate(-15 15 24)"/><rect x="23.5" y="10" width="19" height="28" rx="3.6" transform="rotate(15 33 24)"/></g><rect class="s" x="13.5" y="6" width="21" height="31" rx="4"/><rect x="13.5" y="6" width="21" height="31" rx="4"/><path class="f" d="M24 13.5c1.6 3.6 6.6 5.4 6.6 9.4 0 3.4-3.9 4.5-5.6 2.3.2 2 .8 3.4 1.9 4.6h-5.8c1.1-1.2 1.7-2.6 1.9-4.6-1.7 2.2-5.6 1.1-5.6-2.3 0-4 5-5.8 6.6-9.4Z"/><path d="M12 43.5h24"/></svg>Solitaire<span class="free">FREE</span></b></button>
   <button class="cab" data-go="slot"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><path d="M6 15a7 7 0 0 1 7-7h16a7 7 0 0 1 7 7v28H6Z"/><rect x="10.5" y="15.5" width="21" height="13" rx="2.4"/><path d="M17.5 15.5v13M24.5 15.5v13M13.5 36h15"/><circle class="f" cx="21" cy="4" r="2.3"/><path d="M36 30h2.4a3.4 3.4 0 0 0 3.4-3.4V13"/><circle class="f" cx="41.8" cy="9" r="4.1"/></svg>Slots</b></button>
   <button class="cab" data-go="scratch"><b><svg viewBox="0 0 48 48" aria-hidden="true"><g mask="url(#mk4)"><path class="s" d="M4 13.5a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v5a4.6 4.6 0 0 0 0 9.2v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4.6 4.6 0 0 0 0-9.2Z"/><path d="M4 13.5a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v5a4.6 4.6 0 0 0 0 9.2v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4.6 4.6 0 0 0 0-9.2Z"/></g><path stroke-width="3.6" d="m11.5 28.5 4.6-10.4 4 9.4 4.4-9.4 3.6 7.4"/><circle class="s" cx="35" cy="35" r="8"/><circle cx="35" cy="35" r="8"/><path d="M32.2 31.6h5.6l-5.6 6.8h5.6M33 35h4" stroke-width="2"/></svg>Scratchers</b></button>
   <button class="cab" data-go="plinko"><b><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="f" cx="24" cy="5.6" r="3.7"/><path d="M26.4 10.6c3 1.6 1.2 4.4 3.4 6.2"/><circle class="f" cx="24" cy="15.6" r="2.2"/><circle class="f" cx="16.4" cy="22.6" r="2.2"/><circle class="f" cx="31.6" cy="22.6" r="2.2"/><circle class="f" cx="9" cy="29.6" r="2.2"/><circle class="f" cx="24" cy="29.6" r="2.2"/><circle class="f" cx="39" cy="29.6" r="2.2"/><path class="s" d="M4 36h8v8H4ZM36 36h8v8h-8Z"/><path d="M4 36v8h40v-8M12 36.5V44M20 36.5V44M28 36.5V44M36 36.5V44"/></svg>Plinko</b></button>
+  <button class="cab" data-go="dice"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="4" y="18" width="25" height="25" rx="6"/><rect x="4" y="18" width="25" height="25" rx="6"/><circle class="f" cx="10.6" cy="24.6" r="2.4"/><circle class="f" cx="16.5" cy="30.5" r="2.4"/><circle class="f" cx="22.4" cy="36.4" r="2.4"/><circle class="f" cx="22.4" cy="24.6" r="2.4"/><circle class="f" cx="10.6" cy="36.4" r="2.4"/><g mask="url(#mk2)"><rect x="22.5" y="5.5" width="20" height="20" rx="5" transform="rotate(14 32.5 15.5)"/></g><circle class="f" cx="28" cy="10" r="2.1"/><circle class="f" cx="37" cy="21" r="2.1"/><circle class="f" cx="32.5" cy="15.5" r="2.1"/></svg>Five Dice</b></button>
   </div>
   <div id="shopgrid">
-    <button class="cab" data-go="dice"><b><svg viewBox="0 0 48 48" aria-hidden="true"><rect class="s" x="4" y="18" width="25" height="25" rx="6"/><rect x="4" y="18" width="25" height="25" rx="6"/><circle class="f" cx="10.6" cy="24.6" r="2.4"/><circle class="f" cx="16.5" cy="30.5" r="2.4"/><circle class="f" cx="22.4" cy="36.4" r="2.4"/><circle class="f" cx="22.4" cy="24.6" r="2.4"/><circle class="f" cx="10.6" cy="36.4" r="2.4"/><g mask="url(#mk2)"><rect x="22.5" y="5.5" width="20" height="20" rx="5" transform="rotate(14 32.5 15.5)"/></g><circle class="f" cx="28" cy="10" r="2.1"/><circle class="f" cx="37" cy="21" r="2.1"/><circle class="f" cx="32.5" cy="15.5" r="2.1"/></svg>Five Dice</b></button>
     <button class="cab shopcab" data-go="looks"><b><svg viewBox="0 0 48 48" aria-hidden="true"><path class="s" d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><path d="M23 6C12.6 6 4 13.6 4 23.2c0 9 6.8 14 13.2 14 3.2 0 4.6 1.8 4.6 3.8 0 1.4 1 2.4 2.4 2.4C34 43.4 42 35 42 24.8 42 14.2 33.4 6 23 6Z"/><circle class="f" cx="12.4" cy="23.6" r="3"/><circle class="f" cx="18.6" cy="14.6" r="3"/><circle class="f" cx="29" cy="14.6" r="3"/><circle class="f" cx="35" cy="23.4" r="3"/><circle cx="30.4" cy="33" r="3.2"/></svg>Looks</b></button>
   </div>
   </div>
@@ -1005,12 +1004,13 @@ body.onfloor{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),inset 0 0 0 1px rgba(232,191,90,.18);touch-action:manipulation}
 /* only the match board keeps a finger to itself: every other picture has to let the page scroll */
 #cv{touch-action:none}
-:is(#over,#dayend){position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,12,9,.84);border-radius:12px;text-align:center;padding:18px}
-:is(#over,#dayend).on{display:flex}
-:is(#over,#dayend) button{min-height:52px;font-size:18px;padding:10px 16px}
-:is(#over,#dayend) div{max-width:440px}
-:is(#over,#dayend) h2{margin:0 0 6px;color:var(--gold);font-size:26px;letter-spacing:.06em}
-:is(#over,#dayend) p{margin:0 0 14px;color:var(--ink);font-size:18px;line-height:1.5}
+#over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,12,9,.84);border-radius:12px;text-align:center;padding:18px}
+#over.on{display:flex}
+#over button{min-height:52px;font-size:18px;padding:10px 16px}
+#over div{max-width:440px}
+#over h2{margin:0 0 6px;color:var(--gold);font-size:26px;letter-spacing:.06em}
+#ovn{display:block;font-size:44px;line-height:1.15;font-weight:800;color:var(--ink);margin-bottom:6px;font-variant-numeric:tabular-nums}
+#over p{margin:0 0 14px;color:var(--ink);font-size:18px;line-height:1.5}
 /* On the shortest phone this is built for -- 390x700 -- the level-end and
    dead-board cards ran 15 to 30px taller than the overlay, so the card
    scrolled and a decision button could sit below the fold unseen. The text
@@ -1021,28 +1021,21 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
      only ~267px tall -- less than the decision card needs, so it scrolled
      inside a box smaller than the card. On a short screen it takes the whole
      viewport instead, which is where the room actually is. */
-  :is(#over,#dayend){position:fixed;padding:10px;overflow-y:auto}
-  :is(#over,#dayend)>div{margin:auto 0}
-  :is(#over,#dayend) h2{font-size:22px;margin-bottom:4px}
-  :is(#over,#dayend) p{margin-bottom:9px;line-height:1.4}
-  :is(#over,#dayend) button{min-height:48px;padding:8px 14px}
+  #over{position:fixed;padding:10px;overflow-y:auto}
+  #over>div{margin:auto 0}
+  #over h2{font-size:22px;margin-bottom:4px}
+  #over p{margin-bottom:9px;line-height:1.4}
+  #over button{min-height:48px;padding:8px 14px}
 }
 </style>
 <div id="wrap">
   <canvas id="cv"></canvas>
   <div id="over"><div>
     <h2 id="ovt">NO MOVES LEFT</h2>
+    <b id="ovn"></b>
     <p id="ovp"></p>
     <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button id="rescue" style="display:none"></button><button id="cashout" style="display:none"></button><button id="walk" style="display:none">Walk away</button><button id="again" style="display:none">New run</button><button id="tofloor" style="display:none">Back to the floor</button>
-    </div>
-  </div></div>
-  <div id="dayend"><div>
-    <h2 id="dayt"></h2>
-    <p id="dayp"></p>
-    <table id="daytab"></table>
-    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-      <button id="dayboard">Scoreboard</button><button id="dayfun">Play it again</button><button id="dayfloor">Back to the floor</button>
+      <button id="rescue"></button><button id="walk"></button><button id="again">New board</button><button id="toscores">Scoreboard</button><button id="tofloor">Floor</button>
     </div>
   </div></div>
 </div>
@@ -1070,10 +1063,6 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 #sctable td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
 #sctable td.m{text-align:right;font-variant-numeric:tabular-nums}
 #boardrow{flex-wrap:wrap}
-.daily #cashb,.daily #abil{display:none}
-.daily #hintb{flex:1}
-#daytab{margin:0 auto 14px;border-collapse:collapse;font-size:18px;font-variant-numeric:tabular-nums}
-#daytab td{padding:4px 9px;text-align:left}#daytab td:nth-child(2){color:var(--dim)}#daytab td:last-child{text-align:right;font-weight:700;color:var(--gold)}
 #abil{display:contents}
 #abil button{font-size:18px;min-height:58px;padding:8px 10px;border-radius:12px;flex:0 1 auto}
 #abil button.armed{border-color:var(--gold);background:rgba(232,191,90,.22);font-weight:700}
@@ -1203,7 +1192,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <div id="guest" hidden><span>Keep your Ƶ and play with other people</span><button id="guestb">Sign up</button></div>
 <div id="hc" hidden><div id="hclines" role="log" aria-label="Casino chat"></div><form id="hcform"><span id="hcn"></span><input id="hctype" maxlength="200" placeholder="Say something" aria-label="Say something to the casino" autocomplete="off" enterkeyhint="send"><button class="tbtn" id="hcsend">Send</button></form><button class="tbtn" id="hcx" aria-controls="hclines">Chat</button></div>
 <div id="topbar">
-  <button class="tbtn" id="toFloor" aria-label="Back to the floor">Floor</button>
+  <button class="tbtn" id="toFloor" aria-label="Back to the floor"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M28 16H5M14.500 5.500 4 16l10.500 10.500"/></svg></button>
   <button id="meb" aria-label="Your profile"><canvas id="mecv" aria-hidden="true"></canvas><span id="mename" aria-hidden="true"></span></button>
   <span class="pill" id="wpill" role="img" aria-label="Wallet"><span class="lab">WALLET</span><span id="tbWallet" aria-hidden="true">Ƶ0</span></span>
   <button class="tbtn" id="helpb" aria-label="Help for this page">?</button>
@@ -1213,6 +1202,7 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 
 </div>
 <script src="move.js"></script>
+<script src="days.js"></script>
 <script src="cfg.js"></script>
 <script src="board.js"></script>
 <script src="audio.js"></script>
@@ -1230,7 +1220,6 @@ canvas{display:block;border-radius:12px;box-shadow:0 10px 36px rgba(0,0,0,.5),in
 <script src="dice.js"></script>
 <script src="bingo.js"></script>
 <script src="scratch.js"></script>
-<script src="days.js"></script>
 <script src="pusher.js"></script>
 <script src="pcoins.js"></script>
 <script src="bigpusher.js"></script>

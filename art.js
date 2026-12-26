@@ -626,7 +626,7 @@ const SYMBOLSETS = {
              names: ['Whisk', 'Rolling pin', 'Cookie cutter', 'Egg timer', 'Skillet', 'Oven mitt'] },
   laund:   { name: 'Laundry Day', paint: {},
              dice: { mat: 'ruled', shape: 'button', rx: 16, face: '#f4fbff', side: '#a8c4e0', pip: '#1c4a9c', edge: '#5aa4d8', held: '#6a2ab0', heldSide: '#340e60', heldPip: '#fff08a' },
-             names: ['Clothespin', 'Sock', 'Washer', 'Iron', 'T-shirt', 'Detergent'] },
+             names: ['Clothespin', 'Sock', 'Washer', 'Panties', 'T-shirt', 'Detergent'] },
   viking:  { name: 'Vikings', paint: {},
              dice: { mat: 'wood', shape: 'spoke', rx: 8, face: '#d8b484', side: '#8a5e30', pip: '#5a1410', edge: '#4a2a10', held: '#8a1c1c', heldSide: '#480a0a', heldPip: '#ffe0a0' },
              names: ['Longship', 'Hammer', 'Drinking horn', 'Rune stone', 'Shield', 'Red beard'] }
@@ -1455,11 +1455,10 @@ const pairCost = set => {
          (owns('palette', p) ? 0 : THEME_PRICE.palette[p] || 0);
 };
 /* One look to try on each day, free (J's idea): one you do not have, worn on
-   every cabinet until your midnight, and mixed with your own if you like. The
+   every cabinet until the day turns over, and mixed with your own if you like. The
    next day it is another. Every look on sale comes round, and round again, so
    there is nothing here to hurry for: no clock, no count, nothing to collect.
    The pick is kept for the day, so buying it does not bring out a second. */
-const dayNo = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 const reallyOwns = (key, id) => theme.owned[key].indexOf(id) >= 0;
 const TRY_ORDER = (() => {                 // shuffled once and for good: two food looks in a row is dull
   let h = 20261224; const l = Object.keys(THEME_PRICE.symbols).filter(k => THEME_PRICE.symbols[k] > 0);

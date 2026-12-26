@@ -9,7 +9,7 @@
    from the host page, which takes their words away with them. */
 let hc = null, hcOpen = false, hcNew = 0;
 // the boards need every inch: there it starts closed, and opens over the board instead of squeezing it
-const HC_OVER = ['board', 'daily', 'pusher', 'solitaire'];
+const HC_OVER = ['board', 'pusher', 'solitaire'];
 const hcOver = () => HC_OVER.indexOf(screenNow) >= 0 || window.innerHeight < 640;     // and so does every page on a short phone
 const hcSaved = () => { try { return localStorage.getItem(HC_KEY) === '1'; } catch (e) { return false; } };
 function hcScreen() { hcOpen = !hcOver() && hcSaved(); hcDraw(); }

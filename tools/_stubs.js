@@ -37,5 +37,6 @@ global.window = { devicePixelRatio: 1, addEventListener: noop,
                   matchMedia: () => ({ matches: false, addEventListener: noop }), localStorage };
 global.performance = { now: () => Date.now() };
 global.requestAnimationFrame = noop;
+global.setInterval = noop;                       // or a finished tool would never end
 global.AudioContext = function () { throw new Error('no audio'); };
 
