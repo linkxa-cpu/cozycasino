@@ -41,5 +41,6 @@ const RACERS = {
   laund: { i: 1, go: 'run', flip: true },
   viking: { i: 0, go: 'run' },
   xst2: { i: 3, go: 'fly' },
+  deer: { paint: DEER_BUCK, i: 2, go: 'run', word: 'Buck' },
   st_mi: { i: 1, go: 'run' }
 };

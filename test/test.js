@@ -2316,5 +2316,12 @@ t('a finished solitaire deal is a third of a good match run', Math.round(7820 / 
   t('you turn up only for a real win   ', /if \(!net\.classList\.contains\('up'\) \|\| !pplMe\(\)/.test(hs), true);
 }
 
+/* ---- one name, one thing: every script shares one scope, so the later of two wins quietly ---- */
+{
+  const seen = {}, twice = [];
+  for (const f of FILES) for (const m of fs.readFileSync(f, 'utf8').matchAll(/^(?:async )?(?:const|let|function\*?|class) +([A-Za-z0-9_$]+)/gm)) { if (seen[m[1]]) twice.push(m[1]); seen[m[1]] = f; }
+  t('no two things share a name        ', twice.join(), '');
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 process.exit(fail ? 1 : 0);

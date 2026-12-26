@@ -214,7 +214,7 @@ function pPotion(g, r, tier) {
 }
 
 /* ---------- Veggie Garden: a preserving jar, empty, tomatoes, honey ---------- */
-function pJar(g, r, tier) {
+function pTomJar(g, r, tier) {
   if (tier === 2) pGlow(g, r, '255,190,40');
   const jar = () => { g.beginPath(); g.moveTo(-.5 * r, -.56 * r); g.quadraticCurveTo(-.8 * r, -.5 * r, -.8 * r, -.15 * r); g.lineTo(-.8 * r, .74 * r); g.quadraticCurveTo(-.8 * r, .96 * r, -.56 * r, .96 * r);
     g.lineTo(.56 * r, .96 * r); g.quadraticCurveTo(.8 * r, .96 * r, .8 * r, .74 * r); g.lineTo(.8 * r, -.15 * r); g.quadraticCurveTo(.8 * r, -.5 * r, .5 * r, -.56 * r); g.closePath(); };
@@ -329,7 +329,7 @@ function pEgg(g, r, tier) {
   g.restore(); egg(); pEdge(g, r, tier === 2 ? '#fffbe6' : '#f3ecf7', .1); pDot(g, r, -.28, -.45, .11, 'rgba(255,255,255,.85)');
 }
 /* ---------- Pets: the food bowl ---------- */
-function pBowl(g, r, tier) {
+function pDogBowl(g, r, tier) {
   if (tier === 2) pGlow(g, r, '255,200,70');
   if (tier) for (const [x, y] of [[-.5, -.28], [-.17, -.42], [.17, -.42], [.5, -.28], [0, -.2], [-.32, -.14], [.32, -.14]]) { pDot(g, r, x, y, .25, tier === 1 ? '#3d1c08' : '#8a5000'); pDot(g, r, x, y, .18, tier === 1 ? '#c27a3a' : '#fff0a0'); }
   pPoly(g, r, [[-.8, -.1], [.8, -.1], [1, .74], [-1, .74]]); g.fillStyle = [PGLASS, pFill(g, r, '#7fbcf5', '#1f5fae'), pFill(g, r, '#ffe28a', '#e09a10')][tier]; g.fill(); pEdge(g, r, tier === 2 ? '#fffbe6' : PEDGE, .1);
@@ -752,6 +752,7 @@ function pNeonBulb(g, r, t) { pBase(g, r, t, 'M-.3 .44C-.34 .2 -.74 .04 -.74 -.3
 function pLime(g, r, t) { pBase(g, r, t, P2O, '#5ac83a', '#1c7a1c'); pDot(g, r, 0, 0, .72, ['rgba(228,239,246,.12)', '#f0ffd0', '#fffbe0'][t]); for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); pP(g, r, 'M.12 0L.54 -.2Q.68 0 .54 .2Z', [P2MARK[0], '#9ae04a', '#ffb42c'][t]); g.restore(); } }
 function pCard(g, r, t) { g.save(); g.rotate(.16); pBase(g, r, t, 'M-.5 -.98H.5Q.66 -.98 .66 -.82V.82Q.66 .98 .5 .98H-.5Q-.66 .98 -.66 .82V-.82Q-.66 -.98 -.5 -.98Z', '#ff7a80', '#b8142e'); pP(g, r, 'M0 .5C-.7 .06 -.52 -.48 -.18 -.44Q0 -.4 0 -.2Q0 -.4 .18 -.44C.52 -.48 .7 .06 0 .5Z', P2MARK[t]); g.restore(); }
 function pSeed(g, r, t) { g.save(); g.rotate(.5); pBase(g, r, t, 'M0 -1.0C.3 -.66 .64 -.2 .6 .3C.56 .74 .3 .98 0 .98S-.56 .74 -.6 .3C-.64 -.2 -.3 -.66 0 -1.0Z', '#5a6478', '#1c2230'); pP(g, r, 'M0 -.7V.74M-.26 -.24C-.36 .1 -.34 .44 -.22 .66M.26 -.24C.36 .1 .34 .44 .22 .66', null, P2MARK[t], .13); g.restore(); }
+function pShell(g, r, t) { pBase(g, r, t, 'M-.95 0a.95 .95 0 1 0 1.9 0a.95 .95 0 1 0 -1.9 0Z', '#ff6a5e', '#b80c24'); pDot(g, r, 0, 0, .66, [P2MARK[0], '#5a2c00', '#9c5604'][t]); pDot(g, r, 0, 0, .58, ['rgba(60,76,92,.75)', '#ffd04a', '#ffe88a'][t]); pDot(g, r, 0, 0, .27, [P2MARK[0], '#8a4c04', '#c06a08'][t]); pDot(g, r, 0, 0, .15, ['rgba(60,76,92,.75)', '#fff2b8', '#fffbe0'][t]); pP(g, r, 'M-.44 -.2Q-.36 -.4 -.16 -.48', null, ['rgba(255,255,255,.6)', '#ffffff', '#ffffff'][t], .1); }   // the brass end
 function pMinnow(g, r, t) { pBase(g, r, t, 'M-.98 .02C-.7 -.5 -.1 -.66 .42 -.14L.96 -.54Q.78 0 .96 .56L.42 .18C-.1 .68 -.7 .54 -.98 .02Z', '#8ad8ff', '#1c6ac0'); pDot(g, r, -.58, -.08, .11, [P2MARK[0], '#0a2048', '#7a3c04'][t]); pP(g, r, 'M-.3 -.3Q-.14 .02 -.3 .34M-.02 -.24Q.12 .02 -.02 .28', null, P2MARK[t], .1); }
 function pPane(g, r, t) { pBase(g, r, t, 'M0 -1.02L.84 0L0 1.02L-.84 0Z', '#ff6a7a', '#a80c34', .15); pP(g, r, 'M0 -.98V.98M-.8 0H.8', null, t ? 'rgba(26,18,34,.85)' : P2MARK[0], .12); pP(g, r, 'M-.4 -.18L-.14 -.5', null, ['rgba(255,255,255,.5)', '#ffffff', '#ffffff'][t], .12); }
 function pDoubloon(g, r, t) { if (t === 2) pGlow(g, r, '255,206,96'); pScallop(g, r, .94, 12, .06); g.fillStyle = [PGLASS, pFill(g, r, '#c88aff', '#5a14a0'), pFill(g, r, '#fff6b8', '#ffa814')][t]; g.fill(); pEdge(g, r, P2E(t), .1); pP(g, r, 'M-.58 .4V-.3L-.28 .02L0 -.5L.28 .02L.58 -.3V.4Z', [P2MARK[0], '#ffd84a', '#8a3cc8'][t]); }
@@ -773,7 +774,7 @@ const PCOINS = {
   german:   { n: ['empty mug', 'full mug', 'golden mug'],            paint: pThree(pMug) },
   hanafuda: { n: ['iron mon', 'silver mon', 'gold koban'],           paint: pThree(pMon) },
   goth:     { n: ['empty potion', 'purple potion', 'glowing potion'], paint: pThree(pPotion) },
-  veg:      { n: ['empty jar', 'tomato jar', 'honey jar'],           paint: pThree(pJar) },
+  veg:      { n: ['empty jar', 'tomato jar', 'honey jar'],           paint: pThree(pTomJar) },
   xmas:     { n: ['clear bulb', 'red bulb', 'glowing bulb'],         paint: pThree(pBulb) },
   sewing:   { n: ['empty bobbin', 'threaded bobbin', 'golden bobbin'], paint: pThree(pBobbin) },
   dressup:  { n: ['bare ring', 'pink ring', 'diamond ring'],         paint: pThree(pRing) },
@@ -781,7 +782,7 @@ const PCOINS = {
   bakery:   { n: ['empty case', 'cupcake', 'candle cupcake'],        paint: pThree(pCake) },
   love:     { n: ['empty wrapper', 'chocolate', 'golden chocolate'], paint: pThree(pSweet) },
   easter:   { n: ['plain egg', 'painted egg', 'golden egg'],         paint: pThree(pEgg) },
-  pets:     { n: ['empty bowl', 'full bowl', 'golden bowl'],         paint: pThree(pBowl) },
+  pets:     { n: ['empty bowl', 'full bowl', 'golden bowl'],         paint: pThree(pDogBowl) },
   july:     { n: ['hollow star', 'painted star', 'glowing star'],    paint: pThree(pStarCoin) },
   thanks:   { n: ['empty plate', 'full plate', 'golden plate'],      paint: pThree(pPlate) },
   yard:     { n: ['empty pot', 'flower pot', 'sunflower pot'],       paint: pThree(pPlant) },
@@ -843,6 +844,7 @@ const PCOINS = {
   laund:    { n: ['blank token', 'blue token', 'golden token'], paint: pThree(pToken) },
   viking:   { n: ['bare shield', 'red shield', 'golden shield'], paint: pThree(pRoundel) },
   xst2:     { n: ['bare spool', 'red spool', 'golden spool'], paint: pThree(pSpool) },
+  deer:     { n: ['spent shell', 'red shell', 'golden shell'], paint: pThree(pShell) },
   st_mi:    { n: ['plain quarter', 'copper quarter', 'golden quarter'], paint: pThree(pState('st_mi')) }
 };
 const pcoinSet = () => PCOINS[theme.symbols] || PCOINS.classic;

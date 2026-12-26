@@ -312,6 +312,9 @@ const DPIP = (() => {
     // three toes and a heel
     track: (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(0, .75) + 'L' + f(0, -1.0) + 'M' + f(0, .6) + 'L' + f(-.95, -.6) + 'M' + f(0, .6) + 'L' + f(.95, -.6) + '" stroke="' + c + '" stroke-width="' + (r * .55).toFixed(1) + '" stroke-linecap="round"/>' + dot(x, y + r * .72, r * .52, c); },
+    // a deer's print: two halves of a hoof
+    hoof:  (x, y, r, c) => { const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
+      return [-1, 1].map(k => '<path d="M' + f(.16 * k, 1.1) + 'C' + f(1.0 * k, 1.25) + ' ' + f(1.15 * k, .3) + ' ' + f(.86 * k, -.35) + 'Q' + f(.62 * k, -.95) + ' ' + f(.2 * k, -1.25) + 'Q' + f(.3 * k, -.1) + ' ' + f(.16 * k, 1.1) + 'Z" fill="' + c + '"/>').join(''); },
     // two boughs and a trunk
     pine:  (x, y, r, c) => { r *= .86; const f = (dx, dy) => (x + dx * r).toFixed(1) + ' ' + (y + dy * r).toFixed(1);
       return '<path d="M' + f(0, -1.4) + 'L' + f(.8, -.2) + 'H' + (x + .42 * r).toFixed(1) + 'L' + f(1.12, .85) + 'H' + (x + .26 * r).toFixed(1) + 'V' + (y + 1.4 * r).toFixed(1) + 'H' + (x - .26 * r).toFixed(1) +

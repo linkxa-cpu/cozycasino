@@ -1,7 +1,7 @@
 "use strict";
 
 /* ============================ the second book of sets ============================
-   The painters for the looks J picked on Christmas Day 2026. Their names,
+   The painters for the looks J picked on Christmas Day 2026, and after. Their names,
    palettes, dice, prices and materials are in art.js with all the others; only
    the drawing is here, because art.js was long enough. The house style is the
    same, and so are the helpers: a dark line of the symbol's own hue, light from
@@ -431,3 +431,71 @@ const putAt = (g, x, y, a, s, f) => { g.save(); g.translate(x, y); g.rotate(a); 
     for (const k of [-1, 1]) cDot(g, k * .14, -.045, .034, '#1c0a02'); cPath(g, 'M-.35 -.10C-.35 -.34 -.18 -.47 0 -.47S.35 -.34 .35 -.10Q0 -.17 -.35 -.10Z', cGrad(g, -.3, -.45, .3, -.1, '#ffffff', '#b8c6d6', '#6a7a8e'), '#26303e', .036); cPath(g, 'M-.045 -.47H.045V-.13L.055 .05Q0 .10 -.055 .05L-.045 -.13Z', '#ffc42c', '#5a3000', .030); cPath(g, 'M-.36 -.10Q0 -.175 .36 -.10', null, '#5a3000', .070); cPath(g, 'M-.355 -.10Q0 -.175 .355 -.10', null, '#ffc42c', .030); cPath(g, 'M-.25 -.24C-.22 -.31 -.18 -.35 -.12 -.38', null, '#ffffff', .034);
   }, 0, .0);
 }
+
+/* ---------- Deer Hunting ---------- */
+// a tine or a beam: thick where it starts, and down to a point
+const deerHorn = (x0, y0, x1, y1, x2, y2, x3, y3, w) => {
+  const L = [], R = []; for (let i = 0; i <= 12; i++) { const t = i / 12, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t, x = a * x0 + b * x1 + c * x2 + d * x3, y = a * y0 + b * y1 + c * y2 + d * y3;
+    const dx = u * u * (x1 - x0) + 2 * u * t * (x2 - x1) + t * t * (x3 - x2), dy = u * u * (y1 - y0) + 2 * u * t * (y2 - y1) + t * t * (y3 - y2), n = Math.hypot(dx, dy) || 1, q = w * (1 - t * t * .86) / 2; L.push([x - dy / n * q, y + dx / n * q]); R.unshift([x + dy / n * q, y - dx / n * q]); }
+  return 'M' + [...L, ...R].map(p => p.map(v => v.toFixed(3)).join(' ')).join('L') + 'Z';
+};
+{
+  const P = SET2P('deer');
+  P[0] = inCell(g => {                      // the orange vest, shells in the loops
+    const line = '#6a1e00', L = 'M-.13 -.44C-.20 -.44 -.27 -.42 -.32 -.38C-.28 -.24 -.29 -.12 -.41 -.03L-.43 .38Q-.43 .44 -.37 .44H-.01V-.10C-.07 -.20 -.11 -.31 -.13 -.44Z', R = 'M.13 -.44C.20 -.44 .27 -.42 .32 -.38C.28 -.24 .29 -.12 .41 -.03L.43 .38Q.43 .44 .37 .44H.01V-.10C.07 -.20 .11 -.31 .13 -.44Z';
+    cPath(g, 'M-.14 -.43Q0 -.37 .14 -.43L.02 .0H-.02Z', '#a83200', line, .034);
+    for (const d of [L, R]) cPath(g, d, cGrad(g, -.3, -.42, .3, .44, '#ffa43c', '#ff6a0a', '#e24a00'), line, .036);
+    cTube(g, 'M0 -.08V.42', line, .022, '#ffe9b0', .040);
+    for (const k of [-1, 1]) { cPath(g, `M${k * .09} .17H${k * .36}V.35Q${k * .36} .38 ${k * .33} .38H${k * .12}Q${k * .09} .38 ${k * .09} .35Z`, '#ff8420', line, .028); cPath(g, `M${k * .075} .15H${k * .375}V.225L${k * .225} .265L${k * .075} .225Z`, '#ffb050', line, .028); }
+    for (const x of [.125, .205, .285]) { cPath(g, `M${x - .026} -.10H${x + .026}V.045H${x - .026}Z`, '#e01c30', line, .022); cPath(g, `M${x - .030} -.13H${x + .030}V-.085H${x - .030}Z`, '#ffd23a', line, .020); } cTube(g, 'M.09 -.02H.325', line, .030, '#ffb050', .036);
+    cPath(g, 'M-.23 -.35C-.21 -.24 -.22 -.13 -.31 -.03', null, '#fff0d0', .034);
+  }, .0, .0);
+  P[1] = inCell(g => {                      // side-by-side shotgun
+    g.scale(.90, .90); g.rotate(-.66); const line = '#2c1204', steel = '#141c28';
+    cPath(g, 'M.04 -.075H.60V.045H.04Z', cGrad(g, 0, -.075, 0, .045, '#c4d2e4', '#6c7e96', '#3a485c'), steel, .036); cPath(g, 'M.08 -.010H.59', null, steel, .018); cPath(g, 'M.12 -.048H.55', null, '#ffffff', .018); cDot(g, .575, -.105, .022, '#ffd23a', steel, .018);
+    cPath(g, 'M.06 .030H.34Q.38 .055 .33 .095H.10Q.06 .09 .06 .030Z', cGrad(g, 0, .03, 0, .1, '#e08a40', '#a04e18'), line, .032);
+    cPath(g, 'M-.10 .06C-.10 .17 .03 .17 .04 .06', null, steel, .036); cPath(g, 'M-.035 .06C-.03 .09 -.04 .10 -.05 .115', null, steel, .026);
+    cPath(g, 'M-.12 -.075C-.22 -.075 -.30 -.02 -.38 .0L-.60 .035L-.565 .245L-.34 .150C-.26 .115 -.20 .150 -.14 .085Z', cGrad(g, -.3, -.08, -.25, .22, '#f0a050', '#c06a26', '#8a3e10'), line, .036); cPath(g, 'M-.605 .020L-.655 .030L-.620 .262L-.560 .250Z', '#d8283a', line, .030);
+    cPath(g, 'M-.50 .07C-.42 .05 -.34 .045 -.27 .01M-.47 .14C-.40 .10 -.34 .09 -.30 .085', null, 'rgba(80,32,4,.5)', .018);
+    cPath(g, 'M-.15 -.080H.07V.070H-.13Q-.17 .0 -.15 -.080Z', cGrad(g, 0, -.08, 0, .07, '#f0f6fc', '#a4b4c8', '#6a7a90'), steel, .034); cPath(g, 'M-.09 .02C-.06 -.05 .0 -.05 .02 .01', null, steel, .018);
+  }, .02, -.03);
+  P[2] = inCell(g => {                      // antlers on a plaque
+    const line = '#4a2c0c', wood = 'M-.17 .0C-.10 .03 -.05 .02 0 -.03C.05 .02 .10 .03 .17 .0C.22 .10 .23 .20 .19 .29C.15 .38 .07 .42 0 .48C-.07 .42 -.15 .38 -.19 .29C-.23 .20 -.22 .10 -.17 .0Z';
+    cPath(g, wood, cGrad(g, -.2, 0, .2, .45, '#d0783a', '#9a4a1a', '#6a2c0c'), '#2c1204', .036); g.save(); g.translate(0, .22); g.scale(.72, .72); g.translate(0, -.22); cPath(g, wood, null, 'rgba(255,206,140,.6)', .024); g.restore();
+    const part = []; for (const k of [-1, 1]) { const h = (...a) => part.push(deerHorn(...a.map((v, i) => i < 8 && i % 2 === 0 ? v * k : v)));
+      h(.13, .12, .14, .04, .13, -.04, .085, -.13, .060); h(.25, .10, .28, -.02, .27, -.18, .195, -.38, .068); h(.375, .03, .43, -.06, .45, -.20, .405, -.38, .062); h(.04, .15, .24, .19, .50, .10, .505, -.16, .096); }
+    for (const d of part) cPath(g, d, line, line, .062); for (const d of part) cPath(g, d, cGrad(g, 0, -.4, 0, .2, '#fffdf0', '#f4e2b4', '#d8b070'), null);
+    for (const k of [-1, 1]) cPath(g, `M${k * .13} .135C${k * .28} .13 ${k * .40} .06 ${k * .435} -.06`, null, 'rgba(150,98,40,.55)', .018);
+    cPath(g, 'M-.10 .09Q0 .04 .10 .09Q.13 .17 .08 .24Q0 .29 -.08 .24Q-.13 .17 -.10 .09Z', cGrad(g, 0, .06, 0, .28, '#3cc474', '#127a40'), '#06331c', .034); cPath(g, 'M-.055 .125Q-.01 .10 .035 .11', null, 'rgba(255,255,255,.8)', .022);
+  }, .0, -.02);
+  P[3] = inCell(g => {                      // two shells
+    const line = '#5a0612', one = (x, y, a) => putAt(g, x, y, a, 1, () => {
+      const b = 'M-.145 -.30Q-.145 -.36 -.09 -.36H.09Q.145 -.36 .145 -.30V.20H-.145Z'; cPath(g, b, cGrad(g, -.15, 0, .15, 0, '#ff8078', '#ee2838', '#a80c24'), line, .036); cPath(g, 'M-.05 -.25V.12M.02 -.25V.12M.085 -.25V.12', null, 'rgba(90,6,18,.42)', .020); cPath(g, 'M-.13 -.285Q0 -.25 .13 -.285', null, line, .022); cPath(g, 'M-.10 -.22V.10', null, '#ffffff', .030);
+      cPath(g, 'M-.155 .14H.155V.33H-.155Z', cGrad(g, -.15, 0, .15, 0, '#fff4a8', '#ffc42c', '#c07c08'), '#4a2c00', .034); cPath(g, 'M-.185 .33H.185V.395H-.185Z', cGrad(g, -.18, 0, .18, 0, '#fff4a8', '#ffc42c', '#b87404'), '#4a2c00', .032); cPath(g, 'M-.10 .19V.28', null, '#ffffff', .028); });
+    one(.17, .0, .30); one(-.17, .02, -.12);
+  }, .0, .0);
+  P[4] = inCell(g => {                      // thermos, cup still on
+    const line = '#062e1a'; cPath(g, 'M.20 -.14H.30Q.39 -.14 .39 -.05V.20Q.39 .29 .30 .29H.20', null, line, .098); cPath(g, 'M.20 -.14H.30Q.39 -.14 .39 -.05V.20Q.39 .29 .30 .29H.20', null, '#2a3440', .046);
+    const b = 'M-.24 -.16C-.24 -.20 -.20 -.22 -.17 -.24H.13C.16 -.22 .20 -.20 .20 -.16V.40Q.20 .46 .14 .46H-.18Q-.24 .46 -.24 .40Z'; cPath(g, b, cGrad(g, -.24, 0, .20, 0, '#6ae09a', '#1c9a58', '#0a5a30'), line, .036);
+    inClip(g, b, () => { cPath(g, 'M-.3 .34H.3V.5H-.3Z', cGrad(g, -.24, 0, .2, 0, '#ffffff', '#b4c2d2', '#6a7a90')); cPath(g, 'M-.3 .34H.3', null, line, .030); }); cPath(g, b, null, line, .036);
+    cPath(g, 'M-.17 -.245H.13V-.30H-.17Z', '#2a3440', line, .030); cPath(g, 'M-.20 -.30L-.165 -.47Q-.16 -.50 -.13 -.50H.09Q.12 -.50 .125 -.47L.16 -.30Z', cGrad(g, -.2, 0, .16, 0, '#ffffff', '#c0cedc', '#74849a'), '#1c2838', .034); cPath(g, 'M-.10 -.45L-.125 -.35', null, '#ffffff', .028);
+    cPath(g, 'M-.165 -.10V.24', null, 'rgba(255,255,255,.9)', .036); cPath(g, 'M-.055 .02H.14M-.055 .10H.14', null, '#ffd23a', .034);
+  }, -.02, .02);
+  P[5] = inCell(g => {                      // binoculars, looking back at you
+    const line = '#0c1030'; cPath(g, 'M-.09 -.20H.09V.13H-.09Z', '#5a4cc8', line, .034); cDot(g, 0, -.20, .066, '#ffd23a', line, .030);
+    for (const k of [-1, 1]) { cPath(g, `M${k * .11} -.34H${k * .29}V-.44Q${k * .29} -.47 ${k * .26} -.47H${k * .14}Q${k * .11} -.47 ${k * .11} -.44Z`, '#3a3a5c', line, .034);
+      cPath(g, `M${k * .10} -.34H${k * .30}C${k * .33} -.22 ${k * .46} -.10 ${k * .465} .16H${k * .045}C${k * .05} -.06 ${k * .07} -.20 ${k * .10} -.34Z`, cGrad(g, k * .25 - .2, 0, k * .25 + .2, 0, '#a49cff', '#5e50d8', '#33288c'), line, .036);
+      cDot(g, k * .245, .20, .222, '#3a3a5c', line, .034); cDot(g, k * .245, .20, .152, cBall(g, k * .245, .20, .17, '#d8fbff', '#3cc0f0', '#0c5ab0'), line, .026); cPath(g, `M${k * .245 - .085} .17C${k * .245 - .07} .12 ${k * .245 - .04} .10 ${k * .245 + .0} .09`, null, '#ffffff', .032); cPath(g, `M${k * .25 - .08} -.24C${k * .25 - .09} -.16 ${k * .25 - .13} -.10 ${k * .25 - .14} -.05`, null, 'rgba(255,255,255,.75)', .026); }
+  }, .0, .02);
+}
+// the one that got away: a whitetail buck, tail up. It runs the race and is never on the board
+const DEER_BUCK = inCell(g => {
+  const line = '#3a1a06', fur = cGrad(g, 0, -.2, 0, .25, '#e8a45c', '#b8682a'), leg = (d, c) => { cPath(g, d, null, line, .092); cPath(g, d, null, c, .044); };
+  leg('M-.24 .10L-.38 .20L-.50 .36', '#8a4a1c'); leg('M.12 .10L.26 .22L.40 .20', '#8a4a1c');
+  cPath(g, 'M-.30 -.06C-.42 -.10 -.46 -.22 -.42 -.32C-.32 -.30 -.24 -.20 -.24 -.08Z', '#ffffff', line, .034);
+  cPath(g, 'M-.32 -.06C-.20 -.14 -.02 -.10 .08 -.12C.14 -.16 .18 -.24 .22 -.30C.28 -.33 .35 -.31 .38 -.27L.49 -.21Q.49 -.14 .42 -.14L.33 -.14C.29 -.04 .27 .06 .17 .12C.04 .16 -.08 .10 -.18 .15C-.30 .18 -.38 .04 -.32 -.06Z', fur, line, .036);
+  cPath(g, 'M.14 .10C.06 .125 -.04 .08 -.14 .115M.28 -.13C.26 -.06 .23 .0 .19 .04', null, '#fff0d8', .034);
+  leg('M-.25 .08L-.28 .22L-.42 .40', '#cc7c38'); leg('M.16 .08L.22 .26L.36 .34', '#cc7c38');
+  cPath(g, 'M.22 -.28L.12 -.34Q.14 -.25 .22 -.23Z', '#d88c48', line, .028); const H = 'M.27 -.30C.22 -.38 .24 -.46 .34 -.50M.245 -.39L.17 -.47M.30 -.30C.32 -.38 .38 -.40 .44 -.46M.35 -.38L.36 -.45'; cPath(g, H, null, line, .070); cPath(g, H, null, '#fff0c4', .030);
+  cDot(g, .345, -.235, .026, "#140c08"); cDot(g, .337, -.244, .009, "#ffffff"); cDot(g, .478, -.195, .022, '#1c0c04');
+}, .0, .02);
