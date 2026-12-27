@@ -100,7 +100,7 @@ function guideBuild() {
 const HELP = {
   floor: ['COZY CASINO', 'Everything here is free. Ƶ is play money: it cannot be bought, and it cannot be cashed in.', 'Play Match, Pusher or Solitaire to earn some. They cost nothing.', 'Pusher, Blackjack, Poker, Roulette, Bingo, Races and Keno can be played with other people. If nobody is there, you just play.', 'A face on a game is somebody playing it now. They can see yours too.', 'Tap your picture for your account and icons. Sign in to keep your casino on every device.', 'No game gets harder or easier because of how you are doing. Every page says what it pays, here behind the ?.'],
   slot: ['SLOTS', 'Pick a bet and spin. Match the same symbol on three or more reels, starting from the left.'],
-  rou: ['ROULETTE', 'Pick a chip, tap the bets you want, then spin. Undo takes the last one back.'],
+  rou: ['ROULETTE', 'Pick a chip, tap the bets you want, then spin. Undo takes the last one back.', 'Each spin one number turns gold. If the ball lands on it, winning bets pay double.'],
   dice: ['DICE', 'Roll, tap the dice you want to keep, and roll again. Then choose a box to score it in. Thirteen boxes make a card.'],
   bingo: ['BINGO', 'Buy one to three cards. Numbers stamp themselves. More lines pay more.'],
   scratch: ['SCRATCH CARDS', 'Match three of the same to win. Pull tabs come from a box of fifty that is refilled every day.'],

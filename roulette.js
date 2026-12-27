@@ -2,8 +2,10 @@
 
 /* ============================ roulette ============================ */
 /* Single zero, 37 pockets, every pocket equally likely. Every bet on the wheel
-   carries the same 2.70% house edge, which is why both the payout and the true
-   chance are printed on every one of them. */
+   gives back the same, which is why both the payout and the true chance are
+   printed on every one of them. One number a spin is gold, drawn like the
+   pocket and apart from it: if the ball finds it, what won pays double. That
+   takes the wheel from 36 in 37 to 36 x 38 in 37 x 37, or 99.93%. */
 const ROU_WHEEL = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23,
   10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
 const ROU_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -102,7 +104,7 @@ function rouPlace(bet) {
   const same = rouSlip.find(s => s.key === bet.type + ':' + bet.nums.join(','));
   if (same) same.amount += amt;
   else rouSlip.push({ key: bet.type + ':' + bet.nums.join(','), bet: bet, amount: amt });
-  SFX.chip(); rouMark(null);
+  SFX.chip(); rouMark(null); rouGoldSet(-1);
   document.getElementById('betpanel').classList.remove('on');
   rouSay(rouLabel(bet), 'Pays ' + bet.pays + ' to 1.', null);
   cabSave(); rouSyncCtl();
@@ -116,17 +118,23 @@ function rouClear(i) {
   syncBar(); bankSave(); cabSave(); rouSyncCtl();
 }
 // what a slip hands back on a pocket, stakes included
-const rouReturn = (slip, pocket) => slip.reduce((a, s) =>
-  a + (s.bet.nums.indexOf(pocket) >= 0 ? s.amount * (s.bet.pays + 1) : 0), 0);
+const rouReturn = (slip, pocket, gold) => slip.reduce((a, s) =>
+  a + (s.bet.nums.indexOf(pocket) >= 0 ? s.amount * (s.bet.pays + 1) : 0), 0) * (gold === pocket ? 2 : 1);
+const rouRtp = (n, pays) => n * (pays + 1) / 37 * 38 / 37 * 100;
 const rouStaked = () => rouSlip.reduce((a, s) => a + s.amount, 0);
 
 function rouSpinStart() {
   if (rou) return;
   initAudio();
   if (lcOn('roulette')) { lcMain(); return; }
-  if (rouSlip.length) rouSpinGo(ROU_WHEEL[rnd(37)]);
+  if (rouSlip.length) rouSpinGo(ROU_WHEEL[rnd(37)], rnd(37));
 }
-function rouSpinGo(pocket) {
+let rouGold = -1;                          // the number that pays double this spin, and until the next bet
+function rouGoldSet(n) {
+  rouGold = n; rouFaceKey = '';
+  document.querySelectorAll('#numgrid button').forEach(b => b.classList.toggle('gold', +b.dataset.num === n));
+}
+function rouSpinGo(pocket, gold) {
   const at = ROU_WHEEL.indexOf(pocket);
   const per = Math.PI * 2 / 37;
   // The pocket is drawn uniformly above; the ball then comes to rest at a fresh
@@ -140,14 +148,15 @@ function rouSpinGo(pocket) {
   const turns = CFG.ROU_TURNS;
   const delta = m2(rouAngle - want) + Math.PI * 2 * turns;
   rou = {
-    t: 0, from: rouAngle, to: rouAngle - delta, pocket: pocket, k: 0, ballTo: ballA
+    t: 0, from: rouAngle, to: rouAngle - delta, pocket: pocket, gold: gold === undefined ? -1 : gold, k: 0, ballTo: ballA
   };
+  rouGoldSet(rou.gold);
   rouBallAt(0);
   rouLast = null; rouMark(null);
   document.getElementById('betpanel').classList.remove('on');
   document.getElementById('rouScreen').scrollTop = 0;
   rouGrow(true); cabSave(); rouSyncCtl();
-  rouAt = null; rouSay('Spinning…', '', null);
+  rouAt = null; rouSay('Spinning…', rou.gold < 0 ? '' : 'Gold: ' + rou.gold + ' pays double.', null);
 }
 /* The ball's whole trip, k from 0 to 1. It runs the rim against the wheel,
    losing pace; falls; clips a fret and hops; and drops into its pocket while the
@@ -194,16 +203,9 @@ function rouStep(dt) {
 /* Same honesty rule as the reels, for the same reason: what matters is the whole
    spin against everything staked on it, not whichever single bet happened to land. */
 function rouSettle() {
-  const pocket = rou.pocket;
+  const pocket = rou.pocket, lucky = rou.gold === pocket;
   const staked = rouStaked();
-  let ret = 0;
-  const won = [];
-  for (const s of rouSlip) {
-    if (s.bet.nums.indexOf(pocket) >= 0) {
-      const r = s.amount * (s.bet.pays + 1);
-      ret += r; won.push(rouLabel(s.bet) + ' +Ƶ' + Math.round(r - s.amount).toLocaleString());
-    }
-  }
+  const ret = rouReturn(rouSlip, pocket, rou.gold);
   if (ret > 0 && !(lv && lv.cab === 'rou')) bankEarn(ret);      // a live table pays by its own word
   rouHist.unshift(pocket);
   if (rouHist.length > 10) rouHist.length = 10;
@@ -229,13 +231,13 @@ function rouSettle() {
     SFX.wear();
   } else if (ret <= staked) {
     head = where + ' · ' + wonSay(ret); cls = '';
-    detail = money(staked) + ' was down.';
+    detail = lucky ? 'Gold number! Doubled.' : money(staked) + ' was down.';
     if (net) SFX.coins(0); else SFX.made('bar1');
   } else {
     head = where + ' · ' + wonSay(ret); cls = 'up';
-    detail = money(staked) + ' was down.';
+    detail = lucky ? 'Gold number! Doubled.' : money(staked) + ' was down.';
     box.classList.add('win');
-    if (netMult >= 10) SFX.jackpot();
+    if (netMult >= 10 || lucky) SFX.jackpot();
     else if (netMult >= 3) SFX.seven();
     else SFX.made('bar2');
   }
@@ -274,7 +276,7 @@ function rouLayout() {
 // wheel, or even copying a finished one, was three frames' work every frame.
 let rouFaceKey = '', rouTextKey = '';
 function rouPaintFace() {
-  const d = dpr2(), S = rouPx, R = S / 2 - 8, key = [theme.palette, S, d].join();
+  const d = dpr2(), S = rouPx, R = S / 2 - 8, key = [theme.palette, S, d, rouGold].join();
   if (rouFaceKey === key) return;
   rouFaceKey = key;
   const c = document.getElementById('rouface');
@@ -282,13 +284,13 @@ function rouPaintFace() {
   const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, S / 2 * d, S / 2 * d);
   const per = Math.PI * 2 / 37, P = pal(), RO = R * .87, RI = R * .53;
   for (let i = 0; i < 37; i++) {
-    const n = ROU_WHEEL[i], a0 = i * per, a1 = a0 + per, c = n === 0 ? ['#2aa85c', '#0e5a2c'] : isRed(n) ? ['#d8324a', '#7e1428'] : ['#3a434a', '#0e1215'];
+    const n = ROU_WHEEL[i], a0 = i * per, a1 = a0 + per, c = n === rouGold ? ['#ffe27a', '#c48a1c'] : n === 0 ? ['#2aa85c', '#0e5a2c'] : isRed(n) ? ['#d8324a', '#7e1428'] : ['#3a434a', '#0e1215'];
     // a pocket is deep at the back, so it darkens toward the middle
     const f = g.createRadialGradient(0, 0, RI, 0, 0, RO); f.addColorStop(0, c[1]); f.addColorStop(.42, c[1]); f.addColorStop(.62, c[0]); f.addColorStop(1, c[0]);
     g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, RO, a0, a1); g.closePath(); g.fillStyle = f; g.fill();
     g.save();
     g.rotate(a0 + per / 2); g.translate(R * .785, 0); g.rotate(Math.PI / 2);
-    g.fillStyle = '#ffffff'; g.font = '800 ' + Math.max(11, Math.round(S * .048)) + 'px ui-sans-serif,system-ui,sans-serif';
+    g.fillStyle = n === rouGold ? '#1c1204' : '#ffffff'; g.font = '800 ' + Math.max(11, Math.round(S * .048)) + 'px ui-sans-serif,system-ui,sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 0, 0);
     g.restore();
   }
@@ -368,11 +370,11 @@ function rouBuildGrid() {
   if (rt) {
     const pays = [['Straight', 1, 35], ['Split', 2, 17], ['Street', 3, 11], ['Corner', 4, 8],
       ['Six line', 6, 5], ['Column', 12, 2], ['Dozen', 12, 2], ['Even money', 18, 1]];
-    const rets = pays.map(p => (p[2] + 1) * p[1] / ROU_WHEEL.length * 100);
+    const rets = pays.map(p => rouRtp(p[1], p[2]));
     const lo = Math.min.apply(null, rets), hi = Math.max.apply(null, rets);
     rt.textContent = 'Every bet on this wheel returns ' + lo.toFixed(2) + '% over time' +
       (hi - lo > .01 ? ' to ' + hi.toFixed(2) + '%' : ', whichever you pick') +
-      ' \u2014 ' + ROU_WHEEL.length + ' pockets, one zero, each equally likely.';
+      ' \u2014 ' + ROU_WHEEL.length + ' pockets, one zero, each equally likely. Each spin one number is gold. If the ball lands on it, winning bets pay double.';
   }
 
   const t = document.getElementById('routable');

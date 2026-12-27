@@ -78,7 +78,7 @@ eval(src + `
   set gameOver(v){gameOver=v},
   get swapRevert(){return swapRevert},
   get abilitySpent(){return abilitySpent}, set abilitySpent(v){abilitySpent=v},
-  get clearList(){return clearList}, ROU_OUTSIDE, ROU_PAYS, ROU_WHEEL,
+  get clearList(){return clearList}, ROU_OUTSIDE, rouRtp, rouReturn, ROU_PAYS, ROU_WHEEL,
   scPickPrize, scLayout,
   get floaters(){return floaters}, set floaters(v){floaters=v},
   get levelReq(){return levelReq}, get levelFloor(){return levelFloor},
@@ -369,7 +369,7 @@ console.log('\n-- the slot: five reels that tumble --');
   t('two reels are not a win            ', G.slotWins([[0, 1, 2], [0, 3, 4], [5, 6, 7], [0, 0, 0], [0, 0, 0]]).length, 0);
   t('three from the left are            ', JSON.stringify(G.slotWins([[0, 1, 2], [3, 0, 4], [5, 6, 0], [1, 1, 1], [0, 0, 0]])), '[{"q":0,"len":3,"pay":1}]');
   t('three from the right are not       ', G.slotWins([[1, 2, 3], [4, 5, 6], [0, 5, 7], [0, 4, 6], [0, 5, 7]]).length, 0);
-  t('it pays once, however many show    ', G.slotWins([[7, 7, 7], [7, 7, 7], [7, 7, 7], [7, 7, 7], [7, 7, 7]]).map(w => w.pay).join(), '50');
+  t('it pays once, however many show    ', G.slotWins([[7, 7, 7], [7, 7, 7], [7, 7, 7], [7, 7, 7], [7, 7, 7]]).map(w => w.pay).join(), '75');
   t('two symbols can pay together       ', G.slotWins([[0, 1, 2], [0, 1, 3], [0, 1, 3], [4, 4, 4], [4, 4, 4]]).length, 2);
   t('bombs are not a match              ', G.slotWins([[X, X, X], [X, X, X], [X, X, X], [X, X, X], [X, X, X]]).length, 0);
   // the fall: winners go, the rest drop, the gaps fill from above
@@ -593,7 +593,7 @@ t('bingo offers three draws', G.CFG.BINGO_BALL_CHOICES.length, 3);
 t('dice offers two          ', G.CFG.DICE_ROLL_CHOICES.length, 2);
 for (const n of G.CFG.BINGO_BALL_CHOICES) {
   const m = G.CFG.BINGO_MODES[n];
-  t('bingo ' + n + ' states a return near the rest', Math.abs(m.rtp - 94.65) < .4, true);
+  t('bingo ' + n + ' states a return near the rest', Math.abs(m.rtp - 99.2) < .4, true);
   const ks = Object.keys(m.pays).map(Number).sort((a,b) => a-b);
   t('bingo ' + n + ' pays rise with lines       ', ks.every((k,i,a) => !i || m.pays[k] >= m.pays[a[i-1]]), true);
 }
@@ -843,14 +843,14 @@ console.log('\n-- roulette: the one cabinet nothing was guarding --');
   let wrongCount = 0, offTable = 0, worst = 100, best = 0;
   for (const b of bets) {
     if (EXPECT[b.type] !== b.nums.length) wrongCount++;
-    const ret = (b.pays + 1) * b.nums.length / 37 * 100;
-    if (Math.abs(ret - 97.297) > .01) offTable++;
+    let ret = 0; for (let p = 0; p < 37; p++) for (let q = 0; q < 37; q++) ret += G.rouReturn([{ bet: b, amount: 1 }], p, q); ret /= 13.69;
+    if (Math.abs(ret - 99.927) > .01) offTable++;
     if (ret < worst) worst = ret;
     if (ret > best) best = ret;
   }
   t('every bet covers the right count  ', wrongCount, 0);
   t('every bet returns the same        ', Math.round((best - worst) * 1000), 0);
-  t('...and that figure is 36/37       ', Math.abs(worst - 36/37*100) < .01, true);
+  t('...and that figure is what it says', Math.abs(worst - G.rouRtp(1, 35)) < .01, true);
   t('no bet beats the house            ', best < 100, true);
   console.log('        (all ' + bets.length + ' bets return ' + worst.toFixed(3) + '%)');
 }
@@ -861,7 +861,7 @@ console.log('\n-- the scratchers, and the trick they refuse --');
   for (const kind of ['card', 'tab']) {
     const spec = G.CFG.SCRATCH[kind], S = G.CFG.SYMS;
     const stated = spec.prizes.reduce((a, [m, p]) => a + m * p, 0);
-    t(`${spec.name.padEnd(12)} returns 94% exactly`, Math.abs(stated - .94) < .0005, true);
+    t(`${spec.name.padEnd(12)} returns 99% exactly`, Math.abs(stated - .99) < .0005, true);
     t(`${spec.name.padEnd(12)} prizes climb        `,
       spec.prizes.every((p, i) => i === 0 || p[0] > spec.prizes[i-1][0]), true);
     t(`${spec.name.padEnd(12)} rarer prizes pay more`,
@@ -2042,7 +2042,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 {
   const P = G.CFG.KENO_PAYS, B = G.BANK, ns = [3, 4, 5, 6];
   t('the chances of a card add up to one', ns.every(n => { let s = 0; for (let k = 0; k <= n; k++) s += G.kenChance(n, k); return Math.abs(s - 1) < 1e-12; }), true);
-  t('each card gives back about the same', ns.map(n => G.kenReturn(n).toFixed(1)).join(), '96.3,96.6,95.7,96.4');
+  t('each card gives back about the same', ns.map(n => G.kenReturn(n).toFixed(1)).join(), '99.4,99.9,99.9,99.0');
   t('nothing pays less than the bet     ', ns.every(n => Object.values(P[n]).every(v => v >= 1)), true);
   t('more matches always pay more       ', ns.every(n => Object.values(P[n]).every((v, i, a) => !i || v > a[i - 1])), true);
   t('and always in whole dollars        ', ns.every(n => Object.values(P[n]).every(v => G.CFG.SLOT_STAKES.every(s => Number.isInteger(v * s)))), true);
@@ -2067,9 +2067,9 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   t('the bet leaves once, and the card is held', B.wallet + G.ken.picks.join(), '9501,2,30,31,32');
   for (let i = 0; i < 10; i++) G.kenBall(); G.kenSettle(); G.kenSettle(); t('paid once                          ', B.wallet, 1000);
   const w = B.wallet; G.kenMain(); t('a tap as it ends does not buy another', B.wallet, w);
-  B.wallet = 1000; play([1, 2, 3, 10, 30], d); G.kenBall(); G.kenClose(); t('walking away settles it            ', B.wallet, 950 + 50 * 28);
+  B.wallet = 1000; play([1, 2, 3, 10, 30], d); G.kenBall(); G.kenClose(); t('walking away settles it            ', B.wallet, 950 + 50 * 30);
   B.wallet = 1000; play([1, 2, 3, 4], d); localStorage.setItem(G.KEN_KEY(), JSON.stringify(G.ken)); G.ken = { picks: [], phase: 'card' }; G.kenLoad();
-  t('so does closing the page           ', B.wallet + G.ken.phase, 950 + 50 * 125 + 'done'); G.kenLoad(); t('...once                            ', B.wallet, 950 + 50 * 125);
+  t('so does closing the page           ', B.wallet + G.ken.phase, 950 + 50 * 135 + 'done'); G.kenLoad(); t('...once                            ', B.wallet, 950 + 50 * 135);
   localStorage.setItem(G.KEN_KEY(), '{"picks":[1,1,2],"phase":"draw","draw":[1]}'); G.ken = { picks: [], bet: 0, draw: null, phase: 'card' }; G.kenLoad(); t('a broken save is ignored           ', G.ken.phase, 'card');
 }
 
@@ -2077,7 +2077,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 {
   const P = G.CFG.RACE_PAYS;
   t('the six chances add up to one', P.reduce((a, p) => a + G.rcChance(p), 0).toFixed(12), '1.000000000000');
-  t('every racer gives back the same', [...new Set(P.map(p => (p * G.rcChance(p) * 100).toFixed(6)))].join(), G.CFG.RACE_RETURN + '.000000');
+  t('every racer gives back the same', [...new Set(P.map(p => (p * G.rcChance(p) * 100).toFixed(6)))].join(), G.CFG.RACE_RETURN.toFixed(6));
   const N = 200000, w = new Array(6).fill(0);
   for (let i = 0; i < N; i++) w[G.rcOrder(P)[0]]++;
   t('and they win as often as the board says', P.every((p, i) => Math.abs(w[i] / N - G.rcChance(p)) < .006), true);

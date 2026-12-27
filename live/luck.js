@@ -3,19 +3,20 @@
 // once, and each phone plays the same pictures over it. The prizes are the
 // cabinets' own; test.js holds these numbers against cfg.js.
 import { mix, rnd } from './bingo.js';
-export const STAKES = [10, 50, 250, 500], RACE_PAYS = [3, 4, 5, 8, 12, 20], KENO = { 3: { 2: 2.5, 3: 35 }, 4: { 2: 1, 3: 6, 4: 125 }, 5: { 2: 1, 3: 2, 4: 14, 5: 400 }, 6: { 3: 2, 4: 8, 5: 80, 6: 1500 } };
+export const STAKES = [10, 50, 250, 500], RACE_PAYS = [3, 4, 5, 8, 15, 30], KENO = { 3: { 2: 2.5, 3: 37 }, 4: { 2: 1, 3: 6, 4: 135 }, 5: { 2: 1, 3: 2, 4: 15, 5: 450 }, 6: { 3: 2, 4: 8, 5: 80, 6: 1800 } };
 const nums = (a, lo, hi, least, most) => Array.isArray(a) && a.length >= least && a.length <= most && new Set(a).size === a.length && a.every(n => Number.isInteger(n) && n >= lo && n <= hi);
 const base = { draw: true, seats: 10, steps: 0, count: () => 0, cost: c => c.reduce((n, b) => n + b.a, 0) };
 /* A roulette bet is the numbers it covers. What it pays depends only on how many
-   there are, so any set of the right size is as fair as any other. */
+   there are, so any set of the right size is as fair as any other.
+   One number a spin is gold: if the ball finds it, everything that won pays double. */
 export const roulette = { ...base, show: () => 5300,
   buy(n, b) {
     if (!Array.isArray(b) || !b.length || b.length > 80) return null; const out = [];
     for (const x of b) { if (!x || !nums(x.n, 0, 36, 1, 18) || ![1, 2, 3, 4, 6, 12, 18].includes(x.n.length) || !Number.isInteger(x.a) || x.a < 10 || x.a % 10 || x.a > 1e6) return null; out.push({ n: x.n, a: x.a }); }
     return base.cost(out) === n ? out : null;
   },
-  begin(S) { S.out = { pocket: rnd(37) }; },
-  win: (c, S) => c.reduce((n, b) => n + (b.n.includes(S.out.pocket) ? b.a * 36 / b.n.length : 0), 0) };
+  begin(S) { S.out = { pocket: rnd(37), gold: rnd(37) }; },
+  win: (c, S) => c.reduce((n, b) => n + (b.n.includes(S.out.pocket) ? b.a * 36 / b.n.length : 0), 0) * (S.out.gold === S.out.pocket ? 2 : 1) };
 // drawn one place at a time, each by its chance among those still running
 function order(pays) {
   const left = [0, 1, 2, 3, 4, 5], out = [];

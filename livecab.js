@@ -74,7 +74,7 @@ function lcWord() {
 }
 function lcStart(out) {
   if (!out) return; const inn = lcIn();
-  if (lv.cab === 'rou') { if (!inn) { lv.aside = (lv.aside || []).concat(rouSlip); rouSlip = []; } rouSpinGo(out.pocket); }
+  if (lv.cab === 'rou') { if (!inn) { lv.aside = (lv.aside || []).concat(rouSlip); rouSlip = []; } rouSpinGo(out.pocket, out.gold); }
   else if (lv.cab === 'race') {
     if (!inn) { rc.pick = -1; rc.bet = 0; } else rc.bet = (lvOwing.find(r => r.code === lv.code) || {}).cost || 0;
     rc.pays = out.pays; rc.order = out.order; rc.phase = 'run'; rcRun = { t: 0, end: out.end, w: out.w }; SFX.level(); rcSync(); rcGo();

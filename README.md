@@ -21,15 +21,18 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | --- | --- | --- |
 | Match board | free to play, and it pays | difficulty soaked over 150 runs through the real frame loop |
 | Solitaire | free to play, Ƶ2,600 for a finished deal | every deal is won once by the game before it is dealt |
-| Keno | 95.7–96.6% | exact, by how many numbers are picked |
-| Five-reel slot | 97.2% | 600 million spins, `tools/slot5.c` |
-| Roulette | 97.297% | all 154 bets, single zero |
-| The races | 96% on every runner | exactly, from the six prices |
-| Plinko | 95.8 to 98.8%, by where you drop | exactly, every path from all eleven gaps |
-| Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
+| Keno | 99.0–99.9% | exact, by how many numbers are picked |
+| Five-reel slot | 99.3% | 300 million spins, `tools/slot5.c` |
+| Roulette | 99.93% | all 154 bets, single zero, one gold number a spin that doubles |
+| The races | 99.2% on every runner | exactly, from the six prices |
+| Plinko | 98.6 to 99.6%, by where you drop | exactly, every path from all eleven gaps |
+| Bingo | 99.22% / 99.26% / 99.25% | exactly, over all 2²⁴ mark patterns |
 | Blackjack | 99.808% following the hint, 94.314% going by feel | exactly, against the published strategy table |
+| Scratch cards | 99% | exactly, the prize table is the odds |
+| Pull tabs | 98% for the whole box, ~145% if you stop in time | exactly, `tools/pulltab/optimal.c` |
+| Video poker | 99.54% following the hint | exactly, every hand and every hold |
 | Poker | no rake: every Ƶ in a pot is paid out | the dealer never sees your cards |
-| Dice | ~90% played plainly, ~117% played well | 150,000 games per standard |
+| Dice | ~90% played plainly, ~109% with the button's pick, ~117% played well | 150,000 games per standard |
 
 Dice, blackjack and poker are the games where judgment moves the money,
 so they have no single honest return and each cabinet publishes both ends.

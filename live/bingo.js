@@ -1,7 +1,7 @@
 // Bingo at a shared table: the same card, the same forty balls and the same pay
 // as the cabinet. Nobody's win makes anybody else's smaller.
 // The four figures are cfg.js's own; test/test.js fails if they ever differ.
-export const PAYS = { 1: 1, 2: 3, 3: 8, 4: 21, 5: 56, 6: 152 }, PRICE = 100, MOST = 3, BALLS = 40;
+export const PAYS = { 1: 1, 2: 3, 3: 9, 4: 24, 5: 60, 6: 200 }, PRICE = 100, MOST = 3, BALLS = 40;
 const at = (col, row) => col * 5 + row, five = [0, 1, 2, 3, 4];
 export const LINES = [...five.map(r => five.map(c => at(c, r))), ...five.map(c => five.map(r => at(c, r))), five.map(i => at(i, i)), five.map(i => at(i, 4 - i))];
 export const rnd = n => { const u = new Uint32Array(1), top = 4294967296 - 4294967296 % n; do crypto.getRandomValues(u); while (u[0] >= top); return u[0] % n; };

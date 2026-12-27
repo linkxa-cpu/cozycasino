@@ -42,8 +42,8 @@ let scDrawing = false;
    What is left is on screen, which makes this the only cabinet with a
    memory, and it makes reading it worth something. Measured exactly by
    dynamic programming in tools/pulltab/optimal.c: buying all fifty returns
-   94.00%, and stopping when what is left stops being worth the price returns
-   141% off about 26 tabs. Both numbers are published, the way blackjack
+   98.00%, and stopping when what is left stops being worth the price returns
+   145% off about 26 tabs. Both numbers are published, the way blackjack
    publishes what it pays played right and played by feel. A day's box caps
    the whole thing at fifty tabs, so the better number is an edge you can
    read rather than a tap you can repeat. */

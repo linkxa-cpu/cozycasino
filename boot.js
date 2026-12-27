@@ -186,7 +186,7 @@ function cabSave() {
       slot: slot ? { stake: slot.stake, seed: slot.seed } : null,
       scratch: scratch, scType: scType,
       // chips leave the wallet when they go down, so they are saved like a card
-      rou: felt ? { slip: chips, pocket: rou && !away ? rou.pocket : null } : null
+      rou: felt ? { slip: chips, pocket: rou && !away ? rou.pocket : null, gold: rou && !away ? rou.gold : -1 } : null
     }));
   } catch (e) { /* ignore */ }
 }
@@ -223,7 +223,7 @@ function cabRestore() {
   if (o.rou && Array.isArray(o.rou.slip)) {
     rouSlip = o.rou.slip.filter(s => s && s.amount > 0 && s.bet && Array.isArray(s.bet.nums));
     if (typeof o.rou.pocket === 'number') {
-      const ret = rouReturn(rouSlip, o.rou.pocket);
+      const ret = rouReturn(rouSlip, o.rou.pocket, o.rou.gold);
       rouSlip = [];
       if (ret > 0) bankEarn(ret);
       rouSay('The wheel stopped on ' + o.rou.pocket + '.', ret > 0

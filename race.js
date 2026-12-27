@@ -21,7 +21,7 @@ let rcRaf = 0, rcLast = 0, rcTick = 0, rcSprite = { key: '' };
 
 const rcRacer = () => RACERS[theme.symbols] || HORSE_RACER;
 const rcWord = () => rcRacer().word || SYMBOLSETS[theme.symbols].names[rcRacer().i];
-const rcChance = p => CFG.RACE_RETURN / 100 / p;
+const rcChance = p => 1 / p / (rc && rc.pays.indexOf(p) >= 0 ? rc.pays : CFG.RACE_PAYS).reduce((a, q) => a + 1 / q, 0);
 function rcSave() { if (lv && lv.cab === 'race') return; try { if (rc) localStorage.setItem(RC_KEY(), JSON.stringify(rc)); } catch (e) { /* ignore */ } }
 function rcShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function rcCard() {
@@ -33,7 +33,8 @@ function rcLoad() {
   let o = null;
   try { o = JSON.parse(localStorage.getItem(RC_KEY()) || 'null'); } catch (e) { return; }
   const perm = (a, b) => Array.isArray(a) && a.length === 6 && a.slice().sort((x, y) => x - y).join() === b.join();
-  if (!o || !perm(o.pays, CFG.RACE_PAYS) || !Array.isArray(o.names) || o.names.length !== 6 || !o.names.every(n => RC_NAMES.indexOf(n) >= 0)) return;
+  // a race that was bet on before the prices went up on 26 December 2026 still pays the price it was bet at
+  if (!o || !(perm(o.pays, CFG.RACE_PAYS) || (o.phase !== 'card' && perm(o.pays, [3, 4, 5, 8, 12, 20]))) || !Array.isArray(o.names) || o.names.length !== 6 || !o.names.every(n => RC_NAMES.indexOf(n) >= 0)) return;
   if (['card', 'run', 'done'].indexOf(o.phase) < 0 || !(o.pick >= -1 && o.pick < 6 && o.pick % 1 === 0)) return;
   if (o.phase !== 'card' && (!perm(o.order, [0, 1, 2, 3, 4, 5]) || CFG.SLOT_STAKES.indexOf(o.bet) < 0 || o.pick < 0)) return;
   rc = o;
@@ -206,8 +207,8 @@ function rcOpen() {
     document.getElementById('rcmain').addEventListener('click', rcMain);
     const cv = document.getElementById('rccv');
     cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(); rcPick(Math.max(0, Math.min(5, Math.floor((e.clientY - r.top) / r.height * 6)))); });
-    document.getElementById('rcrtp').textContent = 'Returns ' + CFG.RACE_RETURN + '% over time on every racer. The favorite wins about one race in three, ' +
-      'and the 20\u00d7 long shot about one in twenty-one, so your pick changes how often you win and how much, never the odds against you.';
+    document.getElementById('rcrtp').textContent = 'Returns ' + CFG.RACE_RETURN.toFixed(1) + '% over time on every racer. The favorite wins about one race in three, ' +
+      'and the 30\u00d7 long shot about one in thirty, so your pick changes how often you win and how much, never the odds against you.';
   }
   if (!rc) rcCard();
   rcSync();

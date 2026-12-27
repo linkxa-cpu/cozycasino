@@ -140,12 +140,12 @@ const CFG = {
   SLOT_BAG: [26, 26, 26, 26, 26, 26, 20, 14, 5],
   // in bets, for three, four and five reels in a row from the left. Never under
   // 1, so no win is ever a loss, and all in halves, so a Ƶ10 bet pays whole dollars
-  SLOT_PAYS: [[1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1.5, 2, 3], [1.5, 2, 3], [1.5, 3, 8], [2, 8, 50]],
+  SLOT_PAYS: [[1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1, 1.5, 2], [1.5, 2, 3], [1.5, 2, 3], [1.5, 3, 8], [2, 8, 75]],
   SLOT_LADDER: 3,             // the top step on a paid spin: x1, x2, x3
   SLOT_FREE: 10, SLOT_FREE_MORE: 5, SLOT_FREE_FROM: 3,
   SLOT_FREE_MIN: 10,          // a round of free spins is made up to this many bets
-  // Measured, not enumerated: tools/slot5.c, 600 million spins. The last digit is good.
-  SLOT_RTP: 97.2, SLOT_ANY: 27, SLOT_AHEAD: 20, SLOT_FREE_IN: 129,
+  // Measured, not enumerated: tools/slot5.c, 300 million spins, 99.40, 99.26 and 99.29.
+  SLOT_RTP: 99.3, SLOT_ANY: 27, SLOT_AHEAD: 20, SLOT_FREE_IN: 129,
   SLOT_REEL_SPEED: 15,        // squares a second
   SLOT_REEL_STOPS: [1300, 1650, 2000, 2350, 2700], SLOT_FREE_STOPS: [700, 860, 1020, 1180, 1340],
   SLOT_ANTIC_MS: 700,         // more for each reel still to stop once two bombs are down
@@ -220,7 +220,7 @@ const CFG = {
      than simulation -- the table IS the distribution -- and it is why the
      cabinet can print its own odds.
 
-     Both cards return exactly 94%. The weight sits deliberately in the rare
+     Both cards return exactly 99%. The weight sits deliberately in the rare
      prizes, because a cheap impulse card with a flat payout is just a slow way
      to lose a small amount; the top prize is the reason to buy one. */
 
@@ -228,14 +228,14 @@ const CFG = {
     card: {
       name: 'Scratch card', price: 50, cells: 9, cols: 3,
       // multiple of the price, and the chance of it
-      prizes: [[1, .18], [2, .11], [5, .04], [20, .009], [100, .0009], [1000, .00007]]
+      prizes: [[1, .18], [2, .11], [5, .04], [20, .01], [100, .0011], [1000, .00008]]
     },
     tab: {
       name: 'Pull tab', price: 10, cells: 3, cols: 1,   // three rows, each its own tab
       // A tab's prize comes from the BOX, not from this table. The table is
       // kept only so the three-window layout can be built the same way the
       // scratch card builds its own; PULLBOX below is what actually pays.
-      prizes: [[1, .15], [3, .07], [10, .018], [50, .005], [250, .0006]]
+      prizes: [[1, .15], [3, .07], [10, .023], [50, .005], [250, .0006]]
     }
   },
 
@@ -250,13 +250,13 @@ const CFG = {
     price: 10,                  // one tab
     tabs: 50,                   // the whole box, and all there is in a day
     tiers: [250, 50, 10],       // the prize ladder, the same in every box
-    // One shape a day, rotating. Every shape holds the same Ƶ4,700 and the
+    // One shape a day, rotating. Every shape holds the same Ƶ490 and the
     // same top prize: the doc is explicit that varying the top prize between
     // boxes turns the rotation into FOMO. Only the spread moves.
     shapes: [
-      { name: 'Few and fat',   counts: [1, 3,  7] },   // 11 winners
-      { name: 'Many and thin', counts: [1, 1, 17] },   // 19 winners
-      { name: 'Top heavy',     counts: [1, 4,  2] }    //  7 winners
+      { name: 'Few and fat',   counts: [1, 3,  9] },   // 13 winners
+      { name: 'Many and thin', counts: [1, 1, 19] },   // 21 winners
+      { name: 'Top heavy',     counts: [1, 4,  4] }    //  9 winners
     ],
     // WHAT IT PAYS, both ways, the same as blackjack publishes two numbers.
     // Buying the whole box is the pool over the price. 'Read' is the exact
@@ -265,7 +265,7 @@ const CFG = {
     // 26 of the 50 tabs. All three shapes come within 0.2 points of each
     // other on both figures, so reading the box beats buying it blind by the
     // same margin whichever day it is.
-    RETURN: { whole: 94.00, read: 141.0 }
+    RETURN: { whole: 98.00, read: 145.0 }
   },
 
   // scratched past this much and the rest is uncovered: nobody should have to
@@ -273,9 +273,9 @@ const CFG = {
   SCRATCH_REVEAL_AT: .55,
 
   BINGO_MODES: {
-    30: { pays: { 1: 4, 2: 25, 3: 184 },                        rtp: 94.65, hit: 14.35 },
-    40: { pays: { 1: 1, 2: 3, 3: 8, 4: 21, 5: 56, 6: 152 },     rtp: 94.76, hit: 44.56 },
-    50: { pays: { 2: 1, 3: 1, 4: 1, 5: 6, 6: 16, 7: 48 },       rtp: 94.53, hit: 51.05 }
+    30: { pays: { 1: 4, 2: 28, 3: 200 },                        rtp: 99.22, hit: 14.35 },
+    40: { pays: { 1: 1, 2: 3, 3: 9, 4: 24, 5: 60, 6: 200 },     rtp: 99.26, hit: 44.56 },
+    50: { pays: { 2: 1, 3: 1, 4: 1, 5: 6, 6: 18, 7: 56 },       rtp: 99.25, hit: 51.05 }
   },
   BINGO_BALL_CHOICES: [30, 40, 50],
 
@@ -288,19 +288,18 @@ const CFG = {
 
   ROU_CHIPS: [10, 50, 250],
 
-  // ---- the races ---- 1/3 + 1/4 + 1/5 + 1/8 + 1/12 + 1/20 is 1.0416..., so
-  // giving each runner a chance of .96 over its price uses up exactly 100%.
-  RACE_PAYS: [3, 4, 5, 8, 12, 20],
-  RACE_RETURN: 96,
+  // ---- the races ---- 1/3 + 1/4 + 1/5 + 1/8 + 1/15 + 1/30 is 121/120, so
+  // giving each runner a chance of 120/121 over its price uses up exactly 100%.
+  RACE_PAYS: [3, 4, 5, 8, 15, 30],
+  RACE_RETURN: 12000 / 121,      // 99.2
 
   // ---- keno ---- in bets, by how many were picked and how many came up. Exact
-  // returns with the gold ball: 96.3, 96.6, 95.7 and 96.4%. Never under 1, and
+  // returns with the gold ball: 99.4, 99.9, 99.9 and 99.0%. Never under 1, and
   // in halves, so nothing is a loss dressed as a win and a Ƶ10 bet pays whole dollars
-  KENO_PAYS: { 3: { 2: 2.5, 3: 35 }, 4: { 2: 1, 3: 6, 4: 125 }, 5: { 2: 1, 3: 2, 4: 14, 5: 400 }, 6: { 3: 2, 4: 8, 5: 80, 6: 1500 } },
+  KENO_PAYS: { 3: { 2: 2.5, 3: 37 }, 4: { 2: 1, 3: 6, 4: 135 }, 5: { 2: 1, 3: 2, 4: 15, 5: 450 }, 6: { 3: 2, 4: 8, 5: 80, 6: 1800 } },
   KENO_FIRST_MS: 500, KENO_BALL_MS: 600, KENO_GOLD_MS: 1300, KENO_END_MS: 800,
   // ---- plinko ---- from the edge slot to the middle one. Ten fair flips, so
-  // the chances are 2, 20, 90, 240, 420 and 252 in 1,024 and the return is
-  // 995.4 / 1,024. The bets are the pusher's three coins.
+  // the chances are 2, 20, 90, 240, 420 and 252 in 1,024. The bets are the pusher's three coins.
   PLINKO_BETS: [10, 50, 250],
   // You may drop anywhere and the prizes never move (J: goals that jump about are
   // no fun), so the row itself has to be fair from every gap. The fall is a
@@ -308,8 +307,8 @@ const CFG = {
   // same through it wherever you stand. That is also why nothing here is huge:
   // a 10 could simply be stood over. From the middle gap out to the wall it
   // gives back the percentages below, exactly (test.js counts every path).
-  PLINKO_ROW: [2.5, .3, .1, 2.5, .2, 1.1, .2, 2.5, .1, .3, 2.5],
-  PLINKO_RETURN: [95.8, 97.2, 98.7, 98.5, 98.4, 98.8],
+  PLINKO_ROW: [2.5, .3, .2, 2.3, .3, 1.2, .3, 2.3, .2, .3, 2.5],
+  PLINKO_RETURN: [98.6, 99.1, 99.3, 98.6, 98.9, 99.6],
   PLINKO_MAX: 12,      // coins in the air at once
 
   // ---- solitaire ---- free, and a finished deal is about a third of a good

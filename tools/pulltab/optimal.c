@@ -55,9 +55,9 @@ static void run(const char *name, int p0,int p1,int p2, int c0,int c1,int c2, in
 int main(void){
   printf("\nTHE EXACT BEST AGAINST ONE DAILY BOX  ($%d a tab, 50 tabs)\n\n", PRICE);
   printf("  %-16s %9s %11s %9s %12s\n", "shape", "whole box", "played well", "tabs", "profit/day");
-  run("Few and fat",   2500,500,100, 1,3, 7, 50);
-  run("Many and thin", 2500,500,100, 1,1,17, 50);
-  run("Top heavy",     2500,500,100, 1,4, 2, 50);
+  run("Few and fat",   2500,500,100, 1,3, 9, 50);
+  run("Many and thin", 2500,500,100, 1,1,19, 50);
+  run("Top heavy",     2500,500,100, 1,4, 4, 50);
   printf("\n  'played well' is the exact optimum by dynamic programming, not a sample\n");
   printf("  stopping ends the day: there is no second box to move to\n\n");
   return 0;

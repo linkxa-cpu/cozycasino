@@ -1,7 +1,7 @@
 /* The five-reel slot, measured. The same rules as slotTurn/slotPlay in slot.js.
      gcc -O3 -march=native tools/slot5.c -o /tmp/slot5 -lm && /tmp/slot5 300000000 0 3
-   The third number is the seed. December 2026: 97.20% and 97.26% over 300 million
-   each, standard error .03. Change SLOT_BAG, SLOT_PAYS or the free spins in cfg.js
+   The third number is the seed. 26 December 2026: 99.40, 99.26 and 99.29% over 100
+   million each, standard error .05. Change SLOT_BAG, SLOT_PAYS or the free spins in cfg.js
    and this table has to change with them, and the figures in cfg.js after it. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +17,7 @@ static double spin(int*m,int cap){int g[5][3];for(int r=0;r<5;r++)for(int k=0;k<
 int cmp(const void*a,const void*b){double d=*(double*)a-*(double*)b;return d<0?-1:d>0;}
 static double fv[4000000];
 int main(int c,char**v){long N=atol(v[1]);int only=c>2?atoi(v[2]):-1;s=88172645463325252ull*(c>3?atoi(v[3]):1);
- struct{double w[9];double p[8][3];int fs,start,more;double floor;}T[]={ {{26,26,26,26,26,26,20,14,5},{{1,1.5,2},{1,1.5,2},{1,1.5,2},{1,1.5,2},{1.5,2,3},{1.5,2,3},{1.5,3,8},{2,8,50}},10,3,5,10}};
+ struct{double w[9];double p[8][3];int fs,start,more;double floor;}T[]={ {{26,26,26,26,26,26,20,14,5},{{1,1.5,2},{1,1.5,2},{1,1.5,2},{1,1.5,2},{1.5,2,3},{1.5,2,3},{1.5,3,8},{2,8,75}},10,3,5,10}};
  for(int q=0;q<1;q++){if(only>=0&&q!=only)continue;double t=0,a=0;for(int i=0;i<9;i++)t+=T[q].w[i];for(int i=0;i<9;i++){a+=T[q].w[i]/t;C[i]=a;}C[8]=1.1;for(int i=0;i<8;i++)for(int k=0;k<3;k++)P[i][k+3]=T[q].p[i][k];
  double base=0,feat=0,mx=0,v2=0;long hit=0,ah=0,ev=0,tr=0,b20=0,b100=0,t2=0,nf=0;
  for(long i=0;i<N;i++){int m=1;double w=spin(&m,3);t2+=tum>=2;base+=w;if(bombs>=3){tr++;int left=T[q].fs,mm=T[q].start;double f=0;while(left-->0){f+=spin(&mm,1000);if(bombs>=3)left+=T[q].more;}if(f<T[q].floor)f=T[q].floor;feat+=f;if(nf<4000000)fv[nf++]=f;w+=f;}
