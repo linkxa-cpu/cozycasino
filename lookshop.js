@@ -114,7 +114,7 @@ function lookCard() {
     const b = act(!cost ? 'Take it, free' : 'Buy ' + themeCost(cost), () => {
       // buying puts it on straight away: nobody buys a look to not wear it
       if (buyPair(k)) { wearLook(k); syncBar(); }
-      else lookOpenMsg = 'Not enough in the wallet yet. Match and Coin Pusher are free, and they pay.';
+      else lookOpenMsg = 'Not enough in the wallet yet. Match and Pusher are free, and they pay.';
     }, true); b.dataset.act = 'go';
     if (cost > BANK.wallet) b.style.opacity = '.8';
     if (day) act(worn ? 'Back to my own look' : 'Try it on, free today', () => { if (worn) wearLook(theme.home.symbols); else wearLook(k); }).dataset.act = 'try';

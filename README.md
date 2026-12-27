@@ -29,9 +29,9 @@ apps — the ones that sell coins, run timers, and dress losses up as wins.
 | Bingo | 94.65% / 94.76% / 94.53% | exactly, over all 2²⁴ mark patterns |
 | Blackjack | 99.808% following the hint, 94.314% going by feel | exactly, against the published strategy table |
 | Poker | no rake: every Ƶ in a pot is paid out | the dealer never sees your cards |
-| Five Dice | ~90% played plainly, ~117% played well | 150,000 games per standard |
+| Dice | ~90% played plainly, ~117% played well | 150,000 games per standard |
 
-Five Dice, blackjack and poker are the games where judgment moves the money,
+Dice, blackjack and poker are the games where judgment moves the money,
 so they have no single honest return and each cabinet publishes both ends.
 
 ## Running it

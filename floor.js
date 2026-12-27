@@ -262,7 +262,7 @@ function buildShop() {
   // "A fourth roll" without knowing it had nothing to do with the board.
   const GROUPS = [
     ['board', 'THE MATCH BOARD'],
-    ['dice',  'FIVE DICE'],
+    ['dice',  'DICE'],
     ['bingo', 'BINGO']
   ];
   const ordered = [];
