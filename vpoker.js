@@ -36,7 +36,7 @@ function vpDeal() {
   const stake = BANK.vstake;
   houseStake(CFG.SLOT_STAKES[0]);
   if (!bankSpend(stake)) {
-    vpSay('Ƶ' + stake.toLocaleString() + ' is more than the wallet holds.', 'Pick a smaller bet. The match board is always free.');
+    vpSay('Ƶ' + stake.toLocaleString() + ' is more than the wallet holds.', 'Pick a smaller bet. Match is always free.');
     return;
   }
   const deck = [];

@@ -98,7 +98,7 @@ function guideBuild() {
    One place for every page's explanations. A few plain lines first, then
    whatever the page's own panels publish about what it pays. */
 const HELP = {
-  floor: ['COZY CASINO', 'Everything here is free. Ƶ is play money: it cannot be bought, and it cannot be cashed in.', 'Play the match board, solitaire or the coin pusher to earn some. They cost nothing.', 'The top games are for playing with other people. If nobody is there, it is you and the dealer.', 'A face on a game is somebody playing it now. They can see yours too.', 'Tap your picture for your account and icons. Sign in to keep your casino on every device.', 'No game gets harder or easier because of how you are doing. Every page says what it pays, here behind the ?.'],
+  floor: ['COZY CASINO', 'Everything here is free. Ƶ is play money: it cannot be bought, and it cannot be cashed in.', 'Play Match, Coin Pusher or Solitaire to earn some. They cost nothing.', 'Coin Pusher, Blackjack, Poker, Roulette, Bingo, Races and Keno can be played with other people. If nobody is there, you just play.', 'A face on a game is somebody playing it now. They can see yours too.', 'Tap your picture for your account and icons. Sign in to keep your casino on every device.', 'No game gets harder or easier because of how you are doing. Every page says what it pays, here behind the ?.'],
   slot: ['SLOTS', 'Pick a bet and spin. Match the same symbol on three or more reels, starting from the left.'],
   rou: ['ROULETTE', 'Pick a chip, tap the bets you want, then spin. Undo takes the last one back.'],
   dice: ['FIVE DICE', 'Roll, tap the dice you want to keep, and roll again. Then choose a box to score it in. Thirteen boxes make a card.'],
@@ -108,16 +108,16 @@ const HELP = {
   poker: ['POKER', 'Texas Hold’em. You get two cards of your own, and five are shared by everybody. The best five-card hand takes the pot.', 'Each round: check or call to stay in, raise to make it cost more, or fold to give up the hand.', 'Best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, pair, high card.', 'You sit down for one price, and that is all you can lose. Whatever is in front of you when you leave goes back in your wallet. The house takes nothing.', 'On your own, you play the dealer. He cannot see your cards. He leaves when somebody else sits down.', 'If you go away for a minute, you check or fold.'],
   big: ['COIN PUSHER', 'Tap where you want a coin to drop. It is free, and everybody plays the same deck.', 'Whatever goes over the front goes to whoever dropped last.', 'Alone, play as long as you like. When somebody gets in line, you take turns of ten coins.', 'Every day you get 21 good coins of your own, then plain coins for as long as you like. Eleven more are added to the deck.', 'The deck rests when nobody is dropping. If others are in line and you stop for 30 seconds, the turn moves on.', 'A new day starts at 4 AM Eastern.'],
   solitaire: ['SOLITAIRE'], pusher: ['COIN PUSHER', 'Tap where you want a coin to drop. Every coin that goes over the front is yours.', 'Sign in and you play the deck everybody shares.'],
-  plinko: ['PLINKO', 'Tap anywhere along the top to drop a coin there.'], race: ['THE RACES', 'Pick a racer and a bet. Everyone who bet waves a flag for theirs.'], keno: ['KENO', 'Pick three to six numbers, then watch ten balls.'],
+  plinko: ['PLINKO', 'Tap anywhere along the top to drop a coin there.'], race: ['RACES', 'Pick a racer and a bet. Everyone who bet waves a flag for theirs.'], keno: ['KENO', 'Pick three to six numbers, then watch ten balls.'],
   people: ['PROFILE', 'Make up to three icons and pick which one is you.', 'With an account, your casino follows you to every device, and you can play with other people and be on the scoreboards. It is free and needs no email.', 'Write down the recovery code you are given. It is the only way back in if you forget your password.'],
   looks: ['LOOKS', 'Looks change the pictures, colors and music everywhere. They never change how a game plays.', 'One look is free to keep every month, and another is free to try on every day.', 'Tap a look to see it up close, hear its song, buy it or wear it.', 'Find a look by its name, or by what is in it: cat, food, holiday.'],
-  scores: ['SCOREBOARD', 'Your score is what your first match board of the day pays. Week and month add your days up.', 'You see other people’s scores for today once yours is in.', 'A new day starts at 4 AM Eastern.'],
+  scores: ['SCOREBOARD', 'Your score is what your first Match game of the day pays. Week and month add your days up.', 'You see other people’s scores for today once yours is in.', 'A new day starts at 4 AM Eastern.'],
   tables: ['LIVE TABLES', 'Sit at a table with people at it, or open your own.', 'Everyone sees a table that is open to everyone. The other kind needs your link.'], upgrades: ['UPGRADES']
 };
 function helpBuild() {
   const n = bp ? 'big' : screenNow === 'table' ? (lv && lv.game) || 'tables' : screenNow, list = guideEl('guidelist'); list.innerHTML = '';
   if (n === 'board') {
-    guideEl('guidehead').textContent = 'THE MATCH BOARD'; guideBuild();
+    guideEl('guidehead').textContent = 'MATCH'; guideBuild();
     const p = t => { const e = document.createElement('p'); e.textContent = t; return e; };
     list.prepend(p('Swap two tiles to match three or more, and fill the bar to clear the level. Every level makes your \u01b5ash Out worth more.'),
       p('Take the \u01b5ash Out whenever you like. If the board runs out of moves first, you keep ' + Math.round(upDeathKeep(level) * 100) + '% of it at this level.'),

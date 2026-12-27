@@ -70,7 +70,7 @@ function jukeBuild() {
     jukeRow('look', 'Match my look', 'The song that goes with what you are wearing', 'jrow'),
     jukeRow('mine', 'All my songs', mine.length + (mine.length === 1 ? ' song' : ' songs') + ', one after another', 'jrow'),
     jukeRow('cozy', 'Cozy original', 'The calm one, written for this casino', 'jrow'),
-    jukeRow('lively', 'Cozy, livelier', 'The quicker one, from the match board', 'jrow'));
+    jukeRow('lively', 'Cozy, livelier', 'The quicker one, from Match', 'jrow'));
   head('Your songs'); mine.forEach(id => song(id, ''));
   if (rest.length) {
     head('Come with other looks');

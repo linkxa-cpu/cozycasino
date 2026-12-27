@@ -265,7 +265,7 @@ function lvDock() {
 function lvBuy(bet, b) {
   if (!lv || lv.phase !== 'open' || lvMe().in || lvOwing.some(r => r.code === lv.code)) return; const cost = lvBj() ? bet : CFG.BINGO_BUYIN * lvPick;
   if (!lv.ws || lv.ws.readyState !== 1) return;
-  houseStake(cost); if (!bankSpend(cost)) { lvSay('Wallet is short', 'The match board is free.'); SFX.refuse(); return; }
+  houseStake(cost); if (!bankSpend(cost)) { lvSay('Wallet is short', 'Match is free.'); SFX.refuse(); return; }
   const rid = lvRid();
   lvOwing.push({ code: lv.code, rid, cost }); lvKeep(); lvSend({ t: 'in', n: lvBj() ? bet : lvPick, rid });       // the receipt first, then the stake
   lvLight(b, 'bet'); SFX.chip();
