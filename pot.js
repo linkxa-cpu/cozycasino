@@ -9,7 +9,7 @@
    The fuss is only ever for a win. Nothing here says it was close or that it is
    due, because it never is. */
 let jackpot = null, potShown = 0, potRaf = 0;
-const potEl = id => document.getElementById(id), potZ = n => 'Ƶ' + Math.round(n).toLocaleString(), POT_KEY = () => SAVE_KEY + '.pot';
+const potEl = id => document.getElementById(id), potZ = n => 'Ƶ' + Math.round(n).toLocaleString(), potBig = n => potZ(n).replace('Ƶ', 'Ƶ\u00a0'), POT_KEY = () => SAVE_KEY + '.pot';      // big, it has the wallet's gap
 // a bet has been placed, and cannot be taken back any more
 function potBet(n) { if (n > 0 && hc && hc.ws && hc.ws.readyState === 1) hc.ws.send(JSON.stringify({ t: 'bet', n: Math.round(n) })); }
 function potHear(m) {
@@ -34,7 +34,7 @@ function potSet(p) {
 }
 function potRoll() {
   potRaf = 0; if (!jackpot) return; potShown += Math.max(1, Math.ceil((jackpot.n - potShown) / 8)); if (potShown >= jackpot.n) potShown = jackpot.n;
-  potEl('potn').textContent = potZ(potShown); if (potShown < jackpot.n) potRaf = setTimeout(potRoll, 60);
+  potEl('potn').textContent = potBig(potShown); if (potShown < jackpot.n) potRaf = setTimeout(potRoll, 60);
 }
 // signed out, it can still be seen
 let potAsked = -1e9;
@@ -55,13 +55,13 @@ function potHelp(add) {
 /* ---------- somebody else won ---------- */
 let potSayT = 0;
 function potSay(m) {
-  const t = potEl('potsay'); t.replaceChildren(scFace({ name: m.name, icon: m.icon }), scNode('span', '', m.name + ' won the jackpot!'), scNode('b', '', potZ(m.win))); t.classList.add('on'); SFX.coins(2);
+  const t = potEl('potsay'); t.replaceChildren(scFace({ name: m.name, icon: m.icon }), scNode('span', '', m.name + ' won the jackpot!'), scNode('b', '', potBig(m.win))); t.classList.add('on'); SFX.coins(2);
   clearTimeout(potSayT); potSayT = setTimeout(() => t.classList.remove('on'), 6000);
 }
 /* ---------- you won ---------- */
 let potWait = 0;
 function potParty(win) {
-  const box = potEl('potwin'), cv = potEl('potcv'), num = potEl('potgot'); clearTimeout(potWait); box.classList.add('on'); num.textContent = potZ(0); potEl('potok').focus({ preventScroll: true });
+  const box = potEl('potwin'), cv = potEl('potcv'), num = potEl('potgot'); clearTimeout(potWait); box.classList.add('on'); num.textContent = potBig(0); potEl('potok').focus({ preventScroll: true });
   SFX.jackpot(); const t0 = performance.now(), W = innerWidth, H = innerHeight, d = dpr2(), g = cv.getContext('2d'), sprites = [0, 1, 2].map(i => houseSprite(34, 34, q => { q.translate(17, 17); pcoinSet().paint[i](q, 15); }));
   cv.width = Math.round(W * d); cv.height = Math.round(H * d);
   const C = Array.from({ length: 70 }, (_, i) => ({ x: Math.random() * W, y: -40 - Math.random() * H * 1.6, v: 260 + Math.random() * 240, a: Math.random() * 6, s: 3 + Math.random() * 5, k: i % 5 === 0 ? 2 : i % 2 }));
@@ -70,7 +70,7 @@ function potParty(win) {
   let ring = 0, last = t0;
   const go = now => {
     if (!box.classList.contains('on')) return; const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
-    num.textContent = potZ(win * Math.min(1, 1 - Math.pow(1 - Math.min(1, t / 2.4), 3)));
+    num.textContent = potBig(win * Math.min(1, 1 - Math.pow(1 - Math.min(1, t / 2.4), 3)));
     if (t < 2.6 && t - ring > .3) { ring = t; SFX.coins(2); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     for (const c of C) { c.y += c.v * dt; if (c.y > H + 40) { if (t > 6) continue; c.y = -40; c.x = Math.random() * W; } const f = sprites[c.k], q = Math.cos(t * c.s + c.a); g.save(); g.translate(c.x, c.y); g.scale(Math.max(.12, Math.abs(q)), 1); g.drawImage(f.c, -17, -17, 34, 34); g.restore(); }
