@@ -73,7 +73,7 @@ export class Table extends DurableObject {
     await this.keep(); this.send(theirs, this.whole(who.u)); this.seats(); await this.note(); if (S.pk) await this.pkRun();
     return new Response(null, { status: 101, webSocket: mine });
   }
-  seen(u) { const s = this.s.seats[u], g = GAMES[this.s.game]; return { u: +u, name: s.name, icon: s.icon, here: this.here(u), in: s.cards ? s.cards.length : 0, watch: s.watch, ...(g.hands && s.cards ? { hands: s.cards } : {}), ...(g.draw && s.cards ? { bets: s.cards } : {}), lines: s.cards && this.s.phase !== 'open' ? g.count(s.cards, this.s.order.slice(0, this.s.at)) : 0, won: s.won || 0 }; }
+  seen(u) { const s = this.s.seats[u], g = GAMES[this.s.game], on = this.socks(u)[0], at = on && on.deserializeAttachment().at; return { u: +u, name: s.name, icon: s.icon, here: this.here(u), ...(at ? { at } : {}), in: s.cards ? s.cards.length : 0, watch: s.watch, ...(g.hands && s.cards ? { hands: s.cards } : {}), ...(g.draw && s.cards ? { bets: s.cards } : {}), lines: s.cards && this.s.phase !== 'open' ? g.count(s.cards, this.s.order.slice(0, this.s.at)) : 0, won: s.won || 0 }; }
   // the dealer's second card is nobody's business until every hand is played
   dealt() { const S = this.s; return !S.dealer || S.phase === 'open' ? [] : S.phase === 'play' ? S.dealer.slice(0, 1) : S.dealer; }
   seatList() { return Object.keys(this.s.seats).map(u => this.seen(u)); }
@@ -102,7 +102,11 @@ export class Table extends DurableObject {
       const c = { u, name: me.name, m: say }; S.chat.push(c); S.chat = S.chat.slice(-50); this.all({ t: 'say', ...c }); await this.keep(); return;
     }
     if (m.t === 'got') { await this.settle({ u, ids: [], got: m.ids }); return; }
-    if (S.game === 'house') return;
+    // which game somebody has open, so the floor can show their face on it. Kept with the line, never written down
+    if (S.game === 'house') {
+      if (m.t !== 'at' || !/^[a-z]{0,12}$/.test(m.g)) return; const now = Date.now(), a = w.deserializeAttachment();
+      if (a.at === m.g || now - (a.t || 0) < 300) return; w.serializeAttachment({ u, at: m.g, t: now }); this.seats(); return;
+    }
     if (S.game === 'push') { await big.say(this, w, u, m); return; }
     if (S.pk) { await this.pkSay(w, u, me, m); return; }
     if (m.t === 'in') {

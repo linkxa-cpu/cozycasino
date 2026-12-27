@@ -68,7 +68,7 @@ move.js           carries a saved casino from an old address to the new one
 cfg.js            all tuning constants and shared state
 board.js          the match-3 engine: runs, clusters, cascades, the run loop
 art.js            canvas rendering, symbol sets, palettes
-states.js         the state sets: real outlines, state birds and flowers
+states.js         the state sets: real outlines, state birds and flowers (shelved: see SHELVED in art.js)
 lookshop.js       the looks page: tiles, search, and one look opened
 sets2.js          the painters for fourteen more symbol sets
 audio.js music.js synthesised sound — the page carries no audio files
@@ -76,7 +76,7 @@ tunes.js juke.js  the jukebox: 97 public-domain songs as packed notes, and its l
 slot.js roulette.js dice.js bingo.js scratch.js blackjack.js    the cabinets
 days.js           the date, and what is the same for everybody on one day
 pusher.js pushercab.js pcoins.js        the coin pusher: physics, cabinet, coins
-bigpusher.js                            the shared pusher: one deck for the whole casino
+bigpusher.js                            the coin pusher: one shared deck when signed in, your own when not
 holdem.js livepoker.js                  poker: the table's rules and dealer, and how it looks
 poker.js vpoker.js                      hand ranking, and video poker (off the floor)
 klondike.js solitaire.js                the rules, and the table

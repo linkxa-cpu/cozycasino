@@ -176,7 +176,7 @@ function bingoFinish() {
   if (won > 0) { bankEarn(won); SFX.coins(2); } else SFX.wear();
   const n = bingo.cards.length, stake = bingo.stake || CFG.BINGO_BUYIN * n;
   const net = won - stake;
-  bingoSay(netSay(net), total ? total + (total === 1 ? ' line' : ' lines') + (won ? ', Ƶ' + won.toLocaleString() + ' back.' : '.') : 'No line.', net > 0 ? true : net < 0 ? false : undefined);
+  bingoSay(wonSay(won), total ? total + (total === 1 ? ' line.' : ' lines.') : 'No line.', net > 0 ? true : undefined);
   bingoRender();
 }
 

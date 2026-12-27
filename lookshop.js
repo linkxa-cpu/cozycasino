@@ -1,8 +1,8 @@
 "use strict";
 
 /* ============================ the looks ============================
-   Three small tiles across, every look there is, newest first. The states have a
-   page of their own, A to Z, and so do the looks you own. There were eleven
+   Three small tiles across, every look there is, newest first. The looks you own
+   have a page of their own, and so do the states, A to Z, when they are not shelved. There were eleven
    shelves here once, each with a name, and you had to guess which name (J's
    call). A tile is only a picture and a name: the song, the price and the
    buttons are on the card it opens, so nothing on the page itself can be bought
@@ -12,9 +12,10 @@ const lookEl = id => document.getElementById(id);
 const lookMake = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const lookHas = k => owns('symbols', k), lookWorn = k => theme.symbols === k;
 const lookAZ = l => l.slice().sort((a, b) => SYMBOLSETS[a].name < SYMBOLSETS[b].name ? -1 : 1);
+const lookSold = k => SHELVED.indexOf(k) < 0 || lookHas(k);      // a shelved look is only there for whoever has it
 const LOOK_LISTS = {
   looks:  () => LOOK_ORDER.filter(k => STATE_LOOKS.indexOf(k) < 0).reverse(),
-  states: () => lookAZ(STATE_LOOKS),
+  states: () => lookAZ(STATE_LOOKS.filter(k => SHELVED.indexOf(k) < 0)),
   // what you have on comes first
   yours:  () => LOOK_ORDER.filter(lookHas).reverse().sort((a, b) => (theme.symbols === b) - (theme.symbols === a))
 };
@@ -23,7 +24,7 @@ const LOOK_LISTS = {
 const lookSplit = s => s.toLowerCase().replace(/['\u2019]/g, '').split(/[^a-z0-9]+/).filter(Boolean).map(w => w.length > 3 && !/ss$/.test(w) ? w.replace(/s$/, '') : w);
 function lookSearch(q) {
   const want = lookSplit(q);
-  return LOOK_ORDER.slice().reverse().map(k => {
+  return LOOK_ORDER.filter(lookSold).reverse().map(k => {
     const S = SYMBOLSETS[k], name = lookSplit(S.name), all = name.concat(lookSplit(S.names.join(' ')), Object.keys(LOOK_WORDS).filter(w => LOOK_WORDS[w].indexOf(k) >= 0));
     // a look called that comes before one that only has it in
     return want.every(w => all.some(a => a.indexOf(w) === 0)) ? { k, n: want.every(w => name.some(a => a.indexOf(w) === 0)) ? 0 : 1 } : null;
@@ -63,6 +64,7 @@ function buildThemePicker() {
   const host = lookEl('lookhost'); if (!host || lookEl('themePick')) return;
   const bar = lookEl('lookbar'), q = lookFind.trim(); bar.innerHTML = '';
   for (const [k, w] of [['looks', 'Looks'], ['states', 'States'], ['yours', 'Yours']]) {
+    if (k === 'states' && !LOOK_LISTS.states().length) continue;
     const b = lookMake('button', '', w); b.append(lookMake('b', '', String(LOOK_LISTS[k]().length))); b.dataset.tab = k;
     b.setAttribute('aria-pressed', String(!q && k === lookTab));
     b.addEventListener('click', () => { SFX.swap(); lookTab = k; lookFindSet(''); lookEl('looksScreen').scrollTop = 0; });

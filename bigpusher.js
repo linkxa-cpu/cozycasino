@@ -1,23 +1,38 @@
 "use strict";
 
 /* ============================ everybody's coin pusher ============================
-   The same cabinet as your own, with the casino's deck in it instead of yours.
+   There is one coin pusher (J's call: she did not want two of the same). Signed in,
+   it has the casino's deck in it, shared by everybody. Signed out, or with no
+   signal, it has a deck of your own, on this phone.
    The server runs the real one (live/big.js); this keeps a copy moving between
    the pictures it sends, and pays you what it says you won. */
 const BP_KEY = () => SAVE_KEY + '.big';
 let bp = null;
 const bpName = u => { const s = bp.seats.find(x => x.u === u); return s ? s.name : 'Somebody'; };
 const bpMine = () => !!bp && !!bp.turn && bp.turn.u === bp.you;
-const bpTier = () => bp.gift > 0 ? 1 : 0;
+const bpTier = () => bp.gift > CFG.PUSHER_HAND ? 2 : bp.gift > 0 ? 1 : 0;      // the day's gold, the day's silvers, then bronze
 
 function bpGo() {
-  if (!NET_ON || !net) { if (NET_ON) helloOpen('Everybody plays the same Big Pusher, so it needs a name for you. Make a free account to take a turn.'); else { showScreen('pusher'); pcabSay('The shared pusher is at casino.linkxa.net. This one is yours.'); } return; }
-  showScreen('pusher'); pcabSave();
+  document.getElementById('pjoin').hidden = !NET_ON || !!net;
+  if (!NET_ON || !net) { showScreen('pusher'); return; }
+  showScreen('pusher'); const home = bpMoveIn(); pcabSave();
   bp = { keep: [pcab, pcabHand, pcabToday, pcabDay], seats: [], turn: null, line: [], gift: 0, you: 0, won: 0, tries: 0, off: null, sent: [], old: 0 };
-  pcab = null; pcabFloat = []; pcabNext = null; pcabSay(''); document.getElementById('pusherScreen').classList.add('big'); bpJoin(); bpSync();
+  pcab = null; pcabFloat = []; pcabNext = null; pcabSay(home ? 'Everybody shares one deck now. Yours paid \u01b5' + home.toLocaleString() + ' into your wallet.' : '', 12000); document.getElementById('pusherScreen').classList.add('big'); bpJoin(); bpSync();
+  const me = bp; me.wait = setTimeout(() => { if (bp === me && !pcab) bpAlone(); }, 9000);
+}
+// no way through to the shared deck: play the one on this phone
+function bpAlone() { bpClose(); pcabOpen(); pcabSay('No signal, so this is a deck of your own.', 8000); }
+/* The deck you used to have to yourself, the first time you sit down at the shared
+   one: everything on it is paid to you, once, and it is put away. */
+function bpMoveIn() {
+  if (pcabGone || !pcab) return 0;
+  let kept = null; try { kept = localStorage.getItem(PCAB_KEY()); } catch (e) { /* ignore */ }
+  const pay = kept && pcabDay ? pcabWorth() : 0;
+  pcab = pusherMake((Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0); pcabDay = todayKey(); pcabHand = [0, 0]; pcabGone = true;
+  pcabSave(); bankEarn(pay); return pay;                       // the deck first, then the wallet
 }
 function bpClose() {
-  const me = bp; bp = null; clearTimeout(me.again); clearInterval(me.beat); try { me.ws.close(1000); } catch (e) { /* ignore */ }
+  const me = bp; bp = null; clearTimeout(me.again); clearTimeout(me.wait); clearInterval(me.beat); try { me.ws.close(1000); } catch (e) { /* ignore */ }
   [pcab, pcabHand, pcabToday, pcabDay] = me.keep; pcabFloat = []; document.getElementById('pusherScreen').classList.remove('big'); const b = document.getElementById('lcbar'); if (b) b.remove();
 }
 function bpJoin() {
@@ -62,7 +77,9 @@ function bpPaid(rid, win) {
   if (bp.ws && bp.ws.readyState === 1) bp.ws.send(JSON.stringify({ t: 'got', ids: [rid] }));
 }
 function bpFire() {
-  if (!bp.ws || bp.ws.readyState !== 1 || !pcab) return; if (bpMine() && (!bp.turn.left || pcabCool > 0)) return;
+  if (!bp.ws || bp.ws.readyState !== 1 || !pcab) return;
+  if (bpMine() && !bp.turn.left && !bp.line.length) bp.turn.left = 10;      // nobody is waiting: carry on
+  if (bpMine() && (!bp.turn.left || pcabCool > 0)) return;
   if (bp.line.indexOf(bp.you) >= 0) { bp.ws.send('{"t":"unline"}'); return; }
   // your coin falls when you tap, not when the server has heard about it
   if (bpMine() || (!bp.turn && !bp.line.length)) {
@@ -74,10 +91,11 @@ function bpFire() {
 }
 function bpSync() {
   const E = id => document.getElementById(id), t = bp.turn, at = bp.line.indexOf(bp.you), coin = pcoinSet().n;
-  E('pnet').textContent = !pcab ? 'Finding the deck\u2026' : bpMine() ? 'Your turn' : t ? bpName(t.u) + '\u2019s turn' : 'Anybody\u2019s turn';
-  E('pdet').textContent = (pcab ? 'The deck holds Ƶ' + Math.round(pcabWorth()).toLocaleString() : '') + (bp.won ? '  \u00b7  you won Ƶ' + bp.won.toLocaleString() : '');
-  E('pdrop').textContent = bpMine() ? (t.left ? 'Drop ' + coin[bpTier()] + ' \u00b7 ' + t.left + ' left' : 'Last ones falling\u2026') : at >= 0 ? (at ? 'You\u2019re number ' + (at + 1) + ' in line' : 'You\u2019re next') : t ? 'Get in line' : 'Take a turn';
+  const alone = !bp.line.length && bp.seats.filter(s => s.here).length < 2, holds = pcab ? 'The deck holds \u01b5' + Math.round(pcabWorth()).toLocaleString() : '';
+  E('pnet').textContent = !pcab ? 'Finding the deck\u2026' : alone ? holds : bpMine() ? 'Your turn' : t ? bpName(t.u) + '\u2019s turn' : 'Anybody\u2019s turn';
+  E('pdet').textContent = [alone ? '' : holds, pcab && bp.gift ? bp.gift + (bp.gift === 1 ? ' good coin' : ' good coins') + ' left' : '', bp.won ? 'won \u01b5' + bp.won.toLocaleString() : ''].filter(Boolean).join('  \u00b7  ');
+  E('pdrop').textContent = bpMine() ? (!bp.line.length ? 'Drop ' + coin[bpTier()] : t.left ? 'Drop ' + coin[bpTier()] + ' \u00b7 ' + t.left + ' left' : 'Last ones falling\u2026') : at >= 0 ? (at ? 'You\u2019re number ' + (at + 1) + ' in line' : 'You\u2019re next') : t ? 'Get in line' : 'Drop ' + coin[bpTier()];
   if (screenNow !== 'pusher') return; let bar = E('lcbar'); if (!bar) { bar = scNode('div'); bar.id = 'lcbar'; const f = scNode('div'); f.id = 'lcfaces'; bar.append(f); E('pusherScreen').prepend(bar); }
   const key = JSON.stringify([bp.seats.map(s => [s.u, s.here]), t, bp.line]); if (bar.dataset.key === key) return; bar.dataset.key = key;
-  E('lcfaces').replaceChildren(...bp.seats.filter(s => s.here).map(s => { const d = scNode('div', 'lcface' + (s.u === bp.you ? ' me' : '')), k = bp.line.indexOf(s.u), on = t && t.u === s.u; if (on) d.classList.add('on'); d.append(scFace(s), scNode('i', on ? 'ok' : '', on ? t.left + ' left' : k >= 0 ? '#' + (k + 1) : s.u === bp.you ? 'You' : s.name)); return d; }));
+  E('lcfaces').replaceChildren(...bp.seats.filter(s => s.here).map(s => { const d = scNode('div', 'lcface' + (s.u === bp.you ? ' me' : '')), k = bp.line.indexOf(s.u), on = t && t.u === s.u; if (on) d.classList.add('on'); d.append(scFace(s), scNode('i', on ? 'ok' : '', on ? (bp.line.length ? t.left + ' left' : 'Playing') : k >= 0 ? '#' + (k + 1) : s.u === bp.you ? 'You' : s.name)); return d; }));
 }

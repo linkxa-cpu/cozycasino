@@ -213,9 +213,9 @@ function slotNext() {
   else slotSettle();
 }
 
-/* The one place a spin is reported and paid. Money in is money out plus or minus
-   the signed net, whatever was flashed on the way: an even spin is called even
-   and gets neither the green nor the sound. */
+/* The one place a spin is reported and paid. The bet was flashed as it left, so
+   this says what came back. One that only covers the bet gets neither the green
+   nor the sound. */
 function slotSettle() {
   const P = slot.play, stake = slot.stake, win = Math.round(P.pay * stake), net = win - stake;
   slotRest = P.turns[P.turns.length - 1].end;
@@ -227,13 +227,13 @@ function slotSettle() {
   let head, cls;
   box.classList.remove('win', 'loss');
   if (!win) {
-    head = '\u2212' + slotMoney(stake); cls = 'down'; box.classList.add('loss');
-    slotSayDetail('No match.'); SFX.tick(); slotFlash(head, 'red', { head, cls });
+    head = wonSay(0); cls = '';
+    slotSayDetail('No match.'); SFX.tick(); slotFlash(head, 'neutral', { head, cls });
   } else if (!net) {
-    head = 'Even'; cls = '';
-    slotSayDetail(slotMoney(win) + ' back.'); slotFlash(head, 'neutral', { head, cls });
+    head = wonSay(win); cls = '';
+    slotSayDetail('Your bet back.'); slotFlash(head, 'neutral', { head, cls });
   } else {
-    head = '+' + slotMoney(net); cls = 'up'; box.classList.add('win');
+    head = wonSay(win); cls = 'up'; box.classList.add('win');
     slotSayDetail((win / stake) + '\u00d7' + free);
     if (win >= stake * 20) SFX.jackpot(); else if (win >= stake * 4) SFX.seven(); else SFX.made('bar2');
     slotFlash(head, 'green', { head, cls });

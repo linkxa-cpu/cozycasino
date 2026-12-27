@@ -27,7 +27,7 @@ let bjPhase = 'idle';                 // idle | play | dealer | done
 // what it is worth. A hint nobody knows about would just be the lookup table
 // again, kept behind glass.
 let bjHintOn = false;
-let bjMsg = '', bjNet = 0;
+let bjMsg = '', bjNet = 0, bjBack = 0;
 
 const BJ_RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const bjRankValue = r => r === 0 ? 11 : (r >= 9 ? 10 : r + 1);
@@ -51,7 +51,7 @@ function bjSave() {
     localStorage.setItem(BJ_KEY(), JSON.stringify({
       shoe: bjShoe, pos: bjPos, stake: bjStake,
       hands: bjHands, active: bjActive, dealer: bjDealer,
-      hole: bjHole, phase: bjPhase, msg: bjMsg, net: bjNet
+      hole: bjHole, phase: bjPhase, msg: bjMsg, net: bjNet, back: bjBack
     }));
   } catch (e) { /* ignore */ }
 }
@@ -69,7 +69,7 @@ function bjLoad() {
   if (CFG.SLOT_STAKES.indexOf(o.stake) >= 0) bjStake = o.stake;
   bjHands = o.hands; bjActive = o.active | 0; bjDealer = o.dealer;
   bjHole = !!o.hole; bjPhase = o.phase;
-  bjMsg = typeof o.msg === 'string' ? o.msg : ''; bjNet = +o.net || 0;
+  bjMsg = typeof o.msg === 'string' ? o.msg : ''; bjNet = +o.net || 0; bjBack = +o.back || 0;
   // A hand in play comes back in play, with its bet already spent and the
   // same cards to come. A finished one comes back finished and paid.
   if (bjPhase === 'play' && (!bjHands.length || bjActive >= bjHands.length)) {
@@ -147,7 +147,7 @@ function bjDeal() {
   if (!bankSpend(bjStake)) { bjSay('Not enough in the wallet for that stake.'); return; }
   bjHands = [{ cards: [bjDraw(), bjDraw()], bet: bjStake, done: false, split: false, aceSplit: false }];
   bjDealer = [bjDraw(), bjDraw()];
-  bjActive = 0; bjHole = true; bjNet = 0; bjPhase = 'play';
+  bjActive = 0; bjHole = true; bjNet = bjBack = 0; bjPhase = 'play';
 
   // The dealer peeks. Settling at once is what the peek IS -- it is also why
   // the solver conditions every upcard distribution on the dealer not already
@@ -224,7 +224,7 @@ function bjSettle() {
   if (bjPhase === 'done') return;
   const dt = bjTotal(bjDealer).total, dBust = dt > 21;
   const dealerBJ = dt === 21 && bjDealer.length === 2;
-  let net = 0, lines = [];
+  let net = 0, back = 0, lines = [];
   for (const h of bjHands) {
     const t = bjTotal(h.cards).total, nat = bjNatural(h);
     let got = 0, how;
@@ -237,10 +237,10 @@ function bjSettle() {
     else if (t === dt)        { got = h.bet;                how = 'push on ' + t; }
     else                      { got = 0;                    how = dt + ' beats ' + t; }
     if (got) bankEarn(got);
-    net += got - h.bet;
+    net += got - h.bet; back += got;
     lines.push(how);
   }
-  bjNet = net;
+  bjNet = net; bjBack = back;
   bjPhase = 'done';
   bjSay(lines.join(' · '));
   bjSync();
@@ -405,9 +405,8 @@ function bjSyncUI() {
   const net = document.getElementById('bjnet'), det = document.getElementById('bjdet');
   if (net) {
     if (bjPhase === 'done') {
-      net.textContent = bjNet > 0 ? '+Ƶ' + bjNet.toLocaleString()
-                      : bjNet < 0 ? '\u2212Ƶ' + Math.abs(bjNet).toLocaleString() : 'Push';
-      net.className = bjNet > 0 ? 'up' : bjNet < 0 ? 'dn' : '';
+      net.textContent = bjBack ? wonSay(bjBack) : 'Dealer wins';
+      net.className = bjNet > 0 ? 'up' : '';
     } else if (bjPhase === 'play') { net.textContent = 'Your move.'; net.className = ''; }
     else { net.textContent = 'Blackjack pays 3 to 2.'; net.className = ''; }
   }

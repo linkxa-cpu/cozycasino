@@ -47,10 +47,10 @@ const src = FILES.map(f => fs.readFileSync(f, 'utf8')).join('\n;\n');
 eval(src + `
 ;global.__g = { PPL_TABS, UPGRADES_ON, plTap, get plAim(){return plAim}, moveClean, movePack, moveUnpack, moveSay, moveAll, moveEmpty, MOVE_OLD, findMoves, dayDeal, dayPlay, dayResume, boardNew, boardTurn, boardWorth, takeRescue, runSnap, get dayOwed(){return dayOwed}, set dayOwed(v){dayOwed=v}, get stuck(){return stuck}, dayLoad, dayTotals, dayPair, dayCode, dayLuck, dayBank, DAY_KEY, RUN_KEY, runPack, boardRest, boardStep, showScreen, get dayGame(){return dayGame}, get dayS(){return dayS}, set dayS(v){dayS=v}, STAMP_OF, bingoStamp, bingoStampPick, houseGuests, dayNo, AV_PARTS, AV_FITS, AV_FOLK, AV_HATS, AV_SHIRT, AV_NUDGE, AV_BASIC, AV_FREEHAT, avClean, avLook, avRandom, avSay, avatarPaint, pplLoad, pplBegin, pplKeep, pplEdit, pplBe, pplRemove, pplCancel, pplSet, pplStart, pplBar, PPL_KEY, get ppl(){return ppl}, set ppl(v){ppl=v}, get pplDraft(){return pplDraft}, kenChance, kenReturn, kenResult, kenDeal, kenPick, kenQuick, kenClear, kenMain, kenBall, kenSettle, kenLoad, kenClose, KEN_KEY, get ken(){return ken}, set ken(v){ken=v}, slotWins, slotTumble, slotPlay, slotSpinStart, slotStep, get slot(){return slot}, set slot(v){slot=v}, bankLoad, bankSave, CAB_KEY, SAVE_KEY, todayTry, canWear, tryOnBack, dueDraw, redrawAll, MONTH_LOOK, monthFree, RACERS, rcOrder, rcCard, rcPick, rcMain, rcLoad, rcSettle, rcChance, rcAt, RC_KEY, RC_NAMES, get rc(){return rc}, set rc(v){rc=v}, get rcRun(){return rcRun}, plDrop, plLoad, plStep, plMult, plClose, PL_KEY, get plBalls(){return plBalls}, set plBalls(v){plBalls=v}, klDeal, klShuffle, klSolve, klApply, klLegal, klCopy, klUp, klKey, klOpen, solNew, solLoad, solMove, solUndo, solHint, solValid, SOL_KEY,
   get sol(){return sol}, set sol(v){sol=v}, get solLine(){return solLine}, pkHand, pkCat, pkBestHold, vpDeal, vpDraw, vpHold, vpSettle, vpLoad, vpHint, VP_KEY, get vp(){return vp}, set vp(v){vp=v}, rouPlace, rouClear, cabRestore, get rouSlip(){return rouSlip}, set rouSlip(v){rouSlip=v}, detectClusters, hasVisibleMove, applyGravity, levelReqFor, potMult, cashValue,
-  rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, STATE_REGIONS, STATE_LOOKS, LOOK_ORDER, LOOK_WORDS, LOOK_LISTS, lookSearch,
+  rescueCost, canRescue, newSym, newSpec, CFG, idx, SYMBOLSETS,   PALETTES, THEME_PRICE, SPECIALMAT, STATE_REGIONS, STATE_LOOKS, SHELVED, TRY_ORDER, LOOK_ORDER, LOOK_WORDS, LOOK_LISTS, lookSearch,
   symName, slotSymName, theme, newRun, addScore, cashOut, walkAway,
   pcabLoad, pcabDeal, pcabSave, pcabFire, pcabStepTime, pcabCollect, pcabWorth, pcabTier, pcabOpen, pcabClose,
-  pusherMake, pusherPack, pusherUnpack, pusherDrop, pusherRun, pusherTopUp, pusherLay, PUSHERCFG, PCOINS, PCAB_KEY, BANK,
+  pusherMake, pusherPack, pusherUnpack, pusherDrop, pusherRun, pusherTopUp, pusherLay, PUSHERCFG, PCOINS, PCAB_KEY, pcabWorth, bpMoveIn, BANK, wonSay, diceBest,
   get pcab(){return pcab}, set pcab(v){pcab=v}, get pcabHand(){return pcabHand}, set pcabHand(v){pcabHand=v},
   get pcabDay(){return pcabDay}, set pcabDay(v){pcabDay=v}, get pcabToday(){return pcabToday},
   set pcabCool(v){pcabCool=v}, get pcabNext(){return pcabNext},
@@ -1409,7 +1409,7 @@ console.log('\n-- the floor --');
     const src = ['index.html'].concat(FILES.filter(f => f !== 'tunes.js')).map(f => [f, fs.readFileSync(f, 'utf8')]);
     t('no real currency anywhere', src.filter(([, s]) => /['">\s(+\u2212]\$(\d|')|[\u20ac\u00a3\u00a5\u00a2]/.test(s)).map(x => x[0]).join(), '');
   }
-  t('and so does the page description', /floor of fourteen cabinets/.test(html), true);
+  t('and so does the page description', /floor of thirteen cabinets/.test(html), true);
   t('no cabinet tile is five any more', /five cabinets/i.test(html), false);
 
   // Tiles are navigation, not disclosure. What a cabinet pays is published
@@ -1417,7 +1417,7 @@ console.log('\n-- the floor --');
   const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('data-go="looks"'));
   // The one word allowed is FREE, on the cabinets that cost nothing. (After today's board is played its own score goes there.).
   t('no tile carries a payout or a status', /<span/.test(grid.replace(/<h2 class="fbar"><span>[A-Z ]+<\/span>/g, '').replace(/<span class="free"( id="daytag")?>FREE<\/span>/g, '')), false);
-  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,pusher,solitaire/board,scores,pusher');
+  t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,solitaire/board,scores,solitaire');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 
   // The shop was six screens of floor; it is two doors now.
@@ -1625,7 +1625,9 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   // rest alone, which read as a mistake because it was one
   t('one option a row, not a wrap     ', /flex-wrap:wrap;margin:6px 0/.test(art), false);
   const sets = Object.keys(G.SYMBOLSETS), all = G.LOOK_LISTS.looks().concat(G.LOOK_LISTS.states());
-  t('every look is on one page        ', all.slice().sort().join(), sets.slice().sort().join());
+  t('every look is on one page        ', all.concat(G.SHELVED).sort().join(), sets.slice().sort().join());
+  t('a shelved look is not found or tried on', G.SHELVED.some(k => G.lookSearch(G.SYMBOLSETS[k].name).indexOf(k) >= 0 || G.TRY_ORDER.indexOf(k) >= 0), false);
+  { const T = G.theme, had = T.owned.symbols; T.owned.symbols = had.concat('st_mi'); t('...but whoever bought one keeps it', G.LOOK_LISTS.yours().indexOf('st_mi') >= 0 && G.lookSearch('michigan')[0], 'st_mi'); T.owned.symbols = had; }
   t('newest first                     ', G.LOOK_LISTS.looks()[G.LOOK_LISTS.looks().length - 1], 'classic');
   t('every state is with the states   ', sets.filter(k => /^st_/.test(k)).sort().join(), G.STATE_LOOKS.slice().sort().join());
   t('the kinds are real looks         ', Object.values(G.LOOK_WORDS).flat().filter(k => sets.indexOf(k) < 0).join(), '');
@@ -1696,7 +1698,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 // matters is that their list is byte-identical on the other side.
 {
   console.log('\n-- the unlock-everything switch --');
-  const sets = Object.keys(G.SYMBOLSETS), pals = Object.keys(G.PALETTES);
+  const sets = Object.keys(G.SYMBOLSETS).filter(k => G.SHELVED.indexOf(k) < 0), pals = Object.keys(G.PALETTES);
   const every = () => sets.every(k => G.owns('symbols', k)) && pals.every(k => G.owns('palette', k));
   G.theme.owned.symbols = ['classic', 'desert'];      // stand in for real purchases
   G.theme.owned.palette = ['classic'];
@@ -1842,8 +1844,8 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
 
   // count the cabinets on the floor, from the markup rather than a constant
   const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('data-go="looks"'));
-  const cabs = (grid.match(/data-(go|live)=|id="bigpush"/g) || []).length - 1;      // the scoreboard is not a game
-  t('cabinets on the floor           ', cabs, 14);
+  const cabs = (grid.match(/data-(go|live)=/g) || []).length - 1;      // the scoreboard is not a game
+  t('cabinets on the floor           ', cabs, 13);
   t('...and the description says so  ', said('cabinets'), cabs);
 
   t('the board is as wide as it says ', said('x8 grid') || 8, G.CFG.COLS);
@@ -1957,7 +1959,7 @@ console.log('\n-- a dominated action removed, and a shop you can see --');
   const own = l => { T.owned = { symbols: ['classic', ...l], palette: ['classic', ...l.map(G.pairedPalette)] }; };
   const fresh = () => { T.day = null; T.unlockAll = false; T.symbols = T.palette = 'classic'; T.home = { symbols: 'classic', palette: 'classic' }; };
   own([]); fresh();
-  const keys = Object.keys(G.SYMBOLSETS), run = []; for (let i = 0; i < keys.length * 3; i++) run.push(G.todayTry(D(2, 1 + i)));   // three times round
+  const keys = Object.keys(G.SYMBOLSETS).filter(k => G.SHELVED.indexOf(k) < 0), run = []; for (let i = 0; i < keys.length * 3; i++) run.push(G.todayTry(D(2, 1 + i)));   // three times round
   t('every day has one', run.every(k => keys.indexOf(k) > 0), true);
   t('never the same two days running', run.every((k, i) => !i || k !== run[i - 1]), true);
   t('never the month\'s free one', run.every((k, i) => !G.monthFree(k, D(2, 1 + i))), true);
@@ -2211,6 +2213,17 @@ t('a finished solitaire deal is a third of a good match run', Math.round(7820 / 
   t('...only once', G.BANK.wallet, 10050);
 }
 
+/* ---------- the bet is seen to leave once ---------- */
+{
+  const src = ['plinko', 'slot', 'roulette', 'keno', 'race', 'vpoker', 'blackjack', 'bingo', 'dice', 'scratch', 'live', 'livecab', 'livepoker'].map(f => fs.readFileSync(__dirname + '/../' + f + '.js', 'utf8')).join('\n');
+  t('what comes back is all it says    ', G.wonSay(35) + '/' + G.wonSay(0), '+Ƶ35/No win');
+  t('no game says the bet a second time', (src.match(/'[^'\n]*(\\u2212|\u2212)Ƶ?'/g) || []).length, 2);      // the slot and plinko, as it goes
+  const card = o => Object.assign(Object.fromEntries(G.DICE_CATS.map(c => [c.k, null])), o), all = G.DICE_CATS.map(c => c.k);
+  t('dice: a straight is taken as one  ', G.diceBest(card({}), [1, 2, 3, 4, 5]).k, 'large');
+  t('dice: chance is kept for later    ', G.diceBest(card({}), [1, 1, 1, 6, 5]).k !== 'chance', true);
+  t('dice: nothing much goes somewhere cheap', G.diceBest(card({ twos: 6, chance: 20 }), [1, 2, 2, 4, 6]).k, 'ones');
+  t('dice: the last box is the only one', G.diceBest(card(Object.fromEntries(all.filter(k => k !== 'five').map(k => [k, 1]))), [1, 2, 3, 4, 6]).k, 'five');
+}
 /* ---------- the coin pusher: a free, permanent, frozen deck ---------- */
 {
   const C = G.CFG, K = G.PCAB_KEY(), PC = G.PUSHERCFG;
@@ -2304,6 +2317,10 @@ t('a finished solitaire deal is a third of a good match run', Math.round(7820 / 
   t('pusher: junk in the save is safe  ', bad, 0);
   localStorage.setItem(K, JSON.stringify({ day: 'x', hand: [9999, 50], deck: G.pusherPack(G.pusherMake(1)) })); reload();
   t('pusher: a hand cannot be inflated ', G.pcabHand.join(), C.PUSHER_HAND + ',1');
+  // everybody shares one deck now: a phone's own is paid out, once
+  { localStorage.removeItem(K); reload(); G.pcabDeal(); G.pcabSave(); const worth = G.pcabWorth(), w0 = G.BANK.wallet;
+    t('pusher: your old deck is paid out ', G.bpMoveIn() === worth && worth > 0 && G.BANK.wallet - w0 === worth, true);
+    reload(); t('...once, and it is not dealt again', G.bpMoveIn() + '/' + G.pcabDeal() + '/' + G.pcabHand.join(), '0/false/0,0'); localStorage.removeItem(K); reload(); }
   t('pusher: every set has three coins ', Object.keys(G.SYMBOLSETS).filter(k => !G.PCOINS[k] ||
       G.PCOINS[k].paint.length !== 3 || new Set(G.PCOINS[k].n).size !== 3).join() || 'all', 'all');
   localStorage.removeItem(K);

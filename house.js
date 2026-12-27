@@ -5,7 +5,8 @@
    stands at the races, the bingo caller, your chip on the roulette table and on
    the last cabinet you opened, and you, when you win.
 
-   Everybody but you is furniture. They never bet, never win, never have a name
+   Everybody else in the games is furniture, except the faces on the floor's own
+   tiles: those are people, playing that game right now. The furniture never bet, never win, never have a name
    and are never made to look like somebody who is really there.
    Nothing here touches a result, and with no icon made the marks simply stay off. */
 const HOUSE_LAST = () => SAVE_KEY + '.last';
@@ -49,6 +50,17 @@ function houseHere(n) {
   signRun();
   let last = null; try { last = localStorage.getItem(HOUSE_LAST()); } catch (e) { /* ignore */ }
   document.querySelectorAll('#floorgrid .cab:not(.shopcab)').forEach(b => b.classList.toggle('here', (b.dataset.go || b.dataset.solo) === last));
+}
+// real people, on the game each has open
+let houseWhoKey = '[]';
+function houseWho(list) {
+  const key = JSON.stringify(list.map(s => [s.u, s.at, s.name, s.icon])); if (key === houseWhoKey) return; houseWhoKey = key;
+  document.querySelectorAll('#floorgrid .cab').forEach(b => {
+    const old = b.querySelector('.cabwho'); if (old) old.remove(); b.removeAttribute('aria-description');
+    const l = list.filter(s => s.at === (b.dataset.live || b.dataset.go)); if (!l.length) return;
+    const w = scNode('span', 'cabwho'); w.setAttribute('aria-hidden', 'true'); w.append(...l.slice(0, l.length > 3 ? 2 : 3).map(scFace)); if (l.length > 3) w.append(scNode('i', '', '+' + (l.length - 2)));
+    b.append(w); b.setAttribute('aria-description', l.map(s => s.name).join(', ') + (l.length > 1 ? ' are' : ' is') + ' playing');
+  });
 }
 /* ---------- blackjack: three seats ---------- */
 function houseSeats() {

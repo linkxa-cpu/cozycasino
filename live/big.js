@@ -1,15 +1,16 @@
 /* The casino's own coin pusher: one deck, shared by everybody, and always the
-   same one. People take turns of ten coins. Whatever goes over the front belongs
+   same one. It is the only coin pusher there is for anybody signed in. When others
+   are waiting, people take turns of ten coins; alone, you just play. Whatever goes over the front belongs
    to whoever dropped last. The deck only moves while somebody is playing it, and nobody can lose anything at it.
 
    It runs here, on the same physics the phones have, and every phone is sent
    the deck every two seconds and each drop as it happens. The phones run it on
    between times, so it is smooth; what counts is what happened here. */
 import { pusherMake, pusherPack, pusherUnpack, pusherTopUp, pusherDrop, pusherRun, PUSHERCFG } from './pusher.js';
-export const PAYS = [1, 50, 500], TURN = 10, GIFT = 5, TOPUP = 10;
+export const PAYS = [1, 50, 500], TURN = 10, SILVER = 20, GIFT = SILVER + 1, TOPUP = 10;      // each day: a gold and twenty silvers of your own
 const TICK = 2000, GAP = 60, IDLE = 30000, AFTER = 3000, REST = 60000;
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Detroit' }).format(Date.now());
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(Date.now() - 4 * 36e5);      // the day turns at 4 in the morning, like the match board's
 const hex = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 
 function wake(T, now) {
@@ -48,8 +49,9 @@ export async function say(T, w, u, m) {
   if (m.t !== 'drop' || !Number.isFinite(m.x)) return;
   if (!S.turn && !S.line.length) S.turn = { u, left: TURN, since: now };
   if (!S.turn || S.turn.u !== u) { if (!S.line.includes(u)) S.line.push(u); turns(T, now); await go(T, now); show(T, false); return; }
+  if (S.turn.left <= 0 && !S.line.length) S.turn.left = TURN;      // nobody is waiting: carry on
   if (S.turn.left <= 0 || now - (T.dropAt || 0) < GAP) return;
-  const paid = run(T, now), tier = (S.gift[u] || 0) < GIFT ? 1 : 0, x = Math.round(m.x);
+  const paid = run(T, now), had = S.gift[u] || 0, tier = !had ? 2 : had < GIFT ? 1 : 0, x = Math.round(m.x);
   if (!pusherDrop(T.deck, x, tier)) { T.send(w, { t: 'full' }); return; }
   T.dropAt = S.moved = now; S.last = u; S.turn.left--; S.turn.since = now; if (tier) S.gift[u] = (S.gift[u] || 0) + 1;
   if (paid) await save(T, paid, now);

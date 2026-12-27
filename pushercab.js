@@ -3,6 +3,9 @@
    and the drawing. The physics file knows none of that, so it can be run
    headless for weeks at a time (tools/pushersoak.js).
 
+   This is the cabinet, and the deck a phone keeps for itself. Anybody signed in
+   plays the shared deck in it instead: bigpusher.js.
+
    FREE, beside the match board. Each day lays a few coins on the deck and
    deals a hand; when the hand is gone there is bronze for as long as anyone
    likes, so nobody is ever locked out.
@@ -22,6 +25,7 @@ let pcab = null;            // the live deck
 let pcabDay = '';           // the day the hand belongs to
 let pcabHand = [0, 0];      // silver, gold still to drop today
 let pcabToday = 0;          // cash taken today
+let pcabGone = false;       // this phone's deck has been paid out, for the shared one
 let pcabRaf = 0, pcabLast = 0, pcabTick = 0;
 let pcabAimX = 300;
 let pcabKeys = 0;           // -1, 0, 1 while an arrow is held
@@ -35,7 +39,7 @@ function pcabSave() {
   if (!pcab || bp) return;
   try {
     localStorage.setItem(PCAB_KEY(), JSON.stringify({
-      day: pcabDay, hand: pcabHand, today: pcabToday, deck: pusherPack(pcab) }));
+      day: pcabDay, hand: pcabHand, today: pcabToday, gone: pcabGone, deck: pusherPack(pcab) }));
   } catch (e) { /* ignore */ }
 }
 function pcabLoad() {
@@ -49,7 +53,7 @@ function pcabLoad() {
       pcab = deck;
       pcabDay = String(o.day || '');
       pcabHand = Array.isArray(o.hand) ? [n(o.hand[0], CFG.PUSHER_HAND), n(o.hand[1], 1)] : [0, 0];
-      pcabToday = Math.max(0, +o.today || 0);
+      pcabToday = Math.max(0, +o.today || 0); pcabGone = o.gone === true;
     }
   } catch (e) { /* unreadable: start a fresh deck */ }
   if (!pcab) { pcab = pusherMake(seed); pcabDay = ''; }
@@ -354,11 +358,11 @@ function pcabRender() {
 /* ---------- the words ---------- */
 
 let pcabSayT = 0;
-function pcabSay(s) {
+function pcabSay(s, ms) {
   const e = document.getElementById('psay');
   clearTimeout(pcabSayT);
   e.textContent = s;
-  if (s) pcabSayT = setTimeout(() => { e.textContent = ''; }, 4500);
+  if (s) pcabSayT = setTimeout(() => { e.textContent = ''; }, ms || 4500);
 }
 function pcabSync() {
   if (bp) { bpSync(); return; }

@@ -57,7 +57,7 @@ function jukeRow(want, name, sub, cls) {
 }
 // rebuilt each time it opens: a look bought a minute ago has brought its song
 function jukeBuild() {
-  const host = jukeEl('jukelist'), ids = Object.keys(TUNES), mine = ids.filter(tuneMine), rest = ids.filter(id => !tuneMine(id));
+  const host = jukeEl('jukelist'), ids = Object.keys(TUNES), mine = ids.filter(tuneMine), rest = ids.filter(id => !tuneMine(id) && tuneSets(id).some(s => SHELVED.indexOf(s) < 0));
   const head = s => { const h = document.createElement('h3'); h.textContent = s; host.append(h); };
   const song = (id, cls) => { const T = TUNES[id]; host.append(jukeRow(id, T.name, T.by + ', ' + T.year + ' \u00b7 ' + (T.shelf || SYMBOLSETS[T.set].name), 'jrow' + cls)); };
   host.textContent = '';

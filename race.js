@@ -120,8 +120,8 @@ function rcSync() {
   else if (rc.phase === 'run') rcSay('And they\u2019re off!', $(rc.bet) + ' on number ' + (rc.pick + 1) + ', ' + rc.names[rc.pick] + '.');
   else {
     const w = rc.order[0], hit = w === rc.pick;
-    if (rc.pick < 0) rcSay(rc.names[w] + ' wins', ''); else if (hit) rcSay(rc.names[w] + ' wins! \u00b7 +' + $((rc.pays[w] - 1) * rc.bet), $(rc.pays[w] * rc.bet) + ' back.', 'up');
-    else rcSay(rc.names[w] + ' wins \u00b7 \u2212' + $(rc.bet), rc.names[rc.pick] + ' came ' + RC_PLACE[rc.order.indexOf(rc.pick)] + '.', 'down');
+    if (rc.pick < 0) rcSay(rc.names[w] + ' wins', ''); else if (hit) rcSay(rc.names[w] + ' wins! \u00b7 ' + wonSay(rc.pays[w] * rc.bet), $(rc.bet) + ' bet.', 'up');
+    else rcSay(rc.names[w] + ' wins', rc.names[rc.pick] + ' came ' + RC_PLACE[rc.order.indexOf(rc.pick)] + '.');
   }
   [...document.getElementById('rcpicks').children].forEach((b, i) => {
     b.disabled = rc.phase !== 'card';

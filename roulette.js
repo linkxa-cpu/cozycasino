@@ -220,25 +220,20 @@ function rouSettle() {
   const netMult = staked > 0 ? ret / staked : 0;
   const net = ret - staked;
   const where = pocket + ' ' + (pocket === 0 ? 'green' : (isRed(pocket) ? 'red' : 'black'));
-  // Same shape as the slot: the pocket, then the signed net. Honest without
-  // explaining itself every spin.
+  // Same shape as the slot: the pocket, then what came back.
   let head, detail, cls;
   if (!staked) { head = where; detail = ''; cls = ''; }
   else if (ret === 0) {
-    head = where + ' · −' + money(staked); cls = 'down';
+    head = where; cls = '';
     detail = 'No bet on it.';
     SFX.wear();
-  } else if (ret < staked) {
-    head = where + ' · −' + money(-net); cls = 'down';
-    detail = money(ret) + ' back.';
-    SFX.coins(0);
-  } else if (ret === staked) {
-    head = where + ' · Even'; cls = '';
-    detail = money(ret) + ' back.';
-    SFX.made('bar1');
+  } else if (ret <= staked) {
+    head = where + ' · ' + wonSay(ret); cls = '';
+    detail = money(staked) + ' was down.';
+    if (net) SFX.coins(0); else SFX.made('bar1');
   } else {
-    head = where + ' · +' + money(net); cls = 'up';
-    detail = money(ret) + ' back.';
+    head = where + ' · ' + wonSay(ret); cls = 'up';
+    detail = money(staked) + ' was down.';
     box.classList.add('win');
     if (netMult >= 10) SFX.jackpot();
     else if (netMult >= 3) SFX.seven();

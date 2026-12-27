@@ -87,10 +87,10 @@ function vpSettle() {
   vpSave();
   if (won) bankEarn(won);
   // jacks or better hands the stake back and nothing more: that is even, not a win
-  if (!won) { vpSay('No pair \u00b7 \u2212' + $(net), 'A pair of jacks or higher gets the bet back.', 'down'); SFX.wear(); }
-  else if (!net) { vpSay(VP_NAMES[vp.cat] + ' \u00b7 Even', $(won) + ' back on a ' + $(vp.stake) + ' bet.'); SFX.tick(); }
+  if (!won) { vpSay('No win', 'A pair of jacks or higher gets the bet back.'); SFX.wear(); }
+  else if (!net) { vpSay(VP_NAMES[vp.cat] + ' \u00b7 ' + wonSay(won), 'Your bet back.'); SFX.tick(); }
   else {
-    vpSay(VP_NAMES[vp.cat] + ' \u00b7 +' + $(net), $(won) + ' back on a ' + $(vp.stake) + ' bet.', 'up');
+    vpSay(VP_NAMES[vp.cat] + ' \u00b7 ' + wonSay(won), $(vp.stake) + ' bet.', 'up');
     if (vp.cat >= PK_QUADS) SFX.jackpot(); else if (vp.cat >= PK_STRAIGHT) SFX.seven(); else SFX.coins(1);
   }
   vpRender();

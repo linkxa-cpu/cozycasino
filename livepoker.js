@@ -59,7 +59,7 @@ function pkHear(v, here) {
 // getting up: whatever was in front of you
 function pkHome(m) {
   const r = lvOwing.find(x => x.rid === m.rid), cost = r ? r.cost : 0; if (lvSettle(m.rid, m.win)) lvSend({ t: 'got', ids: [m.rid] }); if (lv.mine && lv.mine.rid === m.rid) lv.mine = null;
-  if (r) { const n = m.win - cost; lv.pkSaid = true; lvSay(netSay(n), m.win ? pkZ(m.win) + ' back in your wallet.' : 'Out of chips.', n > 0); }
+  if (r) { const n = m.win - cost; lv.pkSaid = true; lvSay(m.win ? wonSay(m.win) : 'Out of chips', m.win ? 'Back in your wallet.' : '', n > 0); }
 }
 /* Walking off. With nothing in the pot the chips come straight home; in the
    middle of a hand there is a minute to come back to it. */
@@ -74,7 +74,7 @@ function pkStatus() {
   if (h && h.done && h.res) {
     const r = h.res.find(x => +x.u === lv.you), w = h.res.filter(x => x.win > 0 && x.net > 0).sort((a, b) => b.net - a.net)[0] || h.res.find(x => x.win > 0);
     const how = w ? pkName(w.u) + (+w.u === lv.you ? ' win' : ' wins') + (w.kind >= 0 ? ' with ' + pkKind(w.kind) : '') + '.' : '';
-    if (r) lvSay(netSay(r.net), h.res.filter(x => x.win > 0).length > 1 && r.win > 0 && r.net === 0 ? 'Split pot.' : how, r.net > 0); else lvSay(how.replace(/\.$/, ''), ''); return;
+    if (r && r.win > 0) lvSay(wonSay(r.win), h.res.filter(x => x.win > 0).length > 1 && r.win > 0 && r.net === 0 ? 'Split pot.' : how, r.net > 0); else lvSay(how.replace(/\.$/, ''), ''); return;
   }
   if (h) {
     if (h.may) { lvSay('Your turn', h.may.call ? pkZ(h.may.call) + ' to stay in.' : 'Check, or bet.'); return; }

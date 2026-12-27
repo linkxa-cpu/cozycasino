@@ -76,6 +76,7 @@ async function lvOpen(open, b) {
    needs neither. */
 let lvGoing = false;
 async function lvQuick(game, solo) {
+  if (game === 'pusher') { bpGo(); return; }
   if (game === 'poker' && (!NET_ON || !net || pkSoloLive())) { lvSoloSit(); return; }
   if (!NET_ON || !net) { lvEl('bingojoin').hidden = lvEl('bjjoin').hidden = !NET_ON; showScreen(solo); return; }
   if (lvGoing) return; lvGoing = true;
@@ -120,7 +121,7 @@ function lvHear(m) {
   if (m.t === 'pk') { pkHear(m.v, here); return; }
   if (lvPk() && m.t === 'won') { pkHome(m); return; }
   if (m.t === 'state') {
-    lv.you = m.you; lv.st = m; lv.game = m.game; lvDealt(m.dealer || [], true); lv.phase = m.phase; lv.called = m.called; lv.card = m.card; lv.seats = m.seats; lv.chat = m.chat; lv.mine = m.mine; lvWaits(m.wait); lv.over = false;
+    lv.you = m.you; lv.st = m; lv.game = m.game; hcAt(); lvDealt(m.dealer || [], true); lv.phase = m.phase; lv.called = m.called; lv.card = m.card; lv.seats = m.seats; lv.chat = m.chat; lv.mine = m.mine; lvWaits(m.wait); lv.over = false;
     // anything left over from this table: won, refused, or still going
     const got = []; let back = 0;
     for (const r of lvOwing.filter(x => x.code === lv.code)) { if (m.mine && (m.mine.rid === r.rid || (m.mine.more || []).indexOf(r.rid) >= 0)) continue; const w = r.rid in m.owed ? m.owed[r.rid] : null; lvSettle(r.rid, w); if (w === null) back += r.cost; else { got.push(r.rid); back += w; } }
@@ -162,9 +163,9 @@ const lvLines = (cards, called) => cards.reduce((n, c) => n + bingoLinesDone({ d
 function lvBest(res) { const w = res.filter(r => r.win > 0).sort((a, b) => b.win - a.win); const v = r => r.name + (r.win === r.cost ? ' got theirs back' : ' won Ƶ' + r.win.toLocaleString()); return w.length ? w.slice(0, 3).map(v).join(', ') + '.' : lvBj() ? 'The dealer took that one.' : 'Nobody had a line this time.'; }
 function lvWon(win, cost, here) {
   const net = win - cost; if (here) { if (win > 0) SFX.coins(2); else SFX.wear(); }
-  if (lvBj()) { lvSay(netSay(net), lvHow(), net > 0); return; }
+  if (lvBj()) { lvSay(win ? wonSay(win) : 'Dealer wins', lvHow(), net > 0); return; }
   const others = (lv.res || []).filter(r => r.u !== lv.you && r.win > 0), n = ((lv.res || []).find(r => r.u === lv.you) || {}).lines || 0;
-  lvSay(netSay(net), (n ? lvAdd(n, 'line', 'lines') : 'No line') + '.' + (others.length ? ' ' + lvBest(others) : ''), net > 0);
+  lvSay(wonSay(win), (n ? lvAdd(n, 'line', 'lines') : 'No line') + '.' + (others.length ? ' ' + lvBest(others) : ''), net > 0);
 }
 
 /* ---------- the screen ---------- */
@@ -233,13 +234,18 @@ function lvCards() {
 // the row of buttons: choose cards, change your mind, or start without the ones who are away
 function lvDock() {
   if (lv && lv.cab) { lcDock(); return; }
-  if (!lv || screenNow !== 'table') return; if (lvPk() && !lv.over) { pkDock(); return; } const row = lvEl('lvrow'), me = lvMe(), open = lv.phase === 'open' && !lv.over && lv.st;
-  const key = [lv.over, open, me.in, me.watch, lvPick, open && me.in && me.in && lvWaited(), BANK.wallet >= CFG.BINGO_BUYIN * lvPick, lvBj() && [lv.phase, lvHint, BANK.wallet, JSON.stringify(me.hands || 0)].join()].join(); if (row.dataset.key === key) return; row.dataset.key = key; row.innerHTML = '';
+  if (!lv || screenNow !== 'table') return; if (lvPk() && !lv.over) { pkDock(); return; } const row = lvEl('lvrow'), me = lvMe(), open = lv.phase === 'open' && !lv.over && lv.st, others = lv.seats.some(s => s.here && !s.in && !s.watch && s.u !== lv.you);
+  if (!open || !me.in || !others) lv.inAt = 0; else if (!lv.inAt) { lv.inAt = performance.now(); setTimeout(() => { if (lv) lvDock(); }, 1600); }
+  const late = !!lv.inAt && performance.now() - lv.inAt > 1500;
+  const key = [lv.over, open, me.in, me.watch, late, lvPick, open && me.in && me.in && lvWaited(), BANK.wallet >= CFG.BINGO_BUYIN * lvPick, lvBj() && [lv.phase, lvHint, BANK.wallet, JSON.stringify(me.hands || 0)].join()].join(); if (row.dataset.key === key) return; row.dataset.key = key; row.innerHTML = '';
   if (lv.over) { row.append(scBtn('See the tables', () => showScreen('tables'), 'main')); return; }
   if (lvPk()) return;
   if (lvBj() && lvBjDock(row, me)) return;
   if (!open) return;
-  if (me.in) { row.append(scBtn('Take it back', () => lvSend({ t: 'watch' }), 'side')); if (lvWaited()) row.append(scBtn('Start without them', () => lvSend({ t: 'go' }), 'main')); return; }
+  if (me.in) {
+    // the deal follows the bet by a blink: a way out is only offered once it is somebody else being waited for
+    if (!late) { const b = scBtn(lvBj() ? 'Dealing\u2026' : 'Starting\u2026', () => {}, 'main'); b.disabled = true; row.append(b); return; }
+    row.append(scBtn(lvBj() ? 'Take back my bet' : 'Take it back', () => lvSend({ t: 'watch' }), 'side')); if (lvWaited()) row.append(scBtn('Start without them', () => lvSend({ t: 'go' }), 'main')); return; }
   const pick = scNode('span', 'lvpick'); pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'How many cards');
   for (let n = 1; n <= CFG.BINGO_CARDS_MAX; n++) { const b = scBtn(String(n), () => { lvPick = n; SFX.tick(); lvDock(); }, ''); b.setAttribute('aria-pressed', String(n === lvPick)); b.setAttribute('aria-label', lvAdd(n, 'card', 'cards')); pick.append(b); }
   row.append(pick, scBtn('I\u2019m in \u2014 Ƶ' + (CFG.BINGO_BUYIN * lvPick).toLocaleString(), () => lvBuy(), 'main'));
@@ -320,7 +326,7 @@ function lvStart() {
   lvEl('lvinvite').addEventListener('click', () => { menu(false); if (lv) lvInvite(); });
   lvEl('lvother').addEventListener('click', () => { menu(false); showScreen('tables'); });
   document.querySelectorAll('[data-live]').forEach(b => b.addEventListener('click', () => { initAudio(); lvQuick(b.dataset.live, b.dataset.solo); }));
-  for (const id of ['bingojoin', 'bjjoin']) lvEl(id).addEventListener('click', () => { showScreen('people'); pplDoor('in'); });
+  for (const id of ['bingojoin', 'bjjoin', 'pjoin']) lvEl(id).addEventListener('click', () => { showScreen('people'); pplDoor('in'); });
   if (!NET_ON) return;
   const go = () => { const m = /^#table=([A-Z0-9]{6})$/.exec(location.hash || ''); if (!m) return; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } lvWant = m[1]; lvWanted(); };
   window.addEventListener('hashchange', go); go(); setTimeout(lvChase, 1500);

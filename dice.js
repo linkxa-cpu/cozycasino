@@ -58,6 +58,21 @@ function diceScore(cat, d) {
   }
   return 0;
 }
+/* The box to take these dice in. Not simply the biggest: 24 in Chance is poor use
+   of Chance, and a pair of ones is a good use of Ones. Each box is measured against
+   what it usually earns, and the six at the top against three of their number,
+   which is what the bonus needs. Over 60,000 cards it returns 109% where always
+   taking the biggest returns 91%. */
+const DICE_USUAL = { ones: 2.1, twos: 5.3, threes: 8.6, fours: 12.2, fives: 15.7, sixes: 19.2, three: 21.7, four: 13.1, full: 22.6, small: 29.5, large: 32.7, five: 16.9, chance: 22 };
+function diceBest(card, d) {
+  let best = null, top = -1e9;
+  for (const c of DICE_CATS) {
+    if (card[c.k] !== null) continue;
+    const v = diceScore(c.k, d), q = v - .75 * DICE_USUAL[c.k] + (c.up ? v - 3 * c.up : 0);
+    if (q > top) { top = q; best = c; }
+  }
+  return best;
+}
 function diceUpper(card) {
   let n = 0;
   for (const c of DICE_CATS) if (c.up && card[c.k] !== null) n += card[c.k];
@@ -409,8 +424,9 @@ function diceRoll() {
   cabSave();
   SFX.tick();
   const left = dice.rolls;
-  diceSay(left ? left + (left === 1 ? ' roll left.' : ' rolls left.') : 'No rolls left — pick a box.',
-          left ? 'Hold the ones to keep.' : '');
+  diceSay(left ? left + (left === 1 ? ' roll left.' : ' rolls left.') : 'Pick a box.',
+          left ? 'Hold the ones to keep.' : 'Or take the one marked.');
+  if (!left) { dockTurn(); if (dice.round >= 13) { const mine = dice; setTimeout(() => { if (dice === mine && !dice.over && !dice.rolls) diceScoreIn(diceBest(dice.card, dice.vals).k); }, 1300); } }      // one box left: it fills itself
   diceRender();
   diceFaceRoll(rolled);
 }
@@ -442,6 +458,11 @@ function diceFaceRoll(which) {
   setTimeout(tick, 40);
 }
 
+// the main button: roll, or when the rolls are gone, take the pick
+function diceMain() {
+  if (!dice || dice.over || dice.rolls) { diceRoll(); return; }
+  if (!dockSettling()) diceScoreIn(diceBest(dice.card, dice.vals).k);
+}
 function diceHold(i) {
   diceSpinTok++;
   if (!dice || dice.over || dice.rolls === dice.per) return;   // nothing to hold before the first roll
@@ -477,7 +498,7 @@ function diceFinish() {
   dice.total = total; dice.won = won;
   if (won > 0) { bankEarn(won); SFX.coins(2); } else SFX.wear();
   const net = won - CFG.DICE_BUYIN;
-  diceSay(netSay(net), total + ' points' + (won ? ', Ƶ' + won.toLocaleString() + ' back.' : '.'), net > 0 ? true : net < 0 ? false : undefined);
+  diceSay(wonSay(won), total + ' points.', net > 0 ? true : undefined);
   diceRender();
 }
 
@@ -513,8 +534,9 @@ function diceRender() {
   // the tumble is spent: a later render for a hold or a score must not replay it
   if (dice) dice.tumble = null;
   const rb = document.getElementById('diceroll');
-  rb.disabled = !playing || dice.rolls <= 0;
-  rb.textContent = !dice ? 'ROLL' : dice.rolls === dice.per ? 'ROLL' : 'ROLL AGAIN (' + dice.rolls + ')';
+  const pick = playing && !dice.rolls ? diceBest(dice.card, dice.vals) : null, pickN = pick ? diceScore(pick.k, dice.vals) : 0;
+  rb.disabled = !playing;
+  rb.textContent = !dice ? 'ROLL' : pick ? (pickN ? 'Take ' + pickN + ' in ' + pick.n : 'Give up ' + pick.n) : dice.rolls === dice.per ? 'ROLL' : 'ROLL AGAIN (' + dice.rolls + ')';
   const live = !!(dice && !dice.over), nb = document.getElementById('dicenew');
   rb.style.display = live ? '' : 'none';
   dockSwap(nb, live, 'dicedock', 'dicemore');
@@ -529,7 +551,7 @@ function diceRender() {
     const tr = document.createElement('tr');
     const done = dice && dice.card[c.k] !== null;
     const prev = canScore && !done ? diceScore(c.k, dice.vals) : null;
-    tr.className = done ? 'done' : (canScore ? 'open' : '');
+    tr.className = done ? 'done' : (canScore ? 'open' : '') + (pick === c ? ' pick' : '');
     const nameCell = '<td>' + c.n + '<small>' + c.h + '</small></td>';
     tr.innerHTML = nameCell + '<td class="m">' +
       (done ? '<b>' + dice.card[c.k] + '</b>'
@@ -572,7 +594,7 @@ function diceBuildPaytable() {
     'A card is Ƶ' + CFG.DICE_BUYIN.toLocaleString() + ' and the table above is in multiples of it. ' +
     'This is the one cabinet where how you play moves the Ƶash, so it has no ' +
     'single return. Over 150,000 games at ' + diceRolls() + ' rolls a round: taking the ' +
-    'biggest score each turn returns about ' + diceMode().plain + '%, and chasing the ' +
+    'biggest score each turn returns about ' + diceMode().plain + '%, taking the pick on the button about 109%, and chasing the ' +
     'straights and the upper bonus returns about ' + diceMode().well + '%. Both measured through ' +
     'this exact table. Play well and the cabinet pays out more than it takes — that is ' +
     'the point of putting a game of judgment on the floor, and we would rather say so ' +

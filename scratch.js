@@ -530,13 +530,13 @@ function scSettle() {
   if (scratch.fromBox) { if (pullbox) { pullbox.won += scratch.won; boxSave(); } boxRender(); }
   if (scratch.won === 0) {
     SFX.thud && SFX.thud();
-    scSay('\u2212Ƶ' + (-net).toLocaleString(), 'No match.');
+    scSay(wonSay(0), 'No match.');
   } else if (net > 0) {
     SFX.jackpot && SFX.jackpot();
-    scSay('+Ƶ' + net.toLocaleString(), 'Three of a kind.');
+    scSay(wonSay(scratch.won), 'Three of a kind.');
   } else {
     SFX.coins && SFX.coins(0);
-    scSay('Even', 'Three of a kind, Ƶ' + scratch.won.toLocaleString() + ' back.');
+    scSay(wonSay(scratch.won), 'Three of a kind, and your bet back.');
   }
   scRender(); syncBar(); cabSave();
 }

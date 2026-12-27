@@ -91,8 +91,8 @@ function lcDraw() {
   const quiet = lv.phase === 'open' && !(lv.cab === 'rou' ? rou : lv.cab === 'race' ? rc.phase === 'run' : ken.phase === 'draw');
   document.getElementById('lcfaces').replaceChildren(...lv.seats.map(s => {
     const d = scNode('div', 'lcface' + (s.here ? '' : ' away') + (s.u === lv.you ? ' me' : '')), r = quiet && !s.in && lv.res && lv.res.find(x => x.u === s.u), n = r ? r.win - r.cost : 0;
-    d.append(scFace(s), scNode('i', s.in ? 'ok' : r ? (n > 0 ? 'up' : '') : '', s.in ? '\u2713' : r ? netSay(n).replace('Ƶ', '') : s.u === lv.you ? 'You' : s.name));
-    d.setAttribute('aria-label', s.name + (s.in ? ', bet is in' : s.watch ? ', sitting out' : '') + (r ? ', ' + netSay(n) : '')); return d;
+    d.append(scFace(s), scNode('i', s.in ? 'ok' : r ? (n > 0 ? 'up' : '') : '', s.in ? '\u2713' : r ? (r.win ? '+' + r.win.toLocaleString() : '\u2013') : s.u === lv.you ? 'You' : s.name));
+    d.setAttribute('aria-label', s.name + (s.in ? ', bet is in' : s.watch ? ', sitting out' : '') + (r ? ', ' + wonSay(r.win) : '')); return d;
   }));
   lcTalk(); lcDock(); if (lv.cab === 'rou') rouChips();
 }

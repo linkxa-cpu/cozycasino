@@ -111,7 +111,7 @@ function wireFloor() {
   document.getElementById('roucv').addEventListener('click', () => { if (!rou) rouGrow(false); });
 
   pcabWire();
-  document.getElementById('diceroll').addEventListener('click', diceRoll);
+  document.getElementById('diceroll').addEventListener('click', diceMain);
   document.getElementById('dicenew').addEventListener('click', diceNew);
   // The stake rows are BUILT from the config rather than written into the
   // markup. They used to be hard-coded, which meant the ladder lived in two
@@ -275,7 +275,6 @@ showScreen('floor');
 moveStart();
 netStart();
 lvStart(); hcStart();
-document.getElementById('bigpush').addEventListener('click', () => { initAudio(); bpGo(); });
 if (stripRefund) {
   const h = document.getElementById('houseline');
   h.textContent = 'The slot machine has five reels now, so Build your own strip is gone. Its Ƶ' + stripRefund.toLocaleString() + ' is back in your wallet.';

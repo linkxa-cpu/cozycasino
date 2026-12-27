@@ -209,8 +209,10 @@ function walletShow(n) {
   });
 }
 
-// what a game came to: up, down or even, in one word
-const netSay = n => n ? (n > 0 ? '+' : '\u2212') + 'Ƶ' + Math.abs(n).toLocaleString() : 'Even';
+/* What a game says when it is over: what came back, and only that. The bet was
+   seen to leave when it was made; saying it again here read as a second loss (J).
+   It is still only called a win, in green with the noise, when it beat the bet. */
+const wonSay = won => won > 0 ? '+Ƶ' + Math.round(won).toLocaleString() : 'No win';
 
 /* A main button that has just turned from "play" into "buy" ignores the tap
    that was already on its way. One finger, two taps, one of them paid for. */

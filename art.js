@@ -669,6 +669,10 @@ const STATE_REGIONS = {
   'Midwest states': ['st_mi', 'st_oh', 'st_in', 'st_il', 'st_wi', 'st_mn']
 };
 const STATE_LOOKS = Object.values(STATE_REGIONS).flat();
+// On the shelf for now (J, 26 December 2026): not in the shop, the search, the
+// daily try-on or the jukebox. Whoever bought one keeps it. To bring them back,
+// empty this list.
+const SHELVED = STATE_LOOKS.slice();
 // Every look in the order it was made: the shop reads this backwards, newest first.
 const LOOK_ORDER = (() => { const l = Object.keys(SYMBOLSETS); l.splice(l.indexOf('quilt'), 0, ...l.splice(l.indexOf('horror'), 1)); return l; })();      // it came before the quilts
 // The kinds of look there used to be shelves for. J had the shelves out, because
@@ -1410,7 +1414,7 @@ const theme = {
 // The debug switch answers here rather than by writing to theme.owned, so
 // what the player actually bought is never touched: turning it off restores
 // their real list exactly, because their real list was never changed.
-const owns = (key, id) => theme.unlockAll || theme.owned[key].indexOf(id) >= 0;
+const owns = (key, id) => (theme.unlockAll && SHELVED.indexOf(id) < 0) || theme.owned[key].indexOf(id) >= 0;
 
 // Everything painted on canvas asks for its colours here, so a palette reaches
 // the playfield and not just the page chrome.
@@ -1503,14 +1507,14 @@ const pairCost = set => {
    The pick is kept for the day, so buying it does not bring out a second. */
 const reallyOwns = (key, id) => theme.owned[key].indexOf(id) >= 0;
 const TRY_ORDER = (() => {                 // shuffled once and for good: two food looks in a row is dull
-  let h = 20261224; const l = Object.keys(THEME_PRICE.symbols).filter(k => THEME_PRICE.symbols[k] > 0);
+  let h = 20261224; const l = Object.keys(THEME_PRICE.symbols).filter(k => THEME_PRICE.symbols[k] > 0 && SHELVED.indexOf(k) < 0);
   for (let i = l.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const j = h % (i + 1); [l[i], l[j]] = [l[j], l[i]]; }
   return l;
 })();
 function todayTry(now) {
   now = now || new Date();
   const n = dayNo(now), was = theme.day;
-  if (was && was.n === n) return was.set;
+  if (was && was.n === n && SHELVED.indexOf(was.set) < 0) return was.set;
   const left = TRY_ORDER.filter(k => !monthFree(k, now) && !(reallyOwns('symbols', k) && reallyOwns('palette', pairedPalette(k))));
   let i = n % (left.length || 1);
   // buying one shortens the list, which could bring yesterday's straight back

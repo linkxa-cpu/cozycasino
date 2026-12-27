@@ -50,7 +50,7 @@ function plDrop(all) {
   if (plBalls.length + lanes.length > CFG.PLINKO_MAX) return;
   houseStake(CFG.PLINKO_BETS[0]);
   if (!bankSpend(bet * lanes.length)) { plSay('Ƶ' + (bet * lanes.length).toLocaleString() + ' is more than you have.', 'Pick a smaller coin.'); return; }
-  plDropped = now;
+  plDropped = now; plFloat.push({ slot: (plX * 2 + PL_ROWS) / 2, t: 0, top: true, s: '\u2212Ƶ' + (bet * lanes.length).toLocaleString() });      // the bet, going
   if (!plBalls.length) plRun3 = { n: 0, cost: 0, won: 0 };
   for (const lane of lanes) {
   const at = [plAim * 2];
@@ -65,13 +65,12 @@ function plLand(b) {
   plSave();                               // off the board first, then paid
   bankEarn(won);
   plLit[b.slot] = 1;
-  plFloat.push({ slot: b.slot, t: 0, up: net > 0, s: (net > 0 ? '+' : '\u2212') + $(net) });
-  // what it paid against what it cost, never just what it paid
+  plFloat.push({ slot: b.slot, t: 0, up: net > 0, s: wonSay(won) });
   // several together are counted together, so one good one cannot hide the rest
   const r = plRun3; r.n++; r.cost += b.bet; r.won += won;
   const sum = r.won - r.cost;
-  if (r.n > 1) plSay(netSay(sum) + ' on ' + r.n + ' coins', $(r.won) + ' back.', sum > 0 ? 'up' : 'down');
-  else plSay(m + '\u00d7 \u00b7 ' + (net > 0 ? '+' : '\u2212') + $(net), $(won) + ' back.', net > 0 ? 'up' : 'down');
+  if (r.n > 1) plSay(wonSay(r.won) + ' from ' + r.n + ' coins', $(r.cost) + ' dropped.', sum > 0 ? 'up' : '');
+  else plSay(m + '\u00d7 \u00b7 ' + wonSay(won), $(b.bet) + ' dropped.', net > 0 ? 'up' : '');
   if (net > 0) SFX.coins(m >= 2 ? 2 : 1); else SFX.wear();
 }
 function plSay(head, detail, cls) {
@@ -175,7 +174,7 @@ function plRender() {
   for (const f of plFloat) {
     g.globalAlpha = f.t > .8 ? Math.max(0, (1.3 - f.t) / .5) : 1;
     g.font = '800 20px ui-sans-serif,system-ui,sans-serif';
-    const tw = g.measureText(f.s).width / 2 + 4, x = Math.max(tw, Math.min(W - tw, (f.slot + .5) * s)), y = H - foot - 16 - f.t * 26;
+    const tw = g.measureText(f.s).width / 2 + 4, x = Math.max(tw, Math.min(W - tw, (f.slot + .5) * s + (f.top ? 48 : 0))), y = (f.top ? 44 : H - foot - 16) - f.t * 26;
     g.lineWidth = 4; g.strokeStyle = 'rgba(0,0,0,.75)'; g.lineJoin = 'round'; g.strokeText(f.s, x, y);
     g.fillStyle = f.up ? '#8ee6a6' : '#e8d7a8'; g.fillText(f.s, x, y); g.globalAlpha = 1;
   }

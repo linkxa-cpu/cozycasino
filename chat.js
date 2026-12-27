@@ -12,7 +12,13 @@ let hc = null, hcOpen = false, hcNew = 0;
 const HC_OVER = ['board', 'pusher', 'solitaire'];
 const hcOver = () => HC_OVER.indexOf(screenNow) >= 0 || window.innerHeight < 640;     // and so does every page on a short phone
 const hcSaved = () => { try { return localStorage.getItem(HC_KEY) === '1'; } catch (e) { return false; } };
-function hcScreen() { hcOpen = !hcOver() && hcSaved(); hcDraw(); }
+function hcScreen() { hcOpen = !hcOver() && hcSaved(); hcDraw(); hcAt(); }
+/* Which game you have open, told to the casino so your face can sit on it, on
+   everybody else's floor. Only the game: never a bet, a win or a wallet. */
+let hcAtT = 0;
+const HC_SAME = { rou: 'roulette' }, HC_GAMES = ['board', 'slot', 'rou', 'dice', 'bingo', 'scratch', 'blackjack', 'vpoker', 'solitaire', 'plinko', 'race', 'keno', 'pusher'];
+const hcGame = () => document.hidden ? '' : screenNow === 'table' ? (lv && lv.game) || '' : HC_GAMES.indexOf(screenNow) >= 0 ? HC_SAME[screenNow] || screenNow : '';
+function hcAt() { clearTimeout(hcAtT); hcAtT = setTimeout(() => { if (!hc || !hc.ws || hc.ws.readyState !== 1) return; const g = hcGame(); if (g === hc.at) return; hc.at = g; hc.ws.send(JSON.stringify({ t: 'at', g })); }, 600); }
 const HC_KEY = 'cozychat', hcEl = id => document.getElementById(id);
 function hcStart() {
   hcOpen = !hcOver() && hcSaved();
@@ -20,7 +26,7 @@ function hcStart() {
   hcEl('hclines').addEventListener('click', () => { if (!hcOpen) flip(); }); hcEl('hcx').addEventListener('click', flip);
   hcEl('hcform').addEventListener('submit', e => { e.preventDefault(); initAudio(); const i = hcEl('hctype'), m = i.value.trim(); if (m && hc && hc.ws && hc.ws.readyState === 1) { hc.ws.send(JSON.stringify({ t: 'say', m })); i.value = ''; } });
   hcEl('hctype').addEventListener('keydown', e => e.stopPropagation());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && hc && (!hc.ws || hc.ws.readyState > 1)) { hc.tries = 0; hcJoin(); } });
+  document.addEventListener('visibilitychange', () => { hcAt(); if (!document.hidden && hc && (!hc.ws || hc.ws.readyState > 1)) { hc.tries = 0; hcJoin(); } });
   hcSync();
 }
 // signed in, there is a chat; signed out, there is not
@@ -33,7 +39,7 @@ function hcJoin() {
   const me = hc; if (!me) return; clearTimeout(me.again); clearInterval(me.beat); let ws; try { ws = me.ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/live/ws?code=house'); } catch (e) { return; } me.heard = performance.now();
   ws.onmessage = e => {
     if (hc !== me || me.ws !== ws) return; me.heard = performance.now(); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch (x) { return; } me.tries = 0;
-    if (m.t === 'state') { me.you = m.you; me.chat = m.chat; me.who = m.seats; }
+    if (m.t === 'state') { me.you = m.you; me.chat = m.chat; me.who = m.seats; me.at = ''; hcAt(); }
     else if (m.t === 'seats') me.who = m.seats;
     else if (m.t === 'say') { me.chat.push(m); me.chat = me.chat.slice(-50); if (m.u !== me.you) { if (!hcOpen) hcNew++; if (!document.hidden) SFX.tick(); } }
     else if (m.t === 'gone') me.chat = me.chat.filter(c => c.u !== m.u);
@@ -45,7 +51,7 @@ function hcJoin() {
 }
 let hcTall = -1;
 function hcDraw() {
-  const box = hcEl('hc'), on = !!hc; box.hidden = !on;
+  const box = hcEl('hc'), on = !!hc; box.hidden = !on; houseWho(on ? hc.who.filter(s => s.here && s.at && s.u !== hc.you) : []);
   if (on) {
     box.classList.toggle('open', hcOpen); box.classList.toggle('over', hcOver()); const n = hc.who.filter(s => s.here).length, L = hcEl('hclines');
     const line = c => { const p = document.createElement('p'), b = document.createElement('b'); b.textContent = c.name; if (c.u === hc.you) b.className = 'me'; p.append(b, document.createTextNode(' ' + c.m)); return p; };
