@@ -71,6 +71,7 @@ function kenMain() {
   const bet = BANK.kbet;
   houseStake(CFG.SLOT_STAKES[0]);
   if (!bankSpend(bet)) { kenSay('Ƶ' + bet.toLocaleString() + ' is more than you have.', 'Pick a smaller bet.'); return; }
+  potBet(bet);
   ken.bet = bet; ken.draw = kenDeal(10); ken.phase = 'draw'; kenAt = 0;
   kenSave(); SFX.level(); kenSync(); kenNext(CFG.KENO_FIRST_MS);
 }

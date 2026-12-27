@@ -12,7 +12,7 @@ let hc = null, hcOpen = false, hcNew = 0;
 const HC_OVER = ['board', 'pusher', 'solitaire'];
 const hcOver = () => HC_OVER.indexOf(screenNow) >= 0 || window.innerHeight < 640;     // and so does every page on a short phone
 const hcSaved = () => { try { return localStorage.getItem(HC_KEY) === '1'; } catch (e) { return false; } };
-function hcScreen() { hcOpen = !hcOver() && hcSaved(); hcDraw(); hcAt(); }
+function hcScreen() { hcOpen = !hcOver() && hcSaved(); hcDraw(); hcAt(); if (screenNow === 'floor') potLook(); }
 /* Which game you have open, told to the casino so your face can sit on it, on
    everybody else's floor. Only the game: never a bet, a win or a wallet. */
 let hcAtT = 0;
@@ -44,6 +44,7 @@ function hcJoin() {
     else if (m.t === 'say') { me.chat.push(m); me.chat = me.chat.slice(-50); if (m.u !== me.you) { if (!hcOpen) hcNew++; if (!document.hidden) SFX.tick(); } }
     else if (m.t === 'gone') me.chat = me.chat.filter(c => c.u !== m.u);
     else if (m.t === 'slow') { const i = hcEl('hctype'); i.placeholder = 'Slow down a little'; setTimeout(() => { i.placeholder = 'Say something'; }, 4000); }
+    if (m.pot || m.t === 'jackwon') potHear(m); if (m.t === 'pot' || m.t === 'jackwon') return;
     hcDraw();
   };
   ws.onclose = e => { if (hc !== me || me.ws !== ws) return; clearInterval(me.beat); if (e.code === 4001 || e.code === 4003) return; me.again = setTimeout(hcJoin, Math.min(60000, 1500 * 2 ** Math.min(6, me.tries++))); };

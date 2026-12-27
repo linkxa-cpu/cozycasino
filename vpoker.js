@@ -39,6 +39,7 @@ function vpDeal() {
     vpSay('Ƶ' + stake.toLocaleString() + ' is more than the wallet holds.', 'Pick a smaller bet. Match is always free.');
     return;
   }
+  potBet(stake);
   const deck = [];
   for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) deck.push({ r, s });
   for (let i = 0; i < 10; i++) {            // ten cards are all a hand can use

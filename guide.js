@@ -98,7 +98,7 @@ function guideBuild() {
    One place for every page's explanations. A few plain lines first, then
    whatever the page's own panels publish about what it pays. */
 const HELP = {
-  floor: ['COZY CASINO', 'Everything here is free. Ƶ is play money: it cannot be bought, and it cannot be cashed in.', 'Play Match, Pusher or Solitaire to earn some. They cost nothing.', 'Pusher, Blackjack, Poker, Roulette, Bingo, Races and Keno can be played with other people. If nobody is there, you just play.', 'A face on a game is somebody playing it now. They can see yours too.', 'Tap your picture for your account and icons. Sign in to keep your casino on every device.', 'No game gets harder or easier because of how you are doing. Every page says what it pays, here behind the ?.'],
+  floor: ['COZY CASINO', 'Everything here is free. Ƶ is play money: it cannot be bought, and it cannot be cashed in.', 'Play Match, Pusher or Solitaire to earn some. They cost nothing.', 'Pusher, Blackjack, Poker, Roulette, Bingo, Races and Keno can be played with other people. If nobody is there, you just play.', 'A face on a game is somebody playing it now. They can see yours too.', 'Every bet in any game but poker can win the jackpot. Tap it to see how.', 'Tap your picture for your account and icons. Sign in to keep your casino on every device.', 'No game gets harder or easier because of how you are doing. Every page says what it pays, here behind the ?.'],
   slot: ['SLOTS', 'Pick a bet and spin. Match the same symbol on three or more reels, starting from the left.'],
   rou: ['ROULETTE', 'Pick a chip, tap the bets you want, then spin. Undo takes the last one back.', 'Each spin one number turns gold. If the ball lands on it, winning bets pay double.'],
   dice: ['DICE', 'Roll, tap the dice you want to keep, and roll again. Then choose a box to score it in. Thirteen boxes make a card.'],
@@ -114,7 +114,8 @@ const HELP = {
   scores: ['SCOREBOARD', 'Your score is what your first Match game of the day pays. Week and month add your days up.', 'You see other people’s scores for today once yours is in.', 'A new day starts at 4 AM Eastern.'],
   tables: ['LIVE TABLES', 'Sit at a table with people at it, or open your own.', 'Everyone sees a table that is open to everyone. The other kind needs your link.'], upgrades: ['UPGRADES']
 };
-function helpBuild() {
+function helpBuild(what) {
+  if (what === 'pot') { guideEl('guidehead').textContent = 'JACKPOT'; guideEl('guidelist').innerHTML = ''; potHelp((tag, t) => { const e = document.createElement(tag); e.textContent = t; guideEl('guidelist').append(e); }); return; }
   const n = bp ? 'big' : screenNow === 'table' ? (lv && lv.game) || 'tables' : screenNow, list = guideEl('guidelist'); list.innerHTML = '';
   if (n === 'board') {
     guideEl('guidehead').textContent = 'MATCH'; guideBuild();
@@ -136,9 +137,9 @@ function helpBuild() {
   if (!bp) document.querySelectorAll('#' + SCREENS[screenNow] + ' .info p').forEach(p => { const t = p.textContent.trim(); if (t && p.style.display !== 'none' && p.closest('.info').style.display !== 'none') add('p', t); });
 }
 let guideFrom = null;
-function guideOpen(on) {
+function guideOpen(on, what) {
   const g = guideEl('guide'); if (!g) return;
-  if (on) { initAudio(); SFX.swap(); guideFrom = document.activeElement; helpBuild(); }
+  if (on) { initAudio(); SFX.swap(); guideFrom = document.activeElement; helpBuild(what); }
   g.classList.toggle('on', on);
   if (on) { g.scrollTop = 0; guideEl('guidex').focus(); }
   else { guideEl('guidelist').innerHTML = ''; if (guideFrom && guideFrom.focus) guideFrom.focus(); guideFrom = null; }

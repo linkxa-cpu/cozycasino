@@ -18,6 +18,7 @@ import { blackjack } from './blackjack.js';
 import * as P from './holdem.js';
 import { roulette, race, keno } from './luck.js';
 import * as big from './big.js';
+import * as pot from './pot.js';
 // poker keeps its own time and its own seats; the table looks after who is here, and the money
 const poker = { seats: P.HD_SEATS, steps: 0, own: true, count: () => 0 };
 // not a table: the one chat the whole casino shares
@@ -40,8 +41,9 @@ export class Table extends DurableObject {
       if (!this.s) { this.s = { code: b.code, game: b.game, open: !!b.open, phase: 'open', round: 0, seats: {}, order: [], at: 0, chat: [], since: 0, owed: {}, ...(b.game === 'poker' ? { pk: P.hdNew() } : {}) }; if (GAMES[b.game].fresh) GAMES[b.game].fresh(this.s); await this.keep(); await this.sleepy(); }
       return json({ code: this.s.code });
     }
+    if (path === '/pot') return json(pot.view(this.s || {}));
     if (path === '/settle') return json(await this.settle(b));
-    if (path === '/kick') { for (const w of this.ctx.getWebSockets(String(b.u))) try { w.close(4003, 'blocked'); } catch (e) { /* gone */ } if (this.s && this.s.chat.some(c => c.u === b.u)) { this.s.chat = this.s.chat.filter(c => c.u !== b.u); await this.keep(); this.all({ t: 'gone', u: b.u }); } return json({}); }
+    if (path === '/kick') { for (const w of this.ctx.getWebSockets(String(b.u))) try { w.close(4003, 'blocked'); } catch (e) { /* gone */ } if (this.s && this.s.pot && this.s.pot.last.some(x => x.u === b.u)) { this.s.pot.last = this.s.pot.last.filter(x => x.u !== b.u); await this.keep(); } if (this.s && this.s.chat.some(c => c.u === b.u)) { this.s.chat = this.s.chat.filter(c => c.u !== b.u); await this.keep(); this.all({ t: 'gone', u: b.u }); } return json({}); }
     // the lobby's own three
     if (path === '/note') { if (b.n > 0) this.list[b.code] = { ...b, t: Date.now() }; else delete this.list[b.code]; await this.ctx.storage.put('list', this.list); return json({}); }
     if (path === '/list') { const now = Date.now(); return json(Object.values(this.list).filter(x => x.open && now - x.t < 12 * HOUR).sort((a, c) => c.n - a.n || c.t - a.t).slice(0, 30).map(({ code, game, n, names, playing, max, buy }) => ({ code, game, n, names, playing, max, buy }))); }
@@ -81,7 +83,7 @@ export class Table extends DurableObject {
   whole(u) {
     const S = this.s, me = S.seats[u], owed = {};
     for (const r in S.owed) if (S.owed[r].u === u) owed[r] = S.owed[r].win;
-    return { t: 'state', you: u, code: S.code, game: S.game, open: S.open, phase: S.phase, round: S.round, steps: GAMES[S.game].steps, called: S.phase === 'open' ? [] : S.order.slice(0, S.at), seats: this.seatList(), mine: S.pk ? (me.rid ? { rid: me.rid, more: [], cards: [] } : null) : me.cards ? { rid: me.rid, more: me.more || [], cards: me.cards } : null, owed, dealer: this.dealt(), card: S.card, chat: S.chat, wait: this.waited() };
+    return { t: 'state', you: u, code: S.code, game: S.game, open: S.open, phase: S.phase, round: S.round, steps: GAMES[S.game].steps, called: S.phase === 'open' ? [] : S.order.slice(0, S.at), seats: this.seatList(), mine: S.pk ? (me.rid ? { rid: me.rid, more: [], cards: [] } : null) : me.cards ? { rid: me.rid, more: me.more || [], cards: me.cards } : null, owed, dealer: this.dealt(), card: S.card, chat: S.chat, wait: this.waited(), ...(S.game === 'house' ? { pot: pot.view(S) } : {}) };
   }
   // how long until the ones who are in may start without the rest, or -1 if nobody is waiting
   waited() { return this.s.since && (this.s.phase === 'open' || this.s.phase === 'play') ? Math.max(0, this.s.since + WAIT - Date.now()) : -1; }
@@ -104,6 +106,7 @@ export class Table extends DurableObject {
     if (m.t === 'got') { await this.settle({ u, ids: [], got: m.ids }); return; }
     // which game somebody has open, so the floor can show their face on it. Kept with the line, never written down
     if (S.game === 'house') {
+      if (m.t === 'bet') { await pot.bet(this, w, u, m); return; }
       if (m.t !== 'at' || !/^[a-z]{0,12}$/.test(m.g)) return; const now = Date.now(), a = w.deserializeAttachment();
       if (a.at === m.g || now - (a.t || 0) < 300) return; w.serializeAttachment({ u, at: m.g, t: now }); this.seats(); return;
     }

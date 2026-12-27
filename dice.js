@@ -400,6 +400,7 @@ function diceNew() {
     return;
   }
   if (!bankSpend(CFG.DICE_BUYIN)) return;
+  potBet(CFG.DICE_BUYIN);
   const card = {};
   for (const c of DICE_CATS) card[c.k] = null;
   // fixed at purchase, like the bingo draw

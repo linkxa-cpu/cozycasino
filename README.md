@@ -91,6 +91,7 @@ net.js                                  accounts, one casino on every device, an
 live.js                                 the live tables: seats, bingo and blackjack
 livecab.js                              roulette, races and keno with other people
 chat.js                                 the one chat the whole casino shares
+pot.js, live/pot.js                     the jackpot the whole casino shares
 server/ functions/ host.html            the server (Cloudflare Pages and D1), and the host's page
 live/                                   the table server, a Cloudflare Worker of its own
 house.js                                where your icon turns up around the casino

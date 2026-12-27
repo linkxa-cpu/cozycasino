@@ -91,6 +91,7 @@ function bingoNew() {
     return;
   }
   if (!bingoSpendOk(nc)) return;
+  potBet(CFG.BINGO_BUYIN * nc);
   const cards = [];
   for (let k = 0; k < nc; k++) {
     const cells = bingoCard();

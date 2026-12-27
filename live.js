@@ -148,7 +148,7 @@ function lvHear(m) {
   }
   else if (m.t === 'mine') { lv.mine = { rid: m.rid, cards: m.cards }; lv.called = []; lv.res = null; if (lvBj()) lvDealt([], true); lvStatus(); if (here) SFX.swap(); }
   else if (m.t === 'no') { const had = lvSettle(m.rid, null); if (lv.mine && lv.mine.rid === m.rid) lv.mine = null; if (had) lvStatus(); }
-  else if (m.t === 'start') { lv.phase = 'play'; lv.called = []; lv.res = null; lvWaits(-1); lvHint = false; if (lvBj()) { lvDealt([], true); return; } if (here) SFX.level(); lvSay('Eyes down!', lv.mine ? 'The first ball is on its way.' : 'You are watching this one.'); }
+  else if (m.t === 'start') { if (lv.mine) potBet(lvOwing.filter(r => r.code === lv.code).reduce((n, r) => n + r.cost, 0)); lv.phase = 'play'; lv.called = []; lv.res = null; lvWaits(-1); lvHint = false; if (lvBj()) { lvDealt([], true); return; } if (here) SFX.level(); lvSay('Eyes down!', lv.mine ? 'The first ball is on its way.' : 'You are watching this one.'); }
   else if (m.t === 'ball') { lvBall(m, here); }
   else if (m.t === 'won') { const r = lvOwing.find(x => x.rid === m.rid); const all = [m.rid].concat(m.more || []), cost = lvOwing.filter(x => all.indexOf(x.rid) >= 0).reduce((n, x) => n + x.cost, 0); if (lvSettle(m.rid, m.win)) { (m.more || []).forEach(x => lvSettle(x, 0)); lvSend({ t: 'got', ids: all }); } lvWon(m.win, r ? cost : 0, here); }
   else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.resAt = performance.now(); lv.last = lv.mine; if (!lv.mine) lvSay(lvBj() ? 'The round is over' : 'That\u2019s the last ball', lvBest(m.res)); lv.mine = null; }
@@ -327,7 +327,7 @@ function lvAct(a, bet, b) {
   if (!lv || !lv.ws || lv.ws.readyState !== 1 || performance.now() - lvActAt < 250) return; lvActAt = performance.now(); lvHint = false;      // one tap, one card
   const i = lvHands().findIndex(h => !h.done), light = () => { lvLight(b, 'act', a === 'H' || a === 'D' ? i : -1); if (a !== 'S') { SFX.swap(); lvFelt(); } };      // the card is on its way, face down
   if (a === 'H' || a === 'S') { lvSend({ t: 'act', a }); light(); return; }
-  if (!bankSpend(bet)) { SFX.refuse(); return; } const rid = lvRid(); lvOwing.push({ code: lv.code, rid, cost: bet }); lvKeep(); lvSend({ t: 'act', a, rid }); light();
+  if (!bankSpend(bet)) { SFX.refuse(); return; } const rid = lvRid(); potBet(bet); lvOwing.push({ code: lv.code, rid, cost: bet }); lvKeep(); lvSend({ t: 'act', a, rid }); light();
 }
 
 function lvTalk() { lvEl('lvmenub').style.display = lv && lv.local ? 'none' : ''; }

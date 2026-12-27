@@ -220,6 +220,8 @@ const ASK = {
     const q = url.searchParams.get('code'), one = q === 'house' || q === 'push', code = one ? '~' + q : codeOf(q); if (one) await table(env, code, '/init', { code, game: q, open: false });
     return tables(env, code).fetch(new Request('https://table/ws', { headers: { upgrade: 'websocket', 'x-uid': String(me.id), 'x-name': encodeURIComponent(me.name), 'x-icon': encodeURIComponent(me.icon || 'null') } }));
   },
+  // what is in the jackpot, for somebody who has not signed in
+  async 'GET pot'({ env }) { return table(env, '~house', '/pot', {}); },
   async 'POST live/settle'({ env, me, body }) { need(me); return { ids: await table(env, codeOf(body.code), '/settle', { u: me.id, ids: body.ids, got: body.got }) }; },
   /* ---------- the host ---------- */
   async 'POST host'({ db, env, body, ip }) {

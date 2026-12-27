@@ -145,6 +145,7 @@ function bjDeal() {
   // bankSpend is the only authority on whether it was affordable; checking the
   // wallet separately would be a second source of truth and they drift.
   if (!bankSpend(bjStake)) { bjSay('Not enough in the wallet for that stake.'); return; }
+  potBet(bjStake);
   bjHands = [{ cards: [bjDraw(), bjDraw()], bet: bjStake, done: false, split: false, aceSplit: false }];
   bjDealer = [bjDraw(), bjDraw()];
   bjActive = 0; bjHole = true; bjNet = bjBack = 0; bjPhase = 'play';
@@ -181,6 +182,7 @@ function bjDouble() {
   const h = bjHands[bjActive];
   if (!h || !bjCanDouble(h)) return;
   if (!bankSpend(h.bet)) return;
+  potBet(h.bet);
   h.bet *= 2; h.doubled = true;
   h.cards.push(bjDraw());
   bjNextHand(); bjSync();
@@ -190,6 +192,7 @@ function bjSplit() {
   const h = bjHands[bjActive];
   if (!h || !bjCanSplit(h)) return;
   if (!bankSpend(h.bet)) return;
+  potBet(h.bet);
   const moved = h.cards.pop();
   const ace = h.cards[0].r === 0;
   const b = { cards: [moved], bet: h.bet, done: false, split: true, aceSplit: ace };

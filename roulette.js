@@ -127,6 +127,7 @@ function rouSpinStart() {
   if (rou) return;
   initAudio();
   if (lcOn('roulette')) { lcMain(); return; }
+  if (rouSlip.length) potBet(rouStaked());
   if (rouSlip.length) rouSpinGo(ROU_WHEEL[rnd(37)], rnd(37));
 }
 let rouGold = -1;                          // the number that pays double this spin, and until the next bet

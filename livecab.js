@@ -60,7 +60,7 @@ function lcHear(m) {
   if (m.t === 'seats') { lv.seats = m.seats; if (m.phase) lv.phase = m.phase; if (m.card) lv.card = m.card; lvWaits(m.wait); lcSync(); lcFresh(); lcWord(); }
   else if (m.t === 'mine') lv.mine = { rid: m.rid };
   else if (m.t === 'no') { if (lvSettle(m.rid, null)) { lv.held = false; lv.mine = null; if (lv.cab === 'rou') { rouSlip = []; rouSay('Bets taken back', ''); } else lcSay('Bet taken back', ''); cabSave(); lcSync(); } }
-  else if (m.t === 'start') { lv.phase = 'play'; lv.res = null; lvWaits(-1); lcStart(m.out); }
+  else if (m.t === 'start') { if (lcIn()) potBet(lvOwing.filter(r => r.code === lv.code).reduce((n, r) => n + r.cost, 0)); lv.phase = 'play'; lv.res = null; lvWaits(-1); lcStart(m.out); }
   else if (m.t === 'won') { if (lvSettle(m.rid, m.win)) lvSend({ t: 'got', ids: [m.rid] }); lv.held = false; lv.mine = null; cabSave(); }
   else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.resAt = performance.now(); lv.held = false; }
   lcDraw();

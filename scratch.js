@@ -120,6 +120,7 @@ function boxDraw() {
   const b = boxToday();
   if (boxRemain() <= 0) return -1;
   if (!bankSpend(CFG.PULLBOX.price)) return -2;
+  potBet(CFG.PULLBOX.price);
   const won = b.order[b.at++];
   b.opened++; b.spent += CFG.PULLBOX.price;
   boxSave();
@@ -267,7 +268,7 @@ function scBuy() {
   scPeel = new Array(CFG.SCRATCH[scType].cells).fill(0);
   houseStake(spec.price);
   if (BANK.wallet < spec.price) { scSay('Not enough in the wallet for that card.', ''); return; }
-  bankSpend(spec.price);
+  bankSpend(spec.price); potBet(spec.price);
   const mult = scPickPrize(scType);
   scratch = {
     kind: scType, mult: mult, won: mult * spec.price,

@@ -63,6 +63,7 @@ function rcMain() {
   const bet = BANK.rcbet;
   houseStake(CFG.SLOT_STAKES[0]);
   if (!bankSpend(bet)) { rcSay('Ƶ' + bet.toLocaleString() + ' is more than you have.', 'Pick a smaller bet.'); return; }
+  potBet(bet);
   rc.bet = bet; rc.order = rcOrder(rc.pays); rc.phase = 'run';
   rcSave();
   let at = 6 + Math.random() * .6;

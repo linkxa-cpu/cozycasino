@@ -50,6 +50,7 @@ function plDrop(all) {
   if (plBalls.length + lanes.length > CFG.PLINKO_MAX) return;
   houseStake(CFG.PLINKO_BETS[0]);
   if (!bankSpend(bet * lanes.length)) { plSay('Ƶ' + (bet * lanes.length).toLocaleString() + ' is more than you have.', 'Pick a smaller coin.'); return; }
+  potBet(bet * lanes.length);
   plDropped = now; plFloat.push({ slot: (plX * 2 + PL_ROWS) / 2, t: 0, top: true, s: '\u2212Ƶ' + (bet * lanes.length).toLocaleString() });      // the bet, going
   if (!plBalls.length) plRun3 = { n: 0, cost: 0, won: 0 };
   for (const lane of lanes) {

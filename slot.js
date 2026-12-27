@@ -131,6 +131,7 @@ function slotSpinStart() {
     slotSay('Wallet is short.', 'Pick a smaller bet.', null);
     return;
   }
+  potBet(stake);
   const seed = Math.floor(Math.random() * 4294967296);
   slot = { seed, stake, play: slotPlay(seed), n: 0, step: 0, won: 0, t: 0, phase: '', tickT: 0, grid: slotRest };
   cabSave();                       // the bet is gone; the spin is decided
