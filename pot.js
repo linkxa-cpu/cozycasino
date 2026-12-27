@@ -30,6 +30,7 @@ function potSet(p) {
   if (!p || !(p.n > 0)) return; jackpot = p; const b = potEl('potb'); if (!b) return; b.hidden = false; b.setAttribute('aria-label', 'Jackpot, ' + potZ(p.n) + '. How it works');
   if (!potShown || p.n < potShown) potShown = p.n;
   if (!potRaf) potRoll();
+  if (screenNow === 'scores') scJack();
 }
 function potRoll() {
   potRaf = 0; if (!jackpot) return; potShown += Math.max(1, Math.ceil((jackpot.n - potShown) / 8)); if (potShown >= jackpot.n) potShown = jackpot.n;
@@ -48,7 +49,7 @@ function potHelp(add) {
   add('p', 'Any bet can win it, in any game but poker. A bigger bet has a bigger chance: ' + odds(10) + ', ' + odds(50) + ', ' + odds(500) + '. Free games are free, so they are not in it.');
   add('p', 'Every bet adds ' + Math.round(p.share * 100) + '% to it. The house puts that in, so your prizes are never smaller for it.');
   add('p', 'After a win it starts again at ' + potZ(p.seed) + '. It is never due: each bet is its own draw. Over time it is worth about ' + ((p.share + p.seed / p.one) * 100).toFixed(1) + '% on top of what a game pays.');
-  if (p.last.length) { add('h3', 'LAST WINNERS'); p.last.forEach(w => add('p', w.name + ', ' + potZ(w.win) + ', ' + new Date(w.at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }))); }
+  if (p.last.length) { add('h3', 'LAST WINNERS'); p.last.slice(0, 3).forEach(w => add('p', w.name + ', ' + potZ(w.win) + ', ' + new Date(w.at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }))); add('p', 'The last ten are in Scores.'); }
 }
 
 /* ---------- somebody else won ---------- */

@@ -41,7 +41,7 @@ export class Table extends DurableObject {
       if (!this.s) { this.s = { code: b.code, game: b.game, open: !!b.open, phase: 'open', round: 0, seats: {}, order: [], at: 0, chat: [], since: 0, owed: {}, ...(b.game === 'poker' ? { pk: P.hdNew() } : {}) }; if (GAMES[b.game].fresh) GAMES[b.game].fresh(this.s); await this.keep(); await this.sleepy(); }
       return json({ code: this.s.code });
     }
-    if (path === '/pot') return json(pot.view(this.s || {}));
+    if (path === '/pot') return json({ ...pot.view(this.s || {}), last: [] });      // who won is for people who are signed in
     if (path === '/settle') return json(await this.settle(b));
     if (path === '/kick') { for (const w of this.ctx.getWebSockets(String(b.u))) try { w.close(4003, 'blocked'); } catch (e) { /* gone */ } if (this.s && this.s.pot && this.s.pot.last.some(x => x.u === b.u)) { this.s.pot.last = this.s.pot.last.filter(x => x.u !== b.u); await this.keep(); } if (this.s && this.s.chat.some(c => c.u === b.u)) { this.s.chat = this.s.chat.filter(c => c.u !== b.u); await this.keep(); this.all({ t: 'gone', u: b.u }); } return json({}); }
     // the lobby's own three

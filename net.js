@@ -191,11 +191,21 @@ function scBuild() {
   if (netCode) { netCodeBox(host); return; }
   if (!net) { scDoor(host); return; }
   const tabs = scNode('div', 'sctabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Which scoreboard');
-  for (const [k, w] of [['day', 'Day'], ['week', 'Week'], ['month', 'Month']]) { const b = scBtn(w, () => { scKind = k; scDay = dayNo(new Date()); SFX.swap(); scBuild(); }, ''); b.setAttribute('aria-pressed', String(scKind === k)); tabs.append(b); }
+  for (const [k, w] of [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['jack', 'Jackpots']]) { const b = scBtn(w, () => { scKind = k; scDay = dayNo(new Date()); SFX.swap(); scBuild(); }, ''); b.setAttribute('aria-pressed', String(scKind === k)); tabs.append(b); }
+  if (scKind === 'jack') { const l = scNode('div'); l.id = 'sclist'; host.append(tabs, l); scJack(); return; }
   const nav = scNode('div', 'scnav'), prev = scBtn('\u2039', () => scGo(-1), 'side'), next = scBtn('\u203a', () => scGo(1), 'side'); prev.setAttribute('aria-label', 'Earlier'); next.setAttribute('aria-label', 'Later'); next.id = 'scnext'; prev.id = 'scprev';
   const h = scNode('b'); h.id = 'sctitle'; nav.append(prev, h, next);
   const list = scNode('div'); list.id = 'sclist'; list.setAttribute('aria-live', 'polite');
   host.append(tabs, nav, list); host.append(scBtn('Your account', () => showScreen('people'))); scLoad();
+}
+// the last ten jackpots, newest first
+function scJack() {
+  const list = netEl('sclist'); if (!list || scKind !== 'jack') return; const L = jackpot ? jackpot.last : [];
+  list.replaceChildren(scNode('p', 'scsay', (jackpot ? 'The jackpot is at Ƶ' + jackpot.n.toLocaleString() + ' now.' : 'Finding the jackpot\u2026') + (jackpot && !L.length ? ' Nobody has won it yet.' : '')), ...L.map(x => {
+    const row = scNode('div', 'scrow' + (hc && x.u === hc.you ? ' me' : '')), who = scNode('span', 'scwho');
+    who.append(scNode('b', '', x.name), scNode('i', '', new Date(x.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })));
+    row.append(scFace(x), who, scNode('span', 'scpts', 'Ƶ' + x.win.toLocaleString())); return row;
+  }));
 }
 const scWeek = d => d - (d + 3) % 7;
 function scGo(by) {

@@ -111,7 +111,7 @@ const HELP = {
   plinko: ['PLINKO', 'Tap anywhere along the top to drop a coin there.'], race: ['RACES', 'Pick a racer and a bet. Everyone who bet waves a flag for theirs.'], keno: ['KENO', 'Pick three to six numbers, then watch ten balls.'],
   people: ['PROFILE', 'Make up to three icons and pick which one is you.', 'With an account, your casino follows you to every device, and you can play with other people and be on the scoreboards. It is free and needs no email.', 'Write down the recovery code you are given. It is the only way back in if you forget your password.'],
   looks: ['LOOKS', 'Looks change the pictures, colors and music everywhere. They never change how a game plays.', 'One look is free to keep every month, and another is free to try on every day.', 'Tap a look to see it up close, hear its song, buy it or wear it.', 'Find a look by its name, or by what is in it: cat, food, holiday.'],
-  scores: ['SCOREBOARD', 'Your score is what your first Match game of the day pays. Week and month add your days up.', 'You see other people’s scores for today once yours is in.', 'A new day starts at 4 AM Eastern.'],
+  scores: ['SCOREBOARD', 'Your score is what your first Match game of the day pays. Week and month add your days up. Jackpots shows the last ten winners.', 'You see other people’s scores for today once yours is in.', 'A new day starts at 4 AM Eastern.'],
   tables: ['LIVE TABLES', 'Sit at a table with people at it, or open your own.', 'Everyone sees a table that is open to everyone. The other kind needs your link.'], upgrades: ['UPGRADES']
 };
 function helpBuild(what) {
