@@ -161,7 +161,7 @@ function solHint() {
 function solWin() {
   dockTurn();
   solMsg = 'All fifty-two up!';
-  SFX.jackpot();
+  SFX.jackpot(); houseCheer();
 }
 
 /* ---------- the table ---------- */

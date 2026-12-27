@@ -170,7 +170,7 @@ export class Table extends DurableObject {
   // a card game after every move: carry on, or it is the dealer's turn
   async played() {
     const S = this.s, g = GAMES[S.game];
-    if (g.over(this.playing())) { g.dealer(S, this.playing()); S.phase = 'pay'; S.since = 0; await this.ctx.storage.setAlarm(Date.now() + 1500 + 750 * (S.dealer.length - 1)); }
+    if (g.over(this.playing())) { g.dealer(S, this.playing()); S.phase = 'pay'; S.since = 0; await this.ctx.storage.setAlarm(Date.now() + 1000 + 750 * (S.dealer.length - 1)); }
     await this.keep(); this.seats();
   }
   async alarm() {

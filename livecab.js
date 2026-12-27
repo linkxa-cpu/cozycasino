@@ -62,7 +62,7 @@ function lcHear(m) {
   else if (m.t === 'no') { if (lvSettle(m.rid, null)) { lv.held = false; lv.mine = null; if (lv.cab === 'rou') { rouSlip = []; rouSay('Bets taken back', ''); } else lcSay('Bet taken back', ''); cabSave(); lcSync(); } }
   else if (m.t === 'start') { lv.phase = 'play'; lv.res = null; lvWaits(-1); lcStart(m.out); }
   else if (m.t === 'won') { if (lvSettle(m.rid, m.win)) lvSend({ t: 'got', ids: [m.rid] }); lv.held = false; lv.mine = null; cabSave(); }
-  else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.held = false; }
+  else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.resAt = performance.now(); lv.held = false; }
   lcDraw();
 }
 // a new card for the next race, unless the last one is still being looked at
@@ -92,7 +92,7 @@ function lcDraw() {
   document.getElementById('lcfaces').replaceChildren(...lv.seats.map(s => {
     const d = scNode('div', 'lcface' + (s.here ? '' : ' away') + (s.u === lv.you ? ' me' : '')), r = quiet && !s.in && lv.res && lv.res.find(x => x.u === s.u), n = r ? r.win - r.cost : 0;
     d.append(scFace(s), scNode('i', s.in ? 'ok' : r ? (n > 0 ? 'up' : '') : '', s.in ? '\u2713' : r ? (r.win ? '+' + r.win.toLocaleString() : '\u2013') : s.u === lv.you ? 'You' : s.name));
-    d.setAttribute('aria-label', s.name + (s.in ? ', bet is in' : s.watch ? ', sitting out' : '') + (r ? ', ' + wonSay(r.win) : '')); return d;
+    d.setAttribute('aria-label', s.name + (s.in ? ', bet is in' : s.watch ? ', sitting out' : '') + (r ? ', ' + wonSay(r.win) : '')); lvJoy(d, n > 0, lv.resAt); return d;
   }));
   lcTalk(); lcDock(); if (lv.cab === 'rou') rouChips();
 }

@@ -1416,7 +1416,7 @@ console.log('\n-- the floor --');
   // inside the cabinet, where someone is deciding whether to play it.
   const grid = html.slice(html.indexOf('<div id="livegrid">'), html.indexOf('data-go="looks"'));
   // The one word allowed is FREE, on the cabinets that cost nothing. (After today's board is played its own score goes there.).
-  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<h2 class="fbar"><span>[A-Z ]+<\/span>/g, '').replace(/<span class="free"( id="daytag")?>FREE<\/span>/g, '')), false);
+  t('no tile carries a payout or a status', /<span/.test(grid.replace(/<span class="free"( id="daytag")?>FREE<\/span>/g, '')), false);
   t('the free ones are marked ', [...grid.matchAll(/data-go="(\w+)">(?:(?!<\/button>).)*FREE/g)].map(m => m[1]).join() + '/' + [...grid.matchAll(/data-go="(\w+)"/g)].slice(0, 3).map(m => m[1]).join(), 'board,solitaire/board,scores,solitaire');
   t('every tile is a mark and a name', (grid.match(/<\/b><\/button>/g) || []).length, cabs);
 

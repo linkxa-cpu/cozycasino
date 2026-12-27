@@ -1,12 +1,12 @@
 "use strict";
 
 /* ============================ your icon around the casino ============================
-   Where the people you make turn up: the seats at blackjack, the riders and the
-   stands at the races, the bingo caller, your chip on the roulette table and on
+   Where the people you make turn up: the seats at blackjack, the stand at the
+   races, the bingo caller, your chip on the roulette table and on
    the last cabinet you opened, and you, when you win.
 
    Everybody else in the games is furniture, except the faces on the floor's own
-   tiles: those are people, playing that game right now. The furniture never bet, never win, never have a name
+   tiles and in the stand at the races: those are people, playing right now. The furniture never bet, never win, never have a name
    and are never made to look like somebody who is really there.
    Nothing here touches a result, and with no icon made the marks simply stay off. */
 const HOUSE_LAST = () => SAVE_KEY + '.last';
@@ -74,38 +74,62 @@ function houseSeats() {
   g.fillStyle = f; g.strokeStyle = P.gold; g.lineWidth = 1.5; g.beginPath(); g.roundRect(l + 1, rail, w - 2, 12, 6); g.fill(); g.stroke();
 }
 
-/* ---------- the races: six riders, and the stands while it runs ---------- */
-let houseRide = { key: '' };
-function houseRiders(lane) {
-  const me = pplMe(), key = [lane.toFixed(1), rc.pick, theme.symbols, dpr2(), JSON.stringify(ppl)].join();
-  if (houseRide.key !== key) {
-    const all = houseGuests(6);     // each keeps a lane; you take the one you picked
-    houseRide = { key, list: [0, 1, 2, 3, 4, 5].map(i => { const own = i === rc.pick, p = own && me ? me : all[i], s = lane * (own ? .92 : .80) * (rcRacer().word === 'Horse' ? 1 : .76); return houseSprite(s * 1.1, s * .95, g => houseBust(g, Object.assign({}, p, { hat: 'none' }), s * .55, s * .94, s * 1.02)); }) };
+/* ---------- the races: whoever has a bet on, waving their racer's flag ----------
+   Only people who really bet on this race are in the stand (J's call), so on
+   your own it is only you. */
+function houseBackers() {
+  if (lv && lv.cab === 'race') return lv.seats.filter(s => s.bets && s.bets.length).map(s => ({ name: s.u === lv.you ? 'You' : s.name, mark: s.name, icon: s.icon, p: s.bets[0].p }));
+  return rc.pick >= 0 ? [{ name: 'You', mark: pplName() || 'You', icon: pplMe(), p: rc.pick }] : [];
+}
+function houseFan(b, s, mood) {
+  return houseSprite(s * 1.2, s * 1.2, g => {
+    if (b.icon) { avShowAll = true; try { houseBust(g, avClean(b.icon), s * .6, s * 1.19, s, mood); return; } catch (e) { /* the plain one, then */ } finally { avShowAll = false; } }
+    const P = pal(); g.fillStyle = P.gold; g.beginPath(); g.arc(s * .6, s * 1.2, s * .32, Math.PI, 0); g.fill();
+    g.fillStyle = P.table; g.strokeStyle = P.gold; g.lineWidth = 2.5; g.beginPath(); g.arc(s * .6, s * .62, s * .25, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = P.ink; g.font = '800 ' + Math.max(18, s * .26) + 'px ui-sans-serif,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText((b.mark || b.name)[0].toUpperCase(), s * .6, s * .635);
+  });
+}
+// a flag on a pole: the foot of the pole is at 0,0 and it leans by `a`
+function houseFlag(g, p, len, w, h, t, a, blow) {
+  g.save(); g.rotate(a);
+  g.strokeStyle = '#d9b27a'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len); g.stroke();
+  const at = x => Math.sin(t * 9 - x * .13) * h * .13 * blow * Math.min(1, x / w + .15);
+  for (let x = 0; x < w; x += 2) {
+    const y = -len + 1 + at(x); g.fillStyle = RC_SILK[p][0]; g.fillRect(x + 1, y, 2.6, h);
+    const k = Math.cos(t * 9 - x * .13) * .2 * blow; g.fillStyle = k > 0 ? 'rgba(255,255,255,' + k + ')' : 'rgba(0,0,0,' + -k + ')'; g.fillRect(x + 1, y, 2.6, h);
   }
-  return houseRide.list;
+  g.fillStyle = RC_SILK[p][1]; g.font = '800 ' + Math.max(18, Math.round(h * .74)) + 'px ui-sans-serif,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(p + 1), w / 2 + 1, -len + 2 + h / 2 + at(w / 2));
+  g.restore();
 }
 let houseFans = { key: '' };
 function houseCrowd() {
-  const cv = document.getElementById('rccrowd'), on = !!rcRun && rc.phase === 'run';
+  const cv = document.getElementById('rccrowd'), going = !!rcRun && (rc.phase === 'run' || rcRun.t < rcRun.end[rc.order[5]] + .6);
+  if (going) { const b = houseBackers(); if (b.length) rcRun.fans = b; }      // the table clears its bets before the last one is home
+  const L = going && rcRun.fans || [], on = L.length > 0;
   if (cv.classList.contains('on') !== on) {
     cv.classList.toggle('on', on);
-    if (on) { const a = document.getElementById('rcpicks'), b = document.getElementById('rcbets'); cv.style.top = a.offsetTop + 'px'; cv.style.left = a.offsetLeft + 'px'; cv.style.width = a.offsetWidth + 'px'; cv.style.height = b.offsetTop + b.offsetHeight - a.offsetTop + 'px'; houseFans.key = ''; }
+    if (on) { const a = document.getElementById('rcpicks'), b = document.getElementById('rcbets'); cv.style.top = a.offsetTop - 2 + 'px'; cv.style.left = a.offsetLeft + 'px'; cv.style.width = a.offsetWidth + 'px'; cv.style.height = b.offsetTop + b.offsetHeight - a.offsetTop + 4 + 'px'; houseFans.key = ''; }
   }
   if (!on) return;
-  const W = cv.clientWidth, H = cv.clientHeight, d = dpr2(), P = pal(), key = [W, H, d, theme.palette, JSON.stringify(ppl)].join(), g = cv.getContext('2d'); if (!W || !H) return;
-  const row = H / 3.05, n = Math.max(6, Math.round(W / 54));
+  const W = cv.clientWidth, H = cv.clientHeight, d = dpr2(), P = pal(), g = cv.getContext('2d'); if (!W || !H) return;
+  const n = L.length, rows = n > 5 ? 2 : 1, row = H / rows, k0 = Math.ceil(n / rows), rail = 27, cell = W / k0, s = Math.min((row - rail) * 1.06, cell * .98, 130), key = [W, H, d, theme.palette, JSON.stringify(L)].join();
   if (houseFans.key !== key) {
     cv.width = Math.round(W * d); cv.height = Math.round(H * d);
-    const s = Math.min(row * 1.5, W / n * 1.55);
-    houseFans = { key, list: houseGuests(12).map((p, i) => houseSprite(s * 1.1, s * 1.05, q => houseBust(q, Object.assign({}, p, { hat: 'none' }), s * .55, s * 1.03, s, { mouth: i % 3 ? 'grin' : 'oh' }))) };
+    houseFans = { key, list: L.map(b => [houseFan(b, s, { mouth: 'oh' }), houseFan(b, s, HAPPY), houseFan(b, s, null)]) };
   }
   g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = P.felt2; g.fillRect(0, 0, W, H);
-  // louder toward the line, the same in every race whoever is ahead
-  const t = rcRun.t, up = 2 + 5 * Math.min(1, t / 6), F = houseFans.list;
-  for (let r = 0; r < 3; r++) {
-    const y = row * (r + 1) + 2, k = n - (r === 2 ? 1 : 0), q = .82 + r * .09;
-    for (let i = 0; i < k; i++) { const f = F[(i * 5 + r * 7) % F.length], b = Math.abs(Math.sin(t * (4 + (i * 7 + r) % 3) + i * 1.9 + r)) * up; g.drawImage(f.c, W * (i + .5) / k - f.w * q / 2, y - f.h * q - b + 6, f.w * q, f.h * q); }
-    g.fillStyle = P.table; g.fillRect(0, y - 4, W, row + 6); g.fillStyle = P.gold; g.fillRect(0, y - 4, W, 2);
+  const t = rcRun.t, over = rc.phase === 'done', near = Math.min(1, t / 6), fw = Math.max(26, Math.min(56, cell * .42)), fh = Math.min(38, Math.max(24, fw * .7)), lead = over ? rc.order[0] : [0, 1, 2, 3, 4, 5].reduce((a, i) => rcAt(i) > rcAt(a) ? i : a, 0);
+  for (let r = 0; r < rows; r++) {
+    const from = r * k0, m = Math.min(k0, n - from), base = row * (r + 1) - rail;
+    for (let i = 0; i < m; i++) {
+      const b = L[from + i], ph = (from + i) * 1.9, ahead = b.p === lead, won = over && ahead, x = W * (i + .5) / m;
+      const hop = over && !won ? 0 : Math.abs(Math.sin(t * (won ? 8 : 5) + ph)) * (won ? 9 : ahead ? 3 + 4 * near : 1 + 2 * near), f = houseFans.list[from + i][won ? 1 : over ? 2 : 0];
+      g.drawImage(f.c, x - fw * .4 - f.w / 2, base - f.h + 9 - hop, f.w, f.h);
+      g.save(); g.translate(x + Math.min(s * .3, cell * .5 - fw - 11), base + 6 - hop * .6); houseFlag(g, b.p, Math.min(row - rail - 4, s * .98) * (over && !won ? .74 : 1), fw, fh, t + ph, over && !won ? .14 : Math.sin(t * (won ? 9 : 3.4) + ph) * (won ? .22 : .1), over && !won ? .3 : 1); g.restore();
+    }
+    g.fillStyle = P.table; g.fillRect(0, base, W, rail); g.fillStyle = P.gold; g.fillRect(0, base, W, 2);
+    g.fillStyle = P.ink; g.font = '700 18px ui-sans-serif,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < m; i++) { let w = L[from + i].name; const room = W / m - 6; if (g.measureText(w).width > room) { while (w.length > 1 && g.measureText(w + '\u2026').width > room) w = w.slice(0, -1); w += '\u2026'; } g.fillText(w, W * (i + .5) / m, base + rail / 2 + 2); }
   }
 }
 
@@ -132,20 +156,31 @@ function houseWin(net) {
   let right = 0; const R = document.createRange(), B = box.getBoundingClientRect();
   for (const e of box.children) { R.selectNodeContents(e); for (const r of R.getClientRects()) right = Math.max(right, r.right); }
   const H = box.clientHeight - 2, room = B.right - right - 10, s = Math.min(H * 1.32, room / .8, 170);
-  if (s < 58) return;
-  const cv = document.createElement('canvas'), w = Math.min(room, s * 1.5), d = dpr2(); cv.className = 'mewin'; cv.setAttribute('aria-hidden', 'true');
-  cv.style.width = w + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(H * d); box.append(cv);
-  const g = cv.getContext('2d'), me = pplMe(), pop = houseSprite(s * 1.1, H, q => houseBust(q, me, s * .55, H, s, HAPPY)), t0 = performance.now();
+  if (s < 70) { houseCheer(); return; }
+  const w = Math.min(room, s * 1.5), cv = document.createElement('canvas'); cv.className = 'mewin'; box.append(cv); housePop(cv, w, H, s);
+}
+// up from the bottom right of a canvas, with paper falling
+function housePop(cv, w, H, s, gone) {
+  const d = dpr2(); cv.setAttribute('aria-hidden', 'true'); cv.style.width = w + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(H * d);
+  const g = cv.getContext('2d'), me = pplMe(), pop = houseSprite(s * 1.1, H, q => houseBust(q, me, s * .55, H, s, HAPPY)), t0 = performance.now(), last = gone ? 2.1 : 1.8;
   const bits = Array.from({ length: 16 }, (_, i) => ({ x: Math.random() * w, y: -Math.random() * H * .8, v: .8 + Math.random() * .7, a: Math.random() * 6, c: ['#ffd23a', '#ff5a8a', '#5ac8ff', '#7ee06a', '#c88aff'][i % 5] }));
   cancelAnimationFrame(houseWinRaf);
   const go = now => {
-    const t = Math.max(0, (now - t0) / 1000), u = Math.min(1, t / .32), e = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);
+    const t = Math.max(0, (now - t0) / 1000), u = Math.min(1, t / .32), e = 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2), dip = gone ? Math.pow(Math.max(0, (t - 1.8) / .3), 2) : 0;
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, H);
-    g.drawImage(pop.c, w - s * .97, H * (1 - e) + Math.max(0, Math.sin(t * 9)) * -3 * Math.max(0, 1 - t / 1.4), pop.w, pop.h);
+    g.drawImage(pop.c, w - s * .97, H * (1 - e + dip) + Math.max(0, Math.sin(t * 9)) * -3 * Math.max(0, 1 - t / 1.4), pop.w, pop.h);
     for (const b of bits) { const y = b.y + t * b.v * H * 1.5; if (y > H + 6) continue; g.save(); g.translate(b.x + Math.sin(t * 5 + b.a) * 4, y); g.rotate(b.a + t * 6); g.fillStyle = b.c; g.fillRect(-3.5, -2, 7, 4); g.restore(); }
-    if (t < 1.8 && cv.isConnected) houseWinRaf = requestAnimationFrame(go);
+    if (t < last && cv.isConnected) houseWinRaf = requestAnimationFrame(go); else if (gone) cv.remove();
   };
   houseWinRaf = requestAnimationFrame(go);
+}
+/* The same, over the game itself: where the words fill their box, or there is no
+   box. You come up from behind the buttons, cheer, and duck away again. */
+function houseCheer() {
+  if (!pplMe()) return; const old = document.getElementById('mecheer'); if (old) old.remove();
+  const by = [...document.querySelectorAll('.dock,#hc,#topbar')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height && r.top > 150).sort((a, b) => a.top - b.top)[0]; if (!by) return;
+  const cv = document.createElement('canvas'), H = 132, w = 176; cv.id = 'mecheer'; cv.style.left = Math.min(by.right, innerWidth - 6) - w + 'px'; cv.style.top = by.top - H + 'px';
+  document.body.append(cv); housePop(cv, w, H, 128, true);
 }
 const HOUSE_NETS = ['lvnet', 'slotnet', 'rounet', 'bjnet', 'vpnet', 'kennet', 'plnet', 'rcnet', 'scnet', 'dicenet', 'bingonet'];
 if (typeof MutationObserver === 'function') {

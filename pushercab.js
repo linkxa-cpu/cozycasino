@@ -122,6 +122,7 @@ function pcabCollect() {
   pcabSave();                              // the deck first, then the wallet
   bankEarn(cash);
   if (top === 2) SFX.seven(); else if (top === 1) SFX.coins(1); else SFX.tick();
+  if (top && screenNow === 'pusher') houseCheer();
   pcabSync();
 }
 

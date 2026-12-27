@@ -73,7 +73,7 @@ function bpEase(dt) { const k = Math.exp(-dt * 6); for (const c of pcab.coins) i
 // each win has a number, so one that is told twice is still paid once
 function bpPaid(rid, win) {
   let had = []; try { had = JSON.parse(localStorage.getItem(BP_KEY()) || '[]'); } catch (e) { had = []; } if (!Array.isArray(had)) had = [];
-  if (had.indexOf(rid) < 0) { had.push(rid); try { localStorage.setItem(BP_KEY(), JSON.stringify(had.slice(-60))); } catch (e) { /* ignore */ } bankEarn(win); bp.won += win; if (win >= 50) SFX.coins(2); }
+  if (had.indexOf(rid) < 0) { had.push(rid); try { localStorage.setItem(BP_KEY(), JSON.stringify(had.slice(-60))); } catch (e) { /* ignore */ } bankEarn(win); bp.won += win; if (win >= 50) { SFX.coins(2); if (screenNow === 'pusher') houseCheer(); } }
   if (bp.ws && bp.ws.readyState === 1) bp.ws.send(JSON.stringify({ t: 'got', ids: [rid] }));
 }
 function bpFire() {

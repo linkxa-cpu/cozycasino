@@ -50,7 +50,7 @@ function pkHear(v, here) {
   if (here && b) {
     const fresh = !a || (a.done && !b.done), mine = b.may && !(a && a.may && a.turn === b.turn && a.street === b.street && a.to === b.to);
     if (fresh || b.board.length > a.board.length) SFX.swap(); else if (b.pot > a.pot) SFX.chip(); else if (mine) SFX.tick();
-    if (b.done && !(a && a.done)) { const r = (b.res || []).find(x => +x.u === lv.you); if (r) { if (r.net > 0) SFX.coins(2); else if (r.net < 0) SFX.wear(); } }
+    if (b.done && !(a && a.done)) { lv.resAt = performance.now(); const r = (b.res || []).find(x => +x.u === lv.you); if (r) { if (r.net > 0) SFX.coins(2); else if (r.net < 0) SFX.wear(); } }
   }
   clearInterval(lv.tick); if (v.stuck >= 0 && pkSt() && String(b.turn) !== String(lv.you)) { const me = lv; me.tick = setInterval(() => { if (lv === me) pkDock(); }, 1000); }
   if (!lv.pkSaid || (b && !b.done)) { lv.pkSaid = false; pkStatus(); }
@@ -93,7 +93,7 @@ function pkDraw() {
   strip.replaceChildren(...all.map(s => {
     const x = v && v.seats.find(y => String(y.u) === String(s.u)), h = v && v.hand, p = h && h.st.find(y => String(y.u) === String(s.u)), turn = h && !h.done && String(h.turn) === String(s.u);
     const d = scNode('div', 'lvseat' + (s.here && !(p && p.folded) ? '' : ' away') + (s.u === lv.you ? ' me' : '') + (turn ? ' turn' : '')), f = s.u === 'd' ? scNode('span', 'scface dealer', 'D') : scFace(s), tag = !x ? 'watching' : p && p.folded && !h.done ? 'folded' : p && p.allin && !h.done ? 'all in' : x.out ? 'out' : x.chips.toLocaleString();
-    const q = scNode('span'); q.append(scNode('b', '', s.name), scNode('i', '', tag)); d.append(f, q); d.setAttribute('aria-label', s.name + ', ' + (x ? pkZ(x.chips) : 'watching') + (turn ? ', to play' : '') + (p && p.folded ? ', folded' : '')); return d;
+    const q = scNode('span'); q.append(scNode('b', '', s.name), scNode('i', '', tag)); d.append(f, q); d.setAttribute('aria-label', s.name + ', ' + (x ? pkZ(x.chips) : 'watching') + (turn ? ', to play' : '') + (p && p.folded ? ', folded' : '')); const r = h && h.done && h.res && h.res.find(y => String(y.u) === String(s.u)); lvJoy(d, r && r.net > 0, lv.resAt); return d;
   }));
   const t = strip.querySelector('.turn'); if (t && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = t.offsetLeft - strip.clientWidth / 2 + 40;
   pkDock(); lvTalk(); pkFelt();
@@ -128,28 +128,28 @@ function pkFelt() {
 function pkDock() {
   const v = pkV(), row = lvEl('lvrow'); if (!v || !row) return; const me = pkMine(), h = v.hand, may = h && !h.done && h.may, owe = lvOwing.some(r => r.code === lv.code), stuck = v.stuck >= 0 && performance.now() - lv.pkAt >= v.stuck && pkSt() && !may;
   const live = pkIn(), key = 'pk' + JSON.stringify([!!me, me && [me.out, me.quit, me.chips], may, pkRaise, live, h && h.done, v.alone, v.buy, v.seats.length, owe, stuck, h && h.pot, HD_BUYS.map(b => BANK.wallet >= b)]);
-  if (row.dataset.key === key) return; row.dataset.key = key; row.innerHTML = '';
-  const act = (t, f, cls) => { const b = scBtn('', f, cls || 'lvact'); b.innerHTML = t; row.append(b); return b; }, go = (a, n) => { pkRaise = false; lvSend({ t: 'act', a, n }); };
+  if (lv.lit || row.dataset.key === key) return; row.dataset.key = key; row.innerHTML = '';
+  const act = (t, f, cls) => { const b = scBtn('', f, cls || 'lvact'); b.innerHTML = t; row.append(b); return b; }, go = (b, a, n) => { pkRaise = false; lvLight(b, 'act'); if (n || a === 'C') SFX.chip(); lvSend({ t: 'act', a, n }); };
   if (!me) {
     if (owe) return; const some = v.seats.some(s => s.u !== 'd');
-    for (const n of some ? [v.buy] : HD_BUYS) { const b = act((some ? 'SIT DOWN' : 'TABLE') + '<b>' + pkZ(n) + '</b>', () => pkBuy(n), 'lvbet'); b.disabled = BANK.wallet < n; b.setAttribute('aria-label', 'Sit down with ' + pkZ(n)); } return;
+    for (const n of some ? [v.buy] : HD_BUYS) { const b = act((some ? 'SIT DOWN' : 'TABLE') + '<b>' + pkZ(n) + '</b>', x => pkBuy(n, x), 'lvbet'); b.disabled = BANK.wallet < n; b.setAttribute('aria-label', 'Sit down with ' + pkZ(n)); } return;
   }
   if (may && pkRaise) {
     const to = h.to, pot = h.pot + may.call, opt = [['Min', may.lo], ['\u00bd pot', Math.round(to + pot / 2)], ['Pot', to + pot]].map(([w, n]) => [w, Math.max(may.lo, Math.min(may.hi, n))]).filter(([, n], i, a) => n < may.hi && a.findIndex(x => x[1] === n) === i);
-    for (const [w, n] of opt) act(w + '<b>' + pkZ(n) + '</b>', () => go('R', n), 'lvbet'); act('All in<b>' + pkZ(may.hi) + '</b>', () => go('R', may.hi), 'lvbet'); act('Back', () => { pkRaise = false; SFX.tick(); pkDock(); }); return;
+    for (const [w, n] of opt) act(w + '<b>' + pkZ(n) + '</b>', x => go(x, 'R', n), 'lvbet'); act('All in<b>' + pkZ(may.hi) + '</b>', x => go(x, 'R', may.hi), 'lvbet'); act('Back', () => { pkRaise = false; SFX.tick(); pkDock(); }); return;
   }
   if (may) {
-    act('Fold', () => go('F')); act(may.call ? (may.call >= me.chips ? 'All in' : 'Call') + '<b>' + pkZ(may.call) + '</b>' : 'Check', () => go('C'), may.call ? 'lvbet' : 'lvact');
+    act('Fold', x => go(x, 'F')); act(may.call ? (may.call >= me.chips ? 'All in' : 'Call') + '<b>' + pkZ(may.call) + '</b>' : 'Check', x => go(x, 'C'), may.call ? 'lvbet' : 'lvact');
     if (may.raise) act(h.to ? 'Raise' : 'Bet', () => { pkRaise = true; SFX.tick(); pkDock(); }); return;
   }
   if (stuck) { act('Play on without ' + pkName(h.turn).replace(/</g, '&lt;'), () => lvSend({ t: 'go' }), 'main'); return; }
   if (live) { act('Waiting\u2026').disabled = true; return; }
   if (!h || h.done || !live) {
     act('Leave with ' + pkZ(me.chips), () => lvSend({ t: 'out' }));
-    if (v.alone && !me.out && (!h || h.done)) act('Deal', () => lvSend({ t: 'deal' }), 'main'); else if (!lv.local) act(me.out ? 'Deal me in' : 'Sit out', () => lvSend({ t: 'rest', on: !me.out }));
+    if (v.alone && !me.out && (!h || h.done)) act('Deal', x => { lvLight(x, 'act'); lvSend({ t: 'deal' }); }, 'main'); else if (!lv.local) act(me.out ? 'Deal me in' : 'Sit out', () => lvSend({ t: 'rest', on: !me.out }));
   }
 }
-function pkBuy(n) {
+function pkBuy(n, b) {
   if (!lv || pkMine() || lvOwing.some(r => r.code === lv.code) || !lv.ws || lv.ws.readyState !== 1) return;
-  if (!bankSpend(n)) { SFX.refuse(); return; } const rid = lvRid(); lv.pkSaid = false; lvOwing.push({ code: lv.code, rid, cost: n }); lvKeep(); lvSend({ t: 'in', n, rid });
+  if (!bankSpend(n)) { SFX.refuse(); return; } const rid = lvRid(); lv.pkSaid = false; lvOwing.push({ code: lv.code, rid, cost: n }); lvKeep(); lvLight(b, 'act'); lvSend({ t: 'in', n, rid });
 }

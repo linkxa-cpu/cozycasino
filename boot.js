@@ -285,6 +285,13 @@ if (stripRefund) {
 // also shut the sound off themselves, and only a touch may turn it back on.
 const audioWake = () => { if (actx && actx.state !== 'running' && !document.hidden) try { const p = actx.resume(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } };
 document.addEventListener('pointerdown', audioWake, true);
+// Anything that bets or plays lights up under the finger, for long enough to see.
+let pressed = null, pressAt = 0;
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('.dock button,.betrow button,.ctl button,.lvbet,.lvact,button.main'); if (!b || b.disabled) return;
+  if (pressed) pressed.classList.remove('press'); pressed = b; pressAt = performance.now(); b.classList.add('press');
+}, true);
+for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => { const b = pressed; pressed = null; if (b) setTimeout(() => { if (pressed !== b) b.classList.remove('press'); }, Math.max(0, 170 - (performance.now() - pressAt))); }, true);
 document.addEventListener('pointerup', audioWake, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (actx) try { const p = actx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* ignore */ } return; }

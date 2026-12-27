@@ -115,7 +115,15 @@ function lvSend(o) { if (lv && lv.local) { lvSoloSay(o); return true; } if (lv &
 const lvMe = () => lv.seats.find(s => s.u === lv.you) || {};
 const lvName = u => { const s = lv.seats.find(x => x.u === u); return u === lv.you ? 'You' : s ? s.name : 'Somebody'; };
 
+/* The table answers over the internet, which takes a moment. The button that was
+   pressed lights up straight away and the rest go quiet until it has answered. */
+function lvLight(b, what, extra) {
+  if (!lv || !b) return; const me = lv; clearTimeout(lv.litT); lv.lit = what; lv.extra = extra === undefined ? -1 : extra; b.classList.add('lit');
+  b.parentElement.querySelectorAll('button').forEach(x => { x.disabled = true; }); lv.litT = setTimeout(() => { if (lv === me && lv.lit) { lvDark(); lvDraw(); } }, 4000);
+}
+function lvDark() { if (!lv || !lv.lit) return; clearTimeout(lv.litT); lv.lit = ''; lv.extra = -1; const r = lvEl('lvrow'); if (r) r.dataset.key = ''; }
 function lvHear(m) {
+  if (lv.lit && (['state', 'pk', 'no', 'start', 'won'].indexOf(m.t) >= 0 || (m.t === 'seats' && !lvPk() && (lv.lit === 'act' || m.phase !== 'open')))) { if (!(m.t === 'start' && lvBj())) lvDark(); }
   const here = screenNow === 'table';
   if (lv.cab && m.t !== 'state') { lcHear(m); return; }
   if (m.t === 'pk') { pkHear(m.v, here); return; }
@@ -143,10 +151,12 @@ function lvHear(m) {
   else if (m.t === 'start') { lv.phase = 'play'; lv.called = []; lv.res = null; lvWaits(-1); lvHint = false; if (lvBj()) { lvDealt([], true); return; } if (here) SFX.level(); lvSay('Eyes down!', lv.mine ? 'The first ball is on its way.' : 'You are watching this one.'); }
   else if (m.t === 'ball') { lvBall(m, here); }
   else if (m.t === 'won') { const r = lvOwing.find(x => x.rid === m.rid); const all = [m.rid].concat(m.more || []), cost = lvOwing.filter(x => all.indexOf(x.rid) >= 0).reduce((n, x) => n + x.cost, 0); if (lvSettle(m.rid, m.win)) { (m.more || []).forEach(x => lvSettle(x, 0)); lvSend({ t: 'got', ids: all }); } lvWon(m.win, r ? cost : 0, here); }
-  else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.last = lv.mine; if (!lv.mine) lvSay(lvBj() ? 'The round is over' : 'That\u2019s the last ball', lvBest(m.res)); lv.mine = null; }
+  else if (m.t === 'end') { lv.phase = 'open'; lv.res = m.res; lv.resAt = performance.now(); lv.last = lv.mine; if (!lv.mine) lvSay(lvBj() ? 'The round is over' : 'That\u2019s the last ball', lvBest(m.res)); lv.mine = null; }
   else if (m.t === 'say' || m.t === 'slow') return;
   lvDraw();
 }
+// a face in the strip jumps for joy, for as long as the news is new
+function lvJoy(d, ahead, at) { const t = performance.now() - (at || -1e9); if (!ahead || t > 2000) return; d.classList.add('won'); d.firstChild.style.animationDelay = -Math.round(t) + 'ms'; }
 function lvWaits(ms) { lv.wait = ms; lv.waitAt = performance.now(); clearInterval(lv.tick); if (ms >= 0) { const me = lv; me.tick = setInterval(() => { if (lv === me) lvDock(); }, 1000); } }
 const lvWaited = () => lv.wait >= 0 && performance.now() - lv.waitAt >= lv.wait;
 const lvAdd = (a, one, many) => a + ' ' + (a === 1 ? one : many);
@@ -171,7 +181,7 @@ function lvWon(win, cost, here) {
 /* ---------- the screen ---------- */
 function lvSay(a, b, up) { if (lv && lv.cab) { lcSay(a, b, up ? 'up' : ''); return; } const n = lvEl('lvnet'); n.textContent = a; n.className = up ? 'up' : ''; lvEl('lvdet').textContent = b || ''; }
 function lvStatus() {
-  if (!lv || !lv.st || lv.over) return; if (lvPk()) { pkStatus(); return; } const me = lvMe(), here = lv.seats.filter(s => s.here), on = here.filter(s => !s.in && !s.watch && s.u !== lv.you);
+  if (!lv || !lv.st || lv.over || (lv.lit === 'bet' && lvBj() && lvAlone())) return; if (lvPk()) { pkStatus(); return; } const me = lvMe(), here = lv.seats.filter(s => s.here), on = here.filter(s => !s.in && !s.watch && s.u !== lv.you);
   if (lvBj() && lv.phase !== 'open') {
     if (!me.in) { lvSay('A hand is being played', 'Watch this one, and join the next.'); return; }
     if (lv.phase === 'pay') { lvSay('Dealer\u2019s turn', ''); return; }
@@ -193,7 +203,7 @@ function lvDraw() {
   strip.replaceChildren(...lv.seats.map(s => {
     const d = scNode('div', 'lvseat' + (s.here ? '' : ' away') + (s.u === lv.you ? ' me' : '')), f = scFace(s), tag = lvBj() && (s.hands || s.shown) ? (s.hands || s.shown).map(lvTotal).join(' + ') : lv.phase === 'open' ? (s.in ? '\u2713' : s.watch ? 'watching' : '') : s.in ? (s.lines ? lvAdd(s.lines, 'line', 'lines') : '') : 'watching';
     const w = scNode('span'); w.append(scNode('b', '', s.name)); if (tag) w.append(scNode('i', tag === '\u2713' ? 'ok' : /line/.test(tag) ? 'ln' : '', tag)); d.append(f, w);
-    d.setAttribute('aria-label', s.name + (tag === '\u2713' ? ', ready' : tag ? ', ' + tag : lv.phase === 'open' ? ', choosing' : '') + (s.here ? '' : ', away')); return d;
+    d.setAttribute('aria-label', s.name + (tag === '\u2713' ? ', ready' : tag ? ', ' + tag : lv.phase === 'open' ? ', choosing' : '') + (s.here ? '' : ', away')); const r = lv.phase === 'open' && lv.res && lv.res.find(x => x.u === s.u); lvJoy(d, r && r.win > r.cost, lv.resAt); return d;
   }));
   // the ball, and the ones before it
   lvEl('tableScreen').classList.toggle('bj', lvBj()); lvEl('lvfelt').style.display = lvBj() ? '' : 'none'; if (lvBj()) { ball0(); lvDock(); lvTalk(); lvFelt(); return; }
@@ -237,6 +247,7 @@ function lvDock() {
   if (!lv || screenNow !== 'table') return; if (lvPk() && !lv.over) { pkDock(); return; } const row = lvEl('lvrow'), me = lvMe(), open = lv.phase === 'open' && !lv.over && lv.st, others = lv.seats.some(s => s.here && !s.in && !s.watch && s.u !== lv.you);
   if (!open || !me.in || !others) lv.inAt = 0; else if (!lv.inAt) { lv.inAt = performance.now(); setTimeout(() => { if (lv) lvDock(); }, 1600); }
   const late = !!lv.inAt && performance.now() - lv.inAt > 1500;
+  if (lv.lit && late) lvDark(); if (lv.lit) return;
   const key = [lv.over, open, me.in, me.watch, late, lvPick, open && me.in && me.in && lvWaited(), BANK.wallet >= CFG.BINGO_BUYIN * lvPick, lvBj() && [lv.phase, lvHint, BANK.wallet, JSON.stringify(me.hands || 0)].join()].join(); if (row.dataset.key === key) return; row.dataset.key = key; row.innerHTML = '';
   if (lv.over) { row.append(scBtn('See the tables', () => showScreen('tables'), 'main')); return; }
   if (lvPk()) return;
@@ -248,16 +259,19 @@ function lvDock() {
     row.append(scBtn(lvBj() ? 'Take back my bet' : 'Take it back', () => lvSend({ t: 'watch' }), 'side')); if (lvWaited()) row.append(scBtn('Start without them', () => lvSend({ t: 'go' }), 'main')); return; }
   const pick = scNode('span', 'lvpick'); pick.setAttribute('role', 'group'); pick.setAttribute('aria-label', 'How many cards');
   for (let n = 1; n <= CFG.BINGO_CARDS_MAX; n++) { const b = scBtn(String(n), () => { lvPick = n; SFX.tick(); lvDock(); }, ''); b.setAttribute('aria-pressed', String(n === lvPick)); b.setAttribute('aria-label', lvAdd(n, 'card', 'cards')); pick.append(b); }
-  row.append(pick, scBtn('I\u2019m in \u2014 Ƶ' + (CFG.BINGO_BUYIN * lvPick).toLocaleString(), () => lvBuy(), 'main'));
+  row.append(pick, scBtn('I\u2019m in \u2014 Ƶ' + (CFG.BINGO_BUYIN * lvPick).toLocaleString(), b => lvBuy(0, b), 'main'));
   if (!me.watch && lv.seats.filter(s => s.here).length > 1) row.append(scBtn('Watch', () => lvSend({ t: 'watch' }), 'side'));
 }
-function lvBuy(bet) {
+function lvBuy(bet, b) {
   if (!lv || lv.phase !== 'open' || lvMe().in || lvOwing.some(r => r.code === lv.code)) return; const cost = lvBj() ? bet : CFG.BINGO_BUYIN * lvPick;
   if (!lv.ws || lv.ws.readyState !== 1) return;
   houseStake(cost); if (!bankSpend(cost)) { lvSay('Wallet is short', 'The match board is free.'); SFX.refuse(); return; }
   const rid = lvRid();
   lvOwing.push({ code: lv.code, rid, cost }); lvKeep(); lvSend({ t: 'in', n: lvBj() ? bet : lvPick, rid });       // the receipt first, then the stake
+  lvLight(b, 'bet'); SFX.chip();
+  if (lvBj()) { delete lvMe().shown; lv.res = null; lvDealt([], true); if (lvAlone()) lvSay('Dealing\u2026', ''); lvDraw(); }
 }
+const lvAlone = () => !lv.seats.some(s => s.here && !s.in && !s.watch && s.u !== lv.you);      // nobody left to wait for
 const lvRid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 
 /* ---------- blackjack ---------- */
@@ -281,36 +295,39 @@ function lvFelt() {
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, P.table); bg.addColorStop(1, P.felt); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   const say = (t, x, y, px, lit, al) => { g.font = (px > 22 ? 800 : 700) + ' ' + px + 'px system-ui,sans-serif'; g.textAlign = al || 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = lit ? P.ink : P.dim; g.fillText(t, x, y); };
   const fan = (cards, x, y, cw, wide, up) => { const n = cards.length, st = Math.min(cw * .56, n > 1 ? (wide - cw) / (n - 1) : 0); cards.forEach((c, i) => paintCard(g, c, x + i * st, y, cw, cw * 1.42, up === undefined || i < up)); };
+  const deal = lv.lit === 'bet' && lvAlone(), BACK = { r: 0, s: 0 }, fanMine = (h, i, x, y, cw, wide) => lv.extra === i ? fan(h.cards.concat(BACK), x, y, cw, wide, h.cards.length) : fan(h.cards, x, y, cw, wide);
   const mine = lvHands(), rest = lv.seats.filter(s => s.u !== lv.you && (s.hands || s.shown) && (s.hands || s.shown)[0].cards.length), left = 78;
   // their totals are over their faces; the cards themselves are shown where there is room
   const roomy = H > 330, mid = rest.length && roomy ? 72 : 0, big = Math.min(84, (H - mid - 26) / 2 / 1.42, (W - left) / 2.2), ch = big * 1.42, D = lv.dealer || [];
   say('Dealer', 10, 24, 18);
   if (D.length) { const seen = D.slice(0, lv.up), show = D.length === 1 ? D.concat([{ r: 0, s: 0 }]) : D.slice(0, Math.max(2, lv.up)); if (lv.up > 1) say(String(bjTotal(seen).total), 10, 56, 30, true); fan(show, left, 8, big, W - left - 10, lv.up); }
+  else if (deal) fan([BACK, BACK], left, 8, big, W - left - 10, 0);
   else say('Blackjack pays 3 to 2.', W / 2 + 20, 24 + ch / 2, 18, false, 'center');
   // the others, small, in the middle of the table
   if (mid) { const w = (W - 16) / rest.length, y = 14 + ch; rest.forEach((s, k) => { const hs = s.hands || s.shown, x = 8 + k * w; g.save(); g.beginPath(); g.rect(x, y - 4, w - 4, mid); g.clip(); say(s.name, x, y + 12, 18); const each = (w - 8) / hs.length; hs.forEach((h, i) => fan(h.cards, x + i * each, y + 18, 32, each - 4)); g.restore(); }); }
-  const y = 20 + ch + mid; if (!mine.length || !mine[0].cards.length) { if (lvMe().in) say('Bet down. Waiting for the others.', W / 2, y + ch / 2, 18, false, 'center'); return; }
+  const y = 20 + ch + mid; if (!mine.length || !mine[0].cards.length) { if (deal) { say('You', 10, y + 16, 18); fan([BACK, BACK], left, y, big, W - left - 10, 0); } else if (lvMe().in || lv.lit === 'bet') say('Bet down. Waiting for the others.', W / 2, y + ch / 2, 18, false, 'center'); return; }
   const live = lv.phase === 'play' ? mine.findIndex(h => !h.done) : -1;
-  if (mine.length === 1) { const t = bjTotal(mine[0].cards); say('You', 10, y + 16, 18, live === 0); say(String(t.total), 10, y + 48, 30, true); if (t.soft && t.total < 21) say('soft', 10, y + 70, 18); fan(mine[0].cards, left, y, big, W - left - 10); }
-  else mine.forEach((h, i) => { const half = W / 2, x = 8 + i * half, sm = Math.min(big, half * .42); if (i === live) { g.fillStyle = 'rgba(232,191,90,.16)'; g.fillRect(x - 6, y - 4, half - 6, H - y + 2); } say(String(bjTotal(h.cards).total), x, y + 22, 26, i === live); fan(h.cards, x + 44, y, sm, half - 62); });
+  if (mine.length === 1) { const t = bjTotal(mine[0].cards); say('You', 10, y + 16, 18, live === 0); say(String(t.total), 10, y + 48, 30, true); if (t.soft && t.total < 21) say('soft', 10, y + 70, 18); fanMine(mine[0], 0, left, y, big, W - left - 10); }
+  else mine.forEach((h, i) => { const half = W / 2, x = 8 + i * half, sm = Math.min(big, half * .42); if (i === live) { g.fillStyle = 'rgba(232,191,90,.16)'; g.fillRect(x - 6, y - 4, half - 6, H - y + 2); } say(String(bjTotal(h.cards).total), x, y + 22, 26, i === live); fanMine(h, i, x + 44, y, sm, half - 62); });
 }
 function lvBjDock(row, me) {
   const h = lv.phase === 'play' && me.hands ? me.hands.find(x => !x.done) : null;
   if (h) {
     const two = h.cards.length === 2, rich = BANK.wallet >= h.bet, dbl = two && rich, spl = two && rich && me.hands.length === 1 && h.cards[0].r === h.cards[1].r, best = lvHint ? bjMarked(h.cards, lv.dealer[0], dbl, spl) : '';
-    for (const [k, w, on] of [['H', 'Hit', true], ['S', 'Stand', true], ['D', 'Double', dbl], ['P', 'Split', spl]]) { const b = scBtn(w, () => lvAct(k, h.bet), 'lvact' + (best === k ? ' mark' : '')); b.disabled = !on; row.append(b); }
+    for (const [k, w, on] of [['H', 'Hit', true], ['S', 'Stand', true], ['D', 'Double', dbl], ['P', 'Split', spl]]) { const b = scBtn(w, b => lvAct(k, h.bet, b), 'lvact' + (best === k ? ' mark' : '')); b.disabled = !on; row.append(b); }
     const q = scBtn('Hint', () => { lvHint = true; SFX.tick(); lvStatus(); lvDock(); }, 'lvact'); row.append(q); return true;
   }
   if (lv.phase !== 'open') { if (me.in && lv.phase === 'play' && lvWaited()) { row.append(scBtn('Finish without them', () => lvSend({ t: 'go' }), 'main')); } return true; }
   if (me.in || lv.over) return false;
-  for (const v of CFG.SLOT_STAKES) { const b = scBtn('', () => lvBuy(v), 'lvbet'); b.innerHTML = 'BET<b>Ƶ' + v.toLocaleString() + '</b>'; b.setAttribute('aria-label', 'Bet Ƶ' + v.toLocaleString()); row.append(b); }
+  for (const v of CFG.SLOT_STAKES) { const b = scBtn('', x => lvBuy(v, x), 'lvbet'); b.innerHTML = 'BET<b>Ƶ' + v.toLocaleString() + '</b>'; b.setAttribute('aria-label', 'Bet Ƶ' + v.toLocaleString()); row.append(b); }
   if (!me.watch && lv.seats.filter(s => s.here).length > 1) row.append(scBtn('Watch', () => lvSend({ t: 'watch' }), 'lvact')); return true;
 }
 let lvActAt = 0;
-function lvAct(a, bet) {
+function lvAct(a, bet, b) {
   if (!lv || !lv.ws || lv.ws.readyState !== 1 || performance.now() - lvActAt < 250) return; lvActAt = performance.now(); lvHint = false;      // one tap, one card
-  if (a === 'H' || a === 'S') { lvSend({ t: 'act', a }); return; }
-  if (!bankSpend(bet)) { SFX.refuse(); return; } const rid = lvRid(); lvOwing.push({ code: lv.code, rid, cost: bet }); lvKeep(); lvSend({ t: 'act', a, rid });
+  const i = lvHands().findIndex(h => !h.done), light = () => { lvLight(b, 'act', a === 'H' || a === 'D' ? i : -1); if (a !== 'S') { SFX.swap(); lvFelt(); } };      // the card is on its way, face down
+  if (a === 'H' || a === 'S') { lvSend({ t: 'act', a }); light(); return; }
+  if (!bankSpend(bet)) { SFX.refuse(); return; } const rid = lvRid(); lvOwing.push({ code: lv.code, rid, cost: bet }); lvKeep(); lvSend({ t: 'act', a, rid }); light();
 }
 
 function lvTalk() { lvEl('lvmenub').style.display = lv && lv.local ? 'none' : ''; }

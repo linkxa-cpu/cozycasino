@@ -1166,7 +1166,7 @@ function resolveClear(cells, spawns, mult, bonus, started, from) {
     if (at === undefined) continue;
     spawnMap.set(at, s.kind);
     counts[s.kind]++;
-    if (s.kind === 'triple7') SFX.jackpot(); else if (s.kind === 'seven') SFX.seven(); else SFX.made(s.kind);
+    if (s.kind === 'triple7') { SFX.jackpot(); houseCheer(); } else if (s.kind === 'seven') SFX.seven(); else SFX.made(s.kind);
   }
 
   clearList = real.filter(i => !spawnMap.has(i)).map(i => ({ i, p: board[i], d: reach.get(i) || 0 }));
@@ -1261,7 +1261,7 @@ function fireSevenRow(cells) {
   // than the money, and it cannot be bought with chips mid-run
   const gave = rescues > 0;
   if (gave) rescues--;
-  SFX.jackpot();
+  SFX.jackpot(); houseCheer();
   const many = cells.length > 3 ? String(cells.length) : 'THREE';
   beginSpin(many + ' 7s IN A ROW — the big one. Triple the jackpot, the level paid out' +
     (gave ? ', and a rescue back.' : '.'));
@@ -1356,7 +1356,7 @@ function runEnd(head, paid, line) {
 function cashOut() {
   if (gameOver) return;
   runEnd('ƵASHED OUT', cashValue(), 'Ƶ' + pot.toLocaleString() + ' × ' + potMult(level).toFixed(2) + ' at level ' + level + '.');
-  SFX.level();
+  SFX.level(); houseCheer();
 }
 // Letting a dead board go. It keeps a share of the pot, AND the multiplier
 // applies to it. It used to be a flat share with no multiplier, and measurement

@@ -101,9 +101,9 @@ function hdNextTurn(T, i, now) {
   const able = left.filter(u => !h.st[u].allin);
   for (let k = 1; k <= n; k++) {
     const u = h.ids[(i + k) % n], p = h.st[u]; if (p.folded || p.allin) continue;
-    if (p.bet < h.to || (!p.acted && able.length > 1)) { h.turn = u; T.at = u === 'd' ? now + 1100 + hdRnd(700) : 0; return; }
+    if (p.bet < h.to || (!p.acted && able.length > 1)) { h.turn = u; T.at = u === 'd' ? now + 550 + hdRnd(450) : 0; return; }
   }
-  h.turn = null; T.at = now + (h.street === 3 ? 700 : 1100);       // a breath, then the next card
+  h.turn = null; T.at = now + (h.street === 3 ? 450 : 700);       // a breath, then the next card
 }
 function hdStreet(T, now) {
   const h = T.hand; if (h.street === 3) { hdEnd(T, now); return; }
