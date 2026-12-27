@@ -143,7 +143,7 @@ const PPL_TABS = {
   Face:   [['pick', 'face', 'Shape', 1.5]],
   Hair:   [['swatch', 'hc', 'Color', () => AV_HAIR, 1], ['pick', 'hair', 'Style', 1.2]],
   Brows:  [['pick', 'brow', 'Brows', 1.95], ['nudge', 'browUp', 'Height', 'Lower', 'Higher']],
-  Eyes:   [['pick', 'eyes', 'Eyes', 1.95], ['nudge', 'eyeUp', 'Height', 'Lower', 'Higher'], ['nudge', 'eyeSize', 'Size', 'Smaller', 'Bigger'], ['nudge', 'eyeGap', 'Spacing', 'Closer', 'Wider']],
+  Eyes:   [['swatch', 'ic', 'Color', () => AV_IRIS, 1], ['pick', 'eyes', 'Eyes', 1.95], ['nudge', 'eyeUp', 'Height', 'Lower', 'Higher'], ['nudge', 'eyeSize', 'Size', 'Smaller', 'Bigger'], ['nudge', 'eyeGap', 'Spacing', 'Closer', 'Wider']],
   Nose:   [['pick', 'nose', 'Nose', 1.95], ['nudge', 'noseUp', 'Height', 'Lower', 'Higher'], ['nudge', 'noseSize', 'Size', 'Smaller', 'Bigger']],
   Mouth:  [['pick', 'mouth', 'Mouth', 1.95], ['nudge', 'mouthUp', 'Height', 'Lower', 'Higher'], ['nudge', 'mouthSize', 'Size', 'Smaller', 'Bigger']],
   Beard:  [['pick', 'beard', 'Beard', 1.75]],
@@ -154,8 +154,6 @@ const PPL_TABS = {
   Neck:   [['pick', 'neck', 'Neck', 1.2]],
   Shirt:  [['swatch', 'color', 'Color', () => AV_TOP, 1], ['pick', 'shirt', 'Shirt'], ['print']],
   Hat:    [['pick', 'hat', 'Hat']],
-  'Hearing aid': [['yes', 'aid', 'Hearing aid']],
-  Wheelchair: [['yes', 'chair', 'Wheelchair']],
   Chip:   [['swatch', 'chip', 'Chip', () => AV_CHIP, 0]],
   Background: [['swatch', 'bg', 'Background', () => AV_BACK, 0]]
 };
@@ -212,6 +210,7 @@ function pplOptions(fresh) {
       const skin = kind === 'skin', key = skin ? 'skin' : k, map = skin ? AV_SKIN : a();
       // an outfit brings its own colors, and glasses that are not worn have none
       if (key === 'gc' && pplDraft.glasses === 'none') { host.append(pplEl('p', 'sub', 'Pick some glasses first.')); continue; }
+      if (key === 'ic' && ['happy', 'calm'].indexOf(pplDraft.eyes) >= 0) continue;      // shut, there is nothing to color
       if (key === 'ec' && pplDraft.ear === 'none') continue;
       if (key === 'color' && AV_FITS[pplDraft.shirt] && ['cap', 'beret'].indexOf(pplDraft.hat) < 0) continue;
       host.append(pplEl('h2', '', skin ? 'Skin' : title));

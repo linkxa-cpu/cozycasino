@@ -6,7 +6,7 @@
    and how one is drawn; people.js is the screen that makes them.
 
    Everything that makes a person look like somebody is free and always will be:
-   skin, hair, glasses, a hearing aid, a wheelchair, and a shirt in any color.
+   skin, hair, eyes, glasses, and a shirt in any color.
    Hats and outfits come with the looks they belong to, and are never sold apart.
 
    A person is saved as short words, one for each part, so a save can be read and
@@ -20,6 +20,9 @@ const AV_TOP = { red: ['#ff7f70', '#d82f36', '#5a0a10'], orange: ['#ffb060', '#e
   blue: ['#6fa4f0', '#2f5fc4', '#0f2658'], purple: ['#c79cff', '#7a4ad0', '#2c0f5a'], pink: ['#ff9ac8', '#e0508e', '#5a0c34'], white: ['#ffffff', '#d8e0ec', '#4a5670'], black: ['#565e70', '#2a303e', '#0b0e15'] };
 const AV_CHIP = { red: ['#d2303c', '#fff'], orange: ['#ff8a2a', '#fff'], gold: ['#e8a020', '#3a1c04'], green: ['#1f7a4c', '#fff'], teal: ['#18a0b8', '#fff'], blue: ['#2f6fd6', '#fff'], purple: ['#7a3fd0', '#fff'], pink: ['#d8447e', '#fff'], black: ['#232a36', '#ffcf3a'], white: ['#eef1f6', '#d2303c'] };
 const AV_BACK = { sky: ['#bfe6ff', '#5a9ad0'], mint: ['#a9e0bd', '#3f9668'], sea: ['#8fe0e4', '#2f8a9c'], sun: ['#ffe28a', '#e0a02a'], peach: ['#ffd2b0', '#e08a5c'], rose: ['#ffcfe2', '#d47ba4'], lilac: ['#d9c6ff', '#8a64cc'], night: ['#5a6fa8', '#1c2448'], stone: ['#d4d8e0', '#868e9e'], wine: ['#c06a80', '#5a1a30'] };
+// eyes: the light of the iris, and its shade under the lid. Dark is all one ink, as every eye was at first
+const AV_IRIS = { dark: ['#4a3228', '#24140e'], brown: ['#b06a34', '#6a3612'], hazel: ['#c09a3c', '#5c6a24'], amber: ['#f0b030', '#a8620c'], green: ['#5cc878', '#1c7a40'], teal: ['#48d0c8', '#107a80'],
+  blue: ['#5ab4ff', '#1f5fc4'], ice: ['#c4ecff', '#6aa8d4'], grey: ['#c4ccd8', '#6c7688'], violet: ['#c08cff', '#6a34c0'], pink: ['#ff9ccc', '#d03c84'] };
 // Frames, lenses and earrings each have a color of their own, so any frame can be
 // a pair of sunglasses. An array is a frame of more than one color.
 const AV_FRAME = { black: '#23262e', tortoise: ['#b8742c', '#4a240c', '#8a4c1a', '#381a08'], brown: '#7a4420', red: '#c8283a', pink: '#e0509a', orange: '#e87420', yellow: '#eebc24', green: '#2a8c4e', teal: '#148c96',
@@ -61,10 +64,10 @@ const AV_PARTS = {
   kind: ['person', 'symbol'],
   skin: AV_SKIN.map((c, i) => i), face: ['round', 'long', 'wide', 'heart', 'square'],
   hair: ['short', 'crew', 'buzz', 'spike', 'curls', 'afro', 'bob', 'bun', 'pony', 'long', 'wavy', 'braids', 'locs', 'sides', 'scarf', 'none'], hc: Object.keys(AV_HAIR),
-  eyes: ['dot', 'lash', 'happy', 'wide', 'wink', 'sleepy', 'calm'], brow: ['soft', 'thick', 'flat', 'arch', 'none'], nose: ['dot', 'button', 'wide', 'line', 'long'],
+  eyes: ['dot', 'lash', 'happy', 'wide', 'wink', 'sleepy', 'calm'], ic: Object.keys(AV_IRIS), brow: ['soft', 'thick', 'flat', 'arch', 'none'], nose: ['dot', 'button', 'wide', 'line', 'long'],
   mouth: ['smile', 'grin', 'lips', 'smirk', 'flat', 'oh', 'tongue'], beard: ['none', 'stubble', 'stache', 'goatee', 'full'],
   glasses: ['none'].concat(Object.keys(AV_GLASS)), gc: Object.keys(AV_FRAME), lens: Object.keys(AV_LENS), ear: ['none', 'stud', 'hoop', 'bighoop', 'drop', 'dangle', 'heart', 'star'], ec: Object.keys(AV_GEM), neck: ['none', 'pearls', 'bow', 'scarf'],
-  freckles: [0, 1], aid: [0, 1], chair: [0, 1],
+  freckles: [0, 1],
   shirt: AV_BASIC.concat(Object.keys(AV_FITS)), color: Object.keys(AV_TOP), hat: ['none'].concat(AV_FREEHAT, Object.keys(AV_FITS).filter(k => AV_FITS[k].hat)),
   chip: Object.keys(AV_CHIP), bg: Object.keys(AV_BACK)
 };
@@ -110,17 +113,17 @@ function avLook(p) {
 }
 /* The faces to start from, all in free clothes. */
 const AV_FOLK = [
-  { skin: 0, hair: 'curls', hc: 'white', glasses: 'cat', gc: 'pink', eyes: 'lash', mouth: 'lips', neck: 'pearls', ear: 'drop', ec: 'pink', shirt: 'cardigan', color: 'purple', chip: 'pink', bg: 'rose' },
+  { skin: 0, hair: 'curls', hc: 'white', ic: 'blue', glasses: 'cat', gc: 'pink', eyes: 'lash', mouth: 'lips', neck: 'pearls', ear: 'drop', ec: 'pink', shirt: 'cardigan', color: 'purple', chip: 'pink', bg: 'rose' },
   { skin: 1, face: 'wide', hair: 'sides', hc: 'grey', beard: 'stache', glasses: 'round', eyes: 'happy', nose: 'wide', neck: 'bow', shirt: 'suit', color: 'blue', chip: 'green', bg: 'mint' },
   { skin: 4, hair: 'locs', hc: 'black', eyes: 'lash', mouth: 'grin', nose: 'wide', ear: 'hoop', shirt: 'blouse', color: 'yellow', chip: 'gold', bg: 'sea' },
-  { skin: 0, hair: 'short', hc: 'red', beard: 'full', mouth: 'grin', freckles: 1, shirt: 'overalls', color: 'red', chip: 'black', bg: 'peach' },
+  { skin: 0, hair: 'short', hc: 'red', ic: 'green', beard: 'full', mouth: 'grin', freckles: 1, shirt: 'overalls', color: 'red', chip: 'black', bg: 'peach' },
   { skin: 1, hair: 'long', hc: 'black', eyes: 'happy', glasses: 'biground', gc: 'gold', ear: 'stud', shirt: 'tee', color: 'white', print: ['classic', 0], chip: 'purple', bg: 'lilac' },
   { skin: 5, face: 'long', hair: 'crew', hc: 'black', eyes: 'dot', glasses: 'brow', gc: 'black', brow: 'thick', nose: 'line', mouth: 'smirk', shirt: 'hoodie', color: 'teal', chip: 'teal', bg: 'sun' },
-  { skin: 3, hair: 'wavy', hc: 'brown', eyes: 'lash', shirt: 'stripe', color: 'blue', chip: 'green', bg: 'peach' },
-  { skin: 0, face: 'heart', hair: 'bob', hc: 'blonde', mouth: 'grin', freckles: 1, glasses: 'round', gc: 'blue', shirt: 'tee', color: 'pink', print: ['classic', 2], chip: 'red', bg: 'sky' },
-  { skin: 7, hair: 'pony', hc: 'pink', eyes: 'lash', mouth: 'lips', ear: 'bighoop', ec: 'silver', shirt: 'button', color: 'white', chip: 'black', bg: 'mint' },
+  { skin: 3, hair: 'wavy', hc: 'brown', ic: 'hazel', eyes: 'lash', shirt: 'stripe', color: 'blue', chip: 'green', bg: 'peach' },
+  { skin: 0, face: 'heart', hair: 'bob', hc: 'blonde', ic: 'blue', mouth: 'grin', freckles: 1, glasses: 'round', gc: 'blue', shirt: 'tee', color: 'pink', print: ['classic', 2], chip: 'red', bg: 'sky' },
+  { skin: 7, hair: 'pony', hc: 'pink', ic: 'amber', eyes: 'lash', mouth: 'lips', ear: 'bighoop', ec: 'silver', shirt: 'button', color: 'white', chip: 'black', bg: 'mint' },
   { skin: 2, face: 'square', hair: 'buzz', hc: 'brown', beard: 'stubble', glasses: 'oversize', gc: 'tortoise', lens: 'brown', mouth: 'grin', shirt: 'hawaii', color: 'teal', chip: 'orange', bg: 'sun' },
-  { skin: 3, hair: 'scarf', hc: 'purple', eyes: 'lash', mouth: 'smile', shirt: 'cardigan', color: 'pink', chip: 'purple', bg: 'sky' },
+  { skin: 3, hair: 'scarf', hc: 'purple', ic: 'brown', eyes: 'lash', mouth: 'smile', shirt: 'cardigan', color: 'pink', chip: 'purple', bg: 'sky' },
   { skin: 6, face: 'round', hair: 'afro', hc: 'black', beard: 'goatee', eyes: 'wide', mouth: 'grin', shirt: 'button', color: 'orange', chip: 'blue', bg: 'sea' }
 ].map(avClean);
 const avPick = a => a[rnd(a.length)];
@@ -129,8 +132,8 @@ function avRandom() {
   const p = {};
   for (const k in AV_PARTS) p[k] = avPick(AV_PARTS[k]);
   p.kind = 'person';
-  p.shirt = avPick(AV_BASIC); p.hat = rnd(5) ? 'none' : avPick(AV_FREEHAT); p.aid = p.chair = 0; p.freckles = rnd(4) ? 0 : 1;
-  if (rnd(3)) p.beard = 'none'; if (rnd(2)) p.glasses = 'none'; if (rnd(4)) p.lens = 'clear'; if (rnd(2)) p.neck = 'none'; if (rnd(4)) p.hc = avPick(['black', 'brown', 'chestnut', 'blonde', 'red', 'grey']);
+  p.shirt = avPick(AV_BASIC); p.hat = rnd(5) ? 'none' : avPick(AV_FREEHAT); p.freckles = rnd(4) ? 0 : 1;
+  if (rnd(3)) p.beard = 'none'; if (rnd(2)) p.glasses = 'none'; if (rnd(3)) p.ic = avPick(['dark', 'brown', 'hazel', 'green', 'blue', 'grey']); if (rnd(4)) p.lens = 'clear'; if (rnd(2)) p.neck = 'none'; if (rnd(4)) p.hc = avPick(['black', 'brown', 'chestnut', 'blonde', 'red', 'grey']);
   p.print = ['classic', rnd(6)]; p.nudge = {}; for (const k of AV_NUDGE) p.nudge[k] = rnd(3) - 1;
   return avClean(p);
 }
@@ -181,6 +184,7 @@ const AV_SHIRT={
 
 /* The person, middle at x,y, the chip s across. close moves in on the face, for
    places too small to show a shirt. */
+const avIris=(g,c,x,y,a,b)=>{const f=g.createLinearGradient(0,y-b,0,y+b);f.addColorStop(0,AV_IRIS[c][1]);f.addColorStop(.75,AV_IRIS[c][0]);g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
 function avatarPaint(g, who, x, y, s, close) {
  const o=avLook(who),N=o.nudge;g.save();g.translate(x,y);g.scale(s,s);g.lineJoin=g.lineCap='round';
  const S=AV_SKIN[o.skin],H=AV_HAIR[o.hc],ln=S[2],hl=H[2],hg=()=>cGrad(g,-.25,-.4,.25,.2,...H.slice(0,2));
@@ -192,7 +196,6 @@ function avatarPaint(g, who, x, y, s, close) {
  // a symbol: a little light behind it, so a raven can sit on any color
  if(o.kind==='symbol'){const f=g.createRadialGradient(0,0,.05,0,0,.40);f.addColorStop(0,'rgba(255,255,255,.62)');f.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=f;g.beginPath();g.arc(0,0,.40,0,7);g.fill();SYMBOLSETS[o.sym[0]].paint[o.sym[1]](g,close?.70:.66);g.restore();g.restore();return}
  g.save();HD();
- if(o.chair){for(const k of[-1,1]){cPath(g,`M${k*.33} .50V.16Q${k*.33} .11 ${k*.39} .11`,null,'#1c222c',.066);cPath(g,`M${k*.33} .50V.16Q${k*.33} .11 ${k*.39} .11`,null,'#8c9aac',.034)}cPath(g,'M-.335 .50V.22Q-.335 .19 -.30 .19H.30Q.335 .19 .335 .22V.50Z','#3a4658','#1c222c',.024)}
  // hair behind
  const hatOn=!!o.hat;
  const back={scarf:'M-.235 -.10C-.29 -.36 .29 -.36 .235 -.10C.27 .10 .34 .24 .36 .40C.30 .50 -.30 .50 -.36 .40C-.34 .24 -.27 .10 -.235 -.10Z',long:'M-.235 -.10C-.29 -.34 .29 -.34 .235 -.10C.26 .10 .30 .30 .29 .50C.18 .56 -.18 .56 -.29 .50C-.30 .30 -.26 .10 -.235 -.10Z',wavy:'M-.235 -.10C-.30 -.36 .30 -.36 .235 -.10C.30 -.02 .26 .06 .31 .14C.36 .24 .29 .30 .33 .40C.35 .52 .24 .56 .16 .53H-.16C-.24 .56 -.35 .52 -.33 .40C-.29 .30 -.36 .24 -.31 .14C-.26 .06 -.30 -.02 -.235 -.10Z',bob:'M-.225 -.10C-.27 -.34 .27 -.34 .225 -.10C.25 .02 .27 .08 .245 .14C.12 .17 -.12 .17 -.245 .14C-.27 .08 -.25 .02 -.225 -.10Z',braids:'M-.215 -.10C-.25 -.33 .25 -.33 .215 -.10L.20 .10H-.20Z',locs:'M-.23 -.10C-.29 -.36 .29 -.36 .23 -.10L.27 .36H-.27Z'}[o.hair];
@@ -221,8 +224,8 @@ function avatarPaint(g, who, x, y, s, close) {
  for(const k of[-1,1]){g.save();g.translate(k*ed,ey);g.save();g.scale(ez,ez);
   const shut=e==='happy'?'M-.032 .01Q0 -.036 .032 .01':e==='wink'&&k>0?'M-.032 0Q0 .026 .032 0':e==='calm'?'M-.032 -.002Q0 .028 .032 -.002':'';
   if(shut)cPath(g,shut,null,ink,.02);
-  else if(e==='wide'){softOval(g,0,0,.044,.050,0,'#ffffff');g.beginPath();g.ellipse(0,0,.044,.050,0,0,7);g.strokeStyle=ink;g.lineWidth=.011;g.stroke();cDot(g,0,.004,.025,ink);cDot(g,-.009,-.008,.009,'#fff')}
-  else{if(o.skin>4)softOval(g,0,0,.034,.042,0,'rgba(255,244,232,.5)');softOval(g,0,0,.026,.034,0,ink);cDot(g,-.008,-.012,.009,'#fff');if(e==='lash')cPath(g,`M${k*.02} -.024L${k*.045} -.04M${k*.026} -.01L${k*.052} -.016`,null,ink,.013);if(e==='sleepy'){cPath(g,'M-.04 -.05H.04V-.008H-.04Z',S[0]);cPath(g,'M-.034 -.009H.034',null,ink,.014)}}
+  else if(e==='wide'){softOval(g,0,0,.044,.050,0,'#ffffff');g.beginPath();g.ellipse(0,0,.044,.050,0,0,7);g.strokeStyle=ink;g.lineWidth=.011;g.stroke();cDot(g,0,.004,o.ic==='dark'?.025:.030,ink);if(o.ic!=='dark'){avIris(g,o.ic,0,.004,.025,.025);cDot(g,0,.004,.012,ink)}cDot(g,-.009,-.008,.009,'#fff')}
+  else{if(o.skin>4)softOval(g,0,0,.034,.042,0,'rgba(255,244,232,.5)');if(o.ic==='dark')softOval(g,0,0,.026,.034,0,ink);else{softOval(g,0,0,.033,.041,0,ink);avIris(g,o.ic,0,.002,.0265,.0345);softOval(g,0,.001,.0125,.018,0,ink)}cDot(g,-.009,-.013,.0095,'#fff');if(e==='lash')cPath(g,`M${k*.02} -.024L${k*.045} -.04M${k*.026} -.01L${k*.052} -.016`,null,ink,.013);if(e==='sleepy'){cPath(g,'M-.04 -.05H.04V-.008H-.04Z',S[0]);cPath(g,'M-.034 -.009H.034',null,ink,.014)}}
   g.restore();
   const by=-.063-N.browUp*.010-Math.max(0,ez-1)*.03,bc=o.hc==='grey'||o.hc==='white'?'#8a8f9c':hl;
   const br={soft:`M${-k*.03} ${by}Q0 ${by-.02} ${k*.036} ${by+.003}`,thick:`M${-k*.034} ${by}Q0 ${by-.022} ${k*.038} ${by+.003}`,flat:`M${-k*.034} ${by}H${k*.036}`,arch:`M${-k*.032} ${by+.008}L${k*.012} ${by-.022}L${k*.04} ${by+.004}`}[o.brow];
@@ -256,5 +259,4 @@ function avatarPaint(g, who, x, y, s, close) {
    if(G.open){cPath(g,G.d,null,'rgba(40,52,72,.62)',.009);cPath(g,G.d,null,'rgba(255,255,255,.55)',.004);line(G.open,G.w)}else line(G.d,G.w);if(G.top)line(G.top,.030);g.restore()}
   const x=w-.060;line(`M${-x} -.016Q0 ${-.034} ${x} -.016`,Math.min(G.w,.016));if(G.bar)line(`M${-x-.01} -.046H${x+.01}`,.011);
   for(const k of[-1,1])line(`M${k*(w+.068)} -.018L${k*Math.max(.2,w+.08)} -.012`,.012);g.restore()}
- if(o.aid){cPath(g,'M.196 -.035C.225 -.062 .252 -.03 .240 .01C.234 .035 .215 .042 .205 .03',null,'#23405c',.040);cPath(g,'M.196 -.035C.225 -.062 .252 -.03 .240 .01C.234 .035 .215 .042 .205 .03',null,'#7fd0f0',.022)}
  g.restore();g.restore();if(o.hat&&AV_HATS[o.hat]){g.save();if(close){g.scale(1.25,1.25);g.translate(0,.135)}g.translate(0,-.135);g.scale(.80,.80);AV_HATS[o.hat].paint(g,T);g.restore()}g.restore()}
